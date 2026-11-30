@@ -336,8 +336,8 @@ export function buildSolicitorDossierEmail(
   const serviceYears = monthsNum != null ? `${Math.floor(monthsNum / 12)}y ${monthsNum % 12}m` : 'Not provided'
   const tenurePlain =
     triage.employment.tenureClassification === 'QUALIFIED_2_PLUS_YEARS'
-      ? `${serviceYears} (${triage.employment.tenureYears} yrs) — Qualified (2+ yrs, full unfair dismissal rights)`
-      : `${serviceYears} (${triage.employment.tenureYears} yrs) — Under 2 yrs (statutory notice / discrimination / day-1 rights apply)`
+      ? `${serviceYears} (${triage.employment.tenureYears} yrs), Qualified (2+ yrs, full unfair dismissal rights)`
+      : `${serviceYears} (${triage.employment.tenureYears} yrs), Under 2 yrs (statutory notice, discrimination, and day-1 rights apply)`
 
   const firmLabel = partnerCheck.verified && partnerCheck.firmName
     ? ` [Partner: ${partnerCheck.firmName}]`
@@ -379,147 +379,179 @@ export function buildSolicitorDossierEmail(
     headers['References'] = inReplyToMessageId
   }
 
+  const verdictSummary = verdictLabel[triage.commercialOffer.verdict] ?? triage.commercialOffer.verdict
+  const tenSecondBrief = `${displayName} has ${offerFormatted} offered on a ${salaryFormatted} salary (${serviceYears} service). ${verdictSummary}.`
+
   const text = [
-    `SRA SOLICITOR INTAKE DOSSIER${isUpdateReply ? ' (CONFLICT CHECK UPDATE)' : ''}`,
+    `NEW SOLICITOR ENQUIRY${isUpdateReply ? ' (CONFLICT CHECK UPDATE)' : ''}`,
+    `Summary: ${tenSecondBrief}`,
     `Reference: ${triage.triageId}`,
     `Partner Routing: ${partnerCheck.verified ? (partnerCheck.firmName || 'Verified Partner') : 'SettlementCheck Primary Pool'}`,
     '',
-    '1. CLIENT CONTACT:',
+    '1. WHO TO CONTACT:',
     `Name: ${displayName}`,
     `Email: ${normalizedEmail}`,
     `Phone: ${phoneDisplay}`,
     `Preferred Contact: ${preferredContactDisplay}`,
     `Postcode: ${postcode || 'Not provided'}${postcodeRegion ? ` (${postcodeRegion})` : ''}`,
     '',
-    '2. EMPLOYER & CONFLICT CHECK:',
+    '2. EMPLOYER & SRA CONFLICT CHECK:',
     `Employer Name: ${employerDisplay}`,
     `Signing Deadline: ${deadlineDisplay}`,
     `Draft Agreement Held: ${draftDisplay}`,
     '',
-    '3. CASE & STATUTORY SNAPSHOT:',
+    '3. FINANCIAL & STATUTORY BREAKDOWN:',
     `Exit Context: ${exitContext}`,
     `Annual Salary: ${salaryFormatted}`,
     `Current Offer: ${offerFormatted}`,
-    `Baseline Comparison: ${verdictLabel[triage.commercialOffer.verdict] ?? triage.commercialOffer.verdict}`,
+    `Baseline Comparison: ${verdictSummary}`,
     `Tenure (ERA s.108): ${tenurePlain}`,
     `Fee Contribution (s.203): ${triage.commercialOffer.standardFeeBenchmark}`,
     `Limitation Status: ${triage.regulatoryLimitation.statutoryDeadlineNotice}`,
     '',
-    '4. SRA TRIAGE NOTES:',
+    '4. KEY LEGAL & TIMING NOTES:',
     ...triage.sraComplianceNotes.map(n => `- ${n}`),
   ].join('\n')
 
-  const html = `
-      <div style="font-family: ${EMAIL_SANS}; max-width: 580px; margin: 0 auto; padding: 24px 16px; color: #0B1F3A;">
-        <div style="background: #0B1F3A; padding: 20px 24px; border-radius: 10px 10px 0 0; color: #ffffff;">
-          <span style="font-family: ${EMAIL_MONO}; font-size: 11px; text-transform: uppercase; color: #D9603B; letter-spacing: 0.08em; font-weight: 700;">
-            Solicitor Intake Dossier${isUpdateReply ? ' &bull; Conflict Update' : ''} &bull; ${escapeHtml(triage.triageId)}${escapeHtml(firmLabel)}
-          </span>
-          <h1 style="font-family: ${EMAIL_SERIF}; font-size: 22px; font-weight: 700; color: #ffffff; margin: 8px 0 0; letter-spacing: -0.015em; line-height: 1.25;">
-            ${escapeHtml(displayName)} &mdash; ${escapeHtml(exitContext)}
-          </h1>
-        </div>
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="supported-color-schemes" content="light dark" />
+</head>
+<body style="margin: 0; padding: 0; background-color: #F7F4EE; font-family: ${EMAIL_SANS}; -webkit-text-size-adjust: 100%;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #F7F4EE; font-family: ${EMAIL_SANS};">
+    <tr>
+      <td align="center" style="padding: 24px 16px; font-family: ${EMAIL_SANS};">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 580px; text-align: left; font-family: ${EMAIL_SANS}; color: #0B1F3A;">
+          <tr>
+            <td style="background: #0B1F3A; padding: 20px 24px; border-radius: 10px 10px 0 0; color: #ffffff; font-family: ${EMAIL_SANS};">
+              <span style="font-family: ${EMAIL_MONO}; font-size: 11px; text-transform: uppercase; color: #D9603B; letter-spacing: 0.08em; font-weight: 700;">
+                New Employee Enquiry${isUpdateReply ? ' &bull; Conflict Update' : ''} &bull; ${escapeHtml(triage.triageId)}${escapeHtml(firmLabel)}
+              </span>
+              <h1 style="font-family: ${EMAIL_SERIF}; font-size: 24px; font-weight: 700; color: #ffffff; margin: 8px 0 0; letter-spacing: -0.015em; line-height: 1.25;">
+                ${escapeHtml(displayName)} &middot; ${escapeHtml(exitContext)}
+              </h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="border: 1px solid #E2DCCE; border-top: none; padding: 24px; border-radius: 0 0 10px 10px; background: #ffffff; font-family: ${EMAIL_SANS};">
+              <!-- 10-Second Solicitor Summary -->
+              <div style="border-left: 3px solid #D9603B; padding: 4px 0 4px 14px; margin-bottom: 24px;">
+                <div style="font-family: ${EMAIL_SANS}; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #5B6577; letter-spacing: 0.08em; margin-bottom: 4px;">
+                  10-Second Brief
+                </div>
+                <p style="font-family: ${EMAIL_SANS}; font-size: 15px; color: #0B1F3A; line-height: 1.5; margin: 0; font-weight: 500;">
+                  ${escapeHtml(tenSecondBrief)}
+                </p>
+              </div>
 
-        <div style="border: 1px solid #E2DCCE; border-top: none; padding: 24px; border-radius: 0 0 10px 10px; background: #ffffff;">
-          <!-- 1. Client Contact (Top Priority) -->
-          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #5B6577; letter-spacing: 0.08em; margin-bottom: 8px;">
-            1. Client Contact Details
-          </div>
-          <table style="width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; margin-bottom: 24px;">
-            <tr>
-              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; width: 155px;">Client Name</td>
-              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 700; border-bottom: 1px solid #F0ECE1;">${escapeHtml(displayName)}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Email</td>
-              <td style="padding: 8px 0; font-weight: 600; border-bottom: 1px solid #F0ECE1;"><a href="mailto:${escapeHtml(normalizedEmail)}" style="color: #D9603B; text-decoration: none;">${escapeHtml(normalizedEmail)}</a></td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Phone</td>
-              <td style="padding: 8px 0; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${rawPhone ? `<a href="tel:${escapeHtml(rawPhone)}" style="color: #D9603B; text-decoration: none;">${escapeHtml(rawPhone)}</a>` : '<span style="color: #5B6577; font-weight: 500;">Not provided (Email preferred)</span>'}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Preferred Contact</td>
-              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${escapeHtml(preferredContactDisplay)}</td>
-            </tr>
-            ${postcode ? `<tr>
-              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Postcode</td>
-              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${escapeHtml(postcode)}${postcodeRegion ? ` (${escapeHtml(postcodeRegion)})` : ''}</td>
-            </tr>` : ''}
-          </table>
+              <!-- 1. Who to Contact (Top Priority) -->
+              <div style="font-family: ${EMAIL_SERIF}; font-size: 15px; font-weight: 700; color: #0B1F3A; margin-bottom: 8px;">
+                1. Who to contact
+              </div>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; font-family: ${EMAIL_SANS}; font-size: 14px; line-height: 1.5; margin-bottom: 24px;">
+                <tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; width: 155px; font-family: ${EMAIL_SANS};">Client name</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 700; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(displayName)}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Email</td>
+                  <td style="padding: 8px 0; font-weight: 600; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};"><a href="mailto:${escapeHtml(normalizedEmail)}" style="color: #D9603B; text-decoration: none;">${escapeHtml(normalizedEmail)}</a></td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Phone</td>
+                  <td style="padding: 8px 0; font-weight: 600; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${rawPhone ? `<a href="tel:${escapeHtml(rawPhone)}" style="color: #D9603B; text-decoration: none;">${escapeHtml(rawPhone)}</a>` : '<span style="color: #5B6577; font-weight: 500;">Not provided (Email preferred)</span>'}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Preferred contact</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(preferredContactDisplay)}</td>
+                </tr>
+                ${postcode ? `<tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Postcode</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(postcode)}${postcodeRegion ? ` (${escapeHtml(postcodeRegion)})` : ''}</td>
+                </tr>` : ''}
+              </table>
 
-          <!-- 2. Employer & Conflict Check (Below Client Contact) -->
-          <div style="background: ${conflictCheck?.employer_name ? '#FDF5F2' : '#F7F4EE'}; border: 1px solid ${conflictCheck?.employer_name ? '#E8C5B8' : '#E2DCCE'}; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
-            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #D9603B; letter-spacing: 0.08em; margin-bottom: 8px;">
-              2. Employer &amp; Conflict Check
-            </div>
-            <table style="width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5;">
-              <tr>
-                <td style="padding: 4px 0; color: #5B6577; width: 155px;">Employer Name</td>
-                <td style="padding: 4px 0; color: #0B1F3A; font-weight: ${conflictCheck?.employer_name ? '700' : '500'};">${escapeHtml(employerDisplay)}</td>
-              </tr>
-              <tr>
-                <td style="padding: 4px 0; color: #5B6577;">Signing Deadline</td>
-                <td style="padding: 4px 0; color: #0B1F3A; font-weight: 500;">${escapeHtml(deadlineDisplay)}</td>
-              </tr>
-              <tr>
-                <td style="padding: 4px 0; color: #5B6577;">Draft Agreement</td>
-                <td style="padding: 4px 0; color: #0B1F3A; font-weight: 500;">${escapeHtml(draftDisplay)}</td>
-              </tr>
-            </table>
-          </div>
+              <!-- 2. Employer & Conflict Check (Below Client Contact) -->
+              <div style="background: ${conflictCheck?.employer_name ? '#FDF5F2' : '#F7F4EE'}; border: 1px solid ${conflictCheck?.employer_name ? '#E8C5B8' : '#E2DCCE'}; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                <div style="font-family: ${EMAIL_SERIF}; font-size: 15px; font-weight: 700; color: #0B1F3A; margin-bottom: 8px;">
+                  2. Employer &amp; SRA conflict check
+                </div>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; font-family: ${EMAIL_SANS}; font-size: 14px; line-height: 1.5;">
+                  <tr>
+                    <td style="padding: 4px 0; color: #5B6577; width: 155px; font-family: ${EMAIL_SANS};">Employer name</td>
+                    <td style="padding: 4px 0; color: #0B1F3A; font-weight: ${conflictCheck?.employer_name ? '700' : '500'}; font-family: ${EMAIL_SANS};">${escapeHtml(employerDisplay)}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 4px 0; color: #5B6577; font-family: ${EMAIL_SANS};">Signing deadline</td>
+                    <td style="padding: 4px 0; color: #0B1F3A; font-weight: 500; font-family: ${EMAIL_SANS};">${escapeHtml(deadlineDisplay)}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 4px 0; color: #5B6577; font-family: ${EMAIL_SANS};">Draft agreement</td>
+                    <td style="padding: 4px 0; color: #0B1F3A; font-weight: 500; font-family: ${EMAIL_SANS};">${escapeHtml(draftDisplay)}</td>
+                  </tr>
+                </table>
+              </div>
 
-          <!-- 3. Case & Statutory Snapshot -->
-          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #5B6577; letter-spacing: 0.08em; margin-bottom: 8px;">
-            3. Case &amp; Statutory Snapshot
-          </div>
-          <table style="width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; margin-bottom: 24px; font-variant-numeric: tabular-nums;">
-            <tr>
-              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; width: 155px;">Exit Context</td>
-              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${escapeHtml(exitContext)}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Annual Salary</td>
-              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${salaryFormatted}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Current Offer</td>
-              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${offerFormatted}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Baseline Verdict</td>
-              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${escapeHtml(verdictLabel[triage.commercialOffer.verdict] ?? triage.commercialOffer.verdict)}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Tenure (ERA s.108)</td>
-              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${escapeHtml(tenurePlain)}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Fee Contribution (s.203)</td>
-              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${escapeHtml(triage.commercialOffer.standardFeeBenchmark)}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #5B6577;">Limitation Status</td>
-              <td style="padding: 8px 0; color: #0B1F3A; font-size: 13px;">${escapeHtml(triage.regulatoryLimitation.statutoryDeadlineNotice)}</td>
-            </tr>
-          </table>
+              <!-- 3. Financial & Statutory Breakdown -->
+              <div style="font-family: ${EMAIL_SERIF}; font-size: 15px; font-weight: 700; color: #0B1F3A; margin-bottom: 8px;">
+                3. Financial &amp; statutory breakdown
+              </div>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; font-family: ${EMAIL_SANS}; font-size: 14px; line-height: 1.5; margin-bottom: 24px; font-variant-numeric: tabular-nums;">
+                <tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; width: 155px; font-family: ${EMAIL_SANS};">Exit context</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(exitContext)}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Annual salary</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${salaryFormatted}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Current offer</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${offerFormatted}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Baseline verdict</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(verdictSummary)}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Tenure (ERA s.108)</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(tenurePlain)}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Fee contribution (s.203)</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(triage.commercialOffer.standardFeeBenchmark)}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #5B6577; font-family: ${EMAIL_SANS};">Limitation status</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-size: 13px; font-family: ${EMAIL_SANS};">${escapeHtml(triage.regulatoryLimitation.statutoryDeadlineNotice)}</td>
+                </tr>
+              </table>
 
-          <!-- 4. SRA Triage Notes -->
-          <div style="background: #F7F4EE; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
-            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #5B6577; letter-spacing: 0.08em; margin-bottom: 8px;">
-              4. SRA Triage Notes
-            </div>
-            <ul style="margin: 0; padding-left: 18px; color: #243247; font-size: 13px; line-height: 1.6;">
-              ${triage.sraComplianceNotes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}
-            </ul>
-          </div>
+              <!-- 4. Key Legal & Timing Notes -->
+              <div style="background: #F7F4EE; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+                <div style="font-family: ${EMAIL_SERIF}; font-size: 14px; font-weight: 700; color: #0B1F3A; margin-bottom: 8px;">
+                  4. Key legal &amp; timing notes
+                </div>
+                <ul style="margin: 0; padding-left: 18px; color: #243247; font-family: ${EMAIL_SANS}; font-size: 13px; line-height: 1.6;">
+                  ${triage.sraComplianceNotes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}
+                </ul>
+              </div>
 
-          <div style="padding: 12px 16px; background: #FAF8F5; border: 1px solid #E2DCCE; border-radius: 8px; font-size: 13px; color: #5B6577;">
-            Reply directly to this email to contact <strong style="color: #0B1F3A;">${escapeHtml(displayName)}</strong> (${escapeHtml(preferredContactDisplay)}).
-          </div>
-        </div>
-      </div>
-    `
+              <div style="padding: 12px 16px; background: #FAF8F5; border: 1px solid #E2DCCE; border-radius: 8px; font-family: ${EMAIL_SANS}; font-size: 13px; color: #5B6577;">
+                Reply directly to this email to contact <strong style="color: #0B1F3A;">${escapeHtml(displayName)}</strong> (${escapeHtml(preferredContactDisplay)}).
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`
 
   return { subject, text, html, headers, messageId: resolvedMessageId }
 }
@@ -659,7 +691,7 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
   const text = [
     `Hi ${firstName},`,
     '',
-    `Your solicitor introduction is confirmed — ${contactSentence}`,
+    `Your solicitor introduction is confirmed: ${contactSentence}`,
     '',
     'What to expect next:',
     '- One independent solicitor: Only 1 SRA-regulated employment solicitor receives your details (never a call centre, and never shared with your employer).',

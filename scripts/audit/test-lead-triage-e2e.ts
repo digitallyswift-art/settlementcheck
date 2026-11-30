@@ -155,8 +155,8 @@ const dossierWithEmployer = buildSolicitorDossierEmail({
   disputeReason: 'redundancy',
 })
 
-const clientIdx = dossierWithEmployer.html.indexOf('1. Client Contact Details')
-const employerIdx = dossierWithEmployer.html.indexOf('2. Employer &amp; Conflict Check')
+const clientIdx = dossierWithEmployer.html.indexOf('1. Who to contact')
+const employerIdx = dossierWithEmployer.html.indexOf('2. Employer &amp; SRA conflict check')
 
 const empEmailOnly = buildEmployeeConfirmationEmail({
   firstName: 'Sarah',
@@ -184,6 +184,7 @@ const emailChecks: Array<[string, boolean]> = [
   ['Email-only confirmation promises private email reply', empEmailOnly.html.includes('Private email reply within 24 hours')],
   ['Phone confirmation promises phone call with preferred time', empPhone.html.includes('Phone call within 24 hours') && empPhone.html.includes('Afternoon')],
   ['Zero "matching" wording in employee confirmation emails', !/matching/i.test(empEmailOnly.text) && !/matching/i.test(empPhone.text)],
+  ['Zero em dashes in solicitor & employee emails', !/—|&mdash;/.test(dossierWithEmployer.html + dossierWithEmployer.text + empEmailOnly.html + empEmailOnly.text + empPhone.html + empPhone.text)],
 ]
 
 let emailFailed = 0
