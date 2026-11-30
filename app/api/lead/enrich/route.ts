@@ -105,7 +105,13 @@ async function handleEnrich(req: NextRequest) {
       typeof currentBenchmark.dossier_message_id === 'string' ? currentBenchmark.dossier_message_id : undefined;
     const alreadyDispatched = Boolean(currentBenchmark.dossier_dispatched);
     const snapshot = currentBenchmark.dossier_snapshot as
-      | { displayName?: string; triage?: any; partnerCheck?: any }
+      | {
+          displayName?: string
+          triage?: any
+          partnerCheck?: any
+          disputeReason?: string | null
+          hasDiscrimination?: boolean
+        }
       | undefined;
 
     let dispatchedNow = alreadyDispatched;
@@ -157,6 +163,8 @@ async function handleEnrich(req: NextRequest) {
           partnerCheck,
           conflictCheck: skipped ? null : conflictPayload,
           messageId: dossierMessageId,
+          disputeReason: snapshot?.disputeReason ?? null,
+          hasDiscrimination: Boolean(snapshot?.hasDiscrimination),
         });
         dispatchedNow = true;
       } else if (!skipped) {
@@ -177,6 +185,8 @@ async function handleEnrich(req: NextRequest) {
           conflictCheck: conflictPayload,
           inReplyToMessageId: dossierMessageId,
           isUpdateReply: true,
+          disputeReason: snapshot?.disputeReason ?? null,
+          hasDiscrimination: Boolean(snapshot?.hasDiscrimination),
         });
         dispatchedNow = true;
       }

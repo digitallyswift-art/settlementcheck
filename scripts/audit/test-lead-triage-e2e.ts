@@ -1,4 +1,8 @@
 import { evaluateSraLeadTriage, SraLeadTriageInput } from '../../lib/leads/triage-contract'
+import {
+  buildSolicitorDossierEmail,
+  buildEmployeeConfirmationEmail,
+} from '../../lib/leads/lead-ingestion-service'
 
 interface TestCase {
   name: string
@@ -127,5 +131,71 @@ console.log(` Summary: ${passedCount}/${testCases.length} SRA Triage Scenarios V
 console.log('================================================================')
 
 if (passedCount !== testCases.length) {
+  process.exit(1)
+}
+
+// ── Automated Email Contract Assertions ──────────────────────────────────────
+console.log('\n📧 Verifying Solicitor & Employee Email Contracts...')
+const sampleTriage = evaluateSraLeadTriage(testCases[0].input)
+
+const dossierWithEmployer = buildSolicitorDossierEmail({
+  leadId: 'test-123',
+  displayName: 'Sarah',
+  normalizedEmail: 'sarah@example.com',
+  rawPhone: '',
+  safeContactTime: 'Morning',
+  postcode: null,
+  postcodeRegion: null,
+  salaryNum: 55000,
+  offerNum: 12000,
+  monthsNum: 48,
+  triage: sampleTriage,
+  partnerCheck: { verified: false },
+  conflictCheck: { employer_name: 'Acme UK Ltd', signing_deadline: 'within_48h', has_draft_agreement: true },
+  disputeReason: 'redundancy',
+})
+
+const clientIdx = dossierWithEmployer.html.indexOf('1. Client Contact Details')
+const employerIdx = dossierWithEmployer.html.indexOf('2. Employer &amp; Conflict Check')
+
+const empEmailOnly = buildEmployeeConfirmationEmail({
+  firstName: 'Sarah',
+  phoneProvided: false,
+  safeContactTime: 'Morning',
+  calculationUrl: 'https://settlementcheck.co.uk/results/?salary=55000',
+  hasCalcParams: true,
+  recommendedGuides: [],
+})
+
+const empPhone = buildEmployeeConfirmationEmail({
+  firstName: 'Sarah',
+  phoneProvided: true,
+  safeContactTime: 'Afternoon',
+  calculationUrl: 'https://settlementcheck.co.uk/results/?salary=55000',
+  hasCalcParams: true,
+  recommendedGuides: [],
+})
+
+const emailChecks: Array<[string, boolean]> = [
+  ['Client Contact appears before Employer & Conflict Check', clientIdx !== -1 && employerIdx !== -1 && clientIdx < employerIdx],
+  ['Zero artificial "Client" surname in solicitor dossier', !dossierWithEmployer.text.includes('Sarah Client')],
+  ['Zero raw QUALIFIED_2_PLUS_YEARS enum in solicitor dossier', !dossierWithEmployer.html.includes('QUALIFIED_2_PLUS_YEARS')],
+  ['Email-only confirmation does not promise a phone call', !empEmailOnly.html.includes('Phone call within 24 hours') && !empEmailOnly.text.includes('Expect a phone call')],
+  ['Email-only confirmation promises private email reply', empEmailOnly.html.includes('Private email reply within 24 hours')],
+  ['Phone confirmation promises phone call with preferred time', empPhone.html.includes('Phone call within 24 hours') && empPhone.html.includes('Afternoon')],
+  ['Zero "matching" wording in employee confirmation emails', !/matching/i.test(empEmailOnly.text) && !/matching/i.test(empPhone.text)],
+]
+
+let emailFailed = 0
+for (const [label, ok] of emailChecks) {
+  if (ok) {
+    console.log(`✓ [PASS] ${label}`)
+  } else {
+    emailFailed++
+    console.error(`✗ [FAIL] ${label}`)
+  }
+}
+
+if (emailFailed > 0) {
   process.exit(1)
 }

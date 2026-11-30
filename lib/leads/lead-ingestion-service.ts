@@ -275,9 +275,31 @@ const DEADLINE_LABELS: Record<string, string> = {
   no_deadline: 'No deadline yet',
 }
 
-export async function sendSolicitorDossierEmail(
-  params: SolicitorDossierEmailParams & { overrideTo?: string | string[] }
-): Promise<{ emailId: string | null; messageId: string }> {
+const DISPUTE_LABELS: Record<string, string> = {
+  redundancy: 'Redundancy',
+  redundancy_individual: 'Individual redundancy',
+  redundancy_collective: 'Collective redundancy',
+  dismissal: 'Dismissal / performance',
+  performance: 'Performance / capability',
+  pip: 'PIP exit',
+  constructive: 'Constructive dismissal',
+  discrimination: 'Discrimination / grievance',
+  executive: 'Executive exit',
+  mutual: 'Mutual agreement',
+  resignation: 'Resignation',
+  unsure: 'Settlement offer review',
+}
+
+const EMAIL_SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+const EMAIL_SERIF = "Georgia, 'Times New Roman', serif"
+const EMAIL_MONO = "'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace"
+
+export function buildSolicitorDossierEmail(
+  params: SolicitorDossierEmailParams & {
+    disputeReason?: string | null
+    hasDiscrimination?: boolean
+  }
+) {
   const {
     leadId,
     displayName,
@@ -292,47 +314,43 @@ export async function sendSolicitorDossierEmail(
     triage,
     partnerCheck,
     conflictCheck,
-    scheduledAt,
     inReplyToMessageId,
     messageId,
     isUpdateReply,
-    overrideTo,
+    disputeReason,
+    hasDiscrimination,
   } = params
 
   const resolvedMessageId =
     messageId || `<lead-${leadId || triage.triageId}@settlementcheck.co.uk>`
 
-  const targetEmail = overrideTo
-    ? Array.isArray(overrideTo)
-      ? overrideTo.join(',')
-      : overrideTo
-    : partnerCheck.verified && partnerCheck.targetEmail
-      ? partnerCheck.targetEmail
-      : process.env.NOTIFICATION_EMAIL
-
-  if (!targetEmail || !resend) {
-    return { emailId: null, messageId: resolvedMessageId }
-  }
-
   const verdictLabel: Record<string, string> = {
-    BELOW_MINIMUM: 'Below notice + redundancy figures',
-    BELOW_TYPICAL: 'Below typical range',
-    WITHIN_RANGE: 'Within typical range',
-    ABOVE_TYPICAL: 'Above typical range',
+    BELOW_MINIMUM: 'Below calculated statutory baseline',
+    BELOW_TYPICAL: 'Below illustrative UK range',
+    WITHIN_RANGE: 'Within illustrative UK range',
+    ABOVE_TYPICAL: 'Above illustrative UK range',
   }
   const offerFormatted = offerNum != null ? `£${Number(offerNum).toLocaleString('en-GB')}` : 'Not provided'
   const salaryFormatted = salaryNum != null ? `£${Number(salaryNum).toLocaleString('en-GB')}` : 'Not provided'
   const serviceYears = monthsNum != null ? `${Math.floor(monthsNum / 12)}y ${monthsNum % 12}m` : 'Not provided'
-
-  const recipients = targetEmail.includes(',')
-    ? targetEmail.split(',').map(e => e.trim()).filter(Boolean)
-    : [targetEmail]
+  const tenurePlain =
+    triage.employment.tenureClassification === 'QUALIFIED_2_PLUS_YEARS'
+      ? `${serviceYears} (${triage.employment.tenureYears} yrs) — Qualified (2+ yrs, full unfair dismissal rights)`
+      : `${serviceYears} (${triage.employment.tenureYears} yrs) — Under 2 yrs (statutory notice / discrimination / day-1 rights apply)`
 
   const firmLabel = partnerCheck.verified && partnerCheck.firmName
     ? ` [Partner: ${partnerCheck.firmName}]`
     : ''
 
   const phoneDisplay = rawPhone || 'Not provided (Email preferred)'
+  const preferredContactDisplay = rawPhone ? `${safeContactTime} (Phone)` : 'Email only'
+
+  const disputeText = disputeReason
+    ? (DISPUTE_LABELS[disputeReason] || disputeReason)
+    : 'Settlement offer review'
+  const exitContext = hasDiscrimination
+    ? `${disputeText} (Discrimination flagged)`
+    : disputeText
 
   const employerDisplay = conflictCheck?.employer_name?.trim()
     ? conflictCheck.employer_name.trim()
@@ -360,33 +378,83 @@ export async function sendSolicitorDossierEmail(
     headers['References'] = inReplyToMessageId
   }
 
-  const sendPayload: any = {
-    from: 'SettlementCheck <team@settlementcheck.co.uk>',
-    to: recipients,
-    subject,
-    replyTo: normalizedEmail,
-    headers,
-    ...(scheduledAt ? { scheduledAt } : {}),
-    text: `SRA QUALIFIED SOLICITOR INTAKE DOSSIER${isUpdateReply ? ' (CONFLICT CHECK UPDATE)' : ''}\nReference: ${triage.triageId}\nMatter Tier: ${triage.matterTier}\nPartner Routing: ${partnerCheck.verified ? (partnerCheck.firmName || 'Verified Partner') : 'SettlementCheck Primary Pool'}\n\nCLIENT CONTACT:\nName: ${displayName}\nEmail: ${normalizedEmail}\nPhone: ${phoneDisplay}\nPreferred Time: ${safeContactTime}\nPostcode: ${postcode || 'Not provided'}${postcodeRegion ? ` (${postcodeRegion})` : ''}\n\nCONFLICT CHECK & TIMELINE:\nEmployer Name: ${employerDisplay}\nSigning Deadline: ${deadlineDisplay}\nDraft Agreement Held: ${draftDisplay}\n\nSTATUTORY QUALIFICATION:\nSalary: ${salaryFormatted}\nService: ${serviceYears} (${triage.employment.tenureYears} yrs)\nTenure Status: ${triage.employment.tenureClassification === 'QUALIFIED_2_PLUS_YEARS' ? 'Qualified (2+ yrs) - Full ERA 1996 s.94/98 rights' : 'Tactical (Under 2 yrs) - Section 108 threshold applies'}\nLimitation: ${triage.regulatoryLimitation.statutoryDeadlineNotice}\n\nCOMMERCIAL & FEES:\nOffer: ${offerFormatted}\nVerdict: ${verdictLabel[triage.commercialOffer.verdict] ?? triage.commercialOffer.verdict}\nS.203(3) Fee Contribution: ${triage.commercialOffer.standardFeeBenchmark}\n\nSRA COMPLIANCE NOTES:\n${triage.sraComplianceNotes.map(n => `- ${n}`).join('\n')}`,
-    html: `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 600px; margin: 0 auto; padding: 24px 16px; color: #0B1F3A;">
-        <div style="background: #0B1F3A; padding: 16px 20px; border-radius: 8px 8px 0 0; color: #ffffff;">
-          <span style="font-family: monospace; font-size: 11px; text-transform: uppercase; color: #D9603B; letter-spacing: 0.1em; font-weight: 700;">
-            SRA Qualified Solicitor Intake${isUpdateReply ? ' (Conflict Check Update)' : ''} &bull; ${triage.triageId}${firmLabel}
+  const text = [
+    `SRA SOLICITOR INTAKE DOSSIER${isUpdateReply ? ' (CONFLICT CHECK UPDATE)' : ''}`,
+    `Reference: ${triage.triageId}`,
+    `Partner Routing: ${partnerCheck.verified ? (partnerCheck.firmName || 'Verified Partner') : 'SettlementCheck Primary Pool'}`,
+    '',
+    '1. CLIENT CONTACT:',
+    `Name: ${displayName}`,
+    `Email: ${normalizedEmail}`,
+    `Phone: ${phoneDisplay}`,
+    `Preferred Contact: ${preferredContactDisplay}`,
+    `Postcode: ${postcode || 'Not provided'}${postcodeRegion ? ` (${postcodeRegion})` : ''}`,
+    '',
+    '2. EMPLOYER & CONFLICT CHECK:',
+    `Employer Name: ${employerDisplay}`,
+    `Signing Deadline: ${deadlineDisplay}`,
+    `Draft Agreement Held: ${draftDisplay}`,
+    '',
+    '3. CASE & STATUTORY SNAPSHOT:',
+    `Exit Context: ${exitContext}`,
+    `Annual Salary: ${salaryFormatted}`,
+    `Current Offer: ${offerFormatted}`,
+    `Baseline Comparison: ${verdictLabel[triage.commercialOffer.verdict] ?? triage.commercialOffer.verdict}`,
+    `Tenure (ERA s.108): ${tenurePlain}`,
+    `Fee Contribution (s.203): ${triage.commercialOffer.standardFeeBenchmark}`,
+    `Limitation Status: ${triage.regulatoryLimitation.statutoryDeadlineNotice}`,
+    '',
+    '4. SRA TRIAGE NOTES:',
+    ...triage.sraComplianceNotes.map(n => `- ${n}`),
+  ].join('\n')
+
+  const html = `
+      <div style="font-family: ${EMAIL_SANS}; max-width: 580px; margin: 0 auto; padding: 24px 16px; color: #0B1F3A;">
+        <div style="background: #0B1F3A; padding: 20px 24px; border-radius: 10px 10px 0 0; color: #ffffff;">
+          <span style="font-family: ${EMAIL_MONO}; font-size: 11px; text-transform: uppercase; color: #D9603B; letter-spacing: 0.08em; font-weight: 700;">
+            Solicitor Intake Dossier${isUpdateReply ? ' &bull; Conflict Update' : ''} &bull; ${escapeHtml(triage.triageId)}${escapeHtml(firmLabel)}
           </span>
-          <h1 style="font-size: 20px; font-weight: 700; color: #ffffff; margin: 6px 0 0; letter-spacing: -0.015em;">
-            ${escapeHtml(triage.matterTier)}: ${escapeHtml(displayName)}
+          <h1 style="font-family: ${EMAIL_SERIF}; font-size: 22px; font-weight: 700; color: #ffffff; margin: 8px 0 0; letter-spacing: -0.015em; line-height: 1.25;">
+            ${escapeHtml(displayName)} &mdash; ${escapeHtml(exitContext)}
           </h1>
         </div>
 
-        <div style="border: 1px solid #E2DCCE; border-top: none; padding: 20px; border-radius: 0 0 8px 8px; background: #ffffff;">
-          <div style="background: ${conflictCheck?.employer_name ? '#FDF5F2' : '#F7F4EE'}; border: 1px solid ${conflictCheck?.employer_name ? '#E8C5B8' : '#E2DCCE'}; border-radius: 8px; padding: 12px 14px; margin-bottom: 18px;">
-            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #D9603B; letter-spacing: 0.06em; margin-bottom: 6px;">
-              Conflict Check &amp; Timeline
+        <div style="border: 1px solid #E2DCCE; border-top: none; padding: 24px; border-radius: 0 0 10px 10px; background: #ffffff;">
+          <!-- 1. Client Contact (Top Priority) -->
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #5B6577; letter-spacing: 0.08em; margin-bottom: 8px;">
+            1. Client Contact Details
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; margin-bottom: 24px;">
+            <tr>
+              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; width: 155px;">Client Name</td>
+              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 700; border-bottom: 1px solid #F0ECE1;">${escapeHtml(displayName)}</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Email</td>
+              <td style="padding: 8px 0; font-weight: 600; border-bottom: 1px solid #F0ECE1;"><a href="mailto:${escapeHtml(normalizedEmail)}" style="color: #D9603B; text-decoration: none;">${escapeHtml(normalizedEmail)}</a></td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Phone</td>
+              <td style="padding: 8px 0; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${rawPhone ? `<a href="tel:${escapeHtml(rawPhone)}" style="color: #D9603B; text-decoration: none;">${escapeHtml(rawPhone)}</a>` : '<span style="color: #5B6577; font-weight: 500;">Not provided (Email preferred)</span>'}</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Preferred Contact</td>
+              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${escapeHtml(preferredContactDisplay)}</td>
+            </tr>
+            ${postcode ? `<tr>
+              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Postcode</td>
+              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${escapeHtml(postcode)}${postcodeRegion ? ` (${escapeHtml(postcodeRegion)})` : ''}</td>
+            </tr>` : ''}
+          </table>
+
+          <!-- 2. Employer & Conflict Check (Below Client Contact) -->
+          <div style="background: ${conflictCheck?.employer_name ? '#FDF5F2' : '#F7F4EE'}; border: 1px solid ${conflictCheck?.employer_name ? '#E8C5B8' : '#E2DCCE'}; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #D9603B; letter-spacing: 0.08em; margin-bottom: 8px;">
+              2. Employer &amp; Conflict Check
             </div>
-            <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5;">
               <tr>
-                <td style="padding: 4px 0; color: #5B6577; width: 150px;">Employer Name</td>
+                <td style="padding: 4px 0; color: #5B6577; width: 155px;">Employer Name</td>
                 <td style="padding: 4px 0; color: #0B1F3A; font-weight: ${conflictCheck?.employer_name ? '700' : '500'};">${escapeHtml(employerDisplay)}</td>
               </tr>
               <tr>
@@ -400,74 +468,346 @@ export async function sendSolicitorDossierEmail(
             </table>
           </div>
 
-          <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px;">
+          <!-- 3. Case & Statutory Snapshot -->
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #5B6577; letter-spacing: 0.08em; margin-bottom: 8px;">
+            3. Case &amp; Statutory Snapshot
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; margin-bottom: 24px; font-variant-numeric: tabular-nums;">
             <tr>
-              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; width: 150px;">Client Name</td>
-              <td style="padding: 9px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${escapeHtml(displayName)}</td>
+              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; width: 155px;">Exit Context</td>
+              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${escapeHtml(exitContext)}</td>
             </tr>
             <tr>
-              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Email</td>
-              <td style="padding: 9px 0; font-weight: 500; border-bottom: 1px solid #F0ECE1;"><a href="mailto:${escapeHtml(normalizedEmail)}" style="color: #D9603B;">${escapeHtml(normalizedEmail)}</a></td>
+              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Annual Salary</td>
+              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${salaryFormatted}</td>
             </tr>
             <tr>
-              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Phone</td>
-              <td style="padding: 9px 0; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${rawPhone ? `<a href="tel:${escapeHtml(rawPhone)}" style="color: #D9603B;">${escapeHtml(rawPhone)}</a>` : '<span style="color: #5B6577;">Not provided (Email preferred)</span>'}</td>
-            </tr>
-            ${postcode ? `<tr>
-              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Postcode</td>
-              <td style="padding: 9px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${escapeHtml(postcode)}${postcodeRegion ? ` (${escapeHtml(postcodeRegion)})` : ''}</td>
-            </tr>` : ''}
-            <tr>
-              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Preferred Contact</td>
-              <td style="padding: 9px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${escapeHtml(safeContactTime)}</td>
+              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Current Offer</td>
+              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${offerFormatted}</td>
             </tr>
             <tr>
-              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Tenure (ERA s.108)</td>
-              <td style="padding: 9px 0; font-weight: 600; border-bottom: 1px solid #F0ECE1; color: ${triage.employment.tenureClassification === 'QUALIFIED_2_PLUS_YEARS' ? '#1e7e34' : '#856404'};">
-                ${serviceYears} (${triage.employment.tenureYears} yrs) &bull; ${triage.employment.tenureClassification}
-              </td>
+              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Baseline Verdict</td>
+              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${escapeHtml(verdictLabel[triage.commercialOffer.verdict] ?? triage.commercialOffer.verdict)}</td>
             </tr>
             <tr>
-              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Annual Salary</td>
-              <td style="padding: 9px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${salaryFormatted}</td>
+              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Tenure (ERA s.108)</td>
+              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${escapeHtml(tenurePlain)}</td>
             </tr>
             <tr>
-              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Current Offer</td>
-              <td style="padding: 9px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${offerFormatted}</td>
+              <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Fee Contribution (s.203)</td>
+              <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${escapeHtml(triage.commercialOffer.standardFeeBenchmark)}</td>
             </tr>
             <tr>
-              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Verdict</td>
-              <td style="padding: 9px 0; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${verdictLabel[triage.commercialOffer.verdict] ?? triage.commercialOffer.verdict}</td>
-            </tr>
-            <tr>
-              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Fee Contribution (s.203)</td>
-              <td style="padding: 9px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${triage.commercialOffer.standardFeeBenchmark}</td>
-            </tr>
-            <tr>
-              <td style="padding: 9px 0; color: #5B6577;">Limitation Status</td>
-              <td style="padding: 9px 0; color: #0B1F3A; font-size: 12px;">${triage.regulatoryLimitation.statutoryDeadlineNotice}</td>
+              <td style="padding: 8px 0; color: #5B6577;">Limitation Status</td>
+              <td style="padding: 8px 0; color: #0B1F3A; font-size: 13px;">${escapeHtml(triage.regulatoryLimitation.statutoryDeadlineNotice)}</td>
             </tr>
           </table>
 
-          <div style="background: #F7F4EE; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px;">
-            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #5B6577; letter-spacing: 0.05em; margin-bottom: 6px;">
-              SRA Triage Advisory Notes
+          <!-- 4. SRA Triage Notes -->
+          <div style="background: #F7F4EE; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #5B6577; letter-spacing: 0.08em; margin-bottom: 8px;">
+              4. SRA Triage Notes
             </div>
-            <ul style="margin: 0; padding-left: 18px; color: #374151; font-size: 12px; line-height: 1.5;">
-              ${triage.sraComplianceNotes.map(n => `<li>${n}</li>`).join('')}
+            <ul style="margin: 0; padding-left: 18px; color: #243247; font-size: 13px; line-height: 1.6;">
+              ${triage.sraComplianceNotes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}
             </ul>
           </div>
 
-          <div style="padding: 12px; background: #f9fafb; border-radius: 6px; font-size: 12px; color: #6b7280;">
-            Reply directly to this email to contact the lead during their preferred time: <strong>${safeContactTime}</strong>.
+          <div style="padding: 12px 16px; background: #FAF8F5; border: 1px solid #E2DCCE; border-radius: 8px; font-size: 13px; color: #5B6577;">
+            Reply directly to this email to contact <strong style="color: #0B1F3A;">${escapeHtml(displayName)}</strong> (${escapeHtml(preferredContactDisplay)}).
           </div>
         </div>
       </div>
-    `,
+    `
+
+  return { subject, text, html, headers, messageId: resolvedMessageId }
+}
+
+export async function sendSolicitorDossierEmail(
+  params: SolicitorDossierEmailParams & {
+    overrideTo?: string | string[]
+    disputeReason?: string | null
+    hasDiscrimination?: boolean
+  }
+): Promise<{ emailId: string | null; messageId: string }> {
+  const { partnerCheck, normalizedEmail, scheduledAt, overrideTo } = params
+  const { subject, text, html, headers, messageId } = buildSolicitorDossierEmail(params)
+
+  const targetEmail = overrideTo
+    ? Array.isArray(overrideTo)
+      ? overrideTo.join(',')
+      : overrideTo
+    : partnerCheck.verified && partnerCheck.targetEmail
+      ? partnerCheck.targetEmail
+      : process.env.NOTIFICATION_EMAIL
+
+  if (!targetEmail || !resend) {
+    return { emailId: null, messageId }
   }
 
-  const res = await resend.emails.send(sendPayload)
-  return { emailId: res?.data?.id ?? null, messageId: resolvedMessageId }
+  const recipients = targetEmail.includes(',')
+    ? targetEmail.split(',').map(e => e.trim()).filter(Boolean)
+    : [targetEmail]
+
+  const res = await resend.emails.send({
+    from: 'SettlementCheck <team@settlementcheck.co.uk>',
+    to: recipients,
+    subject,
+    replyTo: normalizedEmail,
+    headers,
+    ...(scheduledAt ? { scheduledAt } : {}),
+    text,
+    html,
+  })
+  return { emailId: res?.data?.id ?? null, messageId }
+}
+
+export interface EmployeeConfirmationEmailParams {
+  firstName: string
+  phoneProvided: boolean
+  safeContactTime: string
+  calculationUrl: string
+  hasCalcParams: boolean
+  recommendedGuides: EmailGuideLink[]
+}
+
+export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmailParams) {
+  const {
+    firstName,
+    phoneProvided,
+    safeContactTime,
+    calculationUrl,
+    hasCalcParams,
+    recommendedGuides,
+  } = params
+
+  const baseAppUrl = 'https://settlementcheck.co.uk'
+  const emailUtmBase = {
+    utm_source: 'email',
+    utm_medium: 'email',
+    utm_campaign: 'employee_call_prep',
+  } as const
+
+  const headerLogoUrl = buildTrackedUrl('/', {
+    ...emailUtmBase,
+    utm_content: 'header_logo',
+  })
+
+  const ctaLabel = hasCalcParams
+    ? 'Revisit your calculation'
+    : 'Run a settlement calculation'
+
+  const safeFirstName = escapeHtml(firstName)
+  const safeContactDisplay = escapeHtml(safeContactTime)
+  const safeCalcUrl = escapeHtml(calculationUrl)
+  const safeHeaderLogoUrl = escapeHtml(headerLogoUrl)
+
+  const preheaderText = phoneProvided
+    ? `An independent SRA-regulated solicitor will call you within 24 hours (${safeContactTime.toLowerCase()}). Your employer is never notified.`
+    : 'An independent SRA-regulated solicitor will reply by private email within 24 hours. Your employer is never notified.'
+
+  const contactSentence = phoneProvided
+    ? `we have received your request and are connecting you with an independent SRA-regulated employment solicitor. Expect a phone call within 24 hours (${safeContactTime.toLowerCase()}).`
+    : 'we have received your request and are connecting you with an independent SRA-regulated employment solicitor. Expect a private email reply within 24 hours.'
+
+  const guidesTextBlock = recommendedGuides
+    .map((g) => {
+      const url = buildTrackedUrl(g.path, {
+        ...emailUtmBase,
+        utm_content: guideUtmContent(g.path),
+      })
+      return `- ${g.title}: ${url}`
+    })
+    .join('\n')
+
+  const guidesHtmlRows = recommendedGuides
+    .map((g, idx) => {
+      const guideUrl = escapeHtml(
+        buildTrackedUrl(g.path, {
+          ...emailUtmBase,
+          utm_content: guideUtmContent(g.path),
+        })
+      )
+      const iconUrl = escapeHtml(`${baseAppUrl}/email-icons/${g.iconFile}`)
+      const marginBottom = idx === recommendedGuides.length - 1 ? '0' : '10px'
+      return `
+                      <tr>
+                        <td style="padding-bottom: ${marginBottom};">
+                          <a href="${guideUrl}" style="display: block; text-decoration: none; background-color: #F7F4EE; border: 1px solid #E2DCCE; border-radius: 10px; padding: 14px 16px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                              <tr>
+                                <td style="width: 48px; vertical-align: top; padding-right: 12px;">
+                                  <img src="${iconUrl}" width="36" height="36" alt="" style="display: block; width: 36px; height: 36px; border-radius: 9px; border: 0;" />
+                                </td>
+                                <td style="vertical-align: top;">
+                                  <span style="display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #D9603B; line-height: 1.2; margin-bottom: 3px;">${escapeHtml(g.kicker)}</span>
+                                  <span style="display: block; font-size: 14px; font-weight: 700; color: #0B1F3A; line-height: 1.35; margin-bottom: 4px;">${escapeHtml(g.title)}</span>
+                                  <span style="display: block; font-size: 13px; color: #5B6577; line-height: 1.45;">${escapeHtml(g.summary)}</span>
+                                </td>
+                                <td style="width: 20px; vertical-align: middle; text-align: right; padding-left: 8px;">
+                                  <span style="font-size: 16px; font-weight: 700; color: #D9603B;">&rarr;</span>
+                                </td>
+                              </tr>
+                            </table>
+                          </a>
+                        </td>
+                      </tr>`
+    })
+    .join('')
+
+  const text = [
+    `Hi ${firstName},`,
+    '',
+    `Your solicitor introduction is confirmed — ${contactSentence}`,
+    '',
+    'What to expect next:',
+    '- One independent solicitor: Only 1 SRA-regulated employment solicitor receives your details (never a call centre, and never shared with your employer).',
+    '- What to have handy: Your draft settlement agreement or offer email, plus your notice period or recent payslip if available.',
+    '- Before replying to HR: Hold off on sending a counter-proposal until your solicitor reviews your terms so your without-prejudice position stays protected.',
+    '',
+    `${ctaLabel}: ${calculationUrl}`,
+    '',
+    'Prepare for your review:',
+    guidesTextBlock,
+    '',
+    'How legal fees work (Section 203(3) ERA 1996): Independent advice is required for your agreement to be binding. Employers standardly provide a capped contribution (typically £350 to £500+ plus VAT) directly to your solicitor upon completion. If you choose not to sign or instructions exceed the cap, fees remain subject to your solicitor\'s terms.',
+    '',
+    '---',
+    'SettlementCheck • United Kingdom • team@settlementcheck.co.uk',
+    'SettlementCheck is an introduction service, not a law firm. We connect you with SRA-regulated solicitors. We do not provide legal advice.',
+  ].join('\n')
+
+  const subject = 'Your solicitor introduction is confirmed - SettlementCheck'
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="supported-color-schemes" content="light dark" />
+</head>
+<body style="margin: 0; padding: 0; background-color: #ffffff; -webkit-text-size-adjust: 100%;">
+  <!-- Preheader -->
+  <div style="display: none; font-size: 1px; color: #ffffff; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden;">
+    ${escapeHtml(preheaderText)}
+  </div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #ffffff;">
+    <tr>
+      <td align="center" style="padding: 32px 20px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 540px; text-align: left; font-family: ${EMAIL_SANS};">
+          <!-- Header Lockup -->
+          <tr>
+            <td style="padding-bottom: 24px; border-bottom: 1px solid #E2DCCE;">
+              <a href="${safeHeaderLogoUrl}" style="display: inline-block; text-decoration: none;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="vertical-align: middle; padding-right: 10px;">
+                      <img src="https://settlementcheck.co.uk/email-logo.png" width="28" height="28" alt="SettlementCheck" style="display: block; width: 28px; height: 28px; border-radius: 6px; border: 0;" />
+                    </td>
+                    <td style="vertical-align: middle;">
+                      <span style="font-family: ${EMAIL_SERIF}; font-size: 18px; font-weight: 700; color: #0B1F3A; letter-spacing: -0.015em;">SettlementCheck</span>
+                    </td>
+                  </tr>
+                </table>
+              </a>
+            </td>
+          </tr>
+
+          <!-- Main Body -->
+          <tr>
+            <td style="padding-top: 32px;">
+              <h1 style="font-family: ${EMAIL_SERIF}; font-size: 26px; font-weight: 700; color: #0B1F3A; margin: 0 0 16px; letter-spacing: -0.02em; line-height: 1.25;">Your solicitor introduction is confirmed</h1>
+              <p style="color: #1A2F4E; font-size: 16px; line-height: 1.6; margin: 0 0 24px;">Hi ${safeFirstName}, ${escapeHtml(contactSentence)}</p>
+
+              <!-- Scannable Contact Summary -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #F7F4EE; border: 1px solid #E2DCCE; border-radius: 10px; margin-bottom: 24px;">
+                <tr>
+                  <td style="padding: 16px 20px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size: 14px; line-height: 1.5;">
+                      <tr>
+                        <td style="padding: 4px 0; color: #5B6577; width: 48%;">Expected contact</td>
+                        <td style="padding: 4px 0; color: #0B1F3A; font-weight: 600; text-align: right;">${phoneProvided ? 'Phone call within 24 hours' : 'Private email reply within 24 hours'}</td>
+                      </tr>
+                      ${phoneProvided ? `<tr>
+                        <td style="padding: 8px 0 4px; color: #5B6577; border-top: 1px solid #E2DCCE;">Preferred call time</td>
+                        <td style="padding: 8px 0 4px; color: #0B1F3A; font-weight: 600; text-align: right; border-top: 1px solid #E2DCCE;">${safeContactDisplay}</td>
+                      </tr>` : ''}
+                      <tr>
+                        <td style="padding: 8px 0 4px; color: #5B6577; border-top: 1px solid #E2DCCE;">Employer notified</td>
+                        <td style="padding: 8px 0 4px; color: #0B1F3A; font-weight: 600; text-align: right; border-top: 1px solid #E2DCCE;">Never (100% private)</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- What to Expect Next -->
+              <div style="border-left: 3px solid #D9603B; padding: 4px 0 4px 16px; margin-bottom: 28px;">
+                <p style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #5B6577; margin: 0 0 8px;">What to expect next</p>
+                <ul style="margin: 0; padding-left: 18px; color: #1A2F4E; font-size: 14px; line-height: 1.6;">
+                  <li style="margin-bottom: 6px;"><strong>One independent solicitor:</strong> Only 1 SRA-regulated specialist receives your details (no call centres).</li>
+                  <li style="margin-bottom: 6px;"><strong>What to have handy:</strong> Your draft settlement agreement or offer email, plus your notice period if available.</li>
+                  <li><strong>Before replying to HR:</strong> Hold off on sending a counter-proposal until your solicitor reviews your terms.</li>
+                </ul>
+              </div>
+
+              <!-- Centered Primary CTA -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 32px;">
+                <tr>
+                  <td align="center">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td align="center" style="background-color: #D9603B; border-radius: 8px;">
+                          <a href="${safeCalcUrl}"
+                             style="display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 700; color: #ffffff !important; text-decoration: none; letter-spacing: -0.01em; border-radius: 8px;">
+                            <span style="color: #ffffff;">${ctaLabel} &rarr;</span>
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+                    <p style="color: #5B6577; font-size: 13px; line-height: 1.5; margin: 12px 0 0; text-align: center;">Review or adjust your figures any time before speaking with your solicitor.</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Contextual Reading Recommendations -->
+          <tr>
+            <td style="padding-top: 24px; border-top: 1px solid #E2DCCE;">
+              <p style="color: #5B6577; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 4px;">Prepare for your review</p>
+              <p style="color: #1A2F4E; font-size: 14px; line-height: 1.5; margin: 0 0 12px;">Short guides selected for your situation:</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 20px;">
+                ${guidesHtmlRows}
+              </table>
+            </td>
+          </tr>
+
+          <!-- Statutory Fee Note -->
+          <tr>
+            <td style="padding-top: 24px; border-top: 1px solid #E2DCCE;">
+              <p style="color: #0B1F3A; font-size: 13px; font-weight: 600; line-height: 1.4; margin: 0 0 8px;">How legal fees work (Section 203(3) ERA 1996)</p>
+              <p style="color: #5B6577; font-size: 14px; line-height: 1.6; margin: 0 0 24px;">Independent advice is required for your agreement to be binding. Employers standardly provide a capped contribution (typically &pound;350 to &pound;500+ plus VAT) directly to your solicitor upon completion. If you choose not to sign or instructions exceed the cap, fees remain subject to your solicitor&apos;s terms.</p>
+            </td>
+          </tr>
+
+          <!-- Regulatory Footer -->
+          <tr>
+            <td style="padding-top: 16px; border-top: 1px solid #E2DCCE;">
+              <p style="color: #8A93A3; font-size: 12px; line-height: 1.6; margin: 0 0 8px;">SettlementCheck is an introduction service, not a law firm. We connect you with SRA-regulated solicitors. We do not provide legal advice.</p>
+              <p style="color: #8A93A3; font-size: 11px; line-height: 1.5; margin: 0;">SettlementCheck &bull; United Kingdom &bull; team@settlementcheck.co.uk</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`
+
+  return { subject, text, html }
 }
 
 /**
@@ -698,6 +1038,9 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
   }
 
   // ── 7. Deferred Notification Dispatch (2-minute grace window) ─────────────
+  const effectiveHasDiscrimination = Boolean(
+    input.hasDiscrimination || (sourceUrl && sourceUrl.includes('discrimination=yes'))
+  )
   if (!isTest) {
     try {
       const scheduledAt = new Date(Date.now() + 2 * 60 * 1000).toISOString()
@@ -716,6 +1059,8 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
         partnerCheck,
         conflictCheck: null,
         scheduledAt,
+        disputeReason: input.disputeReason,
+        hasDiscrimination: effectiveHasDiscrimination,
       })
 
       if (dbPersisted && leadId) {
@@ -730,6 +1075,8 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
             displayName,
             triage,
             partnerCheck,
+            disputeReason: input.disputeReason || null,
+            hasDiscrimination: effectiveHasDiscrimination,
           },
         }
         await supabase
@@ -770,35 +1117,12 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
         return `${baseAppUrl}/calculator/`
       })()
 
-      const emailUtmBase = {
+      const calculationUrl = buildTrackedUrl(rawCalculationUrl, {
         utm_source: 'email',
         utm_medium: 'email',
         utm_campaign: 'employee_call_prep',
-      } as const
-
-      const headerLogoUrl = buildTrackedUrl('/', {
-        ...emailUtmBase,
-        utm_content: 'header_logo',
-      })
-
-      const calculationUrl = buildTrackedUrl(rawCalculationUrl, {
-        ...emailUtmBase,
         utm_content: hasCalcParams ? 'primary_cta_revisit_calc' : 'primary_cta_run_calc',
       })
-
-      const ctaLabel = hasCalcParams
-        ? 'Revisit your calculation'
-        : 'Run a settlement calculation'
-
-      const safeFirstName = escapeHtml(firstName)
-      const safeContactDisplay = escapeHtml(safeContactTime)
-      const safeContactLabel = escapeHtml(safeContactTime.toLowerCase())
-      const safeCalcUrl = escapeHtml(calculationUrl)
-      const safeHeaderLogoUrl = escapeHtml(headerLogoUrl)
-
-      const effectiveHasDiscrimination = Boolean(
-        input.hasDiscrimination || (sourceUrl && sourceUrl.includes('discrimination=yes'))
-      )
 
       const recommendedGuides = selectRecommendedGuides({
         disputeReason: input.disputeReason,
@@ -807,188 +1131,22 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
         salaryNum,
       })
 
-      const guidesTextBlock = recommendedGuides
-        .map((g) => {
-          const url = buildTrackedUrl(g.path, {
-            ...emailUtmBase,
-            utm_content: guideUtmContent(g.path),
-          })
-          return `- ${g.title}: ${url}`
-        })
-        .join('\n')
-
-      const guidesHtmlRows = recommendedGuides
-        .map((g, idx) => {
-          const guideUrl = escapeHtml(
-            buildTrackedUrl(g.path, {
-              ...emailUtmBase,
-              utm_content: guideUtmContent(g.path),
-            })
-          )
-          const iconUrl = escapeHtml(`${baseAppUrl}/email-icons/${g.iconFile}`)
-          const marginBottom = idx === recommendedGuides.length - 1 ? '0' : '10px'
-          return `
-                      <tr>
-                        <td style="padding-bottom: ${marginBottom};">
-                          <a href="${guideUrl}" style="display: block; text-decoration: none; background-color: #F7F4EE; border: 1px solid #E2DCCE; border-radius: 10px; padding: 14px 16px;">
-                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                              <tr>
-                                <td style="width: 48px; vertical-align: top; padding-right: 12px;">
-                                  <img src="${iconUrl}" width="36" height="36" alt="" style="display: block; width: 36px; height: 36px; border-radius: 9px; border: 0;" />
-                                </td>
-                                <td style="vertical-align: top;">
-                                  <span style="display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #D9603B; line-height: 1.2; margin-bottom: 3px;">${escapeHtml(g.kicker)}</span>
-                                  <span style="display: block; font-size: 14px; font-weight: 700; color: #0B1F3A; line-height: 1.35; margin-bottom: 4px;">${escapeHtml(g.title)}</span>
-                                  <span style="display: block; font-size: 13px; color: #5B6577; line-height: 1.45;">${escapeHtml(g.summary)}</span>
-                                </td>
-                                <td style="width: 20px; vertical-align: middle; text-align: right; padding-left: 8px;">
-                                  <span style="font-size: 16px; font-weight: 700; color: #D9603B;">&rarr;</span>
-                                </td>
-                              </tr>
-                            </table>
-                          </a>
-                        </td>
-                      </tr>`
-        })
-        .join('')
-
-      const employeeText = [
-        `Hi ${firstName},`,
-        '',
-        'Your details are with us.',
-        `We have received your request and are matching you with a vetted employment solicitor. You should expect a call within 24 hours during your preferred time (${safeContactTime.toLowerCase()}).`,
-        '',
-        `${ctaLabel}: ${calculationUrl}`,
-        '',
-        'Prepare for your call:',
-        guidesTextBlock,
-        '',
-        'How legal fees work (Section 203(3) ERA 1996): Independent advice is required for your agreement to be binding. Employers standardly provide a capped contribution (typically £350 to £500+ plus VAT) directly to your solicitor upon completion. If you choose not to sign or instructions exceed the cap, fees remain subject to your solicitor\'s terms.',
-        '',
-        '---',
-        'SettlementCheck • United Kingdom • team@settlementcheck.co.uk',
-        'SettlementCheck is an introduction service, not a law firm. We connect you with SRA-regulated solicitors. We do not provide legal advice.',
-      ].join('\n')
+      const employeeEmail = buildEmployeeConfirmationEmail({
+        firstName,
+        phoneProvided,
+        safeContactTime,
+        calculationUrl,
+        hasCalcParams,
+        recommendedGuides,
+      })
 
       await resend.emails.send({
         from: 'SettlementCheck <team@settlementcheck.co.uk>',
         replyTo: 'team@settlementcheck.co.uk',
         to: normalizedEmail,
-        subject: 'We have received your details - SettlementCheck',
-        text: employeeText,
-        html: `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="color-scheme" content="light dark" />
-  <meta name="supported-color-schemes" content="light dark" />
-</head>
-<body style="margin: 0; padding: 0; background-color: #ffffff; -webkit-text-size-adjust: 100%;">
-  <!-- Preheader -->
-  <div style="display: none; font-size: 1px; color: #ffffff; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden;">
-    We are matching you with an SRA-regulated employment solicitor. Expect a call within 24 hours (${safeContactLabel}).
-  </div>
-
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #ffffff;">
-    <tr>
-      <td align="center" style="padding: 32px 20px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 520px; text-align: left; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-          <!-- Header Lockup -->
-          <tr>
-            <td style="padding-bottom: 24px; border-bottom: 1px solid #E2DCCE;">
-              <a href="${safeHeaderLogoUrl}" style="display: inline-block; text-decoration: none;">
-                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-                  <tr>
-                    <td style="vertical-align: middle; padding-right: 10px;">
-                      <img src="https://settlementcheck.co.uk/email-logo.png" width="28" height="28" alt="SettlementCheck" style="display: block; width: 28px; height: 28px; border-radius: 6px; border: 0;" />
-                    </td>
-                    <td style="vertical-align: middle;">
-                      <span style="font-size: 17px; font-weight: 700; color: #0B1F3A; letter-spacing: -0.015em;">SettlementCheck</span>
-                    </td>
-                  </tr>
-                </table>
-              </a>
-            </td>
-          </tr>
-
-          <!-- Main Body -->
-          <tr>
-            <td style="padding-top: 32px;">
-              <h1 style="font-size: 24px; font-weight: 700; color: #0B1F3A; margin: 0 0 16px; letter-spacing: -0.02em; line-height: 1.25;">Your details are with us</h1>
-              <p style="color: #1A2F4E; font-size: 16px; line-height: 1.6; margin: 0 0 24px;">Hi ${safeFirstName}, we have received your request and are matching you with a vetted employment solicitor.</p>
-
-              <!-- Scannable Callback Summary -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #F7F4EE; border: 1px solid #E2DCCE; border-radius: 10px; margin-bottom: 32px;">
-                <tr>
-                  <td style="padding: 16px 20px;">
-                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size: 14px; line-height: 1.5;">
-                      <tr>
-                        <td style="padding: 4px 0; color: #5B6577; width: 48%;">Expected call</td>
-                        <td style="padding: 4px 0; color: #0B1F3A; font-weight: 600; text-align: right;">Within 24 hours</td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 8px 0 4px; color: #5B6577; border-top: 1px solid #E2DCCE;">Preferred time</td>
-                        <td style="padding: 8px 0 4px; color: #0B1F3A; font-weight: 600; text-align: right; border-top: 1px solid #E2DCCE;">${safeContactDisplay}</td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Centered Primary CTA -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 32px;">
-                <tr>
-                  <td align="center">
-                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-                      <tr>
-                        <td align="center" style="background-color: #D9603B; border-radius: 8px;">
-                          <a href="${safeCalcUrl}"
-                             style="display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 700; color: #ffffff !important; text-decoration: none; letter-spacing: -0.01em; border-radius: 8px;">
-                            <span style="color: #ffffff;">${ctaLabel} &rarr;</span>
-                          </a>
-                        </td>
-                      </tr>
-                    </table>
-                    <p style="color: #5B6577; font-size: 13px; line-height: 1.5; margin: 12px 0 0; text-align: center;">Review or adjust your figures any time before your call.</p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- Contextual Reading Recommendations -->
-          <tr>
-            <td style="padding-top: 24px; border-top: 1px solid #E2DCCE;">
-              <p style="color: #5B6577; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 4px;">Prepare for your call</p>
-              <p style="color: #1A2F4E; font-size: 14px; line-height: 1.5; margin: 0 0 8px;">Short guides matched to your situation:</p>
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 20px;">
-                ${guidesHtmlRows}
-              </table>
-            </td>
-          </tr>
-
-          <!-- Statutory Fee Note -->
-          <tr>
-            <td style="padding-top: 24px; border-top: 1px solid #E2DCCE;">
-              <p style="color: #0B1F3A; font-size: 13px; font-weight: 600; line-height: 1.4; margin: 0 0 8px;">How legal fees work (Section 203(3) ERA 1996)</p>
-              <p style="color: #5B6577; font-size: 14px; line-height: 1.6; margin: 0 0 24px;">Independent advice is required for your agreement to be binding. Employers standardly provide a capped contribution (typically &pound;350 to &pound;500+ plus VAT) directly to your solicitor upon completion. If you choose not to sign or instructions exceed the cap, fees remain subject to your solicitor&apos;s terms.</p>
-            </td>
-          </tr>
-
-          <!-- Regulatory Footer -->
-          <tr>
-            <td style="padding-top: 16px; border-top: 1px solid #E2DCCE;">
-              <p style="color: #8A93A3; font-size: 12px; line-height: 1.6; margin: 0 0 8px;">SettlementCheck is an introduction service, not a law firm. We connect you with SRA-regulated solicitors. We do not provide legal advice.</p>
-              <p style="color: #8A93A3; font-size: 11px; line-height: 1.5; margin: 0;">SettlementCheck &bull; United Kingdom &bull; team@settlementcheck.co.uk</p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`,
+        subject: employeeEmail.subject,
+        text: employeeEmail.text,
+        html: employeeEmail.html,
       })
     } catch (emailErr) {
       console.error('Employee confirmation email failed (non-fatal):', emailErr)
