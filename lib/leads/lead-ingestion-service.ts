@@ -241,6 +241,235 @@ export function selectRecommendedGuides(params: {
   return guides.slice(0, 3)
 }
 
+export interface ConflictCheckDetails {
+  employer_name?: string
+  signing_deadline?: string
+  has_draft_agreement?: boolean
+  skipped?: boolean
+}
+
+export interface SolicitorDossierEmailParams {
+  leadId?: string
+  displayName: string
+  normalizedEmail: string
+  rawPhone: string
+  safeContactTime: string
+  postcode: string | null
+  postcodeRegion: string | null
+  salaryNum: number | null
+  offerNum: number | null
+  monthsNum: number | null
+  triage: SraTriageDossier
+  partnerCheck: { verified: boolean; firmName?: string; targetEmail?: string }
+  conflictCheck?: ConflictCheckDetails | null
+  scheduledAt?: string
+  inReplyToMessageId?: string
+  messageId?: string
+  isUpdateReply?: boolean
+}
+
+const DEADLINE_LABELS: Record<string, string> = {
+  within_48h: 'Within 48 hours',
+  this_week: 'This week',
+  ten_plus_days: '10+ days',
+  no_deadline: 'No deadline yet',
+}
+
+export async function sendSolicitorDossierEmail(
+  params: SolicitorDossierEmailParams & { overrideTo?: string | string[] }
+): Promise<{ emailId: string | null; messageId: string }> {
+  const {
+    leadId,
+    displayName,
+    normalizedEmail,
+    rawPhone,
+    safeContactTime,
+    postcode,
+    postcodeRegion,
+    salaryNum,
+    offerNum,
+    monthsNum,
+    triage,
+    partnerCheck,
+    conflictCheck,
+    scheduledAt,
+    inReplyToMessageId,
+    messageId,
+    isUpdateReply,
+    overrideTo,
+  } = params
+
+  const resolvedMessageId =
+    messageId || `<lead-${leadId || triage.triageId}@settlementcheck.co.uk>`
+
+  const targetEmail = overrideTo
+    ? Array.isArray(overrideTo)
+      ? overrideTo.join(',')
+      : overrideTo
+    : partnerCheck.verified && partnerCheck.targetEmail
+      ? partnerCheck.targetEmail
+      : process.env.NOTIFICATION_EMAIL
+
+  if (!targetEmail || !resend) {
+    return { emailId: null, messageId: resolvedMessageId }
+  }
+
+  const verdictLabel: Record<string, string> = {
+    BELOW_MINIMUM: 'Below notice + redundancy figures',
+    BELOW_TYPICAL: 'Below typical range',
+    WITHIN_RANGE: 'Within typical range',
+    ABOVE_TYPICAL: 'Above typical range',
+  }
+  const offerFormatted = offerNum != null ? `£${Number(offerNum).toLocaleString('en-GB')}` : 'Not provided'
+  const salaryFormatted = salaryNum != null ? `£${Number(salaryNum).toLocaleString('en-GB')}` : 'Not provided'
+  const serviceYears = monthsNum != null ? `${Math.floor(monthsNum / 12)}y ${monthsNum % 12}m` : 'Not provided'
+
+  const recipients = targetEmail.includes(',')
+    ? targetEmail.split(',').map(e => e.trim()).filter(Boolean)
+    : [targetEmail]
+
+  const firmLabel = partnerCheck.verified && partnerCheck.firmName
+    ? ` [Partner: ${partnerCheck.firmName}]`
+    : ''
+
+  const phoneDisplay = rawPhone || 'Not provided (Email preferred)'
+
+  const employerDisplay = conflictCheck?.employer_name?.trim()
+    ? conflictCheck.employer_name.trim()
+    : 'Not provided (solicitor to confirm on first call)'
+  const deadlineDisplay = conflictCheck?.signing_deadline
+    ? (DEADLINE_LABELS[conflictCheck.signing_deadline] || conflictCheck.signing_deadline)
+    : 'Not provided'
+  const draftDisplay =
+    conflictCheck?.has_draft_agreement === true
+      ? 'Yes (holds draft agreement)'
+      : conflictCheck?.has_draft_agreement === false
+        ? 'No'
+        : 'Not specified'
+
+  const baseSubject = `[${triage.matterTier}]${firmLabel} ${displayName} • SRA Triage (${triage.triageId})`
+  const subject = isUpdateReply ? `Re: ${baseSubject}` : baseSubject
+
+  const headers: Record<string, string> = {
+    'Message-ID': isUpdateReply
+      ? `<lead-${leadId || triage.triageId}-update-${Date.now()}@settlementcheck.co.uk>`
+      : resolvedMessageId,
+  }
+  if (isUpdateReply && inReplyToMessageId) {
+    headers['In-Reply-To'] = inReplyToMessageId
+    headers['References'] = inReplyToMessageId
+  }
+
+  const sendPayload: any = {
+    from: 'SettlementCheck <team@settlementcheck.co.uk>',
+    to: recipients,
+    subject,
+    replyTo: normalizedEmail,
+    headers,
+    ...(scheduledAt ? { scheduledAt } : {}),
+    text: `SRA QUALIFIED SOLICITOR INTAKE DOSSIER${isUpdateReply ? ' (CONFLICT CHECK UPDATE)' : ''}\nReference: ${triage.triageId}\nMatter Tier: ${triage.matterTier}\nPartner Routing: ${partnerCheck.verified ? (partnerCheck.firmName || 'Verified Partner') : 'SettlementCheck Primary Pool'}\n\nCLIENT CONTACT:\nName: ${displayName}\nEmail: ${normalizedEmail}\nPhone: ${phoneDisplay}\nPreferred Time: ${safeContactTime}\nPostcode: ${postcode || 'Not provided'}${postcodeRegion ? ` (${postcodeRegion})` : ''}\n\nCONFLICT CHECK & TIMELINE:\nEmployer Name: ${employerDisplay}\nSigning Deadline: ${deadlineDisplay}\nDraft Agreement Held: ${draftDisplay}\n\nSTATUTORY QUALIFICATION:\nSalary: ${salaryFormatted}\nService: ${serviceYears} (${triage.employment.tenureYears} yrs)\nTenure Status: ${triage.employment.tenureClassification === 'QUALIFIED_2_PLUS_YEARS' ? 'Qualified (2+ yrs) - Full ERA 1996 s.94/98 rights' : 'Tactical (Under 2 yrs) - Section 108 threshold applies'}\nLimitation: ${triage.regulatoryLimitation.statutoryDeadlineNotice}\n\nCOMMERCIAL & FEES:\nOffer: ${offerFormatted}\nVerdict: ${verdictLabel[triage.commercialOffer.verdict] ?? triage.commercialOffer.verdict}\nS.203(3) Fee Contribution: ${triage.commercialOffer.standardFeeBenchmark}\n\nSRA COMPLIANCE NOTES:\n${triage.sraComplianceNotes.map(n => `- ${n}`).join('\n')}`,
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 600px; margin: 0 auto; padding: 24px 16px; color: #0B1F3A;">
+        <div style="background: #0B1F3A; padding: 16px 20px; border-radius: 8px 8px 0 0; color: #ffffff;">
+          <span style="font-family: monospace; font-size: 11px; text-transform: uppercase; color: #D9603B; letter-spacing: 0.1em; font-weight: 700;">
+            SRA Qualified Solicitor Intake${isUpdateReply ? ' (Conflict Check Update)' : ''} &bull; ${triage.triageId}${firmLabel}
+          </span>
+          <h1 style="font-size: 20px; font-weight: 700; color: #ffffff; margin: 6px 0 0; letter-spacing: -0.015em;">
+            ${escapeHtml(triage.matterTier)}: ${escapeHtml(displayName)}
+          </h1>
+        </div>
+
+        <div style="border: 1px solid #E2DCCE; border-top: none; padding: 20px; border-radius: 0 0 8px 8px; background: #ffffff;">
+          <div style="background: ${conflictCheck?.employer_name ? '#FDF5F2' : '#F7F4EE'}; border: 1px solid ${conflictCheck?.employer_name ? '#E8C5B8' : '#E2DCCE'}; border-radius: 8px; padding: 12px 14px; margin-bottom: 18px;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #D9603B; letter-spacing: 0.06em; margin-bottom: 6px;">
+              Conflict Check &amp; Timeline
+            </div>
+            <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+              <tr>
+                <td style="padding: 4px 0; color: #5B6577; width: 150px;">Employer Name</td>
+                <td style="padding: 4px 0; color: #0B1F3A; font-weight: ${conflictCheck?.employer_name ? '700' : '500'};">${escapeHtml(employerDisplay)}</td>
+              </tr>
+              <tr>
+                <td style="padding: 4px 0; color: #5B6577;">Signing Deadline</td>
+                <td style="padding: 4px 0; color: #0B1F3A; font-weight: 500;">${escapeHtml(deadlineDisplay)}</td>
+              </tr>
+              <tr>
+                <td style="padding: 4px 0; color: #5B6577;">Draft Agreement</td>
+                <td style="padding: 4px 0; color: #0B1F3A; font-weight: 500;">${escapeHtml(draftDisplay)}</td>
+              </tr>
+            </table>
+          </div>
+
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px;">
+            <tr>
+              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; width: 150px;">Client Name</td>
+              <td style="padding: 9px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${escapeHtml(displayName)}</td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Email</td>
+              <td style="padding: 9px 0; font-weight: 500; border-bottom: 1px solid #F0ECE1;"><a href="mailto:${escapeHtml(normalizedEmail)}" style="color: #D9603B;">${escapeHtml(normalizedEmail)}</a></td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Phone</td>
+              <td style="padding: 9px 0; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${rawPhone ? `<a href="tel:${escapeHtml(rawPhone)}" style="color: #D9603B;">${escapeHtml(rawPhone)}</a>` : '<span style="color: #5B6577;">Not provided (Email preferred)</span>'}</td>
+            </tr>
+            ${postcode ? `<tr>
+              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Postcode</td>
+              <td style="padding: 9px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${escapeHtml(postcode)}${postcodeRegion ? ` (${escapeHtml(postcodeRegion)})` : ''}</td>
+            </tr>` : ''}
+            <tr>
+              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Preferred Contact</td>
+              <td style="padding: 9px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${escapeHtml(safeContactTime)}</td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Tenure (ERA s.108)</td>
+              <td style="padding: 9px 0; font-weight: 600; border-bottom: 1px solid #F0ECE1; color: ${triage.employment.tenureClassification === 'QUALIFIED_2_PLUS_YEARS' ? '#1e7e34' : '#856404'};">
+                ${serviceYears} (${triage.employment.tenureYears} yrs) &bull; ${triage.employment.tenureClassification}
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Annual Salary</td>
+              <td style="padding: 9px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${salaryFormatted}</td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Current Offer</td>
+              <td style="padding: 9px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${offerFormatted}</td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Verdict</td>
+              <td style="padding: 9px 0; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${verdictLabel[triage.commercialOffer.verdict] ?? triage.commercialOffer.verdict}</td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Fee Contribution (s.203)</td>
+              <td style="padding: 9px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${triage.commercialOffer.standardFeeBenchmark}</td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 0; color: #5B6577;">Limitation Status</td>
+              <td style="padding: 9px 0; color: #0B1F3A; font-size: 12px;">${triage.regulatoryLimitation.statutoryDeadlineNotice}</td>
+            </tr>
+          </table>
+
+          <div style="background: #F7F4EE; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #5B6577; letter-spacing: 0.05em; margin-bottom: 6px;">
+              SRA Triage Advisory Notes
+            </div>
+            <ul style="margin: 0; padding-left: 18px; color: #374151; font-size: 12px; line-height: 1.5;">
+              ${triage.sraComplianceNotes.map(n => `<li>${n}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div style="padding: 12px; background: #f9fafb; border-radius: 6px; font-size: 12px; color: #6b7280;">
+            Reply directly to this email to contact the lead during their preferred time: <strong>${safeContactTime}</strong>.
+          </div>
+        </div>
+      </div>
+    `,
+  }
+
+  const res = await resend.emails.send(sendPayload)
+  return { emailId: res?.data?.id ?? null, messageId: resolvedMessageId }
+}
+
 /**
  * Unified Lead Ingestion Service:
  * Handles validation, SRA triage evaluation, Supabase storage with schema fallbacks,
@@ -252,7 +481,8 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
   const trimmedName = rawFirstName.trim()
   const nameParts = trimmedName.split(/\s+/)
   const firstName = nameParts[0] || ''
-  const lastName = input.lastName || input.last_name || nameParts.slice(1).join(' ') || 'Client'
+  const lastName = input.lastName || input.last_name || nameParts.slice(1).join(' ') || ''
+  const displayName = lastName ? `${firstName} ${lastName}` : firstName
 
   const rawEmail = input.email || ''
   const normalizedEmail = rawEmail.trim().toLowerCase()
@@ -340,7 +570,7 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
   try {
     preFlightDossier = await AgenticOrchestrator.executeCaseDossier({
       firstName,
-      lastName,
+      lastName: lastName || undefined,
       email: normalizedEmail,
       phone: rawPhone,
       salary: salaryNum || 45000,
@@ -467,116 +697,46 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
     }
   }
 
-  // ── 7. Notification Dispatch ──────────────────────────────────────────────
-  const targetEmail = partnerCheck.verified && partnerCheck.targetEmail
-    ? partnerCheck.targetEmail
-    : process.env.NOTIFICATION_EMAIL
-
-  if (!isTest && targetEmail && resend) {
-    const verdictLabel: Record<string, string> = {
-      BELOW_MINIMUM: 'Below notice + redundancy figures',
-      BELOW_TYPICAL: 'Below typical range',
-      WITHIN_RANGE: 'Within typical range',
-      ABOVE_TYPICAL: 'Above typical range',
-    }
-    const offerFormatted = offerNum != null ? `£${Number(offerNum).toLocaleString('en-GB')}` : 'Not provided'
-    const salaryFormatted = salaryNum != null ? `£${Number(salaryNum).toLocaleString('en-GB')}` : 'Not provided'
-    const serviceYears = monthsNum != null ? `${Math.floor(monthsNum / 12)}y ${monthsNum % 12}m` : 'Not provided'
-
-    const recipients = targetEmail.includes(',')
-      ? targetEmail.split(',').map(e => e.trim()).filter(Boolean)
-      : [targetEmail]
-
-    const firmLabel = partnerCheck.verified && partnerCheck.firmName
-      ? ` [Partner: ${partnerCheck.firmName}]`
-      : ''
-
-    const phoneDisplay = rawPhone || 'Not provided (Email preferred)'
-
+  // ── 7. Deferred Notification Dispatch (2-minute grace window) ─────────────
+  if (!isTest) {
     try {
-      await resend.emails.send({
-        from: 'SettlementCheck <team@settlementcheck.co.uk>',
-        to: recipients,
-        subject: `[${triage.matterTier}]${firmLabel} ${firstName} • SRA Triage (${triage.triageId})`,
-        replyTo: normalizedEmail,
-        text: `SRA QUALIFIED SOLICITOR INTAKE DOSSIER\nReference: ${triage.triageId}\nMatter Tier: ${triage.matterTier}\nPartner Routing: ${partnerCheck.verified ? (partnerCheck.firmName || 'Verified Partner') : 'SettlementCheck Primary Pool'}\n\nCLIENT CONTACT:\nName: ${firstName} ${lastName}\nEmail: ${normalizedEmail}\nPhone: ${phoneDisplay}\nPreferred Time: ${safeContactTime}\nPostcode: ${postcode || 'Not provided'}${postcodeRegion ? ` (${postcodeRegion})` : ''}\n\nSTATUTORY QUALIFICATION:\nSalary: ${salaryFormatted}\nService: ${serviceYears} (${triage.employment.tenureYears} yrs)\nTenure Status: ${triage.employment.tenureClassification === 'QUALIFIED_2_PLUS_YEARS' ? 'Qualified (2+ yrs) - Full ERA 1996 s.94/98 rights' : 'Tactical (Under 2 yrs) - Section 108 threshold applies'}\nLimitation: ${triage.regulatoryLimitation.statutoryDeadlineNotice}\n\nCOMMERCIAL & FEES:\nOffer: ${offerFormatted}\nVerdict: ${verdictLabel[triage.commercialOffer.verdict] ?? triage.commercialOffer.verdict}\nS.203(3) Fee Contribution: ${triage.commercialOffer.standardFeeBenchmark}\n\nSRA COMPLIANCE NOTES:\n${triage.sraComplianceNotes.map(n => `- ${n}`).join('\n')}`,
-        html: `
-          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 600px; margin: 0 auto; padding: 24px 16px; color: #0B1F3A;">
-            <div style="background: #0B1F3A; padding: 16px 20px; border-radius: 8px 8px 0 0; color: #ffffff;">
-              <span style="font-family: monospace; font-size: 11px; text-transform: uppercase; color: #D9603B; letter-spacing: 0.1em; font-weight: 700;">
-                SRA Qualified Solicitor Intake &bull; ${triage.triageId}${firmLabel}
-              </span>
-              <h1 style="font-size: 20px; font-weight: 700; color: #ffffff; margin: 6px 0 0; letter-spacing: -0.015em;">
-                ${escapeHtml(triage.matterTier)}: ${escapeHtml(firstName)} ${escapeHtml(lastName)}
-              </h1>
-            </div>
-
-            <div style="border: 1px solid #E2DCCE; border-top: none; padding: 20px; border-radius: 0 0 8px 8px; background: #ffffff;">
-              <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px;">
-                <tr>
-                  <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; width: 150px;">Client Name</td>
-                  <td style="padding: 9px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${escapeHtml(firstName)} ${escapeHtml(lastName)}</td>
-                </tr>
-                <tr>
-                  <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Email</td>
-                  <td style="padding: 9px 0; font-weight: 500; border-bottom: 1px solid #F0ECE1;"><a href="mailto:${escapeHtml(normalizedEmail)}" style="color: #D9603B;">${escapeHtml(normalizedEmail)}</a></td>
-                </tr>
-                <tr>
-                  <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Phone</td>
-                  <td style="padding: 9px 0; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${rawPhone ? `<a href="tel:${escapeHtml(rawPhone)}" style="color: #D9603B;">${escapeHtml(rawPhone)}</a>` : '<span style="color: #5B6577;">Not provided (Email preferred)</span>'}</td>
-                </tr>
-                ${postcode ? `<tr>
-                  <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Postcode</td>
-                  <td style="padding: 9px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${escapeHtml(postcode)}${postcodeRegion ? ` (${escapeHtml(postcodeRegion)})` : ''}</td>
-                </tr>` : ''}
-                <tr>
-                  <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Preferred Contact</td>
-                  <td style="padding: 9px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${escapeHtml(safeContactTime)}</td>
-                </tr>
-                <tr>
-                  <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Tenure (ERA s.108)</td>
-                  <td style="padding: 9px 0; font-weight: 600; border-bottom: 1px solid #F0ECE1; color: ${triage.employment.tenureClassification === 'QUALIFIED_2_PLUS_YEARS' ? '#1e7e34' : '#856404'};">
-                    ${serviceYears} (${triage.employment.tenureYears} yrs) &bull; ${triage.employment.tenureClassification}
-                  </td>
-                </tr>
-                <tr>
-                  <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Annual Salary</td>
-                  <td style="padding: 9px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${salaryFormatted}</td>
-                </tr>
-                <tr>
-                  <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Current Offer</td>
-                  <td style="padding: 9px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${offerFormatted}</td>
-                </tr>
-                <tr>
-                  <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Verdict</td>
-                  <td style="padding: 9px 0; font-weight: 600; border-bottom: 1px solid #F0ECE1;">${verdictLabel[triage.commercialOffer.verdict] ?? triage.commercialOffer.verdict}</td>
-                </tr>
-                <tr>
-                  <td style="padding: 9px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1;">Fee Contribution (s.203)</td>
-                  <td style="padding: 9px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1;">${triage.commercialOffer.standardFeeBenchmark}</td>
-                </tr>
-                <tr>
-                  <td style="padding: 9px 0; color: #5B6577;">Limitation Status</td>
-                  <td style="padding: 9px 0; color: #0B1F3A; font-size: 12px;">${triage.regulatoryLimitation.statutoryDeadlineNotice}</td>
-                </tr>
-              </table>
-
-              <div style="background: #F7F4EE; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px;">
-                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #5B6577; letter-spacing: 0.05em; margin-bottom: 6px;">
-                  SRA Triage Advisory Notes
-                </div>
-                <ul style="margin: 0; padding-left: 18px; color: #374151; font-size: 12px; line-height: 1.5;">
-                  ${triage.sraComplianceNotes.map(n => `<li>${n}</li>`).join('')}
-                </ul>
-              </div>
-
-              <div style="padding: 12px; background: #f9fafb; border-radius: 6px; font-size: 12px; color: #6b7280;">
-                Reply directly to this email to contact the lead during their preferred time: <strong>${safeContactTime}</strong>.
-              </div>
-            </div>
-          </div>
-        `,
+      const scheduledAt = new Date(Date.now() + 2 * 60 * 1000).toISOString()
+      const { emailId, messageId } = await sendSolicitorDossierEmail({
+        leadId,
+        displayName,
+        normalizedEmail,
+        rawPhone,
+        safeContactTime,
+        postcode,
+        postcodeRegion,
+        salaryNum,
+        offerNum,
+        monthsNum,
+        triage,
+        partnerCheck,
+        conflictCheck: null,
+        scheduledAt,
       })
+
+      if (dbPersisted && leadId) {
+        const updatedBenchmark = {
+          ...(typeof effectiveBenchmarkData === 'object' && effectiveBenchmarkData !== null
+            ? effectiveBenchmarkData
+            : {}),
+          dossier_email_id: emailId,
+          dossier_message_id: messageId,
+          dossier_dispatched: false,
+          dossier_snapshot: {
+            displayName,
+            triage,
+            partnerCheck,
+          },
+        }
+        await supabase
+          .from('leads')
+          .update({ benchmark_data: updatedBenchmark })
+          .eq('id', leadId)
+      }
     } catch (emailErr) {
       console.error('Owner notification email failed (non-fatal):', emailErr)
     }

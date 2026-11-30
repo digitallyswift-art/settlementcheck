@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
+import { resend } from '@/lib/resend';
 import { rateLimitRequest, getRateLimitHeaders } from '@/lib/security/rate-limiter';
+import { sendSolicitorDossierEmail } from '@/lib/leads/lead-ingestion-service';
+import { evaluateSraLeadTriage } from '@/lib/leads/triage-contract';
 
 const ALLOWED_DEADLINES = new Set([
   'within_48h',
@@ -30,6 +33,7 @@ async function handleEnrich(req: NextRequest) {
     const body = await req.json();
     const leadId = typeof body.leadId === 'string' ? body.leadId.trim() : '';
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const skipped = Boolean(body.skipped);
     const employerName =
       typeof body.employerName === 'string' ? body.employerName.trim().slice(0, 140) : '';
     const signingDeadline =
@@ -46,26 +50,29 @@ async function handleEnrich(req: NextRequest) {
       );
     }
 
-    if (!employerName && !signingDeadline && hasDraftAgreement === undefined) {
+    if (!skipped && !employerName && !signingDeadline && hasDraftAgreement === undefined) {
       return NextResponse.json(
         { success: false, error: 'Please provide at least one optional detail to save.' },
         { status: 400 }
       );
     }
 
-    const conflictPayload = {
-      ...(employerName ? { employer_name: employerName } : {}),
-      ...(signingDeadline ? { signing_deadline: signingDeadline } : {}),
-      ...(hasDraftAgreement !== undefined ? { has_draft_agreement: hasDraftAgreement } : {}),
-      purpose: 'sra_code_6_2_conflict_check',
-      provided_at: new Date().toISOString(),
-    };
+    const conflictPayload = skipped
+      ? { skipped: true, provided_at: new Date().toISOString() }
+      : {
+          ...(employerName ? { employer_name: employerName } : {}),
+          ...(signingDeadline ? { signing_deadline: signingDeadline } : {}),
+          ...(hasDraftAgreement !== undefined ? { has_draft_agreement: hasDraftAgreement } : {}),
+          purpose: 'sra_code_6_2_conflict_check',
+          provided_at: new Date().toISOString(),
+        };
 
     // Offline / dev fallback IDs succeed gracefully without DB mutation
     if (!leadId || leadId.startsWith('lead_offline_')) {
       return NextResponse.json({
         success: true,
-        enriched: true,
+        enriched: !skipped,
+        skipped,
         conflictCheck: conflictPayload,
       });
     }
@@ -73,7 +80,9 @@ async function handleEnrich(req: NextRequest) {
     // Require BOTH leadId AND matching email to prevent BOLA/ID enumeration
     const { data: existing, error: fetchErr } = await supabase
       .from('leads')
-      .select('id, email, benchmark_data')
+      .select(
+        'id, first_name, email, phone, contact_time, verdict, offer_amount, salary, months_service, postcode, postcode_region, benchmark_data'
+      )
       .eq('id', leadId)
       .eq('email', email)
       .maybeSingle();
@@ -90,8 +99,92 @@ async function handleEnrich(req: NextRequest) {
         ? existing.benchmark_data
         : {};
 
+    const dossierEmailId =
+      typeof currentBenchmark.dossier_email_id === 'string' ? currentBenchmark.dossier_email_id : null;
+    const dossierMessageId =
+      typeof currentBenchmark.dossier_message_id === 'string' ? currentBenchmark.dossier_message_id : undefined;
+    const alreadyDispatched = Boolean(currentBenchmark.dossier_dispatched);
+    const snapshot = currentBenchmark.dossier_snapshot as
+      | { displayName?: string; triage?: any; partnerCheck?: any }
+      | undefined;
+
+    let dispatchedNow = alreadyDispatched;
+
+    if (resend && !currentBenchmark.is_test) {
+      const displayName = snapshot?.displayName || existing.first_name || 'Employee';
+      const triage =
+        snapshot?.triage ||
+        evaluateSraLeadTriage({
+          firstName: existing.first_name || 'Employee',
+          email: existing.email,
+          phone: existing.phone || '',
+          preferredContactTime: existing.contact_time || 'Morning',
+          postcode: existing.postcode || undefined,
+          postcodeRegion: existing.postcode_region || undefined,
+          salary: existing.salary ?? null,
+          monthsService: existing.months_service ?? null,
+          offerAmount: existing.offer_amount ?? null,
+          verdict: existing.verdict || 'unknown',
+        });
+      const partnerCheck = snapshot?.partnerCheck || { verified: false };
+
+      let cancelledScheduled = false;
+      if (dossierEmailId && !alreadyDispatched) {
+        try {
+          const cancelRes = await resend.emails.cancel(dossierEmailId);
+          if (!cancelRes?.error) {
+            cancelledScheduled = true;
+          }
+        } catch {
+          cancelledScheduled = false;
+        }
+      }
+
+      if (cancelledScheduled || !dossierEmailId) {
+        // Scheduled email cancelled before send — dispatch single complete email now
+        await sendSolicitorDossierEmail({
+          leadId: existing.id,
+          displayName,
+          normalizedEmail: existing.email,
+          rawPhone: existing.phone || '',
+          safeContactTime: existing.contact_time || 'Morning',
+          postcode: existing.postcode || null,
+          postcodeRegion: existing.postcode_region || null,
+          salaryNum: existing.salary ?? null,
+          offerNum: existing.offer_amount ?? null,
+          monthsNum: existing.months_service ?? null,
+          triage,
+          partnerCheck,
+          conflictCheck: skipped ? null : conflictPayload,
+          messageId: dossierMessageId,
+        });
+        dispatchedNow = true;
+      } else if (!skipped) {
+        // Grace window already elapsed (> 2 mins) — send threaded Re: update with full dossier
+        await sendSolicitorDossierEmail({
+          leadId: existing.id,
+          displayName,
+          normalizedEmail: existing.email,
+          rawPhone: existing.phone || '',
+          safeContactTime: existing.contact_time || 'Morning',
+          postcode: existing.postcode || null,
+          postcodeRegion: existing.postcode_region || null,
+          salaryNum: existing.salary ?? null,
+          offerNum: existing.offer_amount ?? null,
+          monthsNum: existing.months_service ?? null,
+          triage,
+          partnerCheck,
+          conflictCheck: conflictPayload,
+          inReplyToMessageId: dossierMessageId,
+          isUpdateReply: true,
+        });
+        dispatchedNow = true;
+      }
+    }
+
     const updatedBenchmark = {
       ...currentBenchmark,
+      dossier_dispatched: dispatchedNow,
       conflict_check: {
         ...(currentBenchmark.conflict_check && typeof currentBenchmark.conflict_check === 'object'
           ? currentBenchmark.conflict_check
@@ -113,7 +206,8 @@ async function handleEnrich(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      enriched: true,
+      enriched: !skipped,
+      skipped,
       conflictCheck: conflictPayload,
     });
   } catch (err) {

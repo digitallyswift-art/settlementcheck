@@ -102,6 +102,17 @@ export default function PostSubmitConflictCard({
   const handleSkip = () => {
     setSkipped(true);
     trackClientEvent('lead_conflict_skipped', { source });
+    if (leadId && email) {
+      fetch('/api/lead/enrich/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          leadId,
+          email,
+          skipped: true,
+        }),
+      }).catch(() => {});
+    }
   };
 
   return (
