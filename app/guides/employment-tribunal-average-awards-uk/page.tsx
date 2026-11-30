@@ -12,17 +12,17 @@ import { safeJsonLdStringify } from '@/lib/seo/safe-json-ld'
 const STATIC_METADATA: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: {
-    absolute: 'Employment Tribunal Average Awards 2026 | SettlementCheck',
+    absolute: 'Employment Tribunal Awards: £7,564 Median | SettlementCheck',
   },
   description:
-    'Official MoJ tribunal compensation tables 2026. Unfair dismissal (£7,564 median), discrimination, £123,543 cap, and how settlement offers compare.',
+    'UK unfair dismissal median award is £7,564 (mean £13,541) with a £123,543 cap in April 2026. Compare MoJ tribunal tables against your settlement offer.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/guides/employment-tribunal-average-awards-uk/',
   },
   openGraph: {
-    title: 'Employment Tribunal Average Awards 2026 | SettlementCheck',
+    title: 'Employment Tribunal Awards: £7,564 Median | SettlementCheck',
     description:
-      'Official MoJ tribunal compensation tables 2026. Unfair dismissal (£7,564 median), discrimination, £123,543 cap, and how settlement offers compare.',
+      'UK unfair dismissal median award is £7,564 (mean £13,541) with a £123,543 cap in April 2026. Compare MoJ tribunal tables against your settlement offer.',
     url: 'https://settlementcheck.co.uk/guides/employment-tribunal-average-awards-uk/',
     type: 'website',
     locale: 'en_GB',
@@ -30,9 +30,9 @@ const STATIC_METADATA: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Employment Tribunal Average Awards 2026 | SettlementCheck',
+    title: 'Employment Tribunal Awards: £7,564 Median | SettlementCheck',
     description:
-      'Official MoJ tribunal compensation tables 2026. Unfair dismissal (£7,564 median), discrimination, £123,543 cap, and how settlement offers compare.',
+      'UK unfair dismissal median award is £7,564 (mean £13,541) with a £123,543 cap in April 2026. Compare MoJ tribunal tables against your settlement offer.',
   },
 }
 

@@ -273,7 +273,8 @@ export default function AveragePayoutGuide() {
                   <strong className="text-ink block text-[16px]">Ex-Gratia Compensation (Tax-Free up to £30,000)</strong>
                   <span className="text-muted text-[15px] leading-relaxed">
                     This is the discretionary sum offered to settle potential claims. Under ITEPA 2003 s.403, the first £30,000 is usually{' '}
-                    <Link href="/guides/tax-free-settlement-30000/" className="underline hover:text-ink">paid tax-free</Link>.
+                    <Link href="/guides/tax-free-settlement-30000/" className="underline hover:text-ink">paid tax-free</Link>. Estimate your net take-home with our{' '}
+                    <Link href="/settlement-agreement-tax-calculator/" className="underline hover:text-ink">settlement agreement tax calculator</Link>.
                   </span>
                 </div>
                 <div className="border-l-2 border-coral pl-4 py-1">
