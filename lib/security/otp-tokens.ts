@@ -138,3 +138,83 @@ export function verifyOtpSessionToken(
 
   return emailMatches && formTypeMatches
 }
+
+export interface LeadRevisitTokenPayload {
+  leadId: string
+  email: string
+  issuedAt: number
+  expiresAt: number
+}
+
+export const LEAD_REVISIT_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000 // 30 days
+
+/**
+ * Generates an HMAC-SHA256 signed token authorizing a lead owner to revisit
+ * and update their calculation figures for up to 30 days.
+ */
+export function generateLeadRevisitToken(leadId: string, email: string): string {
+  const payload: LeadRevisitTokenPayload = {
+    leadId: leadId.trim(),
+    email: email.trim().toLowerCase(),
+    issuedAt: Date.now(),
+    expiresAt: Date.now() + LEAD_REVISIT_TOKEN_TTL_MS,
+  }
+
+  const encodedPayload = Buffer.from(JSON.stringify(payload)).toString('base64url')
+  const signature = crypto
+    .createHmac('sha256', getOtpSecret())
+    .update(`revisit:${encodedPayload}`)
+    .digest('base64url')
+
+  return `${encodedPayload}.${signature}`
+}
+
+/**
+ * Verifies a lead revisit token's HMAC-SHA256 signature, expiration, and leadId binding.
+ * Returns { leadId, email } if valid, or null otherwise.
+ */
+export function verifyLeadRevisitToken(
+  token: string,
+  expectedLeadId: string
+): { leadId: string; email: string } | null {
+  if (!token || typeof token !== 'string' || !expectedLeadId || typeof expectedLeadId !== 'string') {
+    return null
+  }
+
+  const parts = token.split('.')
+  if (parts.length !== 2) return null
+
+  const [encodedPayload, signature] = parts
+  if (!encodedPayload || !signature) return null
+
+  const expectedSignature = crypto
+    .createHmac('sha256', getOtpSecret())
+    .update(`revisit:${encodedPayload}`)
+    .digest('base64url')
+
+  if (!timingSafeEqualStrings(signature, expectedSignature)) {
+    return null
+  }
+
+  try {
+    const rawJson = Buffer.from(encodedPayload, 'base64url').toString('utf-8')
+    const parsed = JSON.parse(rawJson) as LeadRevisitTokenPayload
+    if (
+      !parsed ||
+      typeof parsed.leadId !== 'string' ||
+      typeof parsed.email !== 'string' ||
+      typeof parsed.expiresAt !== 'number'
+    ) {
+      return null
+    }
+    if (Date.now() > parsed.expiresAt) {
+      return null
+    }
+    if (!timingSafeEqualStrings(parsed.leadId, expectedLeadId.trim())) {
+      return null
+    }
+    return { leadId: parsed.leadId, email: parsed.email.toLowerCase() }
+  } catch {
+    return null
+  }
+}

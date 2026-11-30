@@ -8,6 +8,7 @@ import {
 } from '@/lib/leads/triage-contract'
 import { AgenticOrchestrator } from '@/lib/agentic-engine'
 import { escapeHtml, isSafeIdentifier } from '@/lib/security/html-sanitizer'
+import { generateLeadRevisitToken } from '@/lib/security/otp-tokens'
 import { buildTrackedUrl, guideUtmContent } from '@/lib/utm'
 
 export interface UnifiedLeadInput {
@@ -810,6 +811,108 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
   return { subject, text, html }
 }
 
+export function buildEmployeeCalculationUpdatedEmail(params: {
+  firstName: string
+  salaryNum: number
+  offerNum: number
+  monthsNum: number
+  calculationUrl: string
+}) {
+  const { firstName, salaryNum, offerNum, monthsNum, calculationUrl } = params
+  const safeFirstName = escapeHtml(firstName)
+  const salaryFormatted = `£${Math.round(salaryNum).toLocaleString('en-GB')}`
+  const offerFormatted = `£${Math.round(offerNum).toLocaleString('en-GB')}`
+  const serviceFormatted = `${Math.floor(monthsNum / 12)}y ${monthsNum % 12}m`
+  const safeCalcUrl = escapeHtml(calculationUrl)
+
+  const headerLogoUrl = escapeHtml(
+    buildTrackedUrl('/', {
+      utm_source: 'email',
+      utm_medium: 'email',
+      utm_campaign: 'employee_calc_updated',
+      utm_content: 'header_logo',
+    })
+  )
+
+  const subject = 'Your updated figures have been sent - SettlementCheck'
+  const text = [
+    `Hi ${firstName},`,
+    '',
+    'We have updated your calculation and forwarded the revised figures to your independent SRA-regulated employment solicitor.',
+    '',
+    `Annual Salary: ${salaryFormatted}`,
+    `Current Offer: ${offerFormatted}`,
+    `Service Length: ${serviceFormatted}`,
+    '',
+    `Revisit your calculation: ${calculationUrl}`,
+    '',
+    'SettlementCheck • United Kingdom • team@settlementcheck.co.uk',
+  ].join('\n')
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+</head>
+<body style="margin: 0; padding: 0; background-color: #ffffff;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #ffffff;">
+    <tr>
+      <td align="center" style="padding: 32px 20px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 540px; text-align: left; font-family: ${EMAIL_SANS};">
+          <tr>
+            <td style="padding-bottom: 24px; border-bottom: 1px solid #E2DCCE;">
+              <a href="${headerLogoUrl}" style="display: inline-block; text-decoration: none;">
+                <span style="font-family: ${EMAIL_SERIF}; font-size: 18px; font-weight: 700; color: #0B1F3A;">SettlementCheck</span>
+              </a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding-top: 28px;">
+              <h1 style="font-family: ${EMAIL_SERIF}; font-size: 24px; font-weight: 700; color: #0B1F3A; margin: 0 0 14px; line-height: 1.25;">Your updated figures have been sent</h1>
+              <p style="color: #1A2F4E; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">Hi ${safeFirstName}, we have updated your enquiry with your revised numbers and forwarded them to your SRA-regulated solicitor.</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #F7F4EE; border: 1px solid #E2DCCE; border-radius: 10px; margin-bottom: 24px; font-variant-numeric: tabular-nums;">
+                <tr>
+                  <td style="padding: 16px 20px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size: 14px; line-height: 1.5;">
+                      <tr>
+                        <td style="padding: 4px 0; color: #5B6577;">Annual Salary</td>
+                        <td style="padding: 4px 0; color: #0B1F3A; font-weight: 600; text-align: right;">${salaryFormatted}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 8px 0 4px; color: #5B6577; border-top: 1px solid #E2DCCE;">Current Offer</td>
+                        <td style="padding: 8px 0 4px; color: #0B1F3A; font-weight: 600; text-align: right; border-top: 1px solid #E2DCCE;">${offerFormatted}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 8px 0 4px; color: #5B6577; border-top: 1px solid #E2DCCE;">Service Length</td>
+                        <td style="padding: 8px 0 4px; color: #0B1F3A; font-weight: 600; text-align: right; border-top: 1px solid #E2DCCE;">${escapeHtml(serviceFormatted)}</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 24px;">
+                <tr>
+                  <td align="center" style="background-color: #D9603B; border-radius: 8px;">
+                    <a href="${safeCalcUrl}" style="display: inline-block; padding: 12px 24px; font-size: 15px; font-weight: 700; color: #ffffff !important; text-decoration: none; border-radius: 8px;">
+                      <span style="color: #ffffff;">Revisit your calculation &rarr;</span>
+                    </a>
+                  </td>
+                </tr>
+              </table>
+              <p style="color: #8A93A3; font-size: 12px; line-height: 1.6; margin: 0; border-top: 1px solid #E2DCCE; padding-top: 16px;">SettlementCheck is an introduction service, not a law firm. Your employer is never notified.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`
+
+  return { subject, text, html }
+}
+
 /**
  * Unified Lead Ingestion Service:
  * Handles validation, SRA triage evaluation, Supabase storage with schema fallbacks,
@@ -1099,11 +1202,11 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
       )
 
       const rawCalculationUrl = (() => {
+        let baseCalc = `${baseAppUrl}/calculator/`
         if (sourceUrl && sourceUrl.includes('/results/?')) {
-          if (sourceUrl.startsWith('https://settlementcheck.co.uk')) return sourceUrl
-          if (sourceUrl.startsWith('/')) return `${baseAppUrl}${sourceUrl}`
-        }
-        if (salaryNum != null && salaryNum > 0 && offerNum != null && offerNum >= 0) {
+          if (sourceUrl.startsWith('https://settlementcheck.co.uk')) baseCalc = sourceUrl
+          else if (sourceUrl.startsWith('/')) baseCalc = `${baseAppUrl}${sourceUrl}`
+        } else if (salaryNum != null && salaryNum > 0 && offerNum != null && offerNum >= 0) {
           const params = new URLSearchParams()
           params.set('salary', String(salaryNum))
           if (monthsNum != null && monthsNum >= 0) {
@@ -1112,9 +1215,16 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
           }
           params.set('offer', String(offerNum))
           if (input.disputeReason) params.set('reason', String(input.disputeReason))
-          return `${baseAppUrl}/results/?${params.toString()}`
+          baseCalc = `${baseAppUrl}/results/?${params.toString()}`
         }
-        return `${baseAppUrl}/calculator/`
+
+        if (dbPersisted && leadId && baseCalc.includes('/results/')) {
+          const urlObj = new URL(baseCalc)
+          urlObj.searchParams.set('lid', leadId)
+          urlObj.searchParams.set('ltok', generateLeadRevisitToken(leadId, normalizedEmail))
+          return urlObj.toString()
+        }
+        return baseCalc
       })()
 
       const calculationUrl = buildTrackedUrl(rawCalculationUrl, {

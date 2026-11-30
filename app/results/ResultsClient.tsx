@@ -889,6 +889,48 @@ function ResultsContent() {
   const initialEmail = searchParams.get('email') ?? ''
   const focusIntake = searchParams.get('focus') === 'intake'
 
+  const [revisitCreds, setRevisitCreds] = useState<{ lid: string; ltok: string } | null>(null)
+  const [revisitState, setRevisitState] = useState<{
+    firstName: string
+    saved: { salary: number; offer: number; yearsNum: number; monthsNum: number; verdict: string }
+  } | null>(null)
+  const [revisitUpdating, setRevisitUpdating] = useState(false)
+  const [revisitUpdated, setRevisitUpdated] = useState(false)
+  const [revisitError, setRevisitError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const lid = searchParams.get('lid')
+    const ltok = searchParams.get('ltok')
+    if (!lid || !ltok) return
+
+    setRevisitCreds({ lid, ltok })
+
+    // Strip signed token from URL bar immediately to prevent history/Referer leakage
+    try {
+      const cleanUrl = new URL(window.location.href)
+      cleanUrl.searchParams.delete('lid')
+      cleanUrl.searchParams.delete('ltok')
+      window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash)
+    } catch {}
+
+    let cancelled = false
+    fetch(`/api/lead/update-calculation/?lid=${encodeURIComponent(lid)}&ltok=${encodeURIComponent(ltok)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.valid && data?.saved) {
+          setRevisitState({
+            firstName: data.firstName || '',
+            saved: data.saved,
+          })
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelled = true
+    }
+  }, [searchParams])
+
   const salary = parseFloat(inputs.salary)
   const yearsNum = parseFloat(inputs.yearsNum)
   const monthsNum = parseFloat(inputs.monthsNum)
@@ -941,6 +983,54 @@ function ResultsContent() {
     discrimination,
     contractualNotice,
     jurisdiction,
+  }
+
+  const hasRecalcChanges = Boolean(
+    revisitState &&
+      result &&
+      (salary !== revisitState.saved.salary ||
+        offer !== revisitState.saved.offer ||
+        Math.floor(yearsNum) !== revisitState.saved.yearsNum ||
+        Math.floor(monthsNum) !== revisitState.saved.monthsNum ||
+        result.verdict !== revisitState.saved.verdict)
+  )
+
+  async function handleConfirmRecalcUpdate() {
+    if (!revisitCreds || !result || !hasRecalcChanges) return
+    setRevisitUpdating(true)
+    setRevisitError(null)
+    setRevisitUpdated(false)
+    try {
+      const res = await fetch('/api/lead/update-calculation/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lid: revisitCreds.lid,
+          ltok: revisitCreds.ltok,
+          salary,
+          offer,
+          yearsNum: Math.floor(yearsNum),
+          monthsNum: Math.floor(monthsNum),
+          verdict: result.verdict,
+          reason,
+          discrimination,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || 'Could not update your figures right now.')
+      }
+      setRevisitState((prev) =>
+        prev ? { ...prev, saved: data.updated } : prev
+      )
+      setRevisitUpdated(true)
+    } catch (err: unknown) {
+      setRevisitError(
+        err instanceof Error ? err.message : 'Could not update your figures right now.'
+      )
+    } finally {
+      setRevisitUpdating(false)
+    }
   }
 
   function handleScrollToIntake() {
@@ -1012,25 +1102,113 @@ function ResultsContent() {
                 id="solicitor-intake-section"
                 className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-[96px] no-print"
               >
-                <InlineSolicitorIntakeCard
-                  verdict={result.verdict}
-                  offer={offer}
-                  salary={salary}
-                  years={yearsNum}
-                  disputeReason={reason}
-                  disputeReasonLabel={REASON_LABELS[reason] ?? ''}
-                  sourceUrl="/results/"
-                  initialEmail={initialEmail}
-                  hideEmailCapture={focusIntake && !!initialEmail}
-                  saveParams={saveParams}
-                  resultSummary={{
-                    minimum: result.minimum,
-                    typicalLow: result.typicalLow,
-                    typicalHigh: result.typicalHigh,
-                    typicalHighUncapped: result.typicalHighUncapped,
-                    estimatedNet: result.estimatedNet,
-                  }}
-                />
+                {revisitState ? (
+                  <div
+                    id="solicitor-intake-card"
+                    className="bg-white border border-[#E2DCCE] rounded-xl overflow-hidden shadow-md"
+                  >
+                    <div className="h-1.5 bg-[#0B1F3A]" />
+                    <div className="p-5 sm:p-6">
+                      <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#C24D29] mb-1.5">
+                        Enquiry Active &bull; Private
+                      </span>
+                      <h2 className="font-serif text-[22px] sm:text-[24px] font-bold text-[#0B1F3A] m-0 mb-2 leading-[1.22]">
+                        {revisitState.firstName
+                          ? `Welcome back, ${revisitState.firstName}`
+                          : 'Welcome back'}
+                      </h2>
+                      <p className="text-[14px] text-[#525D70] leading-[1.55] m-0 mb-4">
+                        Your details are already with an independent SRA-regulated employment solicitor.
+                      </p>
+
+                      {revisitUpdated && !hasRecalcChanges && (
+                        <div className="p-3.5 rounded-xl bg-[#F7F4EE] border border-[#E2DCCE] text-[14px] text-[#0B1F3A] mb-3">
+                          <strong>Updated figures sent.</strong> Your solicitor has the latest numbers, and a confirmation email is on its way to you.
+                        </div>
+                      )}
+
+                      {hasRecalcChanges ? (
+                        <div className="space-y-3">
+                          <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E2DCCE] text-[13px] text-[#0B1F3A] space-y-1.5 tabular-nums">
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-[#C24D29]">
+                              Confirm Updated Figures
+                            </div>
+                            {salary !== revisitState.saved.salary && (
+                              <div className="flex justify-between">
+                                <span className="text-[#525D70]">Annual salary</span>
+                                <span className="font-semibold">
+                                  £{Math.round(revisitState.saved.salary).toLocaleString('en-GB')} &rarr; £{Math.round(salary).toLocaleString('en-GB')}
+                                </span>
+                              </div>
+                            )}
+                            {offer !== revisitState.saved.offer && (
+                              <div className="flex justify-between">
+                                <span className="text-[#525D70]">Offer amount</span>
+                                <span className="font-semibold">
+                                  £{Math.round(revisitState.saved.offer).toLocaleString('en-GB')} &rarr; £{Math.round(offer).toLocaleString('en-GB')}
+                                </span>
+                              </div>
+                            )}
+                            {(Math.floor(yearsNum) !== revisitState.saved.yearsNum ||
+                              Math.floor(monthsNum) !== revisitState.saved.monthsNum) && (
+                              <div className="flex justify-between">
+                                <span className="text-[#525D70]">Service length</span>
+                                <span className="font-semibold">
+                                  {revisitState.saved.yearsNum}y {revisitState.saved.monthsNum}m &rarr; {Math.floor(yearsNum)}y {Math.floor(monthsNum)}m
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          {revisitError && (
+                            <div role="alert" className="p-3 bg-[#FBF0EE] border border-[#D9A99E] rounded-xl text-[13px] font-medium text-[#A8341F]">
+                              {revisitError}
+                            </div>
+                          )}
+
+                          <button
+                            type="button"
+                            disabled={revisitUpdating}
+                            onClick={handleConfirmRecalcUpdate}
+                            className={`w-full min-h-[48px] py-3 px-4 rounded-xl text-white font-bold text-[15px] cursor-pointer border-0 transition ${
+                              revisitUpdating
+                                ? 'bg-[#E2DCCE] text-[#525D70] cursor-not-allowed'
+                                : 'bg-[#C24D29] hover:bg-[#A83E1E] shadow-[0_4px_16px_rgba(194,77,41,0.28)]'
+                            }`}
+                          >
+                            {revisitUpdating
+                              ? 'Sending updated figures...'
+                              : 'Confirm & send updated figures →'}
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="text-[13px] text-[#525D70] leading-[1.5] m-0">
+                          Edit any figure on the left if your employer updates your offer or salary, then confirm here to send the revised numbers to your solicitor.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <InlineSolicitorIntakeCard
+                    verdict={result.verdict}
+                    offer={offer}
+                    salary={salary}
+                    years={yearsNum}
+                    disputeReason={reason}
+                    disputeReasonLabel={REASON_LABELS[reason] ?? ''}
+                    sourceUrl="/results/"
+                    initialEmail={initialEmail}
+                    hideEmailCapture={focusIntake && !!initialEmail}
+                    saveParams={saveParams}
+                    resultSummary={{
+                      minimum: result.minimum,
+                      typicalLow: result.typicalLow,
+                      typicalHigh: result.typicalHigh,
+                      typicalHighUncapped: result.typicalHighUncapped,
+                      estimatedNet: result.estimatedNet,
+                    }}
+                  />
+                )}
               </div>
 
               {/* 3. What Happens Next (Left on Desktop, 3rd on Mobile) */}
