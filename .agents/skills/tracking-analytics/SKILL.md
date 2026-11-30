@@ -35,6 +35,10 @@ Standardises GA4 event tracking and outbound UTM attribution across **Settlement
    - Never pass PII (`email`, `phone`, `name`, `postcode`, `sra_number`) or financial inputs (`salary`, `offer`, `age`) in GA4 event params.
    - Be mindful of Next.js App Router soft navigations: `app/layout.tsx` strips sensitive query params on initial hard load; any GTM Page View / History Change trigger must not forward raw `salary`/`offer`/`discrimination` params.
 
+5. **Consent-Event Reactivity & Experiment Telemetry Hygiene**:
+   - Any telemetry hook gated by `hasAnalyticsConsent()` must subscribe to `CONSENT_CHANGED_EVENT` (`sc:consent-changed`) so visitors who accept cookies after landing on `/calculator/` are still enrolled once (`sc_calc_enrolled_sent` guard).
+   - Server-side experiment telemetry (`lib/experiments/experiment-service.ts`, `scripts/experiments/*.mjs`) must log Supabase errors, paginate `.range()` past 1,000 rows, and never silently treat DB failures as `0` sessions.
+
 ---
 
 ## 2. Core Workflows
@@ -54,3 +58,5 @@ Standardises GA4 event tracking and outbound UTM attribution across **Settlement
    - B2C events (`generate_lead`, `qualify_lead`, `lead_submitted`) mixed with solicitor onboarding
    - Outbound email templates missing `buildTrackedUrl` / `utm_source`
    - Lead/funnel events missing `audience_role`
+   - `hasAnalyticsConsent()`-gated telemetry effects missing `CONSENT_CHANGED_EVENT` listeners or session deduplication
+   - Unpaginated or silent-fallback `experiment_events` queries

@@ -54,15 +54,30 @@ async function runAutonomousEvaluation() {
   const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-  if (supabaseUrl && supabaseKey && !supabaseKey.includes('your-service-role-key')) {
+  if (!supabaseUrl || !supabaseKey || supabaseKey.includes('your-service-role-key')) {
+    console.warn('⚠️ Supabase credentials missing or placeholder; checking local events store.')
+  } else {
     try {
       const { createClient } = await import('@supabase/supabase-js')
       const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false } })
-      const { data, error } = await supabase
-        .from('experiment_events')
-        .select('variant, event_type, created_at')
-        .eq('experiment_id', experimentId)
-      if (!error && data) events = data
+      const pageSize = 1000
+      let from = 0
+      while (true) {
+        const { data, error } = await supabase
+          .from('experiment_events')
+          .select('variant, event_type, created_at')
+          .eq('experiment_id', experimentId)
+          .in('event_type', ['enrolled', 'completed', 'lead_submitted'])
+          .range(from, from + pageSize - 1)
+        if (error) {
+          console.warn('⚠️ Supabase query error:', error.message)
+          break
+        }
+        if (!data || data.length === 0) break
+        events.push(...data)
+        if (data.length < pageSize) break
+        from += pageSize
+      }
     } catch (e) {
       console.warn('Could not query Supabase, checking local events store:', e.message)
     }

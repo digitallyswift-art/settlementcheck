@@ -4,7 +4,7 @@ import { Suspense, useMemo, useState, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
 import SteppedCalculator, { CalcPayload, InitialCalcValues } from '@/components/SteppedCalculator'
-import { hasAnalyticsConsent } from '@/lib/consent'
+import { CONSENT_CHANGED_EVENT, hasAnalyticsConsent } from '@/lib/consent'
 
 const ThematicCalculator = dynamic(() => import('@/components/ThematicCalculator'), {
   loading: () => (
@@ -70,7 +70,7 @@ function CalculatorInner() {
       }
 
       // 2. Client session persistence — gated by UK PECR analytics consent
-      let localAssigned: 'sequential' | 'thematic' = 'sequential'
+      let localAssigned: 'sequential' | 'thematic' = variant
       if (hasAnalyticsConsent()) {
         try {
           const stored = sessionStorage.getItem('sc_calc_assigned_variant')
@@ -78,14 +78,23 @@ function CalculatorInner() {
             localAssigned = stored
             if (!userInteractedRef.current) setVariant(stored)
           } else {
-            localAssigned = 'sequential'
+            localAssigned = userInteractedRef.current
+              ? variant
+              : Math.random() < 0.5
+                ? 'sequential'
+                : 'thematic'
             sessionStorage.setItem('sc_calc_assigned_variant', localAssigned)
+            if (!userInteractedRef.current) setVariant(localAssigned)
+          }
+
+          if (!sessionStorage.getItem('sc_calc_enrolled_sent')) {
+            sessionStorage.setItem('sc_calc_enrolled_sent', '1')
             fetch('/api/telemetry/experiment-event/', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 experiment_id: 'calc_ux_v2',
-                variant: 'sequential',
+                variant: localAssigned,
                 event_type: 'enrolled',
                 stage_number: 1,
               }),
@@ -115,8 +124,13 @@ function CalculatorInner() {
     }
 
     reconcileVariantNonBlocking()
+    const handleConsentChange = () => {
+      if (!cancelled) reconcileVariantNonBlocking()
+    }
+    window.addEventListener(CONSENT_CHANGED_EVENT, handleConsentChange)
     return () => {
       cancelled = true
+      window.removeEventListener(CONSENT_CHANGED_EVENT, handleConsentChange)
     }
   }, [searchParams, userInteractedRef])
 
@@ -148,6 +162,10 @@ function CalculatorInner() {
       jurisdiction:      payload.inputs.jurisdiction || searchParams.get('jurisdiction') || 'GB',
       variant:           variant,
     })
+    if (searchParams.get('canary') === '1') {
+      p.set('canary', '1')
+      try { sessionStorage.setItem('sc_canary_mode', '1') } catch {}
+    }
     router.push(`/results/?${p.toString()}`)
   }
 

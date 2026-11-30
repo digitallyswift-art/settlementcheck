@@ -45,4 +45,9 @@ Strict operational rules for all AI coding and architecting in SettlementCheck:
 - **Truthful Progress Bars**: Compute progress from actual completed fields or completed steps (never display `50% complete` on an empty Step 1).
 - **Zero Hand-Estimated Statutory Examples**: Every worked example or B2B sample dossier showing statutory redundancy or tax splits MUST be verified against ERA 1996 s.162 (exact age-band multipliers `0.5× / 1.0× / 1.5×`, April 2026 £751/wk cap) and ITEPA 2003 s.402D/s.403 (PILON is always taxable as earnings and never uses the £30,000 s.403 exemption).
 
+## 9. Telemetry, A/B Experiment & Cron Invariants
+- **No Silent Fallbacks in Telemetry or Digests**: Never swallow Supabase query/insert errors or missing credentials into empty fallback arrays (`[]`) without logging `console.error`/`console.warn` and surfacing a visible diagnostic warning in the email/report output.
+- **Consent-Gated Effects Must Subscribe to `CONSENT_CHANGED_EVENT`**: Any client-side `useEffect` gated by `hasAnalyticsConsent()` must also listen for `CONSENT_CHANGED_EVENT` (`sc:consent-changed`) and deduplicate once per session (e.g. `sessionStorage.getItem('sc_calc_enrolled_sent')`) so mid-session cookie opt-ins are captured without double-counting.
+- **Preserve Experiment Splits & Paginate Queries**: Never hardcode a single variant when refactoring experiment entry points (`CalculatorClient.tsx`). Always paginate Supabase `.from('experiment_events')` queries with `.range()` to avoid silent 1,000-row PostgREST truncation.
+
 

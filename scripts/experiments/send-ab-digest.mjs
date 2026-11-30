@@ -43,22 +43,41 @@ async function generateExperimentDigest() {
   const domain = process.env.NEXT_PUBLIC_SITE_URL || 'https://settlementcheck.co.uk'
 
   let events = []
+  let telemetryWarning = null
 
   // Check Supabase if configured
   const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-  if (supabaseUrl && supabaseKey && !supabaseKey.includes('your-service-role-key')) {
+  if (!supabaseUrl || !supabaseKey || supabaseKey.includes('your-service-role-key')) {
+    telemetryWarning = 'Supabase credentials (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY) are missing or placeholder in this runner.'
+    console.warn(`⚠️ ${telemetryWarning}`)
+  } else {
     try {
       const { createClient } = await import('@supabase/supabase-js')
       const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false } })
-      const { data, error } = await supabase
-        .from('experiment_events')
-        .select('variant, event_type, created_at')
-        .eq('experiment_id', experimentId)
-      if (!error && data) events = data
+      const pageSize = 1000
+      let from = 0
+      while (true) {
+        const { data, error } = await supabase
+          .from('experiment_events')
+          .select('variant, event_type, created_at')
+          .eq('experiment_id', experimentId)
+          .in('event_type', ['enrolled', 'completed', 'lead_submitted'])
+          .range(from, from + pageSize - 1)
+        if (error) {
+          telemetryWarning = `Supabase query failed: ${error.message}`
+          console.warn(`⚠️ ${telemetryWarning}`)
+          break
+        }
+        if (!data || data.length === 0) break
+        events.push(...data)
+        if (data.length < pageSize) break
+        from += pageSize
+      }
     } catch (e) {
-      console.warn('Could not query Supabase, checking local events store:', e.message)
+      telemetryWarning = `Could not query Supabase: ${e.message}`
+      console.warn(`⚠️ ${telemetryWarning}`)
     }
   }
 
@@ -166,6 +185,16 @@ async function generateExperimentDigest() {
           </div>
 
           <!-- Status Banner -->
+          ${telemetryWarning ? `
+          <div style="padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; background: rgba(192, 57, 43, 0.08); border: 1px solid rgba(192, 57, 43, 0.3);">
+            <span style="font-size: 12.5px; font-weight: 700; color: #C0392B; display: block; margin-bottom: 2px;">
+              Telemetry Source Warning
+            </span>
+            <span style="font-size: 12px; color: #5B6577; display: block;">
+              ${telemetryWarning} Fell back to local events file.
+            </span>
+          </div>
+          ` : ''}
           <div style="padding: 14px 16px; border-radius: 8px; margin-bottom: 24px; ${isStatisticallySignificant ? 'background: rgba(39, 174, 96, 0.1); border: 1px solid rgba(39, 174, 96, 0.3);' : 'background: rgba(217, 96, 59, 0.08); border: 1px solid rgba(217, 96, 59, 0.25);'}">
             <span style="font-size: 13px; font-weight: 700; display: block; margin-bottom: 4px; ${isStatisticallySignificant ? 'color: #27AE60;' : 'color: #D9603B;'}">
               ${isStatisticallySignificant ? '✓ STATISTICALLY SIGNIFICANT WINNER IDENTIFIED' : '⏳ OBSERVATION MODE: SAMPLE ACCUMULATION IN PROGRESS'}

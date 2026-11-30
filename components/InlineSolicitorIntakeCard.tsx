@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Ga4TelemetryClient } from '@/components/telemetry/Ga4TelemetryClient'
 import { trackClientEvent } from '@/lib/telemetry'
+import { hasAnalyticsConsent } from '@/lib/consent'
 import PostSubmitConflictCard from '@/components/PostSubmitConflictCard'
 
 interface Props {
@@ -31,12 +32,20 @@ function getVerdictFraming(
   offerNum: number,
   resultSummary?: Props['resultSummary']
 ) {
+  if (offerNum <= 0 && (!verdict || verdict === 'unknown')) {
+    return {
+      heading: 'Speak with an independent employment solicitor',
+      subtext: 'Connect privately with 1 SRA-regulated employment solicitor. No call centres.',
+      benefit1: 'Check your £30,000 tax split, notice pay, and restrictive covenants',
+      ctaLabel: 'Connect with a specialist solicitor →',
+    }
+  }
   if (offerNum <= 0) {
     return {
-      heading: 'Expecting an offer? Know where you stand first',
-      subtext: 'Check your options with 1 available SRA-regulated employment solicitor before terms arrive.',
-      benefit1: 'Check your statutory baseline & options early',
-      ctaLabel: 'Check my options with a solicitor →',
+      heading: 'Expecting an offer? Protect your position first',
+      subtext: 'Know what to look for with 1 SRA-regulated solicitor before terms hit your inbox.',
+      benefit1: 'Understand your statutory baseline and tax split before HR tables a figure',
+      ctaLabel: 'Connect with a specialist solicitor →',
     }
   }
   if (verdict === 'BELOW_MINIMUM') {
@@ -44,28 +53,28 @@ function getVerdictFraming(
     const formattedShortfall = shortfall > 0 ? `£${shortfall.toLocaleString('en-GB')}` : ''
     return {
       heading: formattedShortfall
-        ? `Why is your offer ${formattedShortfall} below the legal minimum?`
-        : 'Why is your offer below the legal minimum?',
-      subtext: 'Have 1 available SRA-regulated employment solicitor review your notice and calculated statutory baseline.',
-      benefit1: 'Check notice pay, redundancy & accrued holiday',
+        ? `Why is your offer ${formattedShortfall} below your calculated statutory baseline?`
+        : 'Why is your offer below your calculated statutory baseline?',
+      subtext: 'Have 1 independent SRA-regulated employment solicitor review your notice pay and baseline.',
+      benefit1: 'Spot missing notice pay, holiday pay, or redundancy shortfalls before replying to HR',
       ctaLabel: formattedShortfall
-        ? `Review this ${formattedShortfall} gap with a solicitor →`
-        : 'Review this gap with a solicitor →',
+        ? `Review my ${formattedShortfall} shortfall with a solicitor →`
+        : 'Review my shortfall with a solicitor →',
     }
   }
   if (verdict === 'BELOW_TYPICAL') {
     return {
-      heading: 'Below typical payouts. Want a solicitor to check why?',
-      subtext: 'First offers are often a starting point. Get a confidential review from 1 SRA-regulated solicitor.',
-      benefit1: 'Check your £30k tax-free split & room to negotiate',
-      ctaLabel: 'Check my options with a solicitor →',
+      heading: 'Below typical UK payouts. Worth a solicitor review?',
+      subtext: 'First offers are often a starting point. Speak privately with 1 SRA-regulated solicitor.',
+      benefit1: 'Check if tax on notice pay (PILON) or missing clauses are reducing your payout',
+      ctaLabel: 'Connect with a specialist solicitor →',
     }
   }
   return {
-    heading: 'The numbers add up. What about the fine print?',
-    subtext: 'A UK settlement agreement is only binding once signed off by an independent solicitor (ERA 1996 s.203).',
-    benefit1: 'Check your tax-free split, reference & non-compete clauses',
-    ctaLabel: 'Check my terms & sign off →',
+    heading: 'Strong numbers. Could the fine print still cost you?',
+    subtext: "A settlement isn't binding until signed off by an independent solicitor (s.203 ERA 1996).",
+    benefit1: 'Catch non-compete clauses or tax traps on your £30,000 exemption before signing',
+    ctaLabel: 'Arrange my s.203 solicitor sign-off →',
   }
 }
 
@@ -82,6 +91,7 @@ export default function InlineSolicitorIntakeCard({
   saveParams,
   resultSummary,
 }: Props) {
+  const [step, setStep] = useState<1 | 2>(1)
   const [name, setName] = useState('')
   const [email, setEmail] = useState(initialEmail)
   const [phone, setPhone] = useState('')
@@ -125,8 +135,9 @@ export default function InlineSolicitorIntakeCard({
   function handleFormFocus() {
     if (!formStartedRef.current) {
       formStartedRef.current = true
-      Ga4TelemetryClient.trackLeadFunnelStarted('inline_intake_1step', verdict)
+      Ga4TelemetryClient.trackLeadFunnelStarted('inline_intake_2step', verdict)
       trackClientEvent('intake_started', { verdict, has_offer: offerNum > 0 })
+      trackClientEvent('intake_step1_started', { verdict, has_offer: offerNum > 0 })
     }
   }
 
@@ -158,6 +169,15 @@ export default function InlineSolicitorIntakeCard({
       setError('Please enter a valid personal email address.')
       trackClientEvent('intake_validation_error', { field: 'email' })
       document.getElementById('sc-personal-email')?.focus()
+      return
+    }
+
+    if (step === 1) {
+      trackClientEvent('intake_step1_completed', { verdict, has_offer: offerNum > 0 })
+      setStep(2)
+      setTimeout(() => {
+        document.getElementById('sc-phone')?.focus()
+      }, 60)
       return
     }
 
@@ -243,6 +263,20 @@ export default function InlineSolicitorIntakeCard({
         verdict,
         contact_method: contactMethod,
       })
+
+      if (hasAnalyticsConsent()) {
+        const assignedVariant =
+          (typeof window !== 'undefined' ? sessionStorage.getItem('sc_calc_assigned_variant') : null) || 'sequential'
+        fetch('/api/telemetry/experiment-event/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            experiment_id: 'calc_ux_v2',
+            variant: assignedVariant === 'thematic' ? 'thematic' : 'sequential',
+            event_type: 'lead_submitted',
+          }),
+        }).catch(() => {})
+      }
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : 'Something went wrong. Please check your details and try again.'
@@ -402,128 +436,175 @@ export default function InlineSolicitorIntakeCard({
               autoComplete="off"
             />
 
-            <div>
-              <label htmlFor="sc-first-name" className="block text-[14px] font-semibold text-[#0B1F3A] mb-1">
-                First name <span className="text-[#C24D29]">*</span>
-              </label>
-              <input
-                id="sc-first-name"
-                type="text"
-                required
-                autoComplete="given-name"
-                enterKeyHint="next"
-                placeholder="e.g. Sarah"
-                value={name}
-                onFocus={handleFormFocus}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#6B7485] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="sc-personal-email" className="block text-[14px] font-semibold text-[#0B1F3A] mb-1">
-                Personal email <span className="text-[#C24D29]">*</span>
-              </label>
-              <input
-                id="sc-personal-email"
-                type="email"
-                inputMode="email"
-                required
-                autoComplete="email"
-                enterKeyHint="next"
-                placeholder="e.g. sarah@gmail.com (not work email)"
-                value={email}
-                onFocus={handleFormFocus}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#6B7485] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="sc-phone"
-                className="flex items-baseline justify-between gap-2 text-[14px] font-semibold text-[#0B1F3A] mb-1"
-              >
-                <span>UK mobile or telephone</span>
-                <span className="text-[13px] text-[#525D70] font-normal">Optional · faster callback</span>
-              </label>
-              <input
-                id="sc-phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                enterKeyHint="done"
-                placeholder="e.g. 07700 900123"
-                value={phone}
-                onFocus={handleFormFocus}
-                onChange={(e) => handlePhoneChange(e.target.value)}
-                className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#6B7485] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
-              />
-              <p className="m-0 mt-1 text-[13px] text-[#525D70] leading-[1.45]">
-                Never shared with your employer. Used only by your 1 matched solicitor.
-              </p>
-            </div>
-
-            {hasPhoneInput && (
-              <div className="pt-0.5">
-                <span className="block text-[14px] font-semibold text-[#0B1F3A] mb-1.5">
-                  Best time to call <span className="text-[#525D70] font-normal">(optional)</span>
-                </span>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['Morning', 'Afternoon', 'Evening'] as const).map((slot) => (
-                    <button
-                      key={slot}
-                      type="button"
-                      aria-pressed={contactTime === slot}
-                      onClick={() => setContactTime(contactTime === slot ? null : slot)}
-                      className={`min-h-[44px] py-2.5 px-2 text-center text-[14px] font-semibold rounded-xl border transition cursor-pointer ${
-                        contactTime === slot
-                          ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]'
-                          : 'bg-white text-[#0B1F3A] border-[#D8D2C6] hover:bg-[#F7F4EE]'
-                      }`}
-                    >
-                      {slot}
-                    </button>
-                  ))}
+            {step === 1 ? (
+              <>
+                <div className="flex items-center justify-between text-[12px] font-semibold uppercase tracking-wider text-[#525D70]">
+                  <span>Step 1 of 2 · Your private details</span>
+                  <span className="text-[#C24D29]">£0 to enquire</span>
                 </div>
-              </div>
+
+                <div>
+                  <label htmlFor="sc-first-name" className="block text-[14px] font-semibold text-[#0B1F3A] mb-1">
+                    First name <span className="text-[#C24D29]">*</span>
+                  </label>
+                  <input
+                    id="sc-first-name"
+                    type="text"
+                    required
+                    autoComplete="given-name"
+                    enterKeyHint="next"
+                    placeholder="e.g. Sarah"
+                    value={name}
+                    onFocus={handleFormFocus}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#6B7485] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="sc-personal-email" className="block text-[14px] font-semibold text-[#0B1F3A] mb-1">
+                    Personal email <span className="text-[#C24D29]">*</span>
+                  </label>
+                  <input
+                    id="sc-personal-email"
+                    type="email"
+                    inputMode="email"
+                    required
+                    autoComplete="email"
+                    enterKeyHint="next"
+                    placeholder="e.g. sarah@gmail.com"
+                    value={email}
+                    onFocus={handleFormFocus}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#6B7485] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
+                  />
+                  <p className="m-0 mt-1 text-[13px] text-[#525D70] leading-[1.45]">
+                    Use a personal email, not your work inbox. Your employer is never told.
+                  </p>
+                </div>
+
+                {error && (
+                  <div role="alert" className="p-3 bg-[#FBF0EE] border border-[#D9A99E] rounded-xl text-[14px] font-medium text-[#A8341F]">
+                    {error}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  className="w-full min-h-[50px] py-3.5 px-5 rounded-xl text-white font-bold text-[16px] flex items-center justify-center gap-2 transition-all cursor-pointer border-0 bg-[#C24D29] hover:bg-[#A83E1E] shadow-[0_4px_16px_rgba(194,77,41,0.28)]"
+                >
+                  <span>Connect with a solicitor (no fee to enquire) →</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E2DCCE] text-[13px] text-[#0B1F3A]">
+                  <span className="truncate">
+                    <strong className="text-[#C24D29]">Step 2 of 2:</strong> {name.trim()} ({email.trim()})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => { setError(null); setStep(1) }}
+                    className="text-[12px] font-semibold text-[#0B1F3A] underline underline-offset-2 bg-transparent border-0 p-0 cursor-pointer shrink-0"
+                  >
+                    Edit
+                  </button>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="sc-phone"
+                    className="flex items-baseline justify-between gap-2 text-[14px] font-semibold text-[#0B1F3A] mb-1"
+                  >
+                    <span>Prefer a quick callback?</span>
+                    <span className="text-[13px] text-[#525D70] font-normal">Optional · leave blank for email</span>
+                  </label>
+                  <input
+                    id="sc-phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    enterKeyHint="done"
+                    placeholder="e.g. 07700 900123"
+                    value={phone}
+                    onFocus={handleFormFocus}
+                    onChange={(e) => handlePhoneChange(e.target.value)}
+                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#6B7485] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
+                  />
+                  <p className="m-0 mt-1 text-[13px] text-[#525D70] leading-[1.45]">
+                    One solicitor only, never a call centre, and never shared with your employer.
+                  </p>
+                </div>
+
+                {hasPhoneInput && (
+                  <div className="pt-0.5">
+                    <span className="block text-[14px] font-semibold text-[#0B1F3A] mb-1.5">
+                      Best time to call <span className="text-[#525D70] font-normal">(optional)</span>
+                    </span>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(['Morning', 'Afternoon', 'Evening'] as const).map((slot) => (
+                        <button
+                          key={slot}
+                          type="button"
+                          aria-pressed={contactTime === slot}
+                          onClick={() => setContactTime(contactTime === slot ? null : slot)}
+                          className={`min-h-[44px] py-2.5 px-2 text-center text-[14px] font-semibold rounded-xl border transition cursor-pointer ${
+                            contactTime === slot
+                              ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]'
+                              : 'bg-white text-[#0B1F3A] border-[#D8D2C6] hover:bg-[#F7F4EE]'
+                          }`}
+                        >
+                          {slot}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E2DCCE] text-[12px] text-[#525D70] leading-[1.5]">
+                  <strong className="text-[#0B1F3A]">No fee to enquire.</strong> SettlementCheck is an independent introducer (not a law firm) paid by panel firms. Employers standardly contribute £350 to £500+ plus VAT on completion; extra or abortive work depends on your solicitor&apos;s terms.
+                </div>
+
+                <div className="pt-0.5 space-y-2">
+                  <label
+                    htmlFor="sc-consent"
+                    className="flex items-start gap-2.5 cursor-pointer select-none py-1"
+                  >
+                    <input
+                      id="sc-consent"
+                      type="checkbox"
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
+                      className="mt-0.5 h-5 w-5 rounded border-[#D8D2C6] accent-[#C24D29] text-[#C24D29] focus:ring-[#C24D29] cursor-pointer shrink-0"
+                    />
+                    <span className="text-[14px] text-[#243247] leading-[1.5]">
+                      Share my details privately with <strong>1 SRA-regulated solicitor</strong> (never my employer) to review my figures. UK GDPR protected · no obligation.
+                    </span>
+                  </label>
+                </div>
+
+                {error && (
+                  <div role="alert" className="p-3 bg-[#FBF0EE] border border-[#D9A99E] rounded-xl text-[14px] font-medium text-[#A8341F]">
+                    {error}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className={`w-full min-h-[50px] py-3.5 px-5 rounded-xl text-white font-bold text-[16px] flex items-center justify-center gap-2 transition-all cursor-pointer border-0 ${
+                    submitting
+                      ? 'bg-[#E2DCCE] text-[#525D70] cursor-not-allowed'
+                      : 'bg-[#C24D29] hover:bg-[#A83E1E] shadow-[0_4px_16px_rgba(194,77,41,0.28)]'
+                  }`}
+                >
+                  <span>{submitting ? 'Sending your figures...' : framing.ctaLabel}</span>
+                </button>
+                <p className="m-0 text-center text-[12px] text-[#525D70]">
+                  £0 to enquire · Employer fee contribution standard upon completion
+                </p>
+              </>
             )}
-
-            <div className="pt-0.5 space-y-2">
-              <label
-                htmlFor="sc-consent"
-                className="flex items-start gap-2.5 cursor-pointer select-none py-1"
-              >
-                <input
-                  id="sc-consent"
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                  className="mt-0.5 h-5 w-5 rounded border-[#D8D2C6] accent-[#C24D29] text-[#C24D29] focus:ring-[#C24D29] cursor-pointer shrink-0"
-                />
-                <span className="text-[14px] text-[#243247] leading-[1.5]">
-                  Share my figures with <strong>one</strong> available SRA-regulated employment solicitor so they can review them and get in touch. Extra or abortive work depends on their terms. No obligation to instruct.
-                </span>
-              </label>
-            </div>
-
-            {error && (
-              <div role="alert" className="p-3 bg-[#FBF0EE] border border-[#D9A99E] rounded-xl text-[14px] font-medium text-[#A8341F]">
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className={`w-full min-h-[50px] py-3.5 px-5 rounded-xl text-white font-bold text-[16px] flex items-center justify-center gap-2 transition-all cursor-pointer border-0 ${
-                submitting
-                  ? 'bg-[#E2DCCE] text-[#525D70] cursor-not-allowed'
-                  : 'bg-[#C24D29] hover:bg-[#A83E1E] shadow-[0_4px_16px_rgba(194,77,41,0.28)]'
-              }`}
-            >
-              <span>{submitting ? 'Sending your figures...' : framing.ctaLabel}</span>
-            </button>
           </form>
         </div>
       </div>

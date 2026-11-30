@@ -946,15 +946,13 @@ function ResultsContent() {
   function handleScrollToIntake() {
     if (!result) return
     trackSolicitorMatchClick('results_mobile_sticky_cta', { verdict: result.verdict, offer, salary })
-    const el = document.getElementById('solicitor-intake-card')
+    const el = document.getElementById('solicitor-intake-card') || document.getElementById('solicitor-intake-section')
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' })
       setTimeout(() => {
         el.querySelector<HTMLInputElement>('input:not([type="hidden"])')?.focus({ preventScroll: true })
       }, 350)
-      return
     }
-    router.push(`/get-matched/?verdict=${result.verdict}&offer=${offer}&salary=${salary}&months=${totalMonths}`)
   }
 
   return (

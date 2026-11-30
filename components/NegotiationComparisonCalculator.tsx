@@ -188,7 +188,7 @@ export function NegotiationComparisonCalculator() {
 
           <div className="pt-2 border-t border-white/15 space-y-2">
             <Link
-              href={`/get-matched/?salary=${salary}&offer=${offer}&tenure=${yearsInput}&age=${ageInput}&reason=${reason}`}
+              href={`/results/?salary=${salary}&yearsNum=${yearsInput}&monthsNum=0&age=${ageInput}&offer=${offer}&reason=${reason}&focus=intake`}
               className="btn-accent w-full text-center block"
             >
               Discuss figures with an SRA solicitor →

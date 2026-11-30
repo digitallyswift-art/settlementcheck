@@ -41,3 +41,8 @@ When diagnosing a ranking or click drop:
 1. Inspect `docs/incidents/` (e.g., `2026-11-18-critical_drop.md`) and `data/serp-actions/applied-actions.json`.
 2. Check `lib/agentic-engine/workers/seo-degradation-watchdog-worker.ts` and latest GSC snapshots (`npm run cro:data` / `npm run sentinel:serp`) to verify whether post-fix CTR and impressions recovered.
 3. Verify affected routes still have `title: { absolute: '...' }`, valid canonicals, zero `noindex`/sitemap conflicts, and recent IndexNow/Google Indexing submission.
+
+## 5. A/B Experiment Digest & Telemetry Health Watchdog
+
+- **Cron**: `.github/workflows/ab-experiment-cron.yml` runs `scripts/experiments/send-ab-digest.mjs` and `scripts/experiments/evaluate-winner.mjs` daily at `08:00 UTC`.
+- **Escalation Rule**: If the digest reports a **Telemetry Source Warning** (missing `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` or Supabase query error) or shows `0` starts while `/calculator/` has live traffic, treat it as an infrastructure/instrumentation failure rather than sample accumulation.

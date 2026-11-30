@@ -382,6 +382,10 @@ export default function ThematicCalculator({ onCalculate, initialValues }: Props
   // Track enrollment & stage view telemetry (gated by UK PECR analytics consent)
   useEffect(() => {
     if (!hasAnalyticsConsent()) return
+    try {
+      if (sessionStorage.getItem('sc_calc_enrolled_sent')) return
+      sessionStorage.setItem('sc_calc_enrolled_sent', '1')
+    } catch {}
     fetch('/api/telemetry/experiment-event/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

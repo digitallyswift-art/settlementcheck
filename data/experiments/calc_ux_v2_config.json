@@ -1,6 +1,6 @@
 {
   "experiment_id": "calc_ux_v2",
-  "mode": "split_50_50",
-  "winner": null,
-  "updated_at": "2026-11-01T12:00:00.000Z"
+  "mode": "winner_selected",
+  "winner": "sequential",
+  "updated_at": "2026-11-30T22:42:10.302Z"
 }

@@ -61,6 +61,7 @@ Diagnose these exact funnel ratios:
 2. **Engaged Non-Starter Gap** (`/results/` engagement duration vs `form_start`): If users spend >90s with >80% engagement yet `form_start` is <10%, the page is suffering from **self-serve saturation** (giving away DIY drafts/PDFs before capture) and/or **form/copy rejection**.
 3. **Form Abandonment** (`form_start` → `lead_submitted` + Supabase `leads` ground truth): Identify which field (usually upfront mobile phone or dense consent) kills completion.
 4. **Commercial Lead Quality (Panel Economics)**: Never optimize for junk leads. Segment conversions by `has_offer = true`, `salary >= £35k`, `phone_provided`, and Supabase solicitor acceptance rate.
+5. **A/B Experiment Telemetry Sanity Check (`calc_ux_v2`)**: Cross-check `experiment_events` (`enrolled`) against GA4 `/calculator/` sessions and Supabase `leads`. If `enrolled === 0` or one variant has `0` starts despite active traffic/leads, treat it as a **P0 Telemetry Outage** (check `CalculatorClient.tsx` 50/50 split, `CONSENT_CHANGED_EVENT` listener, GitHub Actions Supabase secrets, and `experiment_events` table migration) rather than normal observation mode.
 
 ### Step 2: Traffic-Tiered Decision Rule (Low-Volume Realism)
 - **`< 500` monthly `/results/` users**: Do **not** block obvious P0/P1 UX fixes behind a `p < 0.05` A/B split test (which takes 3–6 months at ~150 users/month). Ship immediately and evaluate via **14-day Pre/Post sequential cohorts** using leading indicators (`intake_card_in_view`, `form_start` rate).

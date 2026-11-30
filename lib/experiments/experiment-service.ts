@@ -110,9 +110,11 @@ export async function recordExperimentEvent(event: Omit<ExperimentEvent, 'id' | 
     const { error } = await supabase.from('experiment_events').insert(record)
     if (!error) {
       supabaseSuccess = true
+    } else {
+      console.error('[experiment-service] Supabase insert error (experiment_events):', error.message)
     }
-  } catch {
-    // Graceful fallback to local persistence
+  } catch (err: any) {
+    console.error('[experiment-service] Supabase insert exception (experiment_events):', err?.message || err)
   }
 
   try {
@@ -175,16 +177,27 @@ export async function getExperimentStats(experimentId = 'calc_ux_v2'): Promise<E
   let events: any[] = []
 
   try {
-    const { data, error } = await supabase
-      .from('experiment_events')
-      .select('variant, event_type, created_at')
-      .eq('experiment_id', experimentId)
+    const pageSize = 1000
+    let from = 0
+    while (true) {
+      const { data, error } = await supabase
+        .from('experiment_events')
+        .select('variant, event_type, created_at')
+        .eq('experiment_id', experimentId)
+        .in('event_type', ['enrolled', 'completed', 'lead_submitted'])
+        .range(from, from + pageSize - 1)
 
-    if (!error && data && data.length > 0) {
-      events = data
+      if (error) {
+        console.error('[experiment-service] Supabase query error (experiment_events):', error.message)
+        break
+      }
+      if (!data || data.length === 0) break
+      events.push(...data)
+      if (data.length < pageSize) break
+      from += pageSize
     }
-  } catch {
-    // Fall back to local events
+  } catch (err: any) {
+    console.error('[experiment-service] Supabase query exception (experiment_events):', err?.message || err)
   }
 
   if (events.length === 0 && fs.existsSync(LOCAL_EVENTS_FILE)) {
