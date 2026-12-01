@@ -1,5 +1,5 @@
 # 🛡️ Autonomous SEO Actuator — Multi-Route Staged Review Digest
-**Generated At**: 2026-11-30T14:15:19.222Z
+**Generated At**: 2026-12-01T21:51:54.623Z
 **Compliance**: 100% BRAND.md, April 2026 Statutory Invariants & Zero-Fabrication Standard
 
 ### 🎯 "settlement agreement calculator" [CRITICAL]
@@ -50,7 +50,7 @@
 - **Anti-AI Score**: 96% (Burstiness: 84)
 
 ---
-### 🎯 "settlement calculator" [HIGH]
+### 🎯 "settlement calculator" [CRITICAL]
 - **Target Canonical**: [https://settlementcheck.co.uk/settlement-agreement-tax-calculator/](https://settlementcheck.co.uk/settlement-agreement-tax-calculator/)
 - **SERP Title** (58 chars): `Settlement Agreement Tax Calculator 2026 | SettlementCheck`
 - **SERP Meta** (148 chars): `Calculate tax on your UK settlement agreement. See your £30,000 statutory tax exemption (ITEPA 2003). Free check. SRA solicitor advice contribution.`
@@ -66,7 +66,7 @@
 - **Anti-AI Score**: 96% (Burstiness: 84)
 
 ---
-### 🎯 "average settlement agreement amount uk" [HIGH]
+### 🎯 "average settlement agreement amount uk" [CRITICAL]
 - **Target Canonical**: [https://settlementcheck.co.uk/guides/average-settlement-agreement-payout-uk/](https://settlementcheck.co.uk/guides/average-settlement-agreement-payout-uk/)
 - **SERP Title** (51 chars): `Average Settlement Payout UK 2026 | SettlementCheck`
 - **SERP Meta** (144 chars): `See official UK settlement agreement benchmarks and statutory redundancy caps (£751/wk). Free 2-minute valuation. SRA solicitor review guidance.`
