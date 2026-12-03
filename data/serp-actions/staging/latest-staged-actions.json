@@ -1,6 +1,6 @@
 [
   {
-    "id": "pkg_actuator_1796161914620_1",
+    "id": "pkg_actuator_1796266677079_1",
     "query": "settlement agreement calculator",
     "priority": "CRITICAL",
     "actionType": "CONTENT_DEPTH_UPGRADE",
@@ -13,15 +13,15 @@
       "critiquePoints": [
         "Homepage route protected under Anti-Decoupling Law. Full title overwrite converted to ADDITIVE_CONTENT_AND_LINKS."
       ],
-      "evaluatedAt": "2026-12-01T21:51:54.620Z"
+      "evaluatedAt": "2026-12-03T02:57:57.079Z"
     },
     "seoTechnicalBrief": {
       "query": "settlement agreement calculator",
       "currentMetrics": {
-        "impressions": 522,
+        "impressions": 510,
         "clicks": 9,
-        "position": 6.4,
-        "ctr": 1.72
+        "position": 6.3,
+        "ctr": 1.76
       },
       "searchIntent": "TRANSACTIONAL_CALCULATOR",
       "targetCanonicalUrl": "https://settlementcheck.co.uk/",
@@ -177,10 +177,10 @@
     },
     "stagedDiffSummary": "Pre-audited multi-layer optimization for settlement agreement calculator on /",
     "status": "VALIDATED",
-    "timestamp": "2026-12-01T21:51:54.621Z"
+    "timestamp": "2026-12-03T02:57:57.079Z"
   },
   {
-    "id": "pkg_actuator_1796161914621_2",
+    "id": "pkg_actuator_1796266677080_2",
     "query": "nhs mars calculator",
     "priority": "CRITICAL",
     "actionType": "META_RECALIBRATION",
@@ -193,14 +193,14 @@
       "critiquePoints": [
         "Substituted high-authority statutory citation answer for Google AI Overviews."
       ],
-      "evaluatedAt": "2026-12-01T21:51:54.621Z"
+      "evaluatedAt": "2026-12-03T02:57:57.080Z"
     },
     "seoTechnicalBrief": {
       "query": "nhs mars calculator",
       "currentMetrics": {
         "impressions": 151,
         "clicks": 2,
-        "position": 6.6,
+        "position": 6.7,
         "ctr": 1.32
       },
       "searchIntent": "NHS_SETTLEMENT_MARS",
@@ -357,10 +357,10 @@
     },
     "stagedDiffSummary": "Pre-audited multi-layer optimization for nhs mars calculator on /guides/nhs-settlement-agreements/",
     "status": "VALIDATED",
-    "timestamp": "2026-12-01T21:51:54.621Z"
+    "timestamp": "2026-12-03T02:57:57.080Z"
   },
   {
-    "id": "pkg_actuator_1796161914621_3",
+    "id": "pkg_actuator_1796266677080_3",
     "query": "redundancy pay calculator",
     "priority": "CRITICAL",
     "actionType": "CONTENT_DEPTH_UPGRADE",
@@ -371,15 +371,15 @@
       "deploymentRisk": "LOW_RISK",
       "executiveSummary": "Approved. Preserves canonical route contracts and complies with April 2026 statutory rates (£751/wk cap).",
       "critiquePoints": [],
-      "evaluatedAt": "2026-12-01T21:51:54.621Z"
+      "evaluatedAt": "2026-12-03T02:57:57.080Z"
     },
     "seoTechnicalBrief": {
       "query": "redundancy pay calculator",
       "currentMetrics": {
-        "impressions": 820,
+        "impressions": 744,
         "clicks": 3,
-        "position": 10.7,
-        "ctr": 0.37
+        "position": 10.6,
+        "ctr": 0.4
       },
       "searchIntent": "REDUNDANCY_STATUTORY_CAP",
       "targetCanonicalUrl": "https://settlementcheck.co.uk/redundancy-calculator/",
@@ -536,10 +536,10 @@
     },
     "stagedDiffSummary": "Pre-audited multi-layer optimization for redundancy pay calculator on /redundancy-calculator/",
     "status": "VALIDATED",
-    "timestamp": "2026-12-01T21:51:54.621Z"
+    "timestamp": "2026-12-03T02:57:57.080Z"
   },
   {
-    "id": "pkg_actuator_1796161914621_4",
+    "id": "pkg_actuator_1796266677080_4",
     "query": "settlement calculator",
     "priority": "CRITICAL",
     "actionType": "STATUTORY_COMPARISON_TABLE",
@@ -552,15 +552,15 @@
       "critiquePoints": [
         "Substituted high-authority statutory citation answer for Google AI Overviews."
       ],
-      "evaluatedAt": "2026-12-01T21:51:54.621Z"
+      "evaluatedAt": "2026-12-03T02:57:57.080Z"
     },
     "seoTechnicalBrief": {
       "query": "settlement calculator",
       "currentMetrics": {
-        "impressions": 102,
-        "clicks": 7,
-        "position": 16.4,
-        "ctr": 6.86
+        "impressions": 104,
+        "clicks": 4,
+        "position": 16,
+        "ctr": 3.85
       },
       "searchIntent": "TAX_STATUTORY_EXEMPTION",
       "targetCanonicalUrl": "https://settlementcheck.co.uk/settlement-agreement-tax-calculator/",
@@ -716,10 +716,10 @@
     },
     "stagedDiffSummary": "Pre-audited multi-layer optimization for settlement calculator on /settlement-agreement-tax-calculator/",
     "status": "VALIDATED",
-    "timestamp": "2026-12-01T21:51:54.621Z"
+    "timestamp": "2026-12-03T02:57:57.080Z"
   },
   {
-    "id": "pkg_actuator_1796161914621_5",
+    "id": "pkg_actuator_1796266677080_5",
     "query": "average settlement agreement amount uk",
     "priority": "CRITICAL",
     "actionType": "DIGITAL_PR_PITCH",
@@ -730,14 +730,14 @@
       "deploymentRisk": "LOW_RISK",
       "executiveSummary": "Approved. Preserves canonical route contracts and complies with April 2026 statutory rates (£751/wk cap).",
       "critiquePoints": [],
-      "evaluatedAt": "2026-12-01T21:51:54.621Z"
+      "evaluatedAt": "2026-12-03T02:57:57.080Z"
     },
     "seoTechnicalBrief": {
       "query": "average settlement agreement amount uk",
       "currentMetrics": {
         "impressions": 104,
         "clicks": 0,
-        "position": 22.9,
+        "position": 23,
         "ctr": 0
       },
       "searchIntent": "VALUATION_BENCHMARK",
@@ -894,10 +894,10 @@
     },
     "stagedDiffSummary": "Pre-audited multi-layer optimization for average settlement agreement amount uk on /guides/average-settlement-agreement-payout-uk/",
     "status": "VALIDATED",
-    "timestamp": "2026-12-01T21:51:54.621Z"
+    "timestamp": "2026-12-03T02:57:57.080Z"
   },
   {
-    "id": "pkg_actuator_1796161914621_6",
+    "id": "pkg_actuator_1796266677080_6",
     "query": "fair work agency",
     "priority": "CRITICAL",
     "actionType": "CONTENT_DEPTH_UPGRADE",
@@ -908,15 +908,15 @@
       "deploymentRisk": "LOW_RISK",
       "executiveSummary": "Approved. Preserves canonical route contracts and complies with April 2026 statutory rates (£751/wk cap).",
       "critiquePoints": [],
-      "evaluatedAt": "2026-12-01T21:51:54.621Z"
+      "evaluatedAt": "2026-12-03T02:57:57.080Z"
     },
     "seoTechnicalBrief": {
       "query": "fair work agency",
       "currentMetrics": {
-        "impressions": 360,
+        "impressions": 415,
         "clicks": 1,
-        "position": 16.9,
-        "ctr": 0.28
+        "position": 15.5,
+        "ctr": 0.24
       },
       "searchIntent": "TRANSACTIONAL_CALCULATOR",
       "targetCanonicalUrl": "https://settlementcheck.co.uk/guides/fair-work-agency/",
@@ -1072,6 +1072,6 @@
     },
     "stagedDiffSummary": "Pre-audited multi-layer optimization for fair work agency on /guides/fair-work-agency/",
     "status": "VALIDATED",
-    "timestamp": "2026-12-01T21:51:54.621Z"
+    "timestamp": "2026-12-03T02:57:57.080Z"
   }
 ]
