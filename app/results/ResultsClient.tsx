@@ -1041,7 +1041,7 @@ function ResultsContent() {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' })
       setTimeout(() => {
         el.querySelector<HTMLInputElement>('input:not([type="hidden"])')?.focus({ preventScroll: true })
-      }, 350)
+      }, 500)
     }
   }
 
@@ -1100,12 +1100,12 @@ function ResultsContent() {
               {/* 2. Primary Solicitor Intake + Subordinate Email Action (Sticky Top-Right on Desktop, 2nd on Mobile) */}
               <div
                 id="solicitor-intake-section"
-                className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-[96px] no-print"
+                className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-[96px] scroll-mt-[72px] lg:scroll-mt-[104px] no-print"
               >
                 {revisitState ? (
                   <div
                     id="solicitor-intake-card"
-                    className="bg-white border border-[#E2DCCE] rounded-xl overflow-hidden shadow-md"
+                    className="bg-white border border-[#E2DCCE] rounded-xl overflow-hidden shadow-md scroll-mt-[72px] lg:scroll-mt-[104px]"
                   >
                     <div className="h-1.5 bg-[#0B1F3A]" />
                     <div className="p-5 sm:p-6">

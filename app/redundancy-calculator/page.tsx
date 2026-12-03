@@ -5,6 +5,7 @@ import type { StatutoryRow, StepItem } from '../HomeClient'
 import type { FaqItem } from '@/components/FaqAccordion'
 import { getRedundancyStatutoryRows } from '@/lib/statutory-rates'
 import DynamicFaqSection from '@/components/seo/DynamicFaqSection'
+import EmbeddedCalculatorCard from '@/components/EmbeddedCalculatorCard'
 import { safeJsonLdStringify } from '@/lib/seo/safe-json-ld'
 import { SETTLEMENT_CHECK_PUBLISHER } from '@/lib/seo/schema-constants'
 
@@ -13,17 +14,17 @@ import { resolveDynamicSeoMetadata } from '@/lib/seo/dynamic-metadata'
 const STATIC_METADATA: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: {
-    absolute: 'Redundancy Pay Calculator UK 2026 | SettlementCheck',
+    absolute: 'Redundancy & Settlement Calculator 2026 | SettlementCheck',
   },
   description:
-    'Calculate statutory redundancy pay with April 2026 UK rates (£751/wk GB, £783/wk NI, up to £22,530) plus net take-home pay. Free instant check, no email.',
+    'Calculate statutory redundancy (£751/wk cap, up to £22,530) plus enhanced severance, notice pay, and £30k tax-free take-home. Free instant check, no email.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/redundancy-calculator/',
   },
   openGraph: {
-    title: 'Redundancy Pay Calculator UK 2026 | SettlementCheck',
+    title: 'Redundancy & Settlement Calculator 2026 | SettlementCheck',
     description:
-      'Calculate statutory redundancy pay with April 2026 UK rates (£751/wk GB, £783/wk NI, up to £22,530) plus net take-home pay. Free instant check, no email.',
+      'Calculate statutory redundancy (£751/wk cap, up to £22,530) plus enhanced severance, notice pay, and £30k tax-free take-home. Free instant check, no email.',
     url: 'https://settlementcheck.co.uk/redundancy-calculator/',
     type: 'website',
     locale: 'en_GB',
@@ -31,9 +32,9 @@ const STATIC_METADATA: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Redundancy Pay Calculator UK 2026 | SettlementCheck',
+    title: 'Redundancy & Settlement Calculator 2026 | SettlementCheck',
     description:
-      'Calculate statutory redundancy pay with April 2026 UK rates (£751/wk GB, £783/wk NI, up to £22,530) plus net take-home pay. Free instant check, no email.',
+      'Calculate statutory redundancy (£751/wk cap, up to £22,530) plus enhanced severance, notice pay, and £30k tax-free take-home. Free instant check, no email.',
   },
 }
 
@@ -223,9 +224,19 @@ export default function RedundancyCalculatorPage() {
       <HomeClient
         title={
           <>
-            Calculate your{' '}
-            <em style={{ fontStyle: 'italic', color: '#D9603B' }}>redundancy pay</em>
+            Redundancy &amp;{' '}
+            <em style={{ fontStyle: 'italic', color: '#D9603B' }}>settlement pay</em>{' '}
+            calculator (2026)
           </>
+        }
+        postHeroSlot={
+          <EmbeddedCalculatorCard
+            badge="Instant 2026 Redundancy Check"
+            title="Estimate Your Redundancy & Settlement Baseline"
+            subtitle="Check your April 2026 statutory redundancy minimum (£751/wk cap) and illustrative settlement range before speaking with HR."
+            disputeType="redundancy"
+            ctaText="Calculate My Full Take-Home Package →"
+          />
         }
         leadBullets={[
           {

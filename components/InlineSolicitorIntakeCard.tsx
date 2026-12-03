@@ -305,7 +305,7 @@ export default function InlineSolicitorIntakeCard({
       <div className={className}>
         <div
           id="solicitor-intake-card"
-          className="bg-white border border-[#0B1F3A] rounded-xl overflow-hidden shadow-md text-[#0B1F3A]"
+          className="bg-white border border-[#0B1F3A] rounded-xl overflow-hidden shadow-md text-[#0B1F3A] scroll-mt-[72px] lg:scroll-mt-[104px]"
         >
           <div className="h-1.5 bg-[#0B1F3A]" />
           <div className="p-5 sm:p-6">
@@ -387,7 +387,7 @@ export default function InlineSolicitorIntakeCard({
       <div
         ref={cardRef}
         id="solicitor-intake-card"
-        className="bg-white border border-[#E2DCCE] rounded-xl overflow-hidden shadow-md"
+        className="bg-white border border-[#E2DCCE] rounded-xl overflow-hidden shadow-md scroll-mt-[72px] lg:scroll-mt-[104px]"
       >
         <div className="h-1.5 bg-[#0B1F3A]" />
 
@@ -438,7 +438,7 @@ export default function InlineSolicitorIntakeCard({
 
             {step === 1 ? (
               <>
-                <div className="flex items-center justify-between text-[12px] font-semibold uppercase tracking-wider text-[#525D70]">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12px] font-semibold uppercase tracking-wider text-[#525D70]">
                   <span>Step 1 of 2 · Your private details</span>
                   <span className="text-[#C24D29]">£0 to enquire</span>
                 </div>
@@ -493,7 +493,7 @@ export default function InlineSolicitorIntakeCard({
                   type="submit"
                   className="w-full min-h-[50px] py-3.5 px-5 rounded-xl text-white font-bold text-[16px] flex items-center justify-center gap-2 transition-all cursor-pointer border-0 bg-[#C24D29] hover:bg-[#A83E1E] shadow-[0_4px_16px_rgba(194,77,41,0.28)]"
                 >
-                  <span>Connect with a solicitor (no fee to enquire) →</span>
+                  <span>Check Solicitor Availability →</span>
                 </button>
               </>
             ) : (

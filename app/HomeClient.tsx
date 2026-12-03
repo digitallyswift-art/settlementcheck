@@ -99,6 +99,7 @@ export interface HomeProps {
   lead?: React.ReactNode;
   leadBullets?: { label: string; detail: string }[];
   alertBanner?: React.ReactNode;
+  postHeroSlot?: React.ReactNode;
   statutoryRows?: StatutoryRow[];
   pageLinks?: PageLink[];
   faqItems?: FaqItem[];
@@ -115,6 +116,7 @@ export default function HomeClient({
   lead,
   leadBullets,
   alertBanner,
+  postHeroSlot,
   statutoryRows = [],
   pageLinks = [],
   faqItems,
@@ -135,11 +137,6 @@ export default function HomeClient({
           style={{ background: '#F7F4EE' }}
         >
           <div className="sc-container relative">
-            {alertBanner && (
-              <div className="mb-6 md:mb-8">
-                {alertBanner}
-              </div>
-            )}
             <div className="hero-grid grid gap-6 sm:gap-8 md:gap-12 lg:gap-14 items-center lg:grid-cols-[1.05fr_1fr]">
               <div className="flex flex-col min-w-0">
                 {/* Hero Pill / Statutory Rates & SRA Network Badge */}
@@ -329,8 +326,21 @@ export default function HomeClient({
                 </div>
               </div>
             </div>
+            {alertBanner && (
+              <div className="mt-8 md:mt-10">
+                {alertBanner}
+              </div>
+            )}
           </div>
         </section>
+
+        {postHeroSlot && (
+          <section className="py-8 md:py-10 bg-paper border-t border-rule">
+            <div className="sc-container max-w-4xl">
+              {postHeroSlot}
+            </div>
+          </section>
+        )}
 
         {/* ── STATS BAR ─────────────────────────────────────────── */}
         <section className="bg-paper-2 border-y border-rule py-7 md:py-9">
