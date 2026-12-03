@@ -80,11 +80,24 @@ export default function StatutoryRatesHistoryPage() {
           'Historical time series dataset tracking statutory redundancy pay weekly caps under ERA 1996 s.162, unfair dismissal compensatory limits under ERA 1996 s.124, maximum basic awards, Vento bands for injury to feelings, and ITEPA 2003 s.403 termination payment tax exemptions in Great Britain.',
         url: 'https://settlementcheck.co.uk/statutory-rates-history/',
         license: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
+        isAccessibleForFree: true,
         creator: {
           '@type': 'Organization',
           name: 'SettlementCheck',
           url: 'https://settlementcheck.co.uk/',
         },
+        distribution: [
+          {
+            '@type': 'DataDownload',
+            encodingFormat: 'text/csv',
+            contentUrl: 'https://settlementcheck.co.uk/data/statutory-rates-history-2000-2026.csv',
+          },
+          {
+            '@type': 'DataDownload',
+            encodingFormat: 'application/json',
+            contentUrl: 'https://settlementcheck.co.uk/data/statutory-rates-history-2000-2026.json',
+          },
+        ],
         temporalCoverage: '2000-04-06/2027-04-05',
         spatialCoverage: {
           '@type': 'Place',

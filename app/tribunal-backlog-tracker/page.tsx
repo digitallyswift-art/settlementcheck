@@ -80,11 +80,24 @@ export default function TribunalBacklogTrackerPage() {
           'Quarterly dataset combining Ministry of Justice and HMCTS open single claim counts and regional listing wait times across 10 Great Britain hearing centres with SettlementCheck illustrative employer defence cost estimates.',
         url: 'https://settlementcheck.co.uk/tribunal-backlog-tracker/',
         license: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
+        isAccessibleForFree: true,
         creator: {
           '@type': 'Organization',
           name: 'SettlementCheck',
           url: 'https://settlementcheck.co.uk/',
         },
+        distribution: [
+          {
+            '@type': 'DataDownload',
+            encodingFormat: 'text/csv',
+            contentUrl: 'https://settlementcheck.co.uk/data/moj-tribunal-backlog-2026.csv',
+          },
+          {
+            '@type': 'DataDownload',
+            encodingFormat: 'application/json',
+            contentUrl: 'https://settlementcheck.co.uk/data/moj-tribunal-backlog-2026.json',
+          },
+        ],
         temporalCoverage: '2025/2026',
         spatialCoverage: {
           '@type': 'Place',

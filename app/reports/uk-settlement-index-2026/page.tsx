@@ -181,13 +181,13 @@ export default function UkSettlementIndex2026Page() {
     publisher: {
       '@type': 'Organization',
       name: 'SettlementCheck',
-      url: 'https://settlementcheck.co.uk',
+      url: 'https://settlementcheck.co.uk/',
       logo: 'https://settlementcheck.co.uk/og-image.png',
     },
     author: {
       '@type': 'Organization',
       name: 'SettlementCheck Research & Analytics Group',
-      url: 'https://settlementcheck.co.uk',
+      url: 'https://settlementcheck.co.uk/',
     },
     mainEntityOfPage: {
       '@type': 'WebPage',
@@ -198,9 +198,13 @@ export default function UkSettlementIndex2026Page() {
   const datasetSchema = {
     '@context': 'https://schema.org',
     '@type': 'Dataset',
+    '@id': 'https://settlementcheck.co.uk/reports/uk-settlement-index-2026/#dataset',
     name: 'UK Employment Settlement Agreement Multiples & Statutory Benchmarks Index 2026',
     description:
       'Aggregated k-anonymity (k>=50) dataset detailing severance multiples relative to statutory redundancy pay, Post-Employment Notice Pay compliance, and employer legal fee contributions across 8 UK sectors.',
+    url: 'https://settlementcheck.co.uk/reports/uk-settlement-index-2026/',
+    license: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
+    isAccessibleForFree: true,
     temporalCoverage: '2025/2026',
     spatialCoverage: {
       '@type': 'Place',
@@ -209,13 +213,25 @@ export default function UkSettlementIndex2026Page() {
     creator: {
       '@type': 'Organization',
       name: 'SettlementCheck Research & Analytics Group',
-      url: 'https://settlementcheck.co.uk',
+      url: 'https://settlementcheck.co.uk/',
     },
     publisher: {
       '@type': 'Organization',
       name: 'SettlementCheck',
-      url: 'https://settlementcheck.co.uk',
+      url: 'https://settlementcheck.co.uk/',
     },
+    distribution: [
+      {
+        '@type': 'DataDownload',
+        encodingFormat: 'text/csv',
+        contentUrl: 'https://settlementcheck.co.uk/data/uk-settlement-index-2026.csv',
+      },
+      {
+        '@type': 'DataDownload',
+        encodingFormat: 'application/json',
+        contentUrl: 'https://settlementcheck.co.uk/data/uk-settlement-index-2026.json',
+      },
+    ],
     variableMeasured: [
       'Severance multiple relative to statutory redundancy pay',
       'Median settlement package (£)',
