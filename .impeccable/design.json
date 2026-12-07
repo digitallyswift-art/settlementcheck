@@ -1,0 +1,341 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T23:30:00Z",
+  "title": "Design System: SettlementCheck",
+  "extensions": {
+    "colorMeta": {
+      "navy-ink": {
+        "role": "primary",
+        "displayName": "Deep Navy Ink",
+        "canonical": "#0B1F3A",
+        "tonalRamp": ["#050E1C", "#08172B", "#0B1F3A", "#1A2F4E", "#2F4F7A", "#6882A3", "#AABAD0", "#E2EAF3"]
+      },
+      "navy-ink-hover": {
+        "role": "primary",
+        "displayName": "Deep Navy Ink Hover",
+        "canonical": "#1A2F4E",
+        "tonalRamp": ["#050E1C", "#0B1F3A", "#1A2F4E", "#2C4568", "#486387", "#768EAD", "#B2C1D6", "#E6ECF3"]
+      },
+      "coral-brand": {
+        "role": "primary",
+        "displayName": "Terracotta Brand Mark",
+        "canonical": "#D9603B",
+        "tonalRamp": ["#531B0A", "#7E2B12", "#A83E1E", "#C24D29", "#D9603B", "#E68364", "#F2B5A2", "#FCEAE4"]
+      },
+      "coral-action": {
+        "role": "primary",
+        "displayName": "Editorial Terracotta Action",
+        "canonical": "#C24D29",
+        "tonalRamp": ["#531B0A", "#7E2B12", "#A83E1E", "#C24D29", "#D9603B", "#E68364", "#F2B5A2", "#FCEAE4"]
+      },
+      "coral-action-hover": {
+        "role": "primary",
+        "displayName": "Editorial Terracotta Action Hover",
+        "canonical": "#A83E1E",
+        "tonalRamp": ["#531B0A", "#7E2B12", "#A83E1E", "#C24D29", "#D9603B", "#E68364", "#F2B5A2", "#FCEAE4"]
+      },
+      "coral-text": {
+        "role": "primary",
+        "displayName": "Editorial Terracotta Text",
+        "canonical": "#A64120",
+        "tonalRamp": ["#531B0A", "#7E2B12", "#A64120", "#C24D29", "#D9603B", "#E68364", "#F2B5A2", "#FCEAE4"]
+      },
+      "coral-on-dark": {
+        "role": "primary",
+        "displayName": "Warm Coral on Dark",
+        "canonical": "#F08A68",
+        "tonalRamp": ["#531B0A", "#7E2B12", "#A64120", "#C24D29", "#D9603B", "#F08A68", "#F6B9A4", "#FCEAE4"]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Warm Editorial Paper",
+        "canonical": "#F7F4EE",
+        "tonalRamp": ["#2D2A24", "#554F44", "#81796A", "#ACA494", "#C9C0AC", "#E2DCCE", "#EFEAE0", "#F7F4EE"]
+      },
+      "paper-recessed": {
+        "role": "neutral",
+        "displayName": "Recessed Paper",
+        "canonical": "#EFEAE0",
+        "tonalRamp": ["#2D2A24", "#554F44", "#81796A", "#ACA494", "#C9C0AC", "#E2DCCE", "#EFEAE0", "#F7F4EE"]
+      },
+      "card-surface": {
+        "role": "neutral",
+        "displayName": "Crisp Card White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": ["#2D2A24", "#5C5850", "#8D887E", "#BAB5AB", "#DAD6CE", "#ECE9E3", "#F7F6F3", "#FFFFFF"]
+      },
+      "hairline-rule": {
+        "role": "neutral",
+        "displayName": "Warm Hairline Rule",
+        "canonical": "#E2DCCE",
+        "tonalRamp": ["#2D2A24", "#554F44", "#81796A", "#ACA494", "#C9C0AC", "#E2DCCE", "#EFEAE0", "#F7F4EE"]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Strong Rule",
+        "canonical": "#C9C0AC",
+        "tonalRamp": ["#2D2A24", "#554F44", "#81796A", "#ACA494", "#C9C0AC", "#E2DCCE", "#EFEAE0", "#F7F4EE"]
+      },
+      "muted-slate": {
+        "role": "neutral",
+        "displayName": "Slate Muted Text",
+        "canonical": "#525D70",
+        "tonalRamp": ["#191D24", "#2B323E", "#3E4757", "#525D70", "#737F93", "#9DA6B6", "#CBD0DA", "#ECEEF2"]
+      },
+      "placeholder-slate": {
+        "role": "neutral",
+        "displayName": "Placeholder Slate",
+        "canonical": "#5E6A7D",
+        "tonalRamp": ["#191D24", "#2B323E", "#444D5D", "#5E6A7D", "#7E8A9C", "#A6B0BE", "#D1D6DF", "#EFF1F5"]
+      },
+      "body-ink": {
+        "role": "neutral",
+        "displayName": "Body Ink",
+        "canonical": "#243247",
+        "tonalRamp": ["#0B121C", "#162233", "#243247", "#3A4B64", "#5A6C86", "#8A99AF", "#BDC6D4", "#E9EDF2"]
+      },
+      "amber-caution": {
+        "role": "secondary",
+        "displayName": "Warm Statutory Amber",
+        "canonical": "#B5802A",
+        "tonalRamp": ["#4A310B", "#734E14", "#98691E", "#B5802A", "#CF9C49", "#E2BB7A", "#EEDBB9", "#F4ECD7"]
+      },
+      "amber-tint": {
+        "role": "secondary",
+        "displayName": "Amber Tint",
+        "canonical": "#F4ECD7",
+        "tonalRamp": ["#4A310B", "#734E14", "#98691E", "#B5802A", "#CF9C49", "#E2BB7A", "#EEDBB9", "#F4ECD7"]
+      },
+      "crimson-alert": {
+        "role": "secondary",
+        "displayName": "Alert Crimson",
+        "canonical": "#A8341F",
+        "tonalRamp": ["#4A140B", "#742113", "#902B19", "#A8341F", "#C44E38", "#DA7E6D", "#EAB9B0", "#F4E1DC"]
+      },
+      "crimson-tint": {
+        "role": "secondary",
+        "displayName": "Crimson Tint",
+        "canonical": "#F4E1DC",
+        "tonalRamp": ["#4A140B", "#742113", "#902B19", "#A8341F", "#C44E38", "#DA7E6D", "#EAB9B0", "#F4E1DC"]
+      },
+      "info-steel": {
+        "role": "secondary",
+        "displayName": "Steel Briefing Blue",
+        "canonical": "#2F4F7A",
+        "tonalRamp": ["#112034", "#1C3251", "#254166", "#2F4F7A", "#4A6E9C", "#7897BF", "#B0C4DE", "#E2EAF3"]
+      },
+      "info-tint": {
+        "role": "secondary",
+        "displayName": "Steel Tint",
+        "canonical": "#E2EAF3",
+        "tonalRamp": ["#112034", "#1C3251", "#254166", "#2F4F7A", "#4A6E9C", "#7897BF", "#B0C4DE", "#E2EAF3"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page hero h1 headlines across landing calculators."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Major page sections and guide headers."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card titles, quick-start headers, and breakdown sub-headers."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Standard UI copy, summaries, and calculator explanations."
+      },
+      "prose": {
+        "displayName": "Prose",
+        "purpose": "Long-form statutory guide paragraphs within comfortable reading measure."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Monospaced/tabular metric labels and form step indicators."
+      },
+      "stat": {
+        "displayName": "Stat",
+        "purpose": "Statutory caps and verdict summary currency figures."
+      }
+    },
+    "shadows": [
+      {
+        "name": "focus-ring-ink",
+        "value": "0 0 0 3px rgba(11, 31, 58, 0.16)",
+        "purpose": "Applied on .step-input-wrap:focus-within for large stepped-calculator fields."
+      },
+      {
+        "name": "focus-ring-subtle",
+        "value": "0 0 0 3px rgba(11, 31, 58, 0.07)",
+        "purpose": "Applied on .calc-input-wrap:focus-within for dense multi-field forms."
+      },
+      {
+        "name": "active-pill-shadow",
+        "value": "0 1px 3px rgba(11, 31, 58, 0.18)",
+        "purpose": "Lifts the active choice inside .calc-pill-btn[aria-pressed='true']."
+      },
+      {
+        "name": "slider-thumb",
+        "value": "0 2px 6px rgba(217, 96, 59, 0.35)",
+        "purpose": "Anchors the 28px mobile-friendly range slider handle."
+      },
+      {
+        "name": "slider-thumb-focus",
+        "value": "0 0 0 4px rgba(217, 96, 59, 0.45), 0 2px 6px rgba(217, 96, 59, 0.35)",
+        "purpose": "Keyboard focus indicator halo on range sliders."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Snappy architectural deceleration for button hovers, tooltips, dropdowns, and accordion opens."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "Symmetric state shifts and progress transitions."
+      },
+      {
+        "name": "press-scale",
+        "value": "scale(0.97) over 120ms var(--ease-out)",
+        "purpose": "Tactile active feedback on interactive buttons, disabled under prefers-reduced-motion."
+      },
+      {
+        "name": "progress-bar",
+        "value": "transform: scaleX(step / 7) over 250ms var(--ease-out)",
+        "purpose": "GPU-composited step completion bar without layout reflow."
+      }
+    ],
+    "breakpoints": [
+      { "name": "mobile-compact", "value": "520px" },
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "tablet-container", "value": "900px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "container", "value": "1200px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Default high-authority action button used for step progression and statutory submissions.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Continue to next step →</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 20px; border-radius: 8px; font-family: Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: -0.005em; line-height: 1.35; border: 1px solid #0B1F3A; background: #0B1F3A; color: #FFFFFF; cursor: pointer; transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-primary:hover { background: #1A2F4E; border-color: #1A2F4E; } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid #0B1F3A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Accent Action Button",
+      "kind": "button",
+      "refersTo": "button-accent",
+      "description": "High-contrast WCAG AA terracotta coral CTA for primary conversion actions.",
+      "html": "<button type=\"button\" class=\"ds-btn-accent\">Calculate my estimate →</button>",
+      "css": ".ds-btn-accent { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 20px; border-radius: 8px; font-family: Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: -0.005em; line-height: 1.35; border: 1px solid #C24D29; background: #C24D29; color: #FFFFFF; cursor: pointer; transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-accent:hover { background: #A83E1E; border-color: #A83E1E; } .ds-btn-accent:active { transform: scale(0.97); } .ds-btn-accent:focus-visible { outline: 2px solid #0B1F3A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Subordinate outlined action button on paper or card surfaces.",
+      "html": "<button type=\"button\" class=\"ds-btn-ghost\">Read the guide →</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 20px; border-radius: 8px; font-family: Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: -0.005em; line-height: 1.35; border: 1px solid #C9C0AC; background: transparent; color: #0B1F3A; cursor: pointer; transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-ghost:hover { background: #EFEAE0; border-color: #0B1F3A; } .ds-btn-ghost:active { transform: scale(0.97); } .ds-btn-ghost:focus-visible { outline: 2px solid #0B1F3A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Statutory Currency Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Warm-paper currency input with tabular monospace prefix and crisp navy focus transition.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-salary\">Annual basic salary</label><div class=\"ds-input-wrap\"><span class=\"ds-prefix\">£</span><input id=\"ds-salary\" class=\"ds-input\" type=\"text\" inputmode=\"numeric\" placeholder=\"45,000\" /></div></div>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif; } .ds-field-label { font-size: 13px; font-weight: 600; color: #0B1F3A; } .ds-input-wrap { display: flex; align-items: center; background: #F7F4EE; border: 1px solid #C9C0AC; border-radius: 8px; transition: border-color 160ms ease, background-color 160ms ease; } .ds-input-wrap:focus-within { border-color: #0B1F3A; background: #FFFFFF; box-shadow: 0 0 0 3px rgba(11, 31, 58, 0.12); } .ds-prefix { padding-left: 14px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 15px; font-weight: 500; color: #525D70; } .ds-input { width: 100%; min-height: 46px; border: 0; background: transparent; padding: 10px 14px 10px 8px; font-size: 16px; font-weight: 500; color: #0B1F3A; font-variant-numeric: tabular-nums; caret-color: #C24D29; outline: none; } .ds-input::placeholder { color: #5E6A7D; opacity: 1; }"
+    },
+    {
+      "name": "Segmented Pill Selector",
+      "kind": "chip",
+      "refersTo": "pill-radio-active",
+      "description": "Single-row segmented choice control used for pay frequency, jurisdiction, and notice inclusion.",
+      "html": "<div class=\"ds-pill-group\" role=\"group\" aria-label=\"Pay period\"><button type=\"button\" class=\"ds-pill-btn ds-pill-btn-active\" aria-pressed=\"true\">Annual</button><button type=\"button\" class=\"ds-pill-btn\" aria-pressed=\"false\">Monthly</button><button type=\"button\" class=\"ds-pill-btn\" aria-pressed=\"false\">Weekly</button></div>",
+      "css": ".ds-pill-group { display: inline-flex; background: #F7F4EE; border: 1px solid #E2DCCE; border-radius: 999px; padding: 3px; gap: 2px; font-family: Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif; } .ds-pill-btn { border: 0; background: transparent; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 500; color: #525D70; cursor: pointer; transition: background-color 160ms ease, color 160ms ease; } .ds-pill-btn:hover { color: #0B1F3A; } .ds-pill-btn:focus-visible { outline: 2px solid #0B1F3A; outline-offset: 2px; } .ds-pill-btn-active { background: #0B1F3A; color: #FFFFFF; box-shadow: 0 1px 3px rgba(11, 31, 58, 0.18); } .ds-pill-btn-active:hover { color: #FFFFFF; }"
+    },
+    {
+      "name": "Statutory Ledger Card",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "Flat white ledger container divided internally by warm 1px hairlines rather than nested boxes.",
+      "html": "<section class=\"ds-ledger-card\"><div class=\"ds-ledger-head\"><span class=\"ds-verdict-pill\">Below Typical Range</span><h2 class=\"ds-ledger-title\">Your £18,000 offer covers the minimum</h2></div><div class=\"ds-ledger-rows\"><div class=\"ds-ledger-row\"><span>Legal minimum (notice + redundancy)</span><strong class=\"ds-mono\">£15,400</strong></div><div class=\"ds-ledger-row ds-ledger-total\"><span>Estimated take-home cash</span><strong class=\"ds-mono\">£14,910</strong></div></div></section>",
+      "css": ".ds-ledger-card { background: #FFFFFF; border: 1px solid #E2DCCE; border-radius: 12px; overflow: hidden; color: #0B1F3A; font-family: Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif; } .ds-ledger-head { padding: 20px 24px; background: #FBF4E5; border-bottom: 1px solid #EAD6A8; } .ds-verdict-pill { display: inline-flex; padding: 4px 12px; border-radius: 999px; background: #FFFFFF; border: 1px solid #EAD6A8; color: #8A5D12; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px; } .ds-ledger-title { margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 24px; font-weight: 700; line-height: 1.2; color: #0B1F3A; } .ds-ledger-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; border-top: 1px solid #EFEAE0; font-size: 15px; } .ds-ledger-row:first-child { border-top: 0; } .ds-ledger-total { background: #F7F4EE; font-weight: 700; } .ds-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Editorial Header Navigation",
+      "kind": "nav",
+      "refersTo": "button-accent",
+      "description": "Translucent warm-paper header bar pairing the coral-ink wordmark, plain nav links, and compact calculator CTA.",
+      "html": "<header class=\"ds-nav\"><div class=\"ds-nav-inner\"><a href=\"/\" class=\"ds-logo\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 22 22\" fill=\"none\" aria-hidden=\"true\"><rect x=\"1\" y=\"1\" width=\"20\" height=\"20\" rx=\"4\" stroke=\"#D9603B\" stroke-width=\"1.5\"/><path d=\"M6 11.5L9.5 15L16 7.5\" stroke=\"#D9603B\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><span class=\"ds-wordmark\"><span class=\"ds-wordmark-coral\">Settlement</span><span class=\"ds-wordmark-ink\">Check</span></span></a><nav class=\"ds-nav-links\" aria-label=\"Primary\"><a href=\"/calculators/\" class=\"ds-nav-link\">Calculators</a><a href=\"/guides/\" class=\"ds-nav-link\">Guides</a><a href=\"/how-it-works/\" class=\"ds-nav-link\">How it works</a></nav><a href=\"/calculator/\" class=\"ds-nav-cta\">Check my offer →</a></div></header>",
+      "css": ".ds-nav { background: rgba(247, 244, 238, 0.92); border-bottom: 1px solid #E2DCCE; font-family: Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif; } .ds-nav-inner { max-width: 1200px; margin: 0 auto; padding: 0 24px; height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 24px; } .ds-logo { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; } .ds-wordmark { font-family: 'Source Serif 4', Georgia, serif; font-size: 20px; font-weight: 500; letter-spacing: -0.01em; } .ds-wordmark-coral { color: #A64120; } .ds-wordmark-ink { color: #0B1F3A; } .ds-nav-links { display: flex; align-items: center; gap: 20px; } .ds-nav-link { font-size: 14px; font-weight: 500; color: #525D70; text-decoration: none; padding: 6px 2px; } .ds-nav-link:hover, .ds-nav-link:focus-visible { color: #0B1F3A; } .ds-nav-link:focus-visible, .ds-logo:focus-visible, .ds-nav-cta:focus-visible { outline: 2px solid #0B1F3A; outline-offset: 2px; border-radius: 4px; } .ds-nav-cta { display: inline-flex; align-items: center; padding: 9px 14px; border-radius: 8px; background: #C24D29; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none; transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-nav-cta:hover { background: #A83E1E; } .ds-nav-cta:active { transform: scale(0.97); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Statutory Ledger",
+    "overview": "SettlementCheck adopts the restraint, legibility, and calm institutional confidence of British financial and consumer journalism. Employees arrive during stressful exits looking for clear arithmetic rather than sales noise, so every surface behaves like a well-typeset statutory ledger: warm off-white paper, deep navy ink, crisp hairline dividers, and tabular figures that align down every column.\n\nDecorative visual chatter is deliberately stripped away. Static status rows replace pulsing telemetry dots, headings open sections directly without stacked uppercase eyebrows, and terracotta coral is stepped cleanly for WCAG AA contrast so primary calls to action stand out immediately without visual alarm.",
+    "keyCharacteristics": [
+      "Warm editorial paper ground (#F7F4EE) paired with crisp white working surfaces (#FFFFFF) and structural hairline borders (#E2DCCE).",
+      "Tabular-numeral serif and monospace figures (tabular-nums) for salary, redundancy pay, notice pay, and tax splits.",
+      "Semantic WCAG AA coral ramp separating the brand mark from high-contrast button fills, inline links, and dark-surface text.",
+      "Flat hairline card hierarchy with purposeful physical feedback (cubic-bezier(0.23, 1, 0.32, 1) easing and subtle press scale) and full prefers-reduced-motion support."
+    ],
+    "rules": [
+      {
+        "name": "The No-Green Rule",
+        "body": "Never introduce green hues anywhere in the palette, including positive verdicts, tax-free badges, verification states, or success banners; positive and neutral statutory confirmations use Deep Navy Ink (#0B1F3A) or Steel Briefing Blue (#2F4F7A).",
+        "section": "colors"
+      },
+      {
+        "name": "The AA Coral Ramp Rule",
+        "body": "Never place raw #D9603B behind white button text or as small text on #F7F4EE; use #C24D29 for button backgrounds, #A64120 for text on light backgrounds, and #F08A68 for text on #0B1F3A dark backgrounds.",
+        "section": "colors"
+      },
+      {
+        "name": "The Paper Ground Rule",
+        "body": "Keep #F7F4EE as the continuous page ground and use white #FFFFFF cards strictly for interactive tools, results ledgers, and lead-matching containers.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Apply font-variant-numeric: tabular-nums globally on body and monetary strips so GBP figures align vertically during calculation edits and tax comparisons.",
+        "section": "typography"
+      },
+      {
+        "name": "The Measured Line Rule",
+        "body": "Constrain heading wrapping with text-wrap: balance, body paragraphs with text-wrap: pretty, and small-print compliance disclosures (13px) to max-w-[54ch] so rendered lines never run long on wide desktop viewports.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Surfaces rest on hairline borders (1px solid #E2DCCE) without decorative shadows; reserve elevation exclusively for focus rings, overlays, and sticky chrome.",
+        "section": "elevation"
+      },
+      {
+        "name": "The No Nested Cards Rule",
+        "body": "Never place a rounded, bordered box inside another card surface; divide internal metadata (such as attached calculator summaries inside intake forms) with crisp horizontal hairlines (border-y border-[#EFEAE0]).",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do reserve #C24D29 (coral-action) and #A64120 (coral-text) exclusively for primary CTAs, brand anchors, and interactive links so action hierarchy stays unmistakable.",
+      "Do flatten multi-item breakdowns into single bordered cards divided by 1px solid #EFEAE0 hairlines rather than stacking separate bordered sub-cards.",
+      "Do guard hover micro-interactions inside @media (hover: hover) and (pointer: fine) and disable transform/scroll animations under @media (prefers-reduced-motion: reduce).",
+      "Do enforce 44x44px minimum interactive hit areas on mobile navigation buttons, close icons, and secondary controls, and wait for resolved cookie consent before revealing bottom sticky bars.",
+      "Do use font-variant-numeric: tabular-nums and plain UK English statutory terms across every figure, label, and error message."
+    ],
+    "donts": [
+      "Don't introduce green hues anywhere, or pair #D9603B coral with white small text (<18px bold / <24px normal) where contrast fails WCAG AA.",
+      "Don't place animate-ping / animate-pulse decorative dots, stacked uppercase kickers above <h2> section headings, or italic accent <span> display treatments inside hero <h1> headlines.",
+      "Don't interrupt user calculator flows with unrequested modals or fake urgency stats, and never gate statutory calculation results behind an email form.",
+      "Don't leave transition-all or outline: none without a :focus-visible alternative on interactive controls.",
+      "Don't use em dashes, UI ellipses, double-plus VAT notation, or unsubstantiated volume claims anywhere in interface copy."
+    ]
+  }
+}
