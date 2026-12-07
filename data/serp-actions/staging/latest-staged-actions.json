@@ -1,6 +1,6 @@
 [
   {
-    "id": "pkg_actuator_1796559951954_1",
+    "id": "pkg_actuator_1796652111890_1",
     "query": "settlement agreement calculator",
     "priority": "CRITICAL",
     "actionType": "CONTENT_DEPTH_UPGRADE",
@@ -13,15 +13,15 @@
       "critiquePoints": [
         "Homepage route protected under Anti-Decoupling Law. Full title overwrite converted to ADDITIVE_CONTENT_AND_LINKS."
       ],
-      "evaluatedAt": "2026-12-06T12:25:51.954Z"
+      "evaluatedAt": "2026-12-07T14:01:51.890Z"
     },
     "seoTechnicalBrief": {
       "query": "settlement agreement calculator",
       "currentMetrics": {
-        "impressions": 542,
+        "impressions": 540,
         "clicks": 7,
         "position": 6.4,
-        "ctr": 1.29
+        "ctr": 1.3
       },
       "searchIntent": "TRANSACTIONAL_CALCULATOR",
       "targetCanonicalUrl": "https://settlementcheck.co.uk/",
@@ -177,10 +177,10 @@
     },
     "stagedDiffSummary": "Pre-audited multi-layer optimization for settlement agreement calculator on /",
     "status": "VALIDATED",
-    "timestamp": "2026-12-06T12:25:51.954Z"
+    "timestamp": "2026-12-07T14:01:51.890Z"
   },
   {
-    "id": "pkg_actuator_1796559951955_2",
+    "id": "pkg_actuator_1796652111890_2",
     "query": "nhs mars calculator",
     "priority": "CRITICAL",
     "actionType": "META_RECALIBRATION",
@@ -193,15 +193,15 @@
       "critiquePoints": [
         "Substituted high-authority statutory citation answer for Google AI Overviews."
       ],
-      "evaluatedAt": "2026-12-06T12:25:51.955Z"
+      "evaluatedAt": "2026-12-07T14:01:51.890Z"
     },
     "seoTechnicalBrief": {
       "query": "nhs mars calculator",
       "currentMetrics": {
-        "impressions": 169,
+        "impressions": 171,
         "clicks": 2,
-        "position": 7,
-        "ctr": 1.18
+        "position": 7.1,
+        "ctr": 1.17
       },
       "searchIntent": "NHS_SETTLEMENT_MARS",
       "targetCanonicalUrl": "https://settlementcheck.co.uk/guides/nhs-settlement-agreements/",
@@ -357,10 +357,10 @@
     },
     "stagedDiffSummary": "Pre-audited multi-layer optimization for nhs mars calculator on /guides/nhs-settlement-agreements/",
     "status": "VALIDATED",
-    "timestamp": "2026-12-06T12:25:51.955Z"
+    "timestamp": "2026-12-07T14:01:51.890Z"
   },
   {
-    "id": "pkg_actuator_1796559951955_3",
+    "id": "pkg_actuator_1796652111891_3",
     "query": "redundancy pay calculator",
     "priority": "CRITICAL",
     "actionType": "CONTENT_DEPTH_UPGRADE",
@@ -371,15 +371,15 @@
       "deploymentRisk": "LOW_RISK",
       "executiveSummary": "Approved. Preserves canonical route contracts and complies with April 2026 statutory rates (£751/wk cap).",
       "critiquePoints": [],
-      "evaluatedAt": "2026-12-06T12:25:51.955Z"
+      "evaluatedAt": "2026-12-07T14:01:51.891Z"
     },
     "seoTechnicalBrief": {
       "query": "redundancy pay calculator",
       "currentMetrics": {
-        "impressions": 654,
+        "impressions": 629,
         "clicks": 3,
         "position": 10.8,
-        "ctr": 0.46
+        "ctr": 0.48
       },
       "searchIntent": "REDUNDANCY_STATUTORY_CAP",
       "targetCanonicalUrl": "https://settlementcheck.co.uk/redundancy-calculator/",
@@ -536,10 +536,10 @@
     },
     "stagedDiffSummary": "Pre-audited multi-layer optimization for redundancy pay calculator on /redundancy-calculator/",
     "status": "VALIDATED",
-    "timestamp": "2026-12-06T12:25:51.955Z"
+    "timestamp": "2026-12-07T14:01:51.891Z"
   },
   {
-    "id": "pkg_actuator_1796559951955_4",
+    "id": "pkg_actuator_1796652111891_4",
     "query": "settlement calculator",
     "priority": "CRITICAL",
     "actionType": "STATUTORY_COMPARISON_TABLE",
@@ -552,15 +552,15 @@
       "critiquePoints": [
         "Substituted high-authority statutory citation answer for Google AI Overviews."
       ],
-      "evaluatedAt": "2026-12-06T12:25:51.955Z"
+      "evaluatedAt": "2026-12-07T14:01:51.891Z"
     },
     "seoTechnicalBrief": {
       "query": "settlement calculator",
       "currentMetrics": {
-        "impressions": 112,
+        "impressions": 108,
         "clicks": 2,
-        "position": 17.2,
-        "ctr": 1.79
+        "position": 17.5,
+        "ctr": 1.85
       },
       "searchIntent": "TAX_STATUTORY_EXEMPTION",
       "targetCanonicalUrl": "https://settlementcheck.co.uk/settlement-agreement-tax-calculator/",
@@ -716,10 +716,10 @@
     },
     "stagedDiffSummary": "Pre-audited multi-layer optimization for settlement calculator on /settlement-agreement-tax-calculator/",
     "status": "VALIDATED",
-    "timestamp": "2026-12-06T12:25:51.955Z"
+    "timestamp": "2026-12-07T14:01:51.891Z"
   },
   {
-    "id": "pkg_actuator_1796559951955_5",
+    "id": "pkg_actuator_1796652111891_5",
     "query": "average settlement agreement amount uk",
     "priority": "CRITICAL",
     "actionType": "DIGITAL_PR_PITCH",
@@ -730,14 +730,14 @@
       "deploymentRisk": "LOW_RISK",
       "executiveSummary": "Approved. Preserves canonical route contracts and complies with April 2026 statutory rates (£751/wk cap).",
       "critiquePoints": [],
-      "evaluatedAt": "2026-12-06T12:25:51.955Z"
+      "evaluatedAt": "2026-12-07T14:01:51.891Z"
     },
     "seoTechnicalBrief": {
       "query": "average settlement agreement amount uk",
       "currentMetrics": {
-        "impressions": 111,
+        "impressions": 120,
         "clicks": 0,
-        "position": 24.5,
+        "position": 23.8,
         "ctr": 0
       },
       "searchIntent": "VALUATION_BENCHMARK",
@@ -894,10 +894,10 @@
     },
     "stagedDiffSummary": "Pre-audited multi-layer optimization for average settlement agreement amount uk on /guides/average-settlement-agreement-payout-uk/",
     "status": "VALIDATED",
-    "timestamp": "2026-12-06T12:25:51.955Z"
+    "timestamp": "2026-12-07T14:01:51.891Z"
   },
   {
-    "id": "pkg_actuator_1796559951955_6",
+    "id": "pkg_actuator_1796652111891_6",
     "query": "fair work agency",
     "priority": "CRITICAL",
     "actionType": "CONTENT_DEPTH_UPGRADE",
@@ -908,14 +908,14 @@
       "deploymentRisk": "LOW_RISK",
       "executiveSummary": "Approved. Preserves canonical route contracts and complies with April 2026 statutory rates (£751/wk cap).",
       "critiquePoints": [],
-      "evaluatedAt": "2026-12-06T12:25:51.955Z"
+      "evaluatedAt": "2026-12-07T14:01:51.891Z"
     },
     "seoTechnicalBrief": {
       "query": "fair work agency",
       "currentMetrics": {
-        "impressions": 591,
+        "impressions": 606,
         "clicks": 1,
-        "position": 12.9,
+        "position": 12.8,
         "ctr": 0.17
       },
       "searchIntent": "TRANSACTIONAL_CALCULATOR",
@@ -1072,6 +1072,6 @@
     },
     "stagedDiffSummary": "Pre-audited multi-layer optimization for fair work agency on /guides/fair-work-agency/",
     "status": "VALIDATED",
-    "timestamp": "2026-12-06T12:25:51.955Z"
+    "timestamp": "2026-12-07T14:01:51.891Z"
   }
 ]
