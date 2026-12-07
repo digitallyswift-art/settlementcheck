@@ -22,20 +22,20 @@ export function LegalFeeAnnouncementBar() {
           </span>
           <span>
             <span className="sm:hidden">
-              <strong className="text-white font-semibold">Employer fee contribution</strong>{' '}
-              <span className="text-[#F7F4EE]/90">· s.203(3) ERA 1996</span>
+              <strong className="text-white font-semibold">Employer usually contributes</strong>{' '}
+              <span className="text-[#F7F4EE]/90">to solicitor fees on completion</span>
             </span>
             <span className="hidden sm:inline">
               <strong className="text-white font-semibold">Legal Fee Coverage:</strong>{' '}
               <span className="text-[#F7F4EE]/90">
-                Employers standardly contribute £350–£500+ VAT upon completion (s.203(3) ERA 1996).
+                Employers standardly contribute £350 to £500 + VAT or higher upon completion (s.203(3) ERA 1996).
               </span>
             </span>
           </span>
         </div>
         <Link
           href="/guides/employer-recommended-solicitor/"
-          className="text-[#D9603B] hover:text-[#D9603B]/80 font-medium underline underline-offset-2 transition-colors flex-shrink-0 hidden sm:inline-block"
+          className="text-coral-onDark hover:text-white font-medium underline underline-offset-2 transition-colors flex-shrink-0 hidden sm:inline-block"
         >
           How fee coverage works →
         </Link>

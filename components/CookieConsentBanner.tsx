@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useState, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -24,6 +24,20 @@ export default function CookieConsentBanner() {
   const [savedRecord, setSavedRecord] = useState<ConsentRecord | null>(null)
   const [analyticsEnabled, setAnalyticsEnabled] = useState(false)
   const [marketingEnabled, setMarketingEnabled] = useState(false)
+  const modalRef = useRef<HTMLDivElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
+
+  const closeModal = useCallback(() => {
+    setShowModal(false)
+    if (!readConsentCookie() && !pathname?.startsWith('/cockpit')) {
+      setShowBanner(true)
+    }
+    const prev = previousFocusRef.current
+    previousFocusRef.current = null
+    if (prev && prev.isConnected) {
+      requestAnimationFrame(() => prev.focus())
+    }
+  }, [pathname])
 
   const isInternalAdminRoute = pathname?.startsWith('/cockpit')
   const isCalculatorOverlayRoute = pathname?.startsWith('/calculator')
@@ -61,17 +75,40 @@ export default function CookieConsentBanner() {
 
   useEffect(() => {
     if (!showModal) return
+    previousFocusRef.current = document.activeElement as HTMLElement | null
+
+    const container = modalRef.current
+    const focusableSelector =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+    requestAnimationFrame(() => {
+      const first = container?.querySelector<HTMLElement>(focusableSelector)
+      first?.focus()
+    })
+
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        setShowModal(false)
-        if (!readConsentCookie() && !isInternalAdminRoute) {
-          setShowBanner(true)
+        e.preventDefault()
+        closeModal()
+        return
+      }
+      if (e.key === 'Tab' && container) {
+        const focusables = Array.from(container.querySelectorAll<HTMLElement>(focusableSelector))
+        if (focusables.length === 0) return
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
         }
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [showModal, isInternalAdminRoute])
+  }, [showModal, closeModal])
 
   const commitConsent = useCallback(
     (analytics: boolean, marketing: boolean, action: ConsentAction) => {
@@ -150,7 +187,7 @@ export default function CookieConsentBanner() {
           <div className="sc-container py-5">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
               <div className="max-w-2xl">
-                <p className="text-[11px] font-mono uppercase tracking-eyebrow text-coral font-semibold mb-1">
+                <p className="text-[11px] font-mono uppercase tracking-eyebrow text-coral-ink font-semibold mb-1">
                   Privacy &amp; Cookies
                 </p>
                 <p className="text-[14px] text-ink font-semibold leading-snug mb-1">
@@ -205,13 +242,16 @@ export default function CookieConsentBanner() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="cookie-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeModal()
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/60 backdrop-blur-[2px]"
         >
-          <div className="w-full max-w-lg rounded-lg border border-rule-strong bg-card shadow-2xl overflow-hidden">
+          <div ref={modalRef} className="w-full max-w-lg rounded-lg border border-rule-strong bg-card shadow-2xl overflow-hidden">
             {/* Header */}
             <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-rule bg-paper">
               <div>
-                <p className="text-[11px] font-mono uppercase tracking-eyebrow text-coral font-semibold mb-1">
+                <p className="text-[11px] font-mono uppercase tracking-eyebrow text-coral-ink font-semibold mb-1">
                   Cookie Settings
                 </p>
                 <h2 id="cookie-modal-title" className="font-serif text-[22px] text-ink font-semibold leading-tight">
@@ -220,12 +260,9 @@ export default function CookieConsentBanner() {
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setShowModal(false)
-                  if (!savedRecord) setShowBanner(true)
-                }}
+                onClick={closeModal}
                 aria-label="Close cookie settings"
-                className="text-muted hover:text-ink text-[18px] leading-none px-2 py-1 rounded-xs transition-colors"
+                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center -mr-2 -mt-2 text-muted hover:text-ink text-[22px] leading-none rounded transition-colors"
               >
                 ×
               </button>
@@ -330,7 +367,7 @@ export default function CookieConsentBanner() {
                 <button
                   type="button"
                   onClick={() => commitConsent(analyticsEnabled, marketingEnabled, 'custom_save')}
-                  className="px-4 py-2.5 rounded-sm border border-coral bg-coral text-white text-[13px] font-semibold hover:bg-coral-ink transition-colors"
+                  className="px-4 py-2.5 rounded-sm border border-coral-btn bg-coral-btn text-white text-[13px] font-semibold hover:bg-coral-hover transition-colors"
                 >
                   Save preferences
                 </button>

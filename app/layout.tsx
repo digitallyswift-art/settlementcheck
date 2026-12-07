@@ -144,6 +144,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             style={{ display: 'none', visibility: 'hidden' }}
           />
         </noscript>
+        <a href="#main-content" className="skip-to-main">
+          Skip to main content
+        </a>
         {children}
         <CookieConsentBanner />
       </body>

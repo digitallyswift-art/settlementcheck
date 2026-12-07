@@ -28,6 +28,28 @@ const DEFAULT_PILLS: StatutoryPill[] = [
   { label: 'Independent Legal Advice', value: 'Capped Fee Contribution', statute: 'Commercial Standard' },
 ]
 
+function mapDisputeTypeToCalcParams(disputeType?: string): { reason?: string; discrimination?: string } {
+  switch (disputeType) {
+    case 'redundancy':
+      return { reason: 'redundancy_individual' }
+    case 'constructive_dismissal':
+      return { reason: 'constructive' }
+    case 'unfair_dismissal':
+    case 'disciplinary_pip':
+      return { reason: 'performance' }
+    case 'executive_severance':
+    case 'protected_conversation':
+    case 'nhs_settlement':
+      return { reason: 'mutual' }
+    case 'discrimination':
+    case 'maternity':
+    case 'whistleblowing':
+      return { discrimination: 'yes' }
+    default:
+      return {}
+  }
+}
+
 export default function EmbeddedCalculatorCard({
   badge = 'Interactive Statutory Check',
   title = 'Check Your Settlement Offer Against April 2026 Statutory Limits',
@@ -67,34 +89,28 @@ export default function EmbeddedCalculatorCard({
   const calculatorQuery = useMemo(() => {
     const params = new URLSearchParams()
     if (numSalary > 0) params.set('salary', String(numSalary))
-    if (numYears > 0) params.set('tenure', String(numYears))
+    if (numYears > 0) params.set('yearsNum', String(numYears))
     if (numAge > 0) params.set('age', String(numAge))
-    if (disputeType) params.set('dispute', disputeType)
+    const mapped = mapDisputeTypeToCalcParams(disputeType)
+    if (mapped.reason) params.set('reason', mapped.reason)
+    if (mapped.discrimination) params.set('discrimination', mapped.discrimination)
+    if (disputeType && disputeType !== 'general') params.set('sourceGuide', disputeType)
     return `/calculator/?${params.toString()}`
   }, [numSalary, numYears, numAge, disputeType])
 
   return (
     <aside
       aria-label="Embedded Settlement Calculator"
-      className="my-8 rounded-2xl border border-rule-strong bg-[#FDFBF7] p-5 sm:p-7 shadow-sm transition-all"
-      style={{
-        boxShadow: '0 4px 20px -4px rgba(11,31,58,0.06)',
-      }}
+      className="my-8 rounded-xl border border-rule-strong bg-[#FDFBF7] p-5 sm:p-7"
     >
       <div className="flex flex-col gap-5">
         {/* Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-4">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-coral opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-coral"></span>
-            </span>
-            <span className="text-[11px] font-mono uppercase tracking-[0.12em] font-bold text-coral">
-              {badge}
-            </span>
-          </div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted bg-white/70 px-2.5 py-1 rounded-full border border-rule">
-            Updated for April 2026 Statutory Rates (£751 Cap)
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-4">
+          <span className="text-[13px] font-semibold text-coral-ink">
+            {badge}
+          </span>
+          <span className="text-[12px] font-medium text-muted">
+            April 2026 UK rates (£751/wk cap)
           </span>
         </div>
 
@@ -198,7 +214,7 @@ export default function EmbeddedCalculatorCard({
               <span className="block text-[11px] text-muted font-medium">
                 Illustrative Commercial Range
               </span>
-              <span className="text-[15px] sm:text-[17px] font-bold text-coral">
+              <span className="text-[15px] sm:text-[17px] font-bold text-coral-ink">
                 {formatCurrency(typicalLow)} to {formatCurrency(typicalHigh)}
               </span>
               <span className="block text-[10px] text-muted">Statutory + 1 to 3 months illustrative range</span>
@@ -224,7 +240,7 @@ export default function EmbeddedCalculatorCard({
 
           <Link
             href={calculatorQuery}
-            className="inline-flex items-center justify-center whitespace-nowrap rounded-lg bg-coral px-5 py-3 text-sm font-semibold text-white shadow-sm hover:opacity-95 transition-all text-center"
+            className="inline-flex items-center justify-center whitespace-nowrap rounded-lg bg-coral-btn hover:bg-coral-hover px-5 py-3 text-sm font-semibold text-white transition-colors text-center"
           >
             {ctaText}
           </Link>

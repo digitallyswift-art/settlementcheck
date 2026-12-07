@@ -211,7 +211,7 @@ export default function CalculatorsHubPage() {
         <section className="sc-container pt-12 md:pt-16 pb-12 border-b border-rule">
           <div className="max-w-[840px]">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FDF7F4] border border-coral/30 text-coral text-[12px] font-semibold tracking-wider uppercase mb-5">
-              <span className="w-2 h-2 rounded-full bg-coral animate-ping" aria-hidden="true" />
+              <span className="w-2 h-2 rounded-full bg-coral" aria-hidden="true" />
               <span>Independent UK Employment Law Calculators · April 2026 Rates</span>
             </div>
 

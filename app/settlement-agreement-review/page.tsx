@@ -124,24 +124,23 @@ export default function SettlementAgreementReviewPage() {
         dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(faqSchema) }}
       />
       <Nav />
-      <main className="bg-paper min-h-screen py-10">
+      <main id="main-content" className="bg-paper min-h-screen py-10">
         {/* Server-rendered Intro Header for immediate SSR H1 and crawlability */}
         <div className="max-w-4xl mx-auto px-4 pt-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-paper-2 border border-rule text-xs font-mono text-ink mb-4">
-            <span className="w-2 h-2 rounded-full bg-coral inline-block" />
-            Zero-Upload Browser Checklist • April 2026 UK Statutory Rates
-          </div>
+          <p className="text-[13px] font-medium text-muted m-0 mb-3">
+            Private in-browser check · April 2026 UK statutory rates · No document upload
+          </p>
           <h1 className="text-3xl sm:text-4xl font-serif text-ink font-bold mb-3">
             Settlement agreement clause readiness checklist
           </h1>
           <p className="text-base sm:text-lg text-muted max-w-2xl mx-auto">
-            Prepare for your independent solicitor consultation with a structured, client-side check of key clauses, ACAS Code 4 timelines, April 2026 statutory caps, and ITEPA 2003 tax rules, without uploading confidential documents.
+            Prepare for your independent solicitor consultation by checking key clauses, ACAS Code 4 timelines, April 2026 statutory caps, and ITEPA 2003 tax rules, without uploading confidential documents.
           </p>
         </div>
         <Suspense
           fallback={
             <div className="max-w-4xl mx-auto px-4 py-16 text-center text-muted">
-              Loading settlement agreement readiness checklist...
+              Loading settlement agreement readiness checklist
             </div>
           }
         >

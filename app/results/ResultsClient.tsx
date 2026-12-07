@@ -39,12 +39,6 @@ const REASON_LABELS: Record<string, string> = {
   other: 'Other / Unspecified',
 }
 
-const DISCRIMINATION_LABELS: Record<string, string> = {
-  no: 'No',
-  yes: 'Yes',
-  not_sure: 'Not sure',
-}
-
 /* ── Compact Edit Inputs Drawer ─────────────────────────────────── */
 
 function InputsSummaryPanel({
@@ -60,41 +54,78 @@ function InputsSummaryPanel({
 }) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<EditableInputs>(inputs)
-  const [editingField, setEditingField] = useState<string | null>(null)
+  const [editError, setEditError] = useState<string | null>(null)
   const [showJurisdiction, setShowJurisdiction] = useState(false)
 
   function togglePanel() {
     if (!open) setDraft(inputs)
     setOpen((o) => !o)
-    setEditingField(null)
+    setEditError(null)
   }
 
   function set(k: keyof EditableInputs, v: string) {
     setDraft((d) => ({ ...d, [k]: v }))
+    setEditError(null)
   }
 
   function apply() {
-    onUpdate(draft)
+    const s = parseFloat(draft.salary)
+    const a = parseInt(draft.age, 10)
+    const y = draft.yearsNum === '' ? 0 : parseInt(draft.yearsNum, 10)
+    const m = draft.monthsNum === '' ? 0 : parseInt(draft.monthsNum, 10)
+    const o = draft.offer === '' ? 0 : parseFloat(draft.offer)
+    const n = draft.contractualNotice === '' ? 0 : parseInt(draft.contractualNotice, 10)
+
+    if (!draft.salary || isNaN(s) || s <= 0) {
+      setEditError('Please enter an annual salary above £0.')
+      return
+    }
+    if (!draft.age || isNaN(a) || a < 16 || a > 100) {
+      setEditError('Please enter an age between 16 and 100.')
+      return
+    }
+    if (isNaN(y) || isNaN(m) || y < 0 || y > 60 || m < 0 || m > 11) {
+      setEditError('Enter 0 to 60 years and 0 to 11 additional months.')
+      return
+    }
+    if (isNaN(o) || o < 0) {
+      setEditError('Please enter a settlement offer of £0 or more.')
+      return
+    }
+    if (isNaN(n) || n < 0 || n > 52) {
+      setEditError('Enter contractual notice between 0 and 52 weeks.')
+      return
+    }
+    if (!draft.reason) {
+      setEditError('Please select a reason for leaving.')
+      return
+    }
+
+    setEditError(null)
+    onUpdate({
+      ...draft,
+      yearsNum: String(y),
+      monthsNum: String(m),
+      offer: String(o),
+      contractualNotice: String(n),
+    })
     setOpen(false)
-    setEditingField(null)
   }
 
   const fields: {
     key: keyof EditableInputs
     label: string
-    display: (v: string) => string
     type: 'number' | 'select' | 'pill'
     options?: { value: string; label: string }[]
   }[] = [
-    { key: 'salary', label: 'Annual salary', display: (v) => (v ? `£${Number(v).toLocaleString('en-GB')}` : 'Not set'), type: 'number' },
-    { key: 'yearsNum', label: 'Years of service', display: (v) => (v ? `${v} year${v === '1' ? '' : 's'}` : '0 years'), type: 'number' },
-    { key: 'monthsNum', label: 'Additional months', display: (v) => (v ? `${v} month${v === '1' ? '' : 's'}` : '0 months'), type: 'number' },
-    { key: 'age', label: 'Age', display: (v) => v || 'Not set', type: 'number' },
-    { key: 'offer', label: 'Settlement offer', display: (v) => (v ? `£${Number(v).toLocaleString('en-GB')}` : '£0'), type: 'number' },
+    { key: 'salary', label: 'Annual salary (£)', type: 'number' },
+    { key: 'yearsNum', label: 'Years of service', type: 'number' },
+    { key: 'monthsNum', label: 'Additional months', type: 'number' },
+    { key: 'age', label: 'Age', type: 'number' },
+    { key: 'offer', label: 'Settlement offer (£)', type: 'number' },
     {
       key: 'offerIncludesNotice',
       label: 'Notice included in offer',
-      display: (v) => (v === 'false' ? 'No (paid on top)' : 'Yes (included)'),
       type: 'pill',
       options: [
         { value: 'true', label: 'Yes (included)' },
@@ -104,14 +135,12 @@ function InputsSummaryPanel({
     {
       key: 'reason',
       label: 'Reason for leaving',
-      display: (v) => REASON_LABELS[v] ?? v,
       type: 'select',
       options: Object.entries(REASON_LABELS).map(([value, label]) => ({ value, label })),
     },
     {
       key: 'discrimination',
       label: 'Discrimination element',
-      display: (v) => DISCRIMINATION_LABELS[v] ?? v,
       type: 'pill',
       options: [
         { value: 'no', label: 'No' },
@@ -119,12 +148,7 @@ function InputsSummaryPanel({
         { value: 'not_sure', label: 'Not sure' },
       ],
     },
-    {
-      key: 'contractualNotice',
-      label: 'Contractual notice (weeks)',
-      display: (v) => (v ? `${v} week${v === '1' ? '' : 's'}` : '0 weeks'),
-      type: 'number',
-    },
+    { key: 'contractualNotice', label: 'Contractual notice (weeks)', type: 'number' },
   ]
 
   return (
@@ -195,72 +219,71 @@ function InputsSummaryPanel({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 divide-y sm:divide-y-0 divide-[#EFEAE0]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
             {fields.map((f) => (
-              <div key={f.key} className="py-2.5 flex items-center justify-between gap-2 border-b border-[#EFEAE0]">
-                <div className="flex-1 min-w-0">
-                  <div className="text-[12px] text-[#525D70] mb-0.5">{f.label}</div>
-                  {editingField === f.key ? (
-                    <div className="mt-1">
-                      {f.type === 'number' && (
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          className="w-full max-w-[180px] border border-[#0B1F3A] rounded-md py-2 px-2.5 text-[16px] text-[#0B1F3A] bg-white outline-none tabular-nums"
-                          value={draft[f.key]}
-                          onChange={(e) => set(f.key, e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, ''))}
-                          autoFocus
-                        />
-                      )}
-                      {f.type === 'select' && f.options && (
-                        <select
-                          className="w-full py-2 px-2.5 text-[16px] text-[#0B1F3A] bg-white border border-[#0B1F3A] rounded-md outline-none"
-                          value={draft[f.key]}
-                          onChange={(e) => set(f.key, e.target.value)}
-                          autoFocus
+              <div key={f.key} className="min-w-0">
+                {f.type === 'pill' && f.options ? (
+                  <fieldset className="border-0 p-0 m-0">
+                    <legend className="text-[13px] font-medium text-[#525D70] mb-1.5 p-0">{f.label}</legend>
+                    <div className="flex flex-wrap gap-1.5">
+                      {f.options.map((o) => (
+                        <button
+                          key={o.value}
+                          type="button"
+                          aria-pressed={draft[f.key] === o.value}
+                          onClick={() => set(f.key, o.value)}
+                          className="min-h-[44px] px-3 py-1.5 rounded-full text-[13px] font-medium border cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0B1F3A] focus-visible:outline-offset-2"
+                          style={{
+                            background: draft[f.key] === o.value ? '#0B1F3A' : '#fff',
+                            color: draft[f.key] === o.value ? '#fff' : '#0B1F3A',
+                            borderColor: draft[f.key] === o.value ? '#0B1F3A' : '#E2DCCE',
+                          }}
                         >
-                          {f.options.map((o) => (
-                            <option key={o.value} value={o.value}>
-                              {o.label}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                      {f.type === 'pill' && f.options && (
-                        <div className="flex flex-wrap gap-1.5 mt-1">
-                          {f.options.map((o) => (
-                            <button
-                              key={o.value}
-                              type="button"
-                              onClick={() => set(f.key, o.value)}
-                              className="min-h-[44px] px-3 py-1.5 rounded-full text-[13px] font-medium border cursor-pointer"
-                              style={{
-                                background: draft[f.key] === o.value ? '#0B1F3A' : '#fff',
-                                color: draft[f.key] === o.value ? '#fff' : '#0B1F3A',
-                                borderColor: draft[f.key] === o.value ? '#0B1F3A' : '#E2DCCE',
-                              }}
-                            >
-                              {o.label}
-                            </button>
-                          ))}
-                        </div>
-                      )}
+                          {o.label}
+                        </button>
+                      ))}
                     </div>
-                  ) : (
-                    <div className="text-[15px] text-[#0B1F3A] font-semibold tabular-nums">{f.display(draft[f.key])}</div>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setEditingField(editingField === f.key ? null : f.key)}
-                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-end text-[14px] font-semibold text-[#C24D29] hover:underline bg-transparent border-0 cursor-pointer flex-shrink-0 px-1"
-                >
-                  {editingField === f.key ? 'Done' : 'Edit'}
-                </button>
+                  </fieldset>
+                ) : (
+                  <>
+                    <label htmlFor={`sc-edit-${f.key}`} className="block text-[13px] font-medium text-[#525D70] mb-1.5">
+                      {f.label}
+                    </label>
+                    {f.type === 'number' && (
+                      <input
+                        id={`sc-edit-${f.key}`}
+                        type="text"
+                        inputMode="numeric"
+                        className="w-full min-h-[44px] border border-[#D8D2C6] rounded-md py-2 px-3 text-[16px] text-[#0B1F3A] bg-white tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0B1F3A] focus-visible:outline-offset-2"
+                        value={draft[f.key]}
+                        onChange={(e) => set(f.key, e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, ''))}
+                      />
+                    )}
+                    {f.type === 'select' && f.options && (
+                      <select
+                        id={`sc-edit-${f.key}`}
+                        className="w-full min-h-[44px] py-2 px-3 text-[16px] text-[#0B1F3A] bg-white border border-[#D8D2C6] rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0B1F3A] focus-visible:outline-offset-2"
+                        value={draft[f.key]}
+                        onChange={(e) => set(f.key, e.target.value)}
+                      >
+                        {f.options.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </>
+                )}
               </div>
             ))}
           </div>
+
+          {editError && (
+            <div role="alert" className="p-3 bg-[#FBF0EE] border border-[#D9A99E] rounded-lg text-[13px] font-medium text-[#A8341F]">
+              {editError}
+            </div>
+          )}
 
           <button type="button" onClick={apply} className="btn-primary self-start min-h-[44px] cursor-pointer">
             Recalculate
@@ -833,7 +856,7 @@ function SmartMobileStickyBar({
       role="region"
       aria-label="Request solicitor review"
       aria-hidden={!visible}
-      className={`lg:hidden fixed inset-x-0 bottom-0 z-40 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-all duration-200 ease-out no-print ${
+      className={`lg:hidden fixed inset-x-0 bottom-0 z-40 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-[transform,opacity] duration-[200ms] ease-[cubic-bezier(0.23,1,0.32,1)] no-print ${
         visible
           ? 'translate-y-0 opacity-100 pointer-events-auto'
           : 'translate-y-full opacity-0 pointer-events-none'
@@ -856,7 +879,7 @@ function SmartMobileStickyBar({
           type="button"
           tabIndex={visible ? 0 : -1}
           onClick={onScrollToIntake}
-          className="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 text-[14px] font-bold text-white bg-[#C24D29] hover:bg-[#A83E1E] rounded-lg border-0 cursor-pointer flex-shrink-0 whitespace-nowrap shadow-sm"
+          className="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 text-[14px] font-bold text-white bg-[#C24D29] hover:bg-[#A83E1E] rounded-lg border-0 cursor-pointer flex-shrink-0 whitespace-nowrap shadow-sm transition-[background-color,transform] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]"
         >
           {ctaLabel}
         </button>
@@ -873,8 +896,8 @@ function ResultsContent() {
 
   const [inputs, setInputs] = useState<EditableInputs>({
     salary: searchParams.get('salary') ?? '0',
-    yearsNum: searchParams.get('yearsNum') ?? '0',
-    monthsNum: searchParams.get('monthsNum') ?? '0',
+    yearsNum: searchParams.get('yearsNum') ?? searchParams.get('years') ?? '0',
+    monthsNum: searchParams.get('monthsNum') ?? searchParams.get('months') ?? '0',
     age: searchParams.get('age') ?? '0',
     offer: searchParams.get('offer') ?? '0',
     offerIncludesNotice: searchParams.get('offerIncludesNotice') ?? 'true',
@@ -886,6 +909,36 @@ function ResultsContent() {
   const [jurisdiction, setJurisdiction] = useState<'GB' | 'NI'>(() =>
     searchParams.get('jurisdiction') === 'NI' ? 'NI' : 'GB'
   )
+
+  function syncResultsUrl(nextInputs: EditableInputs, nextJurisdiction: 'GB' | 'NI') {
+    const qs = new URLSearchParams({
+      salary: nextInputs.salary,
+      yearsNum: nextInputs.yearsNum,
+      monthsNum: nextInputs.monthsNum,
+      age: nextInputs.age,
+      offer: nextInputs.offer,
+      offerIncludesNotice: nextInputs.offerIncludesNotice,
+      reason: nextInputs.reason,
+      discrimination: nextInputs.discrimination,
+      contractualNotice: nextInputs.contractualNotice,
+      jurisdiction: nextJurisdiction,
+    })
+    for (const key of ['email', 'canary', 'sourceGuide', 'variant'] as const) {
+      const val = searchParams.get(key)
+      if (val) qs.set(key, val)
+    }
+    router.replace(`/results/?${qs.toString()}`, { scroll: false })
+  }
+
+  function handleUpdateInputs(nextInputs: EditableInputs) {
+    setInputs(nextInputs)
+    syncResultsUrl(nextInputs, jurisdiction)
+  }
+
+  function handleJurisdictionChange(nextJurisdiction: 'GB' | 'NI') {
+    setJurisdiction(nextJurisdiction)
+    syncResultsUrl(inputs, nextJurisdiction)
+  }
   const initialEmail = searchParams.get('email') ?? ''
   const focusIntake = searchParams.get('focus') === 'intake'
 
@@ -1060,14 +1113,14 @@ function ResultsContent() {
         }}
       />
 
-      <main className="bg-paper-2 min-h-screen pb-20">
+      <main id="main-content" className="bg-paper-2 min-h-screen pb-20">
         <div className="sc-container pt-4 md:pt-8" style={{ maxWidth: 1120 }}>
           <div className="no-print">
             <InputsSummaryPanel
               inputs={inputs}
               jurisdiction={jurisdiction}
-              onJurisdictionChange={setJurisdiction}
-              onUpdate={setInputs}
+              onJurisdictionChange={handleJurisdictionChange}
+              onUpdate={handleUpdateInputs}
             />
           </div>
 
@@ -1100,7 +1153,7 @@ function ResultsContent() {
               {/* 2. Primary Solicitor Intake + Subordinate Email Action (Sticky Top-Right on Desktop, 2nd on Mobile) */}
               <div
                 id="solicitor-intake-section"
-                className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-[96px] scroll-mt-[72px] lg:scroll-mt-[104px] no-print"
+                className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-[96px] lg:max-h-[calc(100vh-112px)] lg:overflow-y-auto scroll-mt-[72px] lg:scroll-mt-[104px] no-print"
               >
                 {revisitState ? (
                   <div
@@ -1177,7 +1230,7 @@ function ResultsContent() {
                             }`}
                           >
                             {revisitUpdating
-                              ? 'Sending updated figures...'
+                              ? 'Sending updated figures'
                               : 'Confirm & send updated figures →'}
                           </button>
                         </div>
@@ -1194,6 +1247,7 @@ function ResultsContent() {
                     offer={offer}
                     salary={salary}
                     years={yearsNum}
+                    months={monthsNum}
                     disputeReason={reason}
                     disputeReasonLabel={REASON_LABELS[reason] ?? ''}
                     sourceUrl="/results/"
@@ -1217,8 +1271,8 @@ function ResultsContent() {
               </div>
 
               {/* 4. Quiet Compliance Disclosure */}
-              <div className="lg:col-span-7 lg:col-start-1 pt-1 text-[13px] text-[#6B7485] leading-[1.55] no-print">
-                <p className="m-0">
+              <div className="lg:col-span-7 lg:col-start-1 pt-1 text-[13px] text-muted leading-[1.55] no-print">
+                <p className="m-0 max-w-[54ch]">
                   Estimates use 2026/27 UK statutory rates (£{WEEKLY_CAP_GB} GB / £{WEEKLY_CAP_NI} NI weekly cap) as a general guide, not legal or tax advice. Standard capped employer contributions (£350 to £500+ plus VAT) apply on completion; extra or abortive work depends on your solicitor&apos;s terms.
                 </p>
               </div>
@@ -1251,7 +1305,7 @@ export default function ResultsClient() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-paper-2 flex items-center justify-center">
-          <p className="text-[#525D70] text-[15px]">Calculating your estimate…</p>
+          <p className="text-[#525D70] text-[15px]">Calculating your estimate</p>
         </div>
       }
     >

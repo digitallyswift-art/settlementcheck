@@ -11,55 +11,76 @@ const HERO_CTA_PATHS = new Set([
   '/unfair-dismissal-calculator/',
   '/constructive-dismissal-calculator/',
   '/settlement-agreement-tax-calculator/',
+  '/ill-health-dismissal-calculator/',
+  '/tupe-redundancy-calculator/',
 ])
 
-const CALCULATOR_LINKS = [
+const CALCULATOR_GROUPS = [
   {
-    href: '/calculator/',
-    label: 'Settlement Agreement Calculator',
-    sub: 'Full evaluation of employer settlement offers',
+    heading: 'Core Checks',
+    items: [
+      {
+        href: '/calculator/',
+        label: 'Settlement Agreement Calculator',
+        sub: 'Full evaluation of employer settlement offers',
+      },
+      {
+        href: '/redundancy-calculator/',
+        label: 'Redundancy Pay Calculator',
+        sub: 'April 2026 statutory rates, age multipliers & cap',
+      },
+      {
+        href: '/settlement-agreement-tax-calculator/',
+        label: 'Settlement Agreement Tax Calculator',
+        sub: 'Work out the £30k exemption, PILON & net pay',
+      },
+    ],
   },
   {
-    href: '/redundancy-calculator/',
-    label: 'Redundancy Pay Calculator',
-    sub: 'April 2026 statutory rates, age multipliers & cap',
+    heading: 'Dispute & Exit',
+    items: [
+      {
+        href: '/unfair-dismissal-calculator/',
+        label: 'Unfair Dismissal Calculator',
+        sub: 'Basic award & compensatory award up to £123,543',
+      },
+      {
+        href: '/constructive-dismissal-calculator/',
+        label: 'Constructive Dismissal Calculator',
+        sub: 'Forced to resign? Calculate your exit baseline',
+      },
+      {
+        href: '/pip-settlement-calculator/',
+        label: 'PIP Settlement Calculator',
+        sub: 'Value exit packages during performance plans',
+      },
+    ],
   },
   {
-    href: '/unfair-dismissal-calculator/',
-    label: 'Unfair Dismissal Calculator',
-    sub: 'Basic award & compensatory award up to £123,543',
-  },
-  {
-    href: '/constructive-dismissal-calculator/',
-    label: 'Constructive Dismissal Calculator',
-    sub: 'Forced to resign? Calculate your exit baseline',
-  },
-  {
-    href: '/settlement-agreement-tax-calculator/',
-    label: 'Settlement Agreement Tax Calculator',
-    sub: 'Work out the £30k exemption, PILON & net pay',
-  },
-  {
-    href: '/protective-award-calculator/',
-    label: 'Protective Award Calculator',
-    sub: 'Up to 90 days gross pay for failure to consult',
-  },
-  {
-    href: '/pip-settlement-calculator/',
-    label: 'PIP Settlement Calculator',
-    sub: 'Value exit packages during performance plans',
-  },
-  {
-    href: '/penp-calculator/',
-    label: 'PENP Tax Calculator',
-    sub: 'HMRC s.402D Post-Employment Notice Pay split',
-  },
-  {
-    href: '/tribunal-backlog-tracker/',
-    label: 'Tribunal Backlog Tracker',
-    sub: 'MoJ regional hearing delays & employer defence costs',
+    heading: 'Specialist Tools',
+    items: [
+      {
+        href: '/penp-calculator/',
+        label: 'PENP Tax Calculator',
+        sub: 'HMRC s.402D Post-Employment Notice Pay split',
+      },
+      {
+        href: '/protective-award-calculator/',
+        label: 'Protective Award Calculator',
+        sub: 'Up to 90 days gross pay for failure to consult',
+      },
+      {
+        href: '/tribunal-backlog-tracker/',
+        label: 'Tribunal Backlog Tracker',
+        sub: 'MoJ regional hearing delays & employer defence costs',
+      },
+    ],
   },
 ]
+
+const ALL_CALCULATOR_HREFS = new Set(
+  CALCULATOR_GROUPS.flatMap((g) => g.items.map((item) => item.href))
+)
 
 const GUIDES_LINKS = [
   {
@@ -92,13 +113,32 @@ const GUIDES_LINKS = [
 export default function Nav() {
   const pathname = usePathname()
   const isResultsPage = pathname?.startsWith('/results')
+  const isGuidesRoute = pathname?.startsWith('/guides')
   const hasHeroPrimaryCta = HERO_CTA_PATHS.has(pathname || '')
+  const isCalculatorsActive = pathname === '/calculators/' || ALL_CALCULATOR_HREFS.has(pathname || '')
+  const isTrackerActive = pathname === '/tribunal-backlog-tracker/'
+  const isGuidesActive = Boolean(isGuidesRoute)
+  const isHowItWorksActive = pathname === '/how-it-works/'
+  const isForSolicitorsActive = pathname === '/for-solicitors/'
+
   const [mobileOpen, setMobileOpen] = useState(false)
   const [calculatorsOpen, setCalculatorsOpen] = useState(false)
   const [guidesOpen, setGuidesOpen] = useState(false)
   const [mobileCalculatorsOpen, setMobileCalculatorsOpen] = useState(false)
   const [mobileGuidesOpen, setMobileGuidesOpen] = useState(false)
   const [showMobileHeaderCta, setShowMobileHeaderCta] = useState(!hasHeroPrimaryCta)
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setMobileOpen(false)
+        setCalculatorsOpen(false)
+        setGuidesOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
 
   useEffect(() => {
     if (!hasHeroPrimaryCta) {
@@ -139,7 +179,7 @@ export default function Nav() {
             </svg>
           </span>
           <span className="font-serif text-[20px] font-420 tracking-[-0.01em]">
-            <span className="text-coral">Settlement</span><span className="text-ink">Check</span>
+            <span className="text-coral-ink">Settlement</span><span className="text-ink">Check</span>
           </span>
         </Link>
 
@@ -161,7 +201,12 @@ export default function Nav() {
               href="/calculators/"
               aria-haspopup="true"
               aria-expanded={calculatorsOpen}
-              className="flex items-center gap-1 text-[14px] font-medium text-muted hover:text-ink transition-colors duration-[160ms] whitespace-nowrap py-1"
+              aria-current={pathname === '/calculators/' ? 'page' : undefined}
+              className={`flex items-center gap-1 text-[14px] transition-colors duration-[160ms] whitespace-nowrap py-1 ${
+                isCalculatorsActive
+                  ? 'font-semibold text-ink underline underline-offset-4 decoration-coral-ink'
+                  : 'font-medium text-muted hover:text-ink'
+              }`}
             >
               Calculators
               <svg
@@ -173,12 +218,12 @@ export default function Nav() {
             </Link>
 
             <div
-              className={`absolute top-full left-1/2 -translate-x-1/2 pt-2.5 z-50 transition-all duration-150 ${
+              className={`absolute top-full left-1/2 -translate-x-1/2 pt-2.5 z-50 origin-top transition-[opacity,transform,visibility] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
                 calculatorsOpen
-                  ? 'opacity-100 visible translate-y-0 pointer-events-auto'
-                  : 'opacity-0 invisible -translate-y-1 pointer-events-none'
+                  ? 'opacity-100 visible scale-100 translate-y-0 pointer-events-auto'
+                  : 'opacity-0 invisible scale-[0.97] -translate-y-1 pointer-events-none'
               }`}
-              style={{ width: 340 }}
+              style={{ width: 380 }}
               aria-hidden={!calculatorsOpen}
             >
               <div
@@ -187,25 +232,40 @@ export default function Nav() {
               >
                 <div className="absolute top-[3px] left-1/2 -translate-x-1/2 w-3 h-3 bg-card border-l border-t border-rule rotate-45" />
                 <div className="p-2 relative z-10 bg-card max-h-[75vh] overflow-y-auto">
-                  {CALCULATOR_LINKS.map((c) => (
-                    <Link
-                      key={c.href}
-                      href={c.href}
-                      tabIndex={calculatorsOpen ? 0 : -1}
-                      className="flex flex-col gap-0.5 px-4 py-2.5 rounded-lg hover:bg-paper transition-colors duration-[120ms] group"
-                      onClick={() => setCalculatorsOpen(false)}
-                    >
-                      <span className="text-[14px] font-medium text-ink leading-snug group-hover:text-coral transition-colors duration-[120ms]">
-                        {c.label}
-                      </span>
-                      <span className="text-[12px] text-muted leading-snug">{c.sub}</span>
-                    </Link>
+                  {CALCULATOR_GROUPS.map((group, gIdx) => (
+                    <div key={group.heading} className={gIdx > 0 ? 'mt-1 pt-1 border-t border-rule' : ''}>
+                      <div className="px-4 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                        {group.heading}
+                      </div>
+                      {group.items.map((c) => {
+                        const isItemActive = pathname === c.href
+                        return (
+                          <Link
+                            key={c.href}
+                            href={c.href}
+                            tabIndex={calculatorsOpen ? 0 : -1}
+                            aria-current={isItemActive ? 'page' : undefined}
+                            className={`flex flex-col gap-0.5 px-4 py-2 rounded-lg hover:bg-paper transition-colors duration-[120ms] group ${
+                              isItemActive ? 'bg-paper' : ''
+                            }`}
+                            onClick={() => setCalculatorsOpen(false)}
+                          >
+                            <span className={`text-[14px] leading-snug group-hover:text-coral-ink transition-colors duration-[120ms] ${
+                              isItemActive ? 'font-semibold text-coral-ink' : 'font-medium text-ink'
+                            }`}>
+                              {c.label}
+                            </span>
+                            <span className="text-[12px] text-muted leading-snug">{c.sub}</span>
+                          </Link>
+                        )
+                      })}
+                    </div>
                   ))}
                   <div className="border-t border-rule mt-1 pt-1">
                     <Link
                       href="/calculators/"
                       tabIndex={calculatorsOpen ? 0 : -1}
-                      className="flex items-center gap-1 px-4 py-2 text-[13px] text-coral font-medium hover:underline underline-offset-2"
+                      className="flex items-center gap-1 px-4 py-2 text-[13px] text-coral-ink font-medium hover:underline underline-offset-2"
                       onClick={() => setCalculatorsOpen(false)}
                     >
                       View all calculators hub →
@@ -219,7 +279,12 @@ export default function Nav() {
           {/* UK Employment Tribunal Backlog Tracker */}
           <Link
             href="/tribunal-backlog-tracker/"
-            className="text-[14px] font-medium text-muted hover:text-ink transition-colors duration-[160ms] whitespace-nowrap py-1"
+            aria-current={isTrackerActive ? 'page' : undefined}
+            className={`text-[14px] transition-colors duration-[160ms] whitespace-nowrap py-1 ${
+              isTrackerActive
+                ? 'font-semibold text-ink underline underline-offset-4 decoration-coral-ink'
+                : 'font-medium text-muted hover:text-ink'
+            }`}
           >
             Tribunal Tracker
           </Link>
@@ -240,7 +305,12 @@ export default function Nav() {
               href="/guides/"
               aria-haspopup="true"
               aria-expanded={guidesOpen}
-              className="flex items-center gap-1 text-[14px] font-medium text-muted hover:text-ink transition-colors duration-[160ms] whitespace-nowrap py-1"
+              aria-current={pathname === '/guides/' ? 'page' : undefined}
+              className={`flex items-center gap-1 text-[14px] transition-colors duration-[160ms] whitespace-nowrap py-1 ${
+                isGuidesActive
+                  ? 'font-semibold text-ink underline underline-offset-4 decoration-coral-ink'
+                  : 'font-medium text-muted hover:text-ink'
+              }`}
             >
               Guides
               <svg
@@ -252,10 +322,10 @@ export default function Nav() {
             </Link>
 
             <div
-              className={`absolute top-full left-1/2 -translate-x-1/2 pt-2.5 z-50 transition-all duration-150 ${
+              className={`absolute top-full left-1/2 -translate-x-1/2 pt-2.5 z-50 origin-top transition-[opacity,transform,visibility] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
                 guidesOpen
-                  ? 'opacity-100 visible translate-y-0 pointer-events-auto'
-                  : 'opacity-0 invisible -translate-y-1 pointer-events-none'
+                  ? 'opacity-100 visible scale-100 translate-y-0 pointer-events-auto'
+                  : 'opacity-0 invisible scale-[0.97] -translate-y-1 pointer-events-none'
               }`}
               style={{ width: 340 }}
               aria-hidden={!guidesOpen}
@@ -266,25 +336,33 @@ export default function Nav() {
               >
                 <div className="absolute top-[3px] left-1/2 -translate-x-1/2 w-3 h-3 bg-card border-l border-t border-rule rotate-45" />
                 <div className="p-2 relative z-10 bg-card">
-                  {GUIDES_LINKS.map((g) => (
-                    <Link
-                      key={g.href}
-                      href={g.href}
-                      tabIndex={guidesOpen ? 0 : -1}
-                      className="flex flex-col gap-0.5 px-4 py-2.5 rounded-lg hover:bg-paper transition-colors duration-[120ms] group"
-                      onClick={() => setGuidesOpen(false)}
-                    >
-                      <span className="text-[14px] font-medium text-ink leading-snug group-hover:text-coral transition-colors duration-[120ms]">
-                        {g.label}
-                      </span>
-                      <span className="text-[12px] text-muted leading-snug">{g.sub}</span>
-                    </Link>
-                  ))}
+                  {GUIDES_LINKS.map((g) => {
+                    const isGuideActive = pathname === g.href
+                    return (
+                      <Link
+                        key={g.href}
+                        href={g.href}
+                        tabIndex={guidesOpen ? 0 : -1}
+                        aria-current={isGuideActive ? 'page' : undefined}
+                        className={`flex flex-col gap-0.5 px-4 py-2.5 rounded-lg hover:bg-paper transition-colors duration-[120ms] group ${
+                          isGuideActive ? 'bg-paper' : ''
+                        }`}
+                        onClick={() => setGuidesOpen(false)}
+                      >
+                        <span className={`text-[14px] leading-snug group-hover:text-coral-ink transition-colors duration-[120ms] ${
+                          isGuideActive ? 'font-semibold text-coral-ink' : 'font-medium text-ink'
+                        }`}>
+                          {g.label}
+                        </span>
+                        <span className="text-[12px] text-muted leading-snug">{g.sub}</span>
+                      </Link>
+                    )
+                  })}
                   <div className="border-t border-rule mt-1 pt-1">
                     <Link
                       href="/guides/"
                       tabIndex={guidesOpen ? 0 : -1}
-                      className="flex items-center gap-1 px-4 py-2 text-[13px] text-coral font-medium hover:underline underline-offset-2"
+                      className="flex items-center gap-1 px-4 py-2 text-[13px] text-coral-ink font-medium hover:underline underline-offset-2"
                       onClick={() => setGuidesOpen(false)}
                     >
                       View all guides →
@@ -297,14 +375,24 @@ export default function Nav() {
 
           <Link
             href="/how-it-works/"
-            className="text-[14px] font-medium text-muted hover:text-ink transition-colors duration-[160ms] whitespace-nowrap py-1"
+            aria-current={isHowItWorksActive ? 'page' : undefined}
+            className={`text-[14px] transition-colors duration-[160ms] whitespace-nowrap py-1 ${
+              isHowItWorksActive
+                ? 'font-semibold text-ink underline underline-offset-4 decoration-coral-ink'
+                : 'font-medium text-muted hover:text-ink'
+            }`}
           >
             How it works
           </Link>
 
           <Link
             href="/for-solicitors/"
-            className="text-[14px] font-medium text-muted hover:text-ink transition-colors duration-[160ms] whitespace-nowrap py-1"
+            aria-current={isForSolicitorsActive ? 'page' : undefined}
+            className={`text-[14px] transition-colors duration-[160ms] whitespace-nowrap py-1 ${
+              isForSolicitorsActive
+                ? 'font-semibold text-ink underline underline-offset-4 decoration-coral-ink'
+                : 'font-medium text-muted hover:text-ink'
+            }`}
           >
             For Solicitors
           </Link>
@@ -331,12 +419,12 @@ export default function Nav() {
 
         {/* Mobile / Tablet Header Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 lg:hidden shrink-0">
-          {!isResultsPage && (
+          {!isResultsPage && !isGuidesRoute && (
             <Link
               href="/calculator/"
               aria-hidden={!showMobileHeaderCta}
               tabIndex={showMobileHeaderCta ? 0 : -1}
-              className={`btn-accent text-[12.5px] sm:text-[14px] px-3 sm:px-4 py-2 whitespace-nowrap font-bold transition-opacity duration-200 ${
+              className={`btn-accent min-h-[44px] text-[12.5px] sm:text-[14px] px-3 sm:px-4 py-2 whitespace-nowrap font-bold transition-opacity duration-200 ${
                 showMobileHeaderCta ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
               }`}
             >
@@ -344,24 +432,32 @@ export default function Nav() {
             </Link>
           )}
           <button
+            type="button"
             className="flex flex-col justify-center items-center gap-[5px] w-11 h-11 p-2 rounded-md hover:bg-black/5 transition-colors shrink-0"
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen(!mobileOpen)}
           >
-            <span className={`block h-[1.5px] w-5 bg-ink transition-all duration-200 origin-center ${mobileOpen ? 'rotate-45 translate-y-[6.5px]' : ''}`} />
-            <span className={`block h-[1.5px] w-5 bg-ink transition-all duration-200 ${mobileOpen ? 'opacity-0' : ''}`} />
-            <span className={`block h-[1.5px] w-5 bg-ink transition-all duration-200 origin-center ${mobileOpen ? '-rotate-45 -translate-y-[6.5px]' : ''}`} />
+            <span className={`block h-[1.5px] w-5 bg-ink transition-[transform,opacity] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] origin-center ${mobileOpen ? 'rotate-45 translate-y-[6.5px]' : ''}`} />
+            <span className={`block h-[1.5px] w-5 bg-ink transition-[transform,opacity] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${mobileOpen ? 'opacity-0' : ''}`} />
+            <span className={`block h-[1.5px] w-5 bg-ink transition-[transform,opacity] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] origin-center ${mobileOpen ? '-rotate-45 -translate-y-[6.5px]' : ''}`} />
           </button>
         </div>
       </div>
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="lg:hidden border-t border-rule bg-paper/95 backdrop-blur-md px-5 py-4 flex flex-col gap-1 max-h-[85vh] overflow-y-auto">
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileOpen(false)}
+            className="fixed inset-0 top-[56px] bg-ink/25 z-40 lg:hidden"
+          />
+          <div className="relative z-50 lg:hidden border-t border-rule bg-paper/95 backdrop-blur-md px-5 py-4 flex flex-col gap-1 max-h-[85vh] overflow-y-auto">
           {/* Calculators expandable */}
           <div>
             <button
+              type="button"
               className="w-full min-h-[44px] flex items-center justify-between text-[16px] font-medium text-ink py-2.5 bg-transparent border-0 p-0 cursor-pointer"
               aria-expanded={mobileCalculatorsOpen}
               onClick={() => setMobileCalculatorsOpen(!mobileCalculatorsOpen)}
@@ -376,19 +472,32 @@ export default function Nav() {
             </button>
             {mobileCalculatorsOpen && (
               <div className="flex flex-col gap-0 pl-3 border-l border-rule ml-1 mb-2">
-                {CALCULATOR_LINKS.map((c) => (
-                  <Link
-                    key={c.href}
-                    href={c.href}
-                    className="min-h-[44px] flex items-center text-[15px] text-muted py-2 leading-snug hover:text-ink"
-                    onClick={() => { setMobileOpen(false); setMobileCalculatorsOpen(false) }}
-                  >
-                    {c.label}
-                  </Link>
+                {CALCULATOR_GROUPS.map((group, gIdx) => (
+                  <div key={group.heading} className={gIdx > 0 ? 'mt-2 pt-2 border-t border-rule/60' : ''}>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted py-1">
+                      {group.heading}
+                    </div>
+                    {group.items.map((c) => {
+                      const isItemActive = pathname === c.href
+                      return (
+                        <Link
+                          key={c.href}
+                          href={c.href}
+                          aria-current={isItemActive ? 'page' : undefined}
+                          className={`min-h-[44px] flex items-center text-[15px] py-2 leading-snug hover:text-ink ${
+                            isItemActive ? 'font-semibold text-coral-ink' : 'text-muted'
+                          }`}
+                          onClick={() => { setMobileOpen(false); setMobileCalculatorsOpen(false) }}
+                        >
+                          {c.label}
+                        </Link>
+                      )
+                    })}
+                  </div>
                 ))}
                 <Link
                   href="/calculators/"
-                  className="min-h-[44px] flex items-center text-[14px] text-coral font-medium py-2"
+                  className="min-h-[44px] flex items-center text-[14px] text-coral-ink font-medium py-2"
                   onClick={() => { setMobileOpen(false); setMobileCalculatorsOpen(false) }}
                 >
                   View all calculators hub →
@@ -399,18 +508,19 @@ export default function Nav() {
 
           <Link
             href="/tribunal-backlog-tracker/"
-            className="min-h-[44px] text-[16px] font-medium text-ink py-2.5 flex items-center justify-between hover:text-coral transition-colors"
+            aria-current={isTrackerActive ? 'page' : undefined}
+            className={`min-h-[44px] text-[16px] py-2.5 flex items-center justify-between hover:text-coral-ink transition-colors ${
+              isTrackerActive ? 'font-semibold text-coral-ink' : 'font-medium text-ink'
+            }`}
             onClick={() => setMobileOpen(false)}
           >
             <span>Tribunal Tracker</span>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-coral font-semibold bg-coral/10 px-2 py-0.5 rounded">
-              MoJ Wait Times
-            </span>
           </Link>
 
           {/* Guides expandable */}
           <div>
             <button
+              type="button"
               className="w-full min-h-[44px] flex items-center justify-between text-[16px] font-medium text-ink py-2.5 bg-transparent border-0 p-0 cursor-pointer"
               aria-expanded={mobileGuidesOpen}
               onClick={() => setMobileGuidesOpen(!mobileGuidesOpen)}
@@ -425,19 +535,25 @@ export default function Nav() {
             </button>
             {mobileGuidesOpen && (
               <div className="flex flex-col gap-0 pl-3 border-l border-rule ml-1 mb-2">
-                {GUIDES_LINKS.map((g) => (
-                  <Link
-                    key={g.href}
-                    href={g.href}
-                    className="min-h-[44px] flex items-center text-[15px] text-muted py-2 leading-snug hover:text-ink"
-                    onClick={() => { setMobileOpen(false); setMobileGuidesOpen(false) }}
-                  >
-                    {g.label}
-                  </Link>
-                ))}
+                {GUIDES_LINKS.map((g) => {
+                  const isGuideActive = pathname === g.href
+                  return (
+                    <Link
+                      key={g.href}
+                      href={g.href}
+                      aria-current={isGuideActive ? 'page' : undefined}
+                      className={`min-h-[44px] flex items-center text-[15px] py-2 leading-snug hover:text-ink ${
+                        isGuideActive ? 'font-semibold text-coral-ink' : 'text-muted'
+                      }`}
+                      onClick={() => { setMobileOpen(false); setMobileGuidesOpen(false) }}
+                    >
+                      {g.label}
+                    </Link>
+                  )
+                })}
                 <Link
                   href="/guides/"
-                  className="min-h-[44px] flex items-center text-[14px] text-coral font-medium py-2"
+                  className="min-h-[44px] flex items-center text-[14px] text-coral-ink font-medium py-2"
                   onClick={() => { setMobileOpen(false); setMobileGuidesOpen(false) }}
                 >
                   View all guides →
@@ -446,7 +562,14 @@ export default function Nav() {
             )}
           </div>
 
-          <Link href="/how-it-works/" className="min-h-[44px] flex items-center text-[16px] text-muted py-2.5" onClick={() => setMobileOpen(false)}>
+          <Link
+            href="/how-it-works/"
+            aria-current={isHowItWorksActive ? 'page' : undefined}
+            className={`min-h-[44px] flex items-center text-[16px] py-2.5 ${
+              isHowItWorksActive ? 'font-semibold text-coral-ink' : 'text-muted'
+            }`}
+            onClick={() => setMobileOpen(false)}
+          >
             How it works
           </Link>
           <Link
@@ -458,12 +581,16 @@ export default function Nav() {
           </Link>
           <Link
             href="/for-solicitors/"
-            className="min-h-[44px] flex items-center justify-center text-[14px] text-muted hover:text-ink py-2 mt-1 border-t border-rule/60"
+            aria-current={isForSolicitorsActive ? 'page' : undefined}
+            className={`min-h-[44px] flex items-center justify-center text-[14px] hover:text-ink py-2 mt-1 border-t border-rule/60 ${
+              isForSolicitorsActive ? 'font-semibold text-coral-ink' : 'text-muted'
+            }`}
             onClick={() => setMobileOpen(false)}
           >
             For Solicitors
           </Link>
         </div>
+        </>
       )}
       </header>
     </>

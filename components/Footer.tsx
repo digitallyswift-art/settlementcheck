@@ -9,7 +9,7 @@ export default function Footer() {
           {/* Brand */}
           <div>
             <div className="font-serif text-[22px] font-420 tracking-[-0.01em] mb-3">
-              <span className="text-coral">Settlement</span>
+              <span className="text-coral-onDark">Settlement</span>
               <span className="text-white">Check</span>
             </div>
             <p className="text-[14px] leading-[1.6] max-w-[34ch]">

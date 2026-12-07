@@ -422,7 +422,7 @@ export default function WhistleblowingSettlementAgreementsGuide() {
                   range: '£1,300 to £12,600',
                   description:
                     'Applies to isolated incidents or less serious detriment, such as a one-off retaliatory remark or temporary exclusion.',
-                  color: 'border-l-4 border-sage',
+                  color: 'border-l-4 border-info',
                 },
                 {
                   band: 'Middle Band',

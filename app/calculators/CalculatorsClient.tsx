@@ -293,8 +293,8 @@ export default function CalculatorsClient() {
       {/* Quick Match: Find Your Calculator */}
       <div className="rounded-2xl border-2 border-rule bg-card p-6 md:p-8 shadow-sm">
         <div className="flex items-center gap-2 mb-3">
-          <span className="w-2.5 h-2.5 rounded-full bg-coral animate-pulse" aria-hidden="true" />
-          <span className="text-[12px] font-sans font-semibold tracking-wider text-coral uppercase">
+          <span className="w-2 h-2 rounded-full bg-coral" aria-hidden="true" />
+          <span className="text-[12px] font-sans font-semibold text-coral-ink">
             Quick Match · Find Your Calculator
           </span>
         </div>

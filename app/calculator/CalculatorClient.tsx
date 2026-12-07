@@ -1,142 +1,58 @@
 'use client'
 
-import { Suspense, useMemo, useState, useEffect } from 'react'
-import dynamic from 'next/dynamic'
+import { Suspense, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import SteppedCalculator, { CalcPayload, InitialCalcValues } from '@/components/SteppedCalculator'
-import { CONSENT_CHANGED_EVENT, hasAnalyticsConsent } from '@/lib/consent'
+import { hasAnalyticsConsent } from '@/lib/consent'
 
-const ThematicCalculator = dynamic(() => import('@/components/ThematicCalculator'), {
-  loading: () => (
-    <div className="min-h-screen bg-paper-2 flex items-center justify-center">
-      <p className="text-[#5B6577] text-[15px]">Loading calculator…</p>
-    </div>
-  ),
-})
+const REASON_ALLOWLIST: Record<string, string> = {
+  redundancy: 'redundancy_individual',
+  redundancy_individual: 'redundancy_individual',
+  redundancy_collective: 'redundancy_collective',
+  performance: 'performance',
+  dismissal: 'performance',
+  unfair_dismissal: 'performance',
+  disciplinary_pip: 'performance',
+  ill_health: 'performance',
+  constructive: 'constructive',
+  constructive_dismissal: 'constructive',
+  mutual: 'mutual',
+  executive_severance: 'mutual',
+  protected_conversation: 'mutual',
+  nhs_settlement: 'mutual',
+  unsure: 'unsure',
+  other: 'unsure',
+}
 
 function CalculatorInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  const [variant, setVariant] = useState<'sequential' | 'thematic'>(() => {
-    const override = searchParams.get('v')
-    if (override === 'thematic' || override === 'sequential') return override
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = sessionStorage.getItem('sc_calc_assigned_variant')
-        if (stored === 'thematic' || stored === 'sequential') return stored
-      } catch {}
-    }
-    return 'sequential'
-  })
-  const userInteractedRef = useMemo(() => ({ current: false }), [])
-
   const initialValues: InitialCalcValues = useMemo(() => {
+    const rawReason = searchParams.get('reason') || searchParams.get('dispute') || ''
+    const rawDiscrimination = searchParams.get('discrimination')
+    const discrimination = rawDiscrimination
+      ? rawDiscrimination
+      : rawReason === 'discrimination' || rawReason === 'maternity' || rawReason === 'whistleblowing'
+        ? 'yes'
+        : ''
+
     return {
       salary:            searchParams.get('salary') || '',
-      yearsNum:          searchParams.get('yearsNum') || searchParams.get('years') || '',
+      yearsNum:          searchParams.get('yearsNum') || searchParams.get('years') || searchParams.get('tenure') || '',
       monthsNum:         searchParams.get('monthsNum') || searchParams.get('months') || '',
       age:               searchParams.get('age') || '',
       offer:             searchParams.get('offer') || '',
       offerIncludesNotice: searchParams.get('offerIncludesNotice') ?? undefined,
-      reason:            searchParams.get('reason') || '',
-      discrimination:    searchParams.get('discrimination') || '',
+      reason:            REASON_ALLOWLIST[rawReason] || '',
+      discrimination,
       contractualNotice: searchParams.get('contractualNotice') || searchParams.get('notice') || '',
       jurisdiction: (searchParams.get('jurisdiction') === 'NI' ? 'NI' : 'GB') as 'GB' | 'NI',
     }
   }, [searchParams])
 
-  useEffect(() => {
-    const markInteracted = () => {
-      userInteractedRef.current = true
-    }
-    window.addEventListener('pointerdown', markInteracted, { once: true, passive: true })
-    window.addEventListener('keydown', markInteracted, { once: true, passive: true })
-    return () => {
-      window.removeEventListener('pointerdown', markInteracted)
-      window.removeEventListener('keydown', markInteracted)
-    }
-  }, [userInteractedRef])
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function reconcileVariantNonBlocking() {
-      // 1. Explicit URL parameter override for debugging/inspection (?v=thematic or ?v=sequential)
-      const override = searchParams.get('v')
-      if (override === 'thematic' || override === 'sequential') {
-        setVariant(override)
-        return
-      }
-
-      // 2. Client session persistence — gated by UK PECR analytics consent
-      let localAssigned: 'sequential' | 'thematic' = variant
-      if (hasAnalyticsConsent()) {
-        try {
-          const stored = sessionStorage.getItem('sc_calc_assigned_variant')
-          if (stored === 'thematic' || stored === 'sequential') {
-            localAssigned = stored
-            if (!userInteractedRef.current) setVariant(stored)
-          } else {
-            localAssigned = userInteractedRef.current
-              ? variant
-              : Math.random() < 0.5
-                ? 'sequential'
-                : 'thematic'
-            sessionStorage.setItem('sc_calc_assigned_variant', localAssigned)
-            if (!userInteractedRef.current) setVariant(localAssigned)
-          }
-
-          if (!sessionStorage.getItem('sc_calc_enrolled_sent')) {
-            sessionStorage.setItem('sc_calc_enrolled_sent', '1')
-            fetch('/api/telemetry/experiment-event/', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                experiment_id: 'calc_ux_v2',
-                variant: localAssigned,
-                event_type: 'enrolled',
-                stage_number: 1,
-              }),
-            }).catch(() => {})
-          }
-        } catch {
-          localAssigned = 'sequential'
-        }
-      }
-
-      // 3. Reconcile remote experiment configuration non-blockingly if user hasn't interacted yet
-      try {
-        const res = await fetch('/api/experiments/config/?id=calc_ux_v2')
-        if (!cancelled && res.ok) {
-          const data = await res.json()
-          if (
-            data?.config?.mode === 'winner_selected' &&
-            (data?.config?.winner === 'sequential' || data?.config?.winner === 'thematic') &&
-            !userInteractedRef.current
-          ) {
-            setVariant(data.config.winner)
-          }
-        }
-      } catch {
-        // Keep immediate default variant
-      }
-    }
-
-    reconcileVariantNonBlocking()
-    const handleConsentChange = () => {
-      if (!cancelled) reconcileVariantNonBlocking()
-    }
-    window.addEventListener(CONSENT_CHANGED_EVENT, handleConsentChange)
-    return () => {
-      cancelled = true
-      window.removeEventListener(CONSENT_CHANGED_EVENT, handleConsentChange)
-    }
-  }, [searchParams, userInteractedRef])
-
   function handleCalculate(payload: CalcPayload) {
-    // Record completion event for sequential variant (only when analytics consent is granted)
-    if (variant === 'sequential' && hasAnalyticsConsent()) {
+    if (hasAnalyticsConsent()) {
       fetch('/api/telemetry/experiment-event/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -160,8 +76,12 @@ function CalculatorInner() {
       discrimination:    payload.inputs.discrimination,
       contractualNotice: payload.inputs.contractualNotice,
       jurisdiction:      payload.inputs.jurisdiction || searchParams.get('jurisdiction') || 'GB',
-      variant:           variant,
+      variant:           'sequential',
     })
+    const sourceGuide = searchParams.get('sourceGuide')
+    if (sourceGuide) {
+      p.set('sourceGuide', sourceGuide)
+    }
     if (searchParams.get('canary') === '1') {
       p.set('canary', '1')
       try { sessionStorage.setItem('sc_canary_mode', '1') } catch {}
@@ -169,11 +89,7 @@ function CalculatorInner() {
     router.push(`/results/?${p.toString()}`)
   }
 
-  return variant === 'thematic' ? (
-    <ThematicCalculator onCalculate={handleCalculate} initialValues={initialValues} />
-  ) : (
-    <SteppedCalculator onCalculate={handleCalculate} initialValues={initialValues} />
-  )
+  return <SteppedCalculator onCalculate={handleCalculate} initialValues={initialValues} />
 }
 
 export default function CalculatorClient() {
@@ -181,7 +97,7 @@ export default function CalculatorClient() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-paper-2 flex items-center justify-center">
-          <p className="text-[#5B6577] text-[15px]">Loading calculator…</p>
+          <p className="text-[#5B6577] text-[15px]">Loading calculator</p>
         </div>
       }
     >

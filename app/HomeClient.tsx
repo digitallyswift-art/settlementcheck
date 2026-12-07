@@ -2,6 +2,7 @@ import Link from 'next/link'
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 import FaqAccordion, { type FaqItem } from '@/components/FaqAccordion'
+import HeroQuickStart from '@/components/HeroQuickStart'
 
 /* ── Data ────────────────────────────────────────────────────────── */
 const STATS = [
@@ -130,7 +131,7 @@ export default function HomeClient({
   return (
     <>
       <Nav />
-      <main>
+      <main id="main-content">
         <section
           id="calculator"
           className="relative overflow-hidden pt-7 pb-12 sm:pt-9 sm:pb-12 md:py-[72px]"
@@ -139,42 +140,15 @@ export default function HomeClient({
           <div className="sc-container relative">
             <div className="hero-grid grid gap-6 sm:gap-8 md:gap-12 lg:gap-14 items-center lg:grid-cols-[1.05fr_1fr]">
               <div className="flex flex-col min-w-0">
-                {/* Hero Pill / Statutory Rates & SRA Network Badge */}
-                <div className="flex flex-wrap items-center gap-2 mb-4">
-                  <div className="inline-flex items-center gap-2 border border-coral/30 rounded-full px-2.5 py-1 text-[12px] whitespace-nowrap font-medium text-ink bg-white/75 shadow-sm backdrop-blur-sm">
-                    <span className="inline-flex h-2 w-2 rounded-full bg-coral shrink-0" />
-                    <span className="sm:hidden">
-                      <strong className="text-ink font-semibold">April 2026</strong> UK rates · £751/wk cap
-                    </span>
-                    <span className="hidden sm:inline">
-                      Updated for <strong className="text-ink font-semibold">April 2026</strong> UK statutory rates
-                    </span>
-                  </div>
-                  <span className="hidden sm:inline-flex items-center gap-1.5 border border-rule-strong rounded-full px-2.5 py-1 text-[12px] whitespace-nowrap font-medium text-muted bg-white/40">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0B1F3A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                    </svg>
-                    SRA-Regulated Panel Network
-                  </span>
-                </div>
-
-                {/* SEO keyword eyebrow: shown on desktop; hidden on mobile to eliminate pre-H1 vertical stack and early link leak */}
-                <p className="hidden lg:block sc-eyebrow text-[12px] leading-snug mb-2.5" style={{ letterSpacing: '0.08em' }}>
-                  Independent UK Employment Settlement &amp;{' '}
-                  <Link
-                    href="/guides/compromise-agreement-calculator-uk/"
-                    className="hover:text-coral underline underline-offset-2 transition-colors"
-                    title="Compromise Agreement Calculator UK"
-                  >
-                    Compromise Calculator
-                  </Link>
+                <p className="text-[13px] font-medium text-muted m-0 mb-3">
+                  April 2026 UK statutory rates (£751/wk cap) · Independent, SRA-regulated solicitor panel
                 </p>
 
                 <h1 className="sc-h1 max-sm:text-[31px] max-sm:leading-[1.08] mb-4 md:mb-5">
                   {title || (
                     <>
                       How much should your<br />
-                      <em style={{ fontStyle: 'italic', color: '#D9603B' }}>employment settlement</em> be?
+                      employment settlement be?
                     </>
                   )}
                 </h1>
@@ -249,81 +223,7 @@ export default function HomeClient({
               </div>
 
               <div>
-                <div
-                  className="p-0 lg:p-9 flex flex-col lg:rounded-[20px] lg:border lg:border-[#0B1F3A]/10 lg:overflow-hidden lg:shadow-[0_24px_60px_-12px_rgba(11,31,58,0.22),0_8px_24px_-6px_rgba(11,31,58,0.10)] lg:bg-[linear-gradient(170deg,#F5F1E9_0%,#EDE8DF_30%,#E8E2D8_60%,#F0EDE6_100%)]"
-                >
-                  <span className="sc-eyebrow hidden lg:block mb-4">
-                    Free calculator
-                  </span>
-                  <p className="hidden lg:block font-serif font-semibold text-[22px] leading-[1.24] tracking-[-0.015em] text-ink m-0 mb-2">
-                    See how your offer compares. Statutory pay, notice, and tax split.
-                  </p>
-                  <p className="hidden lg:block text-[15px] leading-[1.55] text-[#243247] mt-0 mb-6">
-                    For draft offers, active exit talks, or redundancy notices. Seven questions, takes 60 seconds.
-                  </p>
-
-                  {/* Desktop checklist */}
-                  <div className="hidden lg:flex lg:order-1 flex-col gap-3 mb-7">
-                    {[
-                      'Check privately on any device with no email required',
-                      'April 2026 rates (£751/wk cap) built in',
-                      'Independent maths - no law firm behind your result',
-                    ].map(label => (
-                      <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <div style={{ width: 20, height: 20, borderRadius: '50%', background: 'rgba(217,96,59,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                          <Check />
-                        </div>
-                        <span className="text-[14px] text-ink-2 leading-[1.45]">{label}</span>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Mobile compact single-line trust points (before CTA for natural read-to-action flow) */}
-                  <div className="order-1 lg:hidden flex flex-col gap-3 mb-6">
-                    {[
-                      'No email required · check privately in 60s',
-                      'Independent · no law firm behind the maths',
-                      'No calls unless you ask · no data sold',
-                    ].map(label => (
-                      <div key={label} className="flex items-center gap-2.5">
-                        <span
-                          className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 text-coral-ink"
-                          style={{ background: 'rgba(217,96,59,0.12)' }}
-                        >
-                          <Check />
-                        </span>
-                        <span className="text-[15px] text-ink-2 leading-snug">{label}</span>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Primary CTA (after ticks on both mobile and desktop) */}
-                  <div id="hero-primary-cta" className="order-2 mb-5 lg:mb-3">
-                    <Link
-                      href={ctaHref}
-                      className="btn-accent w-full min-h-[52px] py-3.5 px-6 rounded-[8px] text-[16px] font-semibold shadow-sm"
-                    >
-                      {ctaLabel}
-                    </Link>
-                  </div>
-
-                  {/* Secondary path (now cleanly visible above the fold on mobile) */}
-                  <div className="order-3 pt-3 border-t border-[#0B1F3A]/[0.08] lg:pt-3 lg:mb-3 text-center">
-                    <span className="text-[14px] text-muted lg:block lg:mb-1 mr-1.5 lg:mr-0">
-                      Have a written draft?
-                    </span>
-                    <Link
-                      href="/settlement-agreement-review/"
-                      className="inline-flex items-center gap-1 whitespace-nowrap py-2 lg:py-0 text-[14px] font-semibold text-coral-ink hover:text-ink underline underline-offset-2 transition-colors"
-                    >
-                      60-second clause checklist →
-                    </Link>
-                  </div>
-
-                  <p className="hidden lg:block order-3 text-[12px] text-muted text-center m-0 leading-[1.45]">
-                    Private and confidential. No calls unless you ask.
-                  </p>
-                </div>
+                <HeroQuickStart ctaLabel={ctaLabel} ctaHref={ctaHref} />
               </div>
             </div>
             {alertBanner && (
@@ -376,7 +276,6 @@ export default function HomeClient({
         <section id="how" className="py-section bg-paper">
           <div className="sc-container">
             <div className="flex flex-col gap-3.5 max-w-[640px]">
-              <span className="sc-eyebrow">How it works</span>
               <h2 className="sc-section-h2 text-balance">{howItWorksTitle}</h2>
               <p className="sc-lead">{howItWorksLead}</p>
             </div>
@@ -387,13 +286,10 @@ export default function HomeClient({
                   key={i}
                   className="bg-card border border-rule rounded-xl p-5 sm:p-6 md:p-8 hover:border-rule-strong transition-colors duration-[160ms]"
                 >
-                  <div
-                    className="font-serif text-coral text-[30px] md:text-[34px] leading-none tracking-[-0.03em]"
-                    style={{ fontWeight: 600 }}
-                  >
-                    {s.n}
+                  <div className="text-[13px] font-mono font-semibold text-coral-ink tabular-nums">
+                    Step {s.n}
                   </div>
-                  <h3 className="sc-h3 mt-3">{s.t}</h3>
+                  <h3 className="sc-h3 mt-2.5">{s.t}</h3>
                   <p className="sc-body mt-3">{s.d}</p>
                 </article>
               ))}
@@ -407,9 +303,8 @@ export default function HomeClient({
         {/* ── UK EMPLOYMENT TRIBUNAL BACKLOG TRACKER ─────────── */}
         <section className="py-section bg-card border-b border-rule">
           <div className="sc-container">
-            <div className="max-w-[720px] mb-12">
-              <span className="sc-eyebrow">MoJ &amp; HMCTS Regional Tribunal Data</span>
-              <h2 className="sc-section-h2 mt-2">
+            <div className="max-w-[720px] mb-10">
+              <h2 className="sc-section-h2 m-0">
                 Track UK Employment Tribunal wait times across 10 Great Britain hearing centres.
               </h2>
               <p className="sc-lead mt-3">
@@ -417,48 +312,39 @@ export default function HomeClient({
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-              <div className="bg-paper border border-rule rounded-xl p-6 flex flex-col justify-between">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-0 md:divide-x divide-rule border-y border-rule py-6 mb-8">
+              <div className="md:pr-7 flex flex-col justify-between">
                 <div>
-                  <div className="w-10 h-10 rounded-lg bg-coral/10 text-coral flex items-center justify-center font-bold text-base mb-4">
-                    1
-                  </div>
                   <h3 className="sc-h3 mb-2">46,510 open single claims</h3>
                   <p className="sc-body">
                     Inspect active open caseloads published by the Ministry of Justice and HMCTS across major hearing centres including London Central, Watford, Midlands West, Manchester, and Scotland.
                   </p>
                 </div>
-                <div className="mt-4 pt-3 border-t border-rule text-[12px] font-sans font-medium text-muted">
+                <div className="mt-4 text-[12px] font-sans font-medium text-muted">
                   Source: MoJ &amp; HMCTS Quarterly Statistics
                 </div>
               </div>
 
-              <div className="bg-paper border border-rule rounded-xl p-6 flex flex-col justify-between">
+              <div className="md:px-7 flex flex-col justify-between">
                 <div>
-                  <div className="w-10 h-10 rounded-lg bg-coral/10 text-coral flex items-center justify-center font-bold text-base mb-4">
-                    2
-                  </div>
                   <h3 className="sc-h3 mb-2">Regional hearing wait times</h3>
                   <p className="sc-body">
                     Compare average days to preliminary and final merits hearings by region, from 270 days up to 540 days in London Central, to understand realistic tribunal timelines.
                   </p>
                 </div>
-                <div className="mt-4 pt-3 border-t border-rule text-[12px] font-sans font-medium text-muted">
+                <div className="mt-4 text-[12px] font-sans font-medium text-muted">
                   Coverage: 10 Great Britain Hearing Centres
                 </div>
               </div>
 
-              <div className="bg-paper border border-rule rounded-xl p-6 flex flex-col justify-between">
+              <div className="md:pl-7 flex flex-col justify-between">
                 <div>
-                  <div className="w-10 h-10 rounded-lg bg-coral/10 text-coral flex items-center justify-center font-bold text-base mb-4">
-                    3
-                  </div>
                   <h3 className="sc-h3 mb-2">Illustrative defence cost context</h3>
                   <p className="sc-body">
                     Review illustrative employer legal defence cost ranges alongside regional backlog pressure ratings to prepare informed questions for your independent SRA-regulated solicitor.
                   </p>
                 </div>
-                <div className="mt-4 pt-3 border-t border-rule text-[12px] font-sans font-medium text-muted">
+                <div className="mt-4 text-[12px] font-sans font-medium text-muted">
                   Interactive Regional Pressure Map
                 </div>
               </div>
@@ -475,7 +361,7 @@ export default function HomeClient({
               </div>
               <Link
                 href="/tribunal-backlog-tracker/"
-                className="btn-accent whitespace-nowrap w-full sm:w-auto px-6 py-3"
+                className="btn-ghost whitespace-nowrap w-full sm:w-auto px-6 py-3 min-h-[44px]"
               >
                 Open Tribunal Backlog Tracker →
               </Link>
@@ -488,7 +374,6 @@ export default function HomeClient({
           <div className="sc-container">
             <div className="grid grid-cols-1 gap-10 md:gap-20 lg:grid-cols-[1fr_1.2fr]">
               <div className="flex flex-col gap-5">
-                <span className="sc-eyebrow">Tax calculation</span>
                 <h2 className="sc-section-h2">{taxSectionTitle}</h2>
                 <p className="sc-lead">The headline figure on your draft is rarely what lands in your bank. Checking the tax split shows you what is actually yours.</p>
                 <p className="sc-body">A £20,000 offer does not mean £20,000 in your bank if notice pay is bundled in. Split taxable PILON from your £30,000 tax-free allowance before payday.</p>
@@ -497,18 +382,20 @@ export default function HomeClient({
                   <p className="sc-body">PILON stands for <em>Payment in Lieu of Notice</em>. It is the lump sum your employer pays instead of letting you work out your notice period. Unlike redundancy pay, PILON is always taxed as normal income.</p>
                 </div>
               </div>
-              <div className="flex flex-col gap-5 md:gap-6">
-                <div className="bg-card border border-rule rounded-xl p-5 sm:p-6">
-                  <div className="sc-h3 mb-2">PILON is always taxed like wages</div>
-                  <p className="sc-body">Under ITEPA 2003 s.402D, notice pay is taxed as normal earnings with income tax and National Insurance, whatever your draft calls it.</p>
-                </div>
-                <div className="bg-card border border-rule rounded-xl p-5 sm:p-6">
-                  <div className="sc-h3 mb-2">The first £30,000 of termination pay is tax-free</div>
-                  <p className="sc-body">Statutory redundancy and ex-gratia compensation up to £30,000 are tax-free under ITEPA 2003 s.403. Anything above £30,000 is taxed at your marginal rate.</p>
-                </div>
-                <div className="bg-card border border-rule rounded-xl p-5 sm:p-6">
-                  <div className="sc-h3 mb-2">See what actually lands in your bank</div>
-                  <p className="sc-body">Most calculators show one gross figure. This one splits taxable notice pay from your £30,000 allowance so you see your estimated net take-home.</p>
+              <div className="flex flex-col gap-6">
+                <div className="bg-card border border-rule rounded-xl divide-y divide-rule">
+                  <div className="p-5 sm:p-6">
+                    <div className="sc-h3 mb-2">PILON is always taxed like wages</div>
+                    <p className="sc-body">Under ITEPA 2003 s.402D, notice pay is taxed as normal earnings with income tax and National Insurance, whatever your draft calls it.</p>
+                  </div>
+                  <div className="p-5 sm:p-6">
+                    <div className="sc-h3 mb-2">The first £30,000 of termination pay is tax-free</div>
+                    <p className="sc-body">Statutory redundancy and ex-gratia compensation up to £30,000 are tax-free under ITEPA 2003 s.403. Anything above £30,000 is taxed at your marginal rate.</p>
+                  </div>
+                  <div className="p-5 sm:p-6">
+                    <div className="sc-h3 mb-2">See what actually lands in your bank</div>
+                    <p className="sc-body">Most calculators show one gross figure. This one splits taxable notice pay from your £30,000 allowance so you see your estimated net take-home.</p>
+                  </div>
                 </div>
                 <Link href={ctaHref} className="btn-accent w-full sm:w-auto sm:self-start min-h-[48px]">See my net take-home →</Link>
               </div>
@@ -521,7 +408,6 @@ export default function HomeClient({
           <div className="sc-container">
             <div className="grid grid-cols-1 gap-10 md:gap-20 lg:grid-cols-[1fr_1.05fr]">
               <div className="flex flex-col gap-3.5">
-                <span className="sc-eyebrow">Why SettlementCheck</span>
                 <h2 className="sc-section-h2">Built for the employee. Not the employer.</h2>
                 <p className="sc-lead">
                   Most settlement calculators online are built by one law firm trying to win your case. Ours is independent. Panel firms pay a fixed subscription or introducer fee to receive your case summary when you ask for a callback, in line with SRA Rule 5.1. Every panel solicitor acts independently in your best interest.
@@ -557,7 +443,6 @@ export default function HomeClient({
           <div className="sc-container">
             <div className="grid grid-cols-1 gap-10 md:gap-20 lg:grid-cols-[1fr_1.4fr]">
               <div className="flex flex-col gap-3.5">
-                <span className="sc-eyebrow">Common questions</span>
                 <h2 className="sc-section-h2">What you may want to check first.</h2>
                 <p className="sc-lead">Clear answers before you calculate your estimate.</p>
 
@@ -594,7 +479,6 @@ export default function HomeClient({
           <section className="py-section bg-paper-2 border-y border-rule">
             <div className="sc-container">
               <div className="flex flex-col gap-3.5 max-w-[640px] mb-10">
-                <span className="sc-eyebrow">Statutory rates</span>
                 <h2 className="sc-section-h2">UK redundancy pay cap: 2025/26 vs 2026/27</h2>
                 <p className="sc-lead">Updated every April. The calculator always uses the current rates.</p>
               </div>
@@ -696,7 +580,7 @@ export default function HomeClient({
         {pageLinks.length > 0 && (
           <section className="py-10 bg-paper border-y border-rule">
             <div className="sc-container">
-              <span className="sc-eyebrow mb-4 block">Related guides</span>
+              <h2 className="font-serif text-[20px] font-semibold text-ink m-0 mb-4">Calculators and guides</h2>
 
               {/* Mobile: compact 5-row scannable list + progressive disclosure for remaining links */}
               <div className="sm:hidden">
@@ -736,15 +620,16 @@ export default function HomeClient({
                 )}
               </div>
 
-              {/* Desktop / Tablet: full pill grid */}
-              <ul className="hidden sm:flex flex-wrap gap-3">
+              {/* Desktop / Tablet: 3-column editorial directory */}
+              <ul className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 list-none p-0 m-0">
                 {pageLinks.map((link) => (
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="inline-flex items-center gap-2 border border-rule rounded-full px-5 py-2.5 text-[14px] font-medium text-ink bg-card hover:border-coral hover:text-coral transition-colors duration-[160ms] no-underline"
+                      className="flex items-center justify-between gap-2 border-b border-rule py-3 text-[14px] font-medium text-ink hover:text-coral-ink transition-colors duration-[160ms] no-underline"
                     >
-                      {link.label} →
+                      <span>{link.label}</span>
+                      <span className="text-coral-ink shrink-0" aria-hidden="true">→</span>
                     </Link>
                   </li>
                 ))}

@@ -24,7 +24,7 @@ export function FeeContributionDisclosure({ className = '' }: { className?: stri
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[12px] text-ink font-medium">
-          Employers typically contribute £350–£500+ +VAT toward your legal advice upon completion.
+          Employers typically contribute £350 to £500 + VAT or higher toward your legal advice upon completion.
         </span>
         <button
           type="button"

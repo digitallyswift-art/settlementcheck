@@ -130,7 +130,7 @@ Important Privilege Notice: Do not send unreviewed financial proposals directly 
           >
             <div className="font-bold mb-0.5">1. Solicitor Legal Fee Contribution</div>
             <div className={`text-[11px] ${topic === 'legal_fee' ? 'text-white/80' : 'text-[#0B1F3A]/70'}`}>
-              Discuss employer commercial fee contributions (typically £350 to £500+ + VAT) with your solicitor.
+              Discuss employer commercial fee contributions (typically £350 to £500 + VAT or higher) with your solicitor.
             </div>
           </button>
 

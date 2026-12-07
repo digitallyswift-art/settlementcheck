@@ -119,7 +119,7 @@ export default function HarassmentDiscriminationCalculatorPage() {
       <main className="flex-1 max-w-4xl mx-auto px-4 py-8 sm:py-12 w-full">
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E2DCCE] text-xs font-mono text-[#0B1F3A] mb-4">
-            <span className="w-2 h-2 rounded-full bg-[#D9603B] inline-block animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-[#D9603B] inline-block" aria-hidden="true" />
             Equality Act 2010 s.124 • April 2026 Vento Bands
           </div>
           <h1 className="text-3xl sm:text-4xl font-serif text-[#0B1F3A] font-bold mb-3">

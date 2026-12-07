@@ -236,6 +236,7 @@ export default function PostcodeInput({
           onBlur={handleBlur}
           onKeyDown={onKeyDown}
           maxLength={8}
+          className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0B1F3A] focus-visible:outline-offset-2"
           style={
             isBoxed
               ? {
@@ -248,7 +249,6 @@ export default function PostcodeInput({
                   fontSize: 16,
                   color: NAVY,
                   background: BG_FIELD,
-                  outline: 'none',
                   caretColor: ACCENT,
                   fontFamily: SANS,
                   boxSizing: 'border-box' as React.CSSProperties['boxSizing'],
@@ -263,7 +263,6 @@ export default function PostcodeInput({
                   padding: '10px 32px 14px 0',
                   fontSize: 'clamp(22px, 3.5vw, 30px)',
                   color: NAVY,
-                  outline: 'none',
                   caretColor: ACCENT,
                   letterSpacing: '0.06em',
                   fontFamily: SANS,
@@ -274,8 +273,11 @@ export default function PostcodeInput({
         />
         {/* Status icon: right-aligned inside input row */}
         {state === 'checking' && (
-          <span style={{ position: 'absolute', right: isBoxed ? 12 : 4, top: '50%', transform: 'translateY(-50%)', color: ACCENT, fontSize: 13, fontFamily: SANS }}>
-            …
+          <span
+            aria-hidden="true"
+            style={{ position: 'absolute', right: isBoxed ? 12 : 4, top: '50%', transform: 'translateY(-50%)', display: 'inline-flex', alignItems: 'center' }}
+          >
+            <span className="inline-block w-3.5 h-3.5 rounded-full border-2 border-[#0B1F3A]/20 border-t-[#0B1F3A] animate-spin" />
           </span>
         )}
         {state === 'valid' && (
@@ -288,7 +290,7 @@ export default function PostcodeInput({
       </div>
 
       {/* Feedback line below input */}
-      <div style={{ minHeight: 20, marginTop: 6, fontSize: 13, fontFamily: SANS, lineHeight: 1.4 }}>
+      <div aria-live="polite" style={{ minHeight: 20, marginTop: 6, fontSize: 13, fontFamily: SANS, lineHeight: 1.4 }}>
         {state === 'valid' && locationLabel && (
           <span style={{ color: ACCENT, fontWeight: 500 }}>{locationLabel}</span>
         )}
@@ -299,7 +301,7 @@ export default function PostcodeInput({
           <span role="alert" style={{ color: ERROR }}>Please enter a valid UK postcode</span>
         )}
         {state === 'checking' && (
-          <span style={{ color: MUTED }}>Checking postcode…</span>
+          <span style={{ color: MUTED }}>Checking postcode</span>
         )}
       </div>
     </div>

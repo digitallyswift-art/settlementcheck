@@ -26,11 +26,10 @@ module.exports = {
         },
         coral: {
           DEFAULT: '#D9603B',
-          ink:     '#B14A28',
-        },
-        sage: {
-          DEFAULT: '#4F7060',
-          tint:    '#E8EFE9',
+          btn:     '#C24D29',
+          hover:   '#A83E1E',
+          ink:     '#A64120',
+          onDark:  '#F08A68',
         },
         amber: {
           DEFAULT: '#B5802A',

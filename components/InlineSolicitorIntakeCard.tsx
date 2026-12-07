@@ -11,6 +11,7 @@ interface Props {
   offer?: string | number
   salary?: string | number
   years?: string | number
+  months?: string | number
   disputeReason?: string
   disputeReasonLabel?: string
   sourceUrl?: string
@@ -83,6 +84,7 @@ export default function InlineSolicitorIntakeCard({
   offer = '',
   salary = '',
   years = '',
+  months = '',
   disputeReason = 'redundancy',
   disputeReasonLabel = '',
   sourceUrl = '/results/',
@@ -107,11 +109,51 @@ export default function InlineSolicitorIntakeCard({
   const cardRef = useRef<HTMLDivElement>(null)
   const formStartedRef = useRef(false)
   const inViewTrackedRef = useRef(false)
+  const draftHydratedRef = useRef(false)
 
   const offerNum = Number(offer) || 0
   const salaryNum = Number(salary) || 0
   const yearsNum = Number(years) || 0
+  const monthsNum = Number(months) || 0
+  const totalServiceMonths = Math.max(0, Math.round(yearsNum * 12 + monthsNum))
   const framing = getVerdictFraming(verdict, offerNum, resultSummary)
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('sc_intake_draft')
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        const restoredName = typeof parsed.name === 'string' ? parsed.name : ''
+        const restoredEmail = typeof parsed.email === 'string' ? parsed.email : ''
+        const effectiveEmail = initialEmail || restoredEmail
+        if (restoredName) setName(restoredName)
+        if (!initialEmail && restoredEmail) setEmail(restoredEmail)
+        if (typeof parsed.phone === 'string' && parsed.phone) setPhone(parsed.phone)
+        if (parsed.contactTime === 'Morning' || parsed.contactTime === 'Afternoon' || parsed.contactTime === 'Evening') {
+          setContactTime(parsed.contactTime)
+        }
+        if (parsed.step === 2 && restoredName.trim() && effectiveEmail.trim()) {
+          setStep(2)
+        }
+      }
+    } catch {
+      // Safe fallback
+    } finally {
+      draftHydratedRef.current = true
+    }
+  }, [initialEmail])
+
+  useEffect(() => {
+    if (!draftHydratedRef.current || submitted) return
+    try {
+      sessionStorage.setItem(
+        'sc_intake_draft',
+        JSON.stringify({ name, email, phone, contactTime, step })
+      )
+    } catch {
+      // Safe fallback
+    }
+  }, [name, email, phone, contactTime, step, submitted])
 
   const hasPhoneInput = phone.trim().length > 0
 
@@ -221,7 +263,7 @@ export default function InlineSolicitorIntakeCard({
         verdict,
         offerAmount: offerNum > 0 ? offerNum : null,
         salary: salaryNum > 0 ? salaryNum : null,
-        monthsService: yearsNum > 0 ? yearsNum * 12 : null,
+        monthsService: totalServiceMonths > 0 ? totalServiceMonths : null,
         disputeReason,
         hasDiscrimination: saveParams?.discrimination === 'yes',
         consent: true,
@@ -249,6 +291,7 @@ export default function InlineSolicitorIntakeCard({
       setTriageId(assignedTriageId)
       if (typeof data.leadId === 'string') setLeadId(data.leadId)
       setSubmitted(true)
+      try { sessionStorage.removeItem('sc_intake_draft') } catch {}
 
       const contactMethod = trimmedPhone ? 'phone' : 'email_only'
       Ga4TelemetryClient.trackLeadCompleted(true, {
@@ -416,10 +459,10 @@ export default function InlineSolicitorIntakeCard({
             </li>
           </ul>
 
-          {/* Compact 1-Line Attached Summary Pill */}
+          {/* Compact 1-Line Attached Summary Strip */}
           {attachedSummaryParts.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E2DCCE] mb-4 text-[14px] text-[#0B1F3A] tabular-nums">
-              <span className="font-bold text-[#C24D29] shrink-0">Attached:</span>
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 py-2 border-y border-[#EFEAE0] mb-4 text-[14px] text-[#0B1F3A] tabular-nums">
+              <span className="font-bold text-coral-ink shrink-0">Attached:</span>
               <span className="font-semibold">{attachedSummaryParts.join(' · ')}</span>
             </div>
           )}
@@ -457,7 +500,7 @@ export default function InlineSolicitorIntakeCard({
                     value={name}
                     onFocus={handleFormFocus}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#6B7485] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
+                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#5E6A7D] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
                   />
                 </div>
 
@@ -476,7 +519,7 @@ export default function InlineSolicitorIntakeCard({
                     value={email}
                     onFocus={handleFormFocus}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#6B7485] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
+                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#5E6A7D] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
                   />
                   <p className="m-0 mt-1 text-[13px] text-[#525D70] leading-[1.45]">
                     Use a personal email, not your work inbox. Your employer is never told.
@@ -491,9 +534,9 @@ export default function InlineSolicitorIntakeCard({
 
                 <button
                   type="submit"
-                  className="w-full min-h-[50px] py-3.5 px-5 rounded-xl text-white font-bold text-[16px] flex items-center justify-center gap-2 transition-all cursor-pointer border-0 bg-[#C24D29] hover:bg-[#A83E1E] shadow-[0_4px_16px_rgba(194,77,41,0.28)]"
+                  className="w-full min-h-[50px] py-3.5 px-5 rounded-xl text-white font-bold text-[16px] flex items-center justify-center gap-2 transition-[background-color,transform] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0 bg-[#C24D29] hover:bg-[#A83E1E] shadow-[0_4px_16px_rgba(194,77,41,0.28)]"
                 >
-                  <span>Check Solicitor Availability →</span>
+                  <span>Continue to final step →</span>
                 </button>
               </>
             ) : (
@@ -505,7 +548,7 @@ export default function InlineSolicitorIntakeCard({
                   <button
                     type="button"
                     onClick={() => { setError(null); setStep(1) }}
-                    className="text-[12px] font-semibold text-[#0B1F3A] underline underline-offset-2 bg-transparent border-0 p-0 cursor-pointer shrink-0"
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-end text-[13px] font-semibold text-[#0B1F3A] underline underline-offset-2 bg-transparent border-0 px-1 cursor-pointer shrink-0"
                   >
                     Edit
                   </button>
@@ -529,7 +572,7 @@ export default function InlineSolicitorIntakeCard({
                     value={phone}
                     onFocus={handleFormFocus}
                     onChange={(e) => handlePhoneChange(e.target.value)}
-                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#6B7485] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
+                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#5E6A7D] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
                   />
                   <p className="m-0 mt-1 text-[13px] text-[#525D70] leading-[1.45]">
                     One solicitor only, never a call centre, and never shared with your employer.
@@ -592,13 +635,13 @@ export default function InlineSolicitorIntakeCard({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className={`w-full min-h-[50px] py-3.5 px-5 rounded-xl text-white font-bold text-[16px] flex items-center justify-center gap-2 transition-all cursor-pointer border-0 ${
+                  className={`w-full min-h-[50px] py-3.5 px-5 rounded-xl text-white font-bold text-[16px] flex items-center justify-center gap-2 transition-[background-color,transform] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0 ${
                     submitting
                       ? 'bg-[#E2DCCE] text-[#525D70] cursor-not-allowed'
                       : 'bg-[#C24D29] hover:bg-[#A83E1E] shadow-[0_4px_16px_rgba(194,77,41,0.28)]'
                   }`}
                 >
-                  <span>{submitting ? 'Sending your figures...' : framing.ctaLabel}</span>
+                  <span>{submitting ? 'Sending your figures' : framing.ctaLabel}</span>
                 </button>
                 <p className="m-0 text-center text-[12px] text-[#525D70]">
                   £0 to enquire · Employer fee contribution standard upon completion

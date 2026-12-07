@@ -284,7 +284,7 @@ export default function DiscriminationSettlementAgreementsGuide() {
                   range: '£1,300 to £12,600',
                   description:
                     'Applies to less serious cases, such as an isolated comment, a one-off act of low-level harassment, or an accidental discriminatory oversight that was quickly corrected.',
-                  color: 'border-l-4 border-sage',
+                  color: 'border-l-4 border-info',
                 },
                 {
                   band: 'Middle Band',
@@ -341,7 +341,7 @@ export default function DiscriminationSettlementAgreementsGuide() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
               <div className="border border-rule rounded-lg p-5 bg-paper-2/40">
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-sage-tint text-sage">Exempt from Tax</span>
+                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-info-tint text-info">Exempt from Tax</span>
                   <h3 className="text-sm font-semibold text-ink">Pre-Termination Injury to Feelings</h3>
                 </div>
                 <p className="sc-body mb-3">

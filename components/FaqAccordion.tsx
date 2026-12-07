@@ -55,23 +55,35 @@ export default function FaqAccordion({ faqs = DEFAULT_FAQS }: { faqs?: FaqItem[]
 
   return (
     <div className="border-t border-rule">
-      {faqs.map((faq, i) => (
-        <details
-          key={i}
-          className="faq-item"
-          open={openIdx === i}
-          onToggle={(e) => {
-            if ((e.currentTarget as HTMLDetailsElement).open) setOpenIdx(i)
-            else if (openIdx === i) setOpenIdx(null)
-          }}
-        >
-          <summary className="flex items-center justify-between gap-4 py-5 md:py-6 cursor-pointer list-none font-serif font-460 text-[18px] md:text-[20px] text-ink leading-[1.32] tracking-[-0.008em] select-none">
-            <span>{faq.q}</span>
-            <span className="faq-icon" aria-hidden="true">+</span>
-          </summary>
-          <p className="sc-body text-muted leading-[1.65] pb-6 max-w-[68ch]">{faq.a}</p>
-        </details>
-      ))}
+      {faqs.map((faq, i) => {
+        const isOpen = openIdx === i
+        const panelId = `faq-panel-${i}`
+        return (
+          <div key={i} className="faq-item" data-open={isOpen ? 'true' : undefined}>
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              aria-controls={panelId}
+              onClick={() => setOpenIdx(isOpen ? null : i)}
+              className="w-full flex items-center justify-between gap-4 py-5 md:py-6 cursor-pointer bg-transparent border-0 text-left font-serif font-460 text-[18px] md:text-[20px] text-ink leading-[1.32] tracking-[-0.008em] select-none"
+            >
+              <span>{faq.q}</span>
+              <span className="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div
+              id={panelId}
+              aria-hidden={!isOpen}
+              className={`grid transition-[grid-template-rows,opacity] duration-[200ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+              }`}
+            >
+              <div className="overflow-hidden">
+                <p className="sc-body text-muted leading-[1.65] pb-6 m-0 max-w-[68ch]">{faq.a}</p>
+              </div>
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }

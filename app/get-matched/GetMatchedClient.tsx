@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
 import InlineSolicitorIntakeCard from '@/components/InlineSolicitorIntakeCard'
 
@@ -28,17 +29,41 @@ export default function GetMatchedClient() {
   const verdict = params.get('verdict') ?? ''
   const offer = params.get('offer') ?? ''
   const salary = params.get('salary') ?? ''
-  const monthsParam = parseFloat(params.get('months') ?? '')
-  const tenureParam = parseFloat(params.get('tenure') ?? params.get('years') ?? '')
-  const years = !Number.isNaN(tenureParam)
-    ? String(tenureParam)
-    : !Number.isNaN(monthsParam) && monthsParam > 0
-      ? String(Math.round((monthsParam / 12) * 10) / 10)
-      : ''
+  const rawYears = params.get('yearsNum') ?? params.get('years') ?? params.get('tenure')
+  const rawMonths = params.get('monthsNum') ?? params.get('months')
+  const parsedYears = rawYears !== null && rawYears !== '' ? parseFloat(rawYears) : NaN
+  const parsedMonths = rawMonths !== null && rawMonths !== '' ? parseFloat(rawMonths) : NaN
+
+  let years = ''
+  let months = ''
+  if (!Number.isNaN(parsedYears) && parsedYears >= 0) {
+    years = String(Math.floor(parsedYears))
+    if (!Number.isNaN(parsedMonths) && parsedMonths >= 0) {
+      months = String(Math.min(11, Math.floor(parsedMonths)))
+    }
+  } else if (!Number.isNaN(parsedMonths) && parsedMonths > 0) {
+    years = String(Math.floor(parsedMonths / 12))
+    months = String(Math.round(parsedMonths % 12))
+  }
+
   const disputeReason = params.get('reason') ?? 'redundancy'
   const disputeReasonLabel = REASON_LABELS[disputeReason] ?? ''
   const initialEmail = params.get('email') ?? ''
   const discrimination = params.get('discrimination') ?? (disputeReason === 'discrimination' ? 'yes' : 'no')
+
+  function handleBack() {
+    if (typeof window !== 'undefined' && window.history.length > 1 && document.referrer) {
+      try {
+        if (new URL(document.referrer).origin === window.location.origin) {
+          router.back()
+          return
+        }
+      } catch {
+        // Fall through to calculator route
+      }
+    }
+    router.push('/calculator/')
+  }
 
   return (
     <div
@@ -88,22 +113,26 @@ export default function GetMatchedClient() {
             <path d="M6 11.5L9.5 15L16 7.5" stroke="#D9603B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span style={{ fontFamily: SERIF, fontSize: 20, letterSpacing: '-0.01em', lineHeight: 1 }}>
-            <span style={{ color: '#D9603B' }}>Settlement</span>
+            <span style={{ color: '#A64120' }}>Settlement</span>
             <span style={{ color: '#0B1F3A' }}>Check</span>
           </span>
         </button>
 
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={handleBack}
           style={{
             background: 'none',
             border: 'none',
-            color: '#5B6577',
-            fontSize: 13,
+            color: '#525D70',
+            fontSize: 14,
             fontFamily: SANS,
             cursor: 'pointer',
-            padding: '6px 10px',
+            minHeight: 44,
+            minWidth: 44,
+            padding: '8px 12px',
+            display: 'inline-flex',
+            alignItems: 'center',
             borderRadius: 6,
           }}
         >
@@ -113,9 +142,11 @@ export default function GetMatchedClient() {
 
       {/* Centered Unified 2-Step Solicitor Intake */}
       <main
+        id="main-content"
         style={{
           minHeight: '100dvh',
           display: 'flex',
+          flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
           padding: '92px 20px 48px',
@@ -127,6 +158,7 @@ export default function GetMatchedClient() {
             offer={offer}
             salary={salary}
             years={years}
+            months={months}
             disputeReason={disputeReason}
             disputeReasonLabel={disputeReasonLabel}
             sourceUrl="/get-matched/"
@@ -134,11 +166,41 @@ export default function GetMatchedClient() {
             saveParams={{
               salary,
               yearsNum: years,
+              monthsNum: months,
               offer,
               reason: disputeReason,
               discrimination,
             }}
           />
+          <footer
+            style={{
+              marginTop: 16,
+              textAlign: 'center',
+              fontSize: 12,
+              color: '#525D70',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '4px 10px',
+            }}
+          >
+            <span>Confidential · Private enquiry</span>
+            <span aria-hidden="true">·</span>
+            <Link
+              href="/privacy/"
+              style={{ color: '#0B1F3A', textDecoration: 'underline', textUnderlineOffset: '2px', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}
+            >
+              Privacy Policy
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link
+              href="/disclaimer/"
+              style={{ color: '#0B1F3A', textDecoration: 'underline', textUnderlineOffset: '2px', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}
+            >
+              Disclaimer
+            </Link>
+          </footer>
         </div>
       </main>
     </div>

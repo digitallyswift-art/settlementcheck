@@ -88,7 +88,7 @@ function LogoMark({ onClick }: { onClick?: () => void }) {
         <path d="M6 11.5L9.5 15L16 7.5" stroke="#D9603B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span style={{ fontFamily: 'var(--font-serif)', fontSize: 20, fontWeight: 420, letterSpacing: '-0.01em', lineHeight: 1 }}>
-        <span style={{ color: '#D9603B' }}>Settlement</span><span style={{ color: '#0B1F3A' }}>Check</span>
+        <span style={{ color: '#A64120' }}>Settlement</span><span style={{ color: '#0B1F3A' }}>Check</span>
       </span>
     </button>
   )
@@ -124,15 +124,26 @@ function formatCurrencyInput(val: string): string {
   return isNaN(num) ? '' : num.toLocaleString('en-GB')
 }
 
+function getAnnualSalary(raw: string, period: 'annual' | 'monthly' | 'weekly'): number {
+  const n = parseFloat(raw)
+  if (!raw || isNaN(n) || n <= 0) return 0
+  if (period === 'monthly') return Math.round(n * 12)
+  if (period === 'weekly') return Math.round(n * 52)
+  return Math.round(n)
+}
+
 export default function SteppedCalculator({ onCalculate, initialValues }: Props) {
   const router = useRouter()
   const [phase, setPhase] = useState<Phase>('steps')
   const [step, setStep] = useState(1)
   const [stepVisible, setStepVisible] = useState(true)
   const [shake, setShake] = useState(false)
+  const transitioningRef = useRef(false)
+  const stepTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Form values
   const [salary, setSalary] = useState(initialValues?.salary || '')
+  const [salaryPeriod, setSalaryPeriod] = useState<'annual' | 'monthly' | 'weekly'>('annual')
   const [salaryError, setSalaryError] = useState('')
   const [age, setAge] = useState(initialValues?.age || '')
   const [ageError, setAgeError] = useState('')
@@ -146,7 +157,6 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
     }
     return true
   })
-  const [showConstructiveModal, setShowConstructiveModal] = useState(false)
   const [offerWarning, setOfferWarning] = useState('')
   const [noticeOption, setNoticeOption] = useState<string | null>(() => {
     if (!initialValues?.contractualNotice) return null
@@ -171,6 +181,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
     }
     return 'GB'
   })
+  const [showJurisdictionPicker, setShowJurisdictionPicker] = useState(false)
   const weeklyCapAmount = WEEKLY_CAP[jurisdiction]
 
 
@@ -181,6 +192,9 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
       if (saved) {
         const parsed = JSON.parse(saved)
         if (!initialValues?.salary && parsed.salary && !salary) setSalary(parsed.salary)
+        if (!initialValues?.salary && (parsed.salaryPeriod === 'annual' || parsed.salaryPeriod === 'monthly' || parsed.salaryPeriod === 'weekly')) {
+          setSalaryPeriod(parsed.salaryPeriod)
+        }
         if (!initialValues?.age && parsed.age && !age) setAge(parsed.age)
         if (!initialValues?.yearsNum && parsed.yearsNum && !yearsNum) setYearsNum(parsed.yearsNum)
         if (!initialValues?.monthsNum && parsed.monthsNum && !monthsNum) setMonthsNum(parsed.monthsNum)
@@ -202,13 +216,19 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
     try {
       if (typeof window !== 'undefined') {
         sessionStorage.setItem('sc_saved_calc', JSON.stringify({
-          salary, age, yearsNum, monthsNum, offer, offerIncludesNotice, contractualNotice: noticeOption, reason, discrimination, jurisdiction
+          salary, salaryPeriod, age, yearsNum, monthsNum, offer, offerIncludesNotice, contractualNotice: noticeOption, reason, discrimination, jurisdiction
         }))
       }
     } catch {
       // Safe fallback
     }
-  }, [salary, age, yearsNum, monthsNum, offer, offerIncludesNotice, noticeOption, reason, discrimination, jurisdiction])
+  }, [salary, salaryPeriod, age, yearsNum, monthsNum, offer, offerIncludesNotice, noticeOption, reason, discrimination, jurisdiction])
+
+  useEffect(() => {
+    return () => {
+      if (stepTimeoutRef.current) clearTimeout(stepTimeoutRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     if (!initialValues) return
@@ -238,18 +258,6 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
   const [isCalculating, setIsCalculating] = useState(false)
   const onCalculateRef = useRef(onCalculate)
   useEffect(() => { onCalculateRef.current = onCalculate }, [onCalculate])
-
-  // Close Constructive Dismissal safeguard modal on Escape
-  useEffect(() => {
-    if (!showConstructiveModal) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setShowConstructiveModal(false)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [showConstructiveModal])
 
 
 
@@ -332,10 +340,17 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
   /* ── Helpers ──────────────────────────────────────────────────── */
 
   function goToStep(next: number) {
+    if (transitioningRef.current || next === step) return
+    transitioningRef.current = true
     Ga4TelemetryClient.trackCalcStep(next, reason, yearsNum)
     setStepVisible(false)
     setShake(false)
-    setTimeout(() => { setStep(next); setStepVisible(true) }, 150)
+    if (stepTimeoutRef.current) clearTimeout(stepTimeoutRef.current)
+    stepTimeoutRef.current = setTimeout(() => {
+      setStep(next)
+      setStepVisible(true)
+      transitioningRef.current = false
+    }, 150)
   }
 
   function triggerShake() {
@@ -359,9 +374,9 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
 
   function advance() {
     if (step === 1) {
-      const s = parseFloat(salary)
-      if (!salary || isNaN(s) || s <= 0) {
-        setSalaryError('Please enter your annual basic salary to continue.')
+      const s = getAnnualSalary(salary, salaryPeriod)
+      if (!salary || s <= 0) {
+        setSalaryError('Please enter your basic salary to continue.')
         triggerShake()
         return
       }
@@ -390,8 +405,8 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
     } else if (step === 4) {
       // Monthly salary detection warning
       const o = parseFloat(offer)
-      const s = parseFloat(salary)
-      if (!isNaN(o) && !isNaN(s) && s > 0 && o > 0) {
+      const s = getAnnualSalary(salary, salaryPeriod)
+      if (!isNaN(o) && s > 0 && o > 0) {
         const monthly = s / 12
         if (Math.abs(o - monthly) / monthly < 0.05 && !offerWarning) {
           setOfferWarning('Just to confirm: is this the total settlement figure, not a monthly amount?')
@@ -434,14 +449,11 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
     setNoticeError('')
   }
 
-  // Step 6: reason selection (preserves readable Collective Redundancy note and Constructive safeguard modal)
+  // Step 6: reason selection (preserves readable Collective Redundancy and Constructive notes)
   function handleReasonSelect(val: string) {
     setReason(val)
     setReasonError('')
-    if (val === 'constructive') {
-      setCollectiveVisible(false)
-      setShowConstructiveModal(true)
-    } else if (val === 'redundancy_collective') {
+    if (val === 'redundancy_collective') {
       setCollectiveVisible(true)
     } else {
       setCollectiveVisible(false)
@@ -449,7 +461,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
   }
 
   function startLoading() {
-    const s = parseFloat(salary)
+    const s = getAnnualSalary(salary, salaryPeriod)
     const a = parseInt(age, 10)
     const y = parseInt(yearsNum || '0', 10)
     const m = parseInt(monthsNum || '0', 10)
@@ -558,8 +570,6 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
     }
   }
 
-  const progressPct = (step / 7) * 100
-
   /* ── STEPS PHASE ─────────────────────────────────────────────── */
 
   return (
@@ -608,13 +618,24 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
             Question {step} of 7
           </div>
           <div style={{ width: 96, height: 3, background: '#E2DCCE', borderRadius: 999, overflow: 'hidden', marginLeft: 'auto' }}>
-            <div style={{ height: '100%', width: `${progressPct}%`, background: '#D9603B', borderRadius: 999, transition: 'width 300ms ease' }} />
+            <div
+              style={{
+                height: '100%',
+                width: '100%',
+                transformOrigin: 'left',
+                transform: `scaleX(${step / 7})`,
+                background: '#D9603B',
+                borderRadius: 999,
+                transition: 'transform 220ms var(--ease-out)',
+              }}
+            />
           </div>
         </div>
       </div>
 
       {/* Scrollable step content — strictly bounded between header and docked footer CTA */}
-      <div
+      <main
+        id="main-content"
         ref={scrollRef}
         style={{
           flex: 1,
@@ -629,13 +650,48 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
       >
         <div style={{ width: '100%', maxWidth: 480, opacity: stepVisible ? 1 : 0, transition: 'opacity 150ms ease' }}>
 
-          {/* ── STEP 1: Annual salary ── */}
-          {step === 1 && (
+          {/* ── STEP 1: Basic salary ── */}
+          {step === 1 && (() => {
+            const annualSalary = getAnnualSalary(salary, salaryPeriod)
+            return (
             <div>
-              <h2 id="step-heading-1" style={qSt}>What is your annual salary?</h2>
+              <h2 id="step-heading-1" style={qSt}>What is your basic salary?</h2>
               <p style={helperSt}>
-                Use your basic salary before tax. Bonus and commission are not included in the statutory calculation.
+                Use your gross salary before tax. Bonus and commission are not included in the statutory calculation.
               </p>
+              <div
+                role="group"
+                aria-label="Salary pay period"
+                style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 12 }}
+              >
+                {([
+                  { value: 'annual', label: 'Annual' },
+                  { value: 'monthly', label: 'Monthly' },
+                  { value: 'weekly', label: 'Weekly' },
+                ] as const).map(opt => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={salaryPeriod === opt.value}
+                    onClick={() => { setSalaryPeriod(opt.value); setSalaryError('') }}
+                    className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0B1F3A] focus-visible:outline-offset-2"
+                    style={{
+                      minHeight: 44,
+                      padding: '8px 10px',
+                      borderRadius: 8,
+                      border: `1.5px solid ${salaryPeriod === opt.value ? '#0B1F3A' : '#E2DCCE'}`,
+                      background: salaryPeriod === opt.value ? '#0B1F3A' : '#ffffff',
+                      color: salaryPeriod === opt.value ? '#ffffff' : '#0B1F3A',
+                      fontSize: 14,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      fontFamily: 'var(--font-sans)',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
               <div className={`step-input-wrap${shake && salaryError ? ' sc-shake' : ''}`}>
                 <span style={prefixSt}>£</span>
                 <input
@@ -647,7 +703,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
                   type="text"
                   inputMode="numeric"
                   enterKeyHint="done"
-                  placeholder="42,000"
+                  placeholder={salaryPeriod === 'annual' ? '42,000' : salaryPeriod === 'monthly' ? '3,500' : '808'}
                   value={formatCurrencyInput(salary)}
                   autoComplete="off"
                   autoCorrect="off"
@@ -656,64 +712,94 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
                   style={numInputSt}
                 />
               </div>
+              {salaryPeriod !== 'annual' && annualSalary > 0 && (
+                <p style={{ fontSize: 13, color: '#525D70', margin: '8px 0 0', fontVariantNumeric: 'tabular-nums' }}>
+                  Equals £{annualSalary.toLocaleString('en-GB')} per year before tax
+                </p>
+              )}
               {salaryError && (
                 <span id="step-error-1" role="alert" style={errSt}>{salaryError}</span>
               )}
-              <div style={{ marginTop: vp.keyboardOpen ? 14 : 22, paddingTop: vp.keyboardOpen ? 12 : 16, borderTop: '1px solid #E2DCCE' }}>
-                <label style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#0B1F3A', marginBottom: 8 }}>
-                  Statutory Jurisdiction
-                </label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div style={{ marginTop: vp.keyboardOpen ? 12 : 18, paddingTop: vp.keyboardOpen ? 10 : 14, borderTop: '1px solid #E2DCCE' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 13, color: '#525D70' }}>
+                    2026/27 rates · {jurisdiction === 'NI' ? 'Northern Ireland (£783/wk cap)' : 'England, Scotland & Wales (£751/wk cap)'}
+                  </span>
                   <button
                     type="button"
-                    aria-pressed={jurisdiction === 'GB'}
-                    onClick={() => setJurisdiction('GB')}
+                    aria-expanded={showJurisdictionPicker}
+                    onClick={() => setShowJurisdictionPicker(v => !v)}
+                    className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0B1F3A] focus-visible:outline-offset-2"
                     style={{
-                      padding: '12px',
-                      minHeight: 56,
-                      borderRadius: 8,
-                      border: `1.5px solid ${jurisdiction === 'GB' ? '#0B1F3A' : '#E2DCCE'}`,
-                      background: jurisdiction === 'GB' ? '#0B1F3A' : '#ffffff',
-                      color: jurisdiction === 'GB' ? '#ffffff' : '#0B1F3A',
-                      fontSize: 14,
-                      fontWeight: 500,
+                      background: 'none',
+                      border: 'none',
+                      padding: '8px 4px',
+                      minHeight: 44,
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: '#0B1F3A',
+                      textDecoration: 'underline',
+                      textUnderlineOffset: '2px',
                       cursor: 'pointer',
-                      textAlign: 'left',
-                      transition: 'all 150ms ease',
+                      fontFamily: 'var(--font-sans)',
                     }}
                   >
-                    <div style={{ fontWeight: 600, fontSize: 14, lineHeight: 1.3 }}>England, Scotland &amp; Wales</div>
-                    <div style={{ fontSize: 12, opacity: jurisdiction === 'GB' ? 0.9 : 0.78, marginTop: 3 }}>
-                      £751/wk statutory cap
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={jurisdiction === 'NI'}
-                    onClick={() => setJurisdiction('NI')}
-                    style={{
-                      padding: '12px',
-                      minHeight: 56,
-                      borderRadius: 8,
-                      border: `1.5px solid ${jurisdiction === 'NI' ? '#0B1F3A' : '#E2DCCE'}`,
-                      background: jurisdiction === 'NI' ? '#0B1F3A' : '#ffffff',
-                      color: jurisdiction === 'NI' ? '#ffffff' : '#0B1F3A',
-                      fontSize: 14,
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      transition: 'all 150ms ease',
-                    }}
-                  >
-                    <div style={{ fontWeight: 600, fontSize: 14, lineHeight: 1.3 }}>Northern Ireland</div>
-                    <div style={{ fontSize: 12, opacity: jurisdiction === 'NI' ? 0.9 : 0.78, marginTop: 3 }}>
-                      £783/wk statutory cap
-                    </div>
+                    {showJurisdictionPicker ? 'Close' : 'Change'}
                   </button>
                 </div>
+
+                {showJurisdictionPicker && (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 8 }}>
+                    <button
+                      type="button"
+                      aria-pressed={jurisdiction === 'GB'}
+                      onClick={() => { setJurisdiction('GB'); setShowJurisdictionPicker(false) }}
+                      style={{
+                        padding: '12px',
+                        minHeight: 52,
+                        borderRadius: 8,
+                        border: `1.5px solid ${jurisdiction === 'GB' ? '#0B1F3A' : '#E2DCCE'}`,
+                        background: jurisdiction === 'GB' ? '#0B1F3A' : '#ffffff',
+                        color: jurisdiction === 'GB' ? '#ffffff' : '#0B1F3A',
+                        fontSize: 14,
+                        fontWeight: 500,
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <div style={{ fontWeight: 600, fontSize: 14, lineHeight: 1.3 }}>England, Scotland &amp; Wales</div>
+                      <div style={{ fontSize: 12, opacity: jurisdiction === 'GB' ? 0.9 : 0.78, marginTop: 3 }}>
+                        £751/wk statutory cap
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={jurisdiction === 'NI'}
+                      onClick={() => { setJurisdiction('NI'); setShowJurisdictionPicker(false) }}
+                      style={{
+                        padding: '12px',
+                        minHeight: 52,
+                        borderRadius: 8,
+                        border: `1.5px solid ${jurisdiction === 'NI' ? '#0B1F3A' : '#E2DCCE'}`,
+                        background: jurisdiction === 'NI' ? '#0B1F3A' : '#ffffff',
+                        color: jurisdiction === 'NI' ? '#ffffff' : '#0B1F3A',
+                        fontSize: 14,
+                        fontWeight: 500,
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <div style={{ fontWeight: 600, fontSize: 14, lineHeight: 1.3 }}>Northern Ireland</div>
+                      <div style={{ fontSize: 12, opacity: jurisdiction === 'NI' ? 0.9 : 0.78, marginTop: 3 }}>
+                        £783/wk statutory cap
+                      </div>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
-          )}
+            )
+          })()}
 
           {/* ── STEP 2: Age ── */}
           {step === 2 && (
@@ -810,6 +896,11 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
                 </div>
               </div>
               {serviceError && <span id="step-error-3" role="alert" style={errSt}>{serviceError}</span>}
+              {((yearsNum === '0' || yearsNum === '1') || (yearsNum === '' && monthsNum !== '')) && (
+                <p style={{ fontSize: 13, color: '#525D70', lineHeight: 1.5, margin: '10px 0 0' }}>
+                  Under 2 years of service, additional months matter because ordinary unfair dismissal protection normally starts after 2 full years (ERA 1996 s.108).
+                </p>
+              )}
             </div>
           )}
 
@@ -820,7 +911,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
               <p style={helperSt}>
                 Enter the total figure from your letter or email.
               </p>
-              <div className="step-input-wrap">
+              <div className={`step-input-wrap${shake && offerWarning ? ' sc-shake' : ''}`}>
                 <span style={prefixSt}>£</span>
                 <input
                   ref={offerRef}
@@ -969,18 +1060,41 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
               </div>
               {reasonError && <span role="alert" style={errSt}>{reasonError}</span>}
               {/* Collective redundancy note: stays visible until user taps Continue */}
-              <div style={{
-                maxHeight: collectiveVisible ? 140 : 0,
-                overflow: 'hidden',
-                opacity: collectiveVisible ? 1 : 0,
-                transition: 'max-height 300ms ease, opacity 250ms ease',
-              }}>
-                <div style={{ marginTop: 12, padding: '12px 16px', background: 'rgba(217,96,59,0.08)', borderRadius: 8, border: '1px solid rgba(217,96,59,0.25)' }}>
-                  <p style={{ fontSize: 14, color: '#0B1F3A', margin: 0, lineHeight: 1.5 }}>
-                    You may be entitled to a Protective Award of up to 90 days pay if your employer failed to consult properly. We will show this in your results.
-                  </p>
+              <div
+                aria-hidden={!collectiveVisible}
+                style={{
+                  display: 'grid',
+                  gridTemplateRows: collectiveVisible ? '1fr' : '0fr',
+                  opacity: collectiveVisible ? 1 : 0,
+                  transition: 'grid-template-rows 200ms var(--ease-out), opacity 180ms var(--ease-out)',
+                }}
+              >
+                <div style={{ overflow: 'hidden' }}>
+                  <div style={{ marginTop: 12, padding: '12px 16px', background: 'rgba(217,96,59,0.08)', borderRadius: 8, border: '1px solid rgba(217,96,59,0.25)' }}>
+                    <p style={{ fontSize: 14, color: '#0B1F3A', margin: 0, lineHeight: 1.5 }}>
+                      You may be entitled to a Protective Award of up to 90 days pay if your employer failed to consult properly. We will show this in your results.
+                    </p>
+                  </div>
                 </div>
               </div>
+              {reason === 'constructive' && (
+                <div style={{ marginTop: 12, padding: '14px 16px', background: '#FBF7F2', borderRadius: 8, border: '1px solid #E2DCCE' }}>
+                  <div style={{ fontWeight: 600, color: '#0B1F3A', fontSize: 14, marginBottom: 4 }}>
+                    Before you resign: why timing matters
+                  </div>
+                  <p style={{ fontSize: 13.5, color: '#525D70', lineHeight: 1.55, margin: '0 0 8px' }}>
+                    Constructive dismissal claims carry a high legal threshold at an employment tribunal, and your position is usually stronger while you are still employed. Speak with an independent SRA-regulated solicitor before handing in your notice.
+                  </p>
+                  <a
+                    href="/guides/constructive-dismissal-settlement-agreements/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ fontSize: 13.5, fontWeight: 600, color: '#B14A28', textDecoration: 'underline', textUnderlineOffset: '2px' }}
+                  >
+                    Read our constructive dismissal guide ↗
+                  </a>
+                </div>
+              )}
             </div>
           )}
 
@@ -1021,7 +1135,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
           )}
 
         </div>
-      </div>
+      </main>
 
       {/* Docked footer advance bar — in normal flex flow so it NEVER overlaps content */}
       <div
@@ -1040,6 +1154,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
             type="button"
             disabled={isCalculating}
             onClick={advance}
+            className="active:scale-[0.97] transition-[background-color,transform] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
             style={{
               width: '100%', background: isCalculating ? '#525D70' : '#C24D29', border: 'none', color: '#fff',
               fontFamily: 'var(--font-sans)', fontWeight: 600, fontSize: 16,
@@ -1047,7 +1162,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
               cursor: isCalculating ? 'wait' : 'pointer', marginBottom: step === 4 ? 4 : (step > 1 ? 2 : 0),
             }}
           >
-            {isCalculating ? 'Calculating your estimate…' : getAdvanceCopy()}
+            {isCalculating ? 'Calculating your estimate' : getAdvanceCopy()}
           </button>
 
           {/* Step 4 midpoint copy: position below advance button */}
@@ -1077,150 +1192,6 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
           )}
         </div>
       </div>
-
-      {/* SC-B-009: Constructive Dismissal Safeguard Modal */}
-      {showConstructiveModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="constructive-modal-title"
-          style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 100,
-          background: 'rgba(11, 31, 58, 0.75)',
-          backdropFilter: 'blur(4px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 16,
-        }}>
-          <div style={{
-            background: '#ffffff',
-            borderRadius: 16,
-            maxWidth: 480,
-            width: '100%',
-            maxHeight: '90dvh',
-            overflowY: 'auto',
-            padding: '24px 20px 20px',
-            boxShadow: '0 20px 40px rgba(11,31,58,0.25)',
-            border: '2px solid #D9603B',
-            animation: 'sc-fade-in 200ms ease forwards',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-              <span style={{
-                background: 'rgba(217, 96, 59, 0.12)',
-                color: '#A8341F',
-                fontSize: 12,
-                fontFamily: 'var(--font-mono)',
-                fontWeight: 700,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                padding: '4px 10px',
-                borderRadius: 999,
-              }}>
-                Critical Legal Safeguard
-              </span>
-            </div>
-
-            <h3 id="constructive-modal-title" style={{
-              fontFamily: 'var(--font-serif)',
-              fontSize: 22,
-              fontWeight: 600,
-              color: '#0B1F3A',
-              margin: '0 0 12px',
-              lineHeight: 1.25,
-            }}>
-              Important statutory context before resigning
-            </h3>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14, color: '#525D70', lineHeight: 1.55, marginBottom: 20 }}>
-              <p style={{ margin: 0 }}>
-                Ministry of Justice employment tribunal data shows <strong style={{ color: '#0B1F3A' }}>over 95% of constructive dismissal claims fail</strong> when employees resign prematurely without specialist legal advice.
-              </p>
-              <p style={{ margin: 0 }}>
-                Once you resign, your employer no longer faces ongoing payroll liabilities, which significantly weakens your standing.
-              </p>
-              <p style={{ margin: 0, padding: '10px 12px', background: '#F7F4EE', borderRadius: 8, border: '1px solid #E2DCCE' }}>
-                <strong style={{ color: '#0B1F3A' }}>Your position is strongest while still employed.</strong> In most cases, an SRA-regulated solicitor can negotiate an exit package on your behalf while protecting your salary.
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowConstructiveModal(false)
-                  goToStep(7)
-                }}
-                style={{
-                  width: '100%',
-                  background: '#C24D29',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: 10,
-                  minHeight: 48,
-                  padding: '14px 18px',
-                  fontSize: 16,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  fontFamily: 'var(--font-sans)',
-                  textAlign: 'center',
-                }}
-              >
-                I understand: continue calculation →
-              </button>
-
-              <a
-                href="/guides/constructive-dismissal-settlement-agreements/"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '100%',
-                  minHeight: 44,
-                  background: 'transparent',
-                  color: '#0B1F3A',
-                  border: '1.5px solid #E2DCCE',
-                  borderRadius: 10,
-                  padding: '12px 18px',
-                  fontSize: 14,
-                  fontWeight: 500,
-                  textAlign: 'center',
-                  textDecoration: 'none',
-                  fontFamily: 'var(--font-sans)',
-                  boxSizing: 'border-box',
-                }}
-              >
-                Read constructive dismissal advice guide ↗
-              </a>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowConstructiveModal(false)
-                  setReason(null)
-                }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#525D70',
-                  fontSize: 14,
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                  minHeight: 44,
-                  padding: '10px',
-                  textAlign: 'center',
-                }}
-              >
-                Choose a different reason
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
     </div>
   )

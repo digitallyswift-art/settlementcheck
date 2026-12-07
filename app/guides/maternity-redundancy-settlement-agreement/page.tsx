@@ -370,7 +370,7 @@ export default function MaternityRedundancySettlementGuide() {
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-              <div className="p-4 rounded-xl border border-rule bg-paper border-l-4 border-sage">
+              <div className="p-4 rounded-xl border border-rule bg-paper border-l-4 border-info">
                 <div className="flex justify-between items-baseline mb-1">
                   <span className="text-sm font-semibold text-ink">Lower Band</span>
                   <span className="text-xs font-mono font-bold text-coral-ink">£1,300 to £12,600</span>
@@ -612,7 +612,7 @@ export default function MaternityRedundancySettlementGuide() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
               <div className="border border-rule rounded-lg p-5 bg-paper-2/40">
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-sage-tint text-sage">Tax-Free</span>
+                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-info-tint text-info">Tax-Free</span>
                   <h3 className="text-sm font-semibold text-ink">£30,000 Exemption (s.403)</h3>
                 </div>
                 <p className="sc-body mb-2">
@@ -625,7 +625,7 @@ export default function MaternityRedundancySettlementGuide() {
 
               <div className="border border-rule rounded-lg p-5 bg-paper-2/40">
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-sage-tint text-sage">100% Tax-Free</span>
+                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-info-tint text-info">100% Tax-Free</span>
                   <h3 className="text-sm font-semibold text-ink">Injury to Feelings (s.406)</h3>
                 </div>
                 <p className="sc-body mb-2">

@@ -30,8 +30,8 @@ export default function InteractiveToolHook({
         {/* Badge & Notice */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
           <div className="flex items-center gap-2">
-            <span className="inline-block w-2.5 h-2.5 rounded-full bg-coral animate-pulse" />
-            <span className="text-[11px] font-mono uppercase tracking-[0.12em] font-bold text-coral">
+            <span className="inline-block w-2 h-2 rounded-full bg-coral" aria-hidden="true" />
+            <span className="text-[12px] font-semibold text-coral-ink">
               {badge}
             </span>
           </div>

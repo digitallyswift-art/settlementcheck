@@ -29,6 +29,7 @@ export default function PostSubmitConflictCard({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [skipped, setSkipped] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (skipped) {
@@ -115,14 +116,26 @@ export default function PostSubmitConflictCard({
     }
   };
 
+  if (!expanded) {
+    return (
+      <div className="mt-4 rounded-xl bg-[#F7F4EE] border border-[#E2DCCE] p-4 text-left space-y-2.5">
+        <p className="text-[13.5px] text-[#0B1F3A]/85 leading-relaxed m-0">
+          Optional: SRA-regulated solicitors run a quick conflict check before advising you. You can share your employer&apos;s name now to save time on your first call, or leave it until you speak. Your employer is never contacted.
+        </p>
+        <button
+          type="button"
+          aria-expanded={false}
+          onClick={() => setExpanded(true)}
+          className="min-h-[44px] inline-flex items-center text-[13.5px] font-semibold text-[#C24D29] hover:text-[#0B1F3A] underline underline-offset-2 bg-transparent border-0 p-0 cursor-pointer"
+        >
+          Add conflict-check details (optional) →
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="mt-5 rounded-xl bg-[#F7F4EE] border border-[#E2DCCE] p-4 sm:p-5 text-left">
-      <div className="flex items-center gap-2 mb-1.5">
-        <span className="text-xs font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#0B1F3A]/10 text-[#0B1F3A]">
-          Optional · Fast-Track
-        </span>
-      </div>
-
       <h4 className="font-serif text-lg font-bold text-[#0B1F3A] m-0 leading-snug">
         Save 15 minutes on your first call
       </h4>
@@ -140,9 +153,9 @@ export default function PostSubmitConflictCard({
             type="text"
             value={employerName}
             onChange={e => setEmployerName(e.target.value)}
-            placeholder="e.g. Acme UK Ltd"
+            placeholder="Your current employer's name"
             autoComplete="organization"
-            className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-[#E2DCCE] text-base text-[#0B1F3A] placeholder:text-[#0B1F3A]/45 focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]"
+            className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-[#E2DCCE] text-base text-[#0B1F3A] placeholder:text-[#647084] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]"
           />
         </div>
 
@@ -199,14 +212,14 @@ export default function PostSubmitConflictCard({
             disabled={saving}
             className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#0B1F3A]/90 text-white text-sm sm:text-base font-semibold transition-colors cursor-pointer disabled:opacity-50"
           >
-            {saving ? 'Saving...' : 'Save for my solicitor →'}
+            {saving ? 'Saving' : 'Save for my solicitor →'}
           </button>
           <button
             type="button"
             onClick={handleSkip}
             className="min-h-[44px] px-3 py-2 text-sm font-medium text-[#0B1F3A]/75 hover:text-[#0B1F3A] underline underline-offset-2 bg-transparent border-0 cursor-pointer"
           >
-            Skip, I will share this on the phone
+            Close, I will share this on the call
           </button>
         </div>
       </form>

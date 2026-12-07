@@ -165,7 +165,7 @@ export default function PenpCalculatorPage() {
         {/* Header Section */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E2DCCE] text-xs font-mono text-[#0B1F3A] mb-4">
-            <span className="w-2 h-2 rounded-full bg-[#D9603B] inline-block animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-[#D9603B] inline-block" aria-hidden="true" />
             HMRC Statutory Tax Rules • ITEPA 2003 s.402D
           </div>
           <h1 className="text-3xl sm:text-4xl font-serif text-[#0B1F3A] font-bold mb-3">
