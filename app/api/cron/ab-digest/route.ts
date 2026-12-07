@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getExperimentStats } from '@/lib/experiments/experiment-service'
+import { getExperimentConfig, getExperimentStats } from '@/lib/experiments/experiment-service'
 import { resend } from '@/lib/resend'
 import { constantTimeEqual } from '@/lib/security/otp-tokens'
 
@@ -28,6 +28,21 @@ async function handleDigest(req: NextRequest) {
     }
 
     const experimentId = 'calc_ux_v2'
+    const force = req.nextUrl.searchParams.get('force') === 'true'
+    const config = await getExperimentConfig(experimentId)
+
+    if (config.mode !== 'split_50_50' && !force) {
+      return NextResponse.json({
+        success: true,
+        skipped: true,
+        status: 'experiment_ended',
+        mode: config.mode,
+        winner: config.winner,
+        updatedAt: config.updated_at,
+        message: `Experiment ${experimentId} has ended (mode: ${config.mode}, winner: ${config.winner ?? 'none'}). Digest email skipped.`,
+      })
+    }
+
     const adminToken = process.env.EXPERIMENT_ADMIN_TOKEN || (process.env.NODE_ENV === 'development' ? 'dev_sc_experiment_admin_token' : '')
     const baseUrl = 'https://settlementcheck.co.uk'
 

@@ -26,6 +26,7 @@ In your chat canvas:
   - `@cro` — Invokes page & lead-form CRO (`coreyhaines31/marketingskills`, including `references/form.md`).
   - `@onboarding` — Invokes Minimum Path to Value (MPTV) and activation/momentum CRO (`coreyhaines31/marketingskills`).
   - `@skill-creator` — Invokes the Antigravity Skill Creator to create, skillify, or audit skills in `.agents/skills/`.
+  - `@senior-situational-awareness-lead` — Invokes the adversarial behavioral and situational lens for B2C employee conversion copy and B2B solicitor panel strategy.
   - Any file or directory (e.g., `@app/sitemap.ts`, `@components/Nav.tsx`).
 - **Trigger Actions with `/`**: Type `/` to run built-in actions:
   - `/plan` — Create a structured step-by-step roadmap before executing large SEO or feature migrations.
@@ -204,6 +205,13 @@ Specialist in uniform outbound UTM naming conventions, GA4 event contracts, UK P
 - `audit tracking` — Runs `node .agents/skills/tracking-analytics/scripts/audit-tracking.mjs` and checks UTM/event compliance.
 - `utm [channel] [campaign] [destination]` — Generates validated lowercase `snake_case` UTM URLs for outbound emails, social, ads, and partners.
 - `event [name]` — Designs or reviews GA4 `trackClientEvent()` payloads with `audience_role` separation and zero PII.
+
+### T. `senior-situational-awareness-lead`
+Adversarial behavioral psychology and situational intelligence lens for SettlementCheck's two-sided marketplace (stressed UK employees and SRA-regulated employment solicitors). Evaluates defensive reflexes, fee-cap/status friction, mobile/channel timing, unspoken leverage, and low-friction exits.
+
+**Key Commands to prompt the agent with:**
+- `critique [draft or route]` — Runs the 5-point situational vulnerability analysis and outputs an upgraded, compliance-safe execution.
+- `draft [outreach or copy]` — Generates a fresh, hardened B2C conversion asset or B2B solicitor panel pitch with brief situational rationale.
 
 ---
 

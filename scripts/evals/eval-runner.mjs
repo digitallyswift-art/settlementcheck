@@ -53,8 +53,14 @@ console.log(`Loaded ${goldenCases.length} golden test benchmark cases.\n`);
 console.log('--- 1. Statutory Invariant & Cap Audits ---');
 for (const testCase of goldenCases) {
   console.log(`\nAuditing ${testCase.id}: ${testCase.title}`);
+  const isFutureEffective = testCase.effectiveDate && new Date(testCase.effectiveDate) > new Date('2026-04-06T00:00:00');
   
-  if (testCase.inputs.jurisdiction === 'GB') {
+  if (isFutureEffective) {
+    assert(
+      typeof testCase.expectedInvariants.weeklyCapApplicable === 'number' && testCase.expectedInvariants.weeklyCapApplicable > 0,
+      `Future effective-date (${testCase.effectiveDate}) weekly cap invariant is valid (£${testCase.expectedInvariants.weeklyCapApplicable}/week)`
+    );
+  } else if (testCase.inputs.jurisdiction === 'GB') {
     assert(testCase.expectedInvariants.weeklyCapApplicable === 751, 'Weekly statutory cap for GB matches April 2026 (£751/week)');
   } else if (testCase.inputs.jurisdiction === 'NI') {
     assert(testCase.expectedInvariants.weeklyCapApplicable === 783, 'Weekly statutory cap for NI matches April 2026 (£783/week)');

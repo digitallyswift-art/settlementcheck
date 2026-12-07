@@ -35,6 +35,7 @@ const toArg = process.argv.find(a => a.startsWith('--to='))
 if (toArg) {
   recipients = toArg.split('=')[1].split(',').map(e => e.trim()).filter(Boolean)
 }
+const isForce = process.argv.includes('--force')
 
 // ── 2. Query Experiment Telemetry ───────────────────────────────────────────
 async function generateExperimentDigest() {
@@ -48,6 +49,44 @@ async function generateExperimentDigest() {
   // Check Supabase if configured
   const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+  // Check whether the experiment has already ended before querying events or sending emails
+  let currentConfig = null
+  if (supabaseUrl && supabaseKey && !supabaseKey.includes('your-service-role-key')) {
+    try {
+      const { createClient } = await import('@supabase/supabase-js')
+      const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false } })
+      const { data: configData, error: configError } = await supabase
+        .from('experiment_configurations')
+        .select('experiment_id, mode, winner, updated_at')
+        .eq('experiment_id', experimentId)
+        .maybeSingle()
+
+      if (!configError && configData) {
+        currentConfig = configData
+      }
+    } catch {
+      // Fall back to local config file below
+    }
+  }
+
+  if (!currentConfig) {
+    const localConfigFile = path.resolve('data/experiments/calc_ux_v2_config.json')
+    if (fs.existsSync(localConfigFile)) {
+      try {
+        currentConfig = JSON.parse(fs.readFileSync(localConfigFile, 'utf-8'))
+      } catch {
+        currentConfig = null
+      }
+    }
+  }
+
+  if (currentConfig && currentConfig.mode !== 'split_50_50' && !isForce) {
+    console.log(
+      `ℹ️ Experiment '${experimentId}' has ended (mode: ${currentConfig.mode}, winner: ${currentConfig.winner ?? 'none'}). Skipping digest email. Pass --force to override.`
+    )
+    return
+  }
 
   if (!supabaseUrl || !supabaseKey || supabaseKey.includes('your-service-role-key')) {
     telemetryWarning = 'Supabase credentials (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY) are missing or placeholder in this runner.'

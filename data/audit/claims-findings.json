@@ -35,6 +35,17 @@
   {
     "id": "SC-E-CLM-004",
     "file": "app/guides/average-settlement-agreement-payout-uk/page.tsx",
+    "lineNumber": 12,
+    "pattern": "average settlement",
+    "matchedText": "Average Settlement",
+    "context": "title: 'Average Settlement Payout UK 2026 | SettlementCheck',",
+    "riskReason": "Implies statistically verified average across UK settlements without published sample data.",
+    "severity": "P1",
+    "recommendedAction": "Qualify or rephrase \"Average Settlement\" to cite specific statutory terms or empirical telemetry."
+  },
+  {
+    "id": "SC-E-CLM-005",
+    "file": "app/guides/average-settlement-agreement-payout-uk/page.tsx",
     "lineNumber": 37,
     "pattern": "average settlement",
     "matchedText": "average settlement",
@@ -44,7 +55,7 @@
     "recommendedAction": "Qualify or rephrase \"average settlement\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-005",
+    "id": "SC-E-CLM-006",
     "file": "app/guides/average-settlement-agreement-payout-uk/page.tsx",
     "lineNumber": 67,
     "pattern": "average settlement",
@@ -55,7 +66,7 @@
     "recommendedAction": "Qualify or rephrase \"Average Settlement\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-006",
+    "id": "SC-E-CLM-007",
     "file": "app/guides/average-settlement-agreement-payout-uk/page.tsx",
     "lineNumber": 137,
     "pattern": "average settlement",
@@ -66,7 +77,7 @@
     "recommendedAction": "Qualify or rephrase \"Average Settlement\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-007",
+    "id": "SC-E-CLM-008",
     "file": "app/guides/average-settlement-agreement-payout-uk/page.tsx",
     "lineNumber": 157,
     "pattern": "1 to 3 months",
@@ -77,7 +88,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-008",
+    "id": "SC-E-CLM-009",
     "file": "app/guides/average-settlement-agreement-payout-uk/page.tsx",
     "lineNumber": 161,
     "pattern": "1 to 3 months",
@@ -88,7 +99,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 Months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-009",
+    "id": "SC-E-CLM-010",
     "file": "app/guides/average-settlement-agreement-payout-uk/page.tsx",
     "lineNumber": 182,
     "pattern": "average settlement",
@@ -99,7 +110,7 @@
     "recommendedAction": "Qualify or rephrase \"average settlement\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-010",
+    "id": "SC-E-CLM-011",
     "file": "app/guides/average-settlement-agreement-payout-uk/page.tsx",
     "lineNumber": 185,
     "pattern": "1 to 3 months",
@@ -110,7 +121,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-011",
+    "id": "SC-E-CLM-012",
     "file": "app/guides/average-settlement-agreement-payout-uk/page.tsx",
     "lineNumber": 192,
     "pattern": "1 to 3 months",
@@ -121,7 +132,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-012",
+    "id": "SC-E-CLM-013",
     "file": "app/guides/how-to-negotiate-a-settlement-agreement/page.tsx",
     "lineNumber": 61,
     "pattern": "most employers",
@@ -132,7 +143,7 @@
     "recommendedAction": "Qualify or rephrase \"Most employers\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-013",
+    "id": "SC-E-CLM-014",
     "file": "app/guides/how-to-negotiate-a-settlement-agreement/page.tsx",
     "lineNumber": 133,
     "pattern": "1 to 3 months",
@@ -143,7 +154,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-014",
+    "id": "SC-E-CLM-015",
     "file": "app/guides/how-to-negotiate-a-settlement-agreement/page.tsx",
     "lineNumber": 137,
     "pattern": "1 to 3 months",
@@ -154,7 +165,18 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 Months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-015",
+    "id": "SC-E-CLM-016",
+    "file": "app/guides/how-to-negotiate-a-settlement-agreement/page.tsx",
+    "lineNumber": 352,
+    "pattern": "average settlement",
+    "matchedText": "average settlement",
+    "context": "average settlement agreement amount UK",
+    "riskReason": "Implies statistically verified average across UK settlements without published sample data.",
+    "severity": "P1",
+    "recommendedAction": "Qualify or rephrase \"average settlement\" to cite specific statutory terms or empirical telemetry."
+  },
+  {
+    "id": "SC-E-CLM-017",
     "file": "app/guides/is-my-settlement-offer-fair/page.tsx",
     "lineNumber": 31,
     "pattern": "average settlement",
@@ -165,7 +187,7 @@
     "recommendedAction": "Qualify or rephrase \"average settlement\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-016",
+    "id": "SC-E-CLM-018",
     "file": "app/guides/is-my-settlement-offer-fair/page.tsx",
     "lineNumber": 32,
     "pattern": "1 to 3 months",
@@ -176,7 +198,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-017",
+    "id": "SC-E-CLM-019",
     "file": "app/guides/is-my-settlement-offer-fair/page.tsx",
     "lineNumber": 156,
     "pattern": "1 to 3 months",
@@ -187,7 +209,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-018",
+    "id": "SC-E-CLM-020",
     "file": "app/guides/is-my-settlement-offer-fair/page.tsx",
     "lineNumber": 425,
     "pattern": "average settlement",
@@ -198,7 +220,7 @@
     "recommendedAction": "Qualify or rephrase \"Average Settlement\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-019",
+    "id": "SC-E-CLM-021",
     "file": "app/guides/page.tsx",
     "lineNumber": 154,
     "pattern": "average settlement",
@@ -209,7 +231,7 @@
     "recommendedAction": "Qualify or rephrase \"Average Settlement\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-020",
+    "id": "SC-E-CLM-022",
     "file": "app/guides/protected-conversations-without-prejudice/page.tsx",
     "lineNumber": 161,
     "pattern": "1 to 3 months",
@@ -220,7 +242,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-021",
+    "id": "SC-E-CLM-023",
     "file": "app/guides/redundancy-vs-settlement-agreement/page.tsx",
     "lineNumber": 54,
     "pattern": "1 to 3 months",
@@ -231,7 +253,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-022",
+    "id": "SC-E-CLM-024",
     "file": "app/guides/redundancy-vs-settlement-agreement/page.tsx",
     "lineNumber": 170,
     "pattern": "1 to 3 months",
@@ -242,7 +264,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-023",
+    "id": "SC-E-CLM-025",
     "file": "app/guides/redundancy-vs-settlement-agreement/page.tsx",
     "lineNumber": 198,
     "pattern": "1 to 3 months",
@@ -253,7 +275,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-024",
+    "id": "SC-E-CLM-026",
     "file": "app/guides/redundancy-vs-settlement-agreement/page.tsx",
     "lineNumber": 220,
     "pattern": "1 to 3 months",
@@ -264,7 +286,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 Months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-025",
+    "id": "SC-E-CLM-027",
     "file": "app/guides/redundancy-vs-settlement-agreement/page.tsx",
     "lineNumber": 280,
     "pattern": "1 to 3 months",
@@ -275,7 +297,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 Months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-026",
+    "id": "SC-E-CLM-028",
     "file": "app/guides/settlement-agreement-how-much/page.tsx",
     "lineNumber": 38,
     "pattern": "1 to 3 months",
@@ -286,7 +308,7 @@
     "recommendedAction": "Qualify or rephrase \"one to three months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-027",
+    "id": "SC-E-CLM-029",
     "file": "app/guides/settlement-agreement-how-much/page.tsx",
     "lineNumber": 180,
     "pattern": "1 to 3 months",
@@ -297,7 +319,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-028",
+    "id": "SC-E-CLM-030",
     "file": "app/guides/settlement-agreement-how-much/page.tsx",
     "lineNumber": 184,
     "pattern": "1 to 3 months",
@@ -308,7 +330,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 Months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-029",
+    "id": "SC-E-CLM-031",
     "file": "app/guides/settlement-agreement-how-much/page.tsx",
     "lineNumber": 208,
     "pattern": "1 to 3 months",
@@ -319,7 +341,7 @@
     "recommendedAction": "Qualify or rephrase \"one to three months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-030",
+    "id": "SC-E-CLM-032",
     "file": "app/guides/settlement-agreement-how-much/page.tsx",
     "lineNumber": 215,
     "pattern": "1 to 3 months",
@@ -330,7 +352,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 Months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-031",
+    "id": "SC-E-CLM-033",
     "file": "app/guides/settlement-agreement-how-much/page.tsx",
     "lineNumber": 284,
     "pattern": "1 to 3 months",
@@ -341,7 +363,7 @@
     "recommendedAction": "Qualify or rephrase \"one to three months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-032",
+    "id": "SC-E-CLM-034",
     "file": "app/guides/settlement-agreement-how-much/page.tsx",
     "lineNumber": 502,
     "pattern": "average settlement",
@@ -352,7 +374,7 @@
     "recommendedAction": "Qualify or rephrase \"Average Settlement\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-033",
+    "id": "SC-E-CLM-035",
     "file": "app/guides/settlement-agreement-instead-of-pip/page.tsx",
     "lineNumber": 48,
     "pattern": "1 to 3 months",
@@ -363,7 +385,7 @@
     "recommendedAction": "Qualify or rephrase \"one to three months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-034",
+    "id": "SC-E-CLM-036",
     "file": "app/guides/settlement-agreement-instead-of-pip/page.tsx",
     "lineNumber": 146,
     "pattern": "1 to 3 months",
@@ -374,7 +396,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-035",
+    "id": "SC-E-CLM-037",
     "file": "app/guides/settlement-agreement-instead-of-pip/page.tsx",
     "lineNumber": 184,
     "pattern": "1 to 3 months",
@@ -385,7 +407,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 Months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-036",
+    "id": "SC-E-CLM-038",
     "file": "app/guides/settlement-agreement-instead-of-pip/page.tsx",
     "lineNumber": 511,
     "pattern": "1 to 3 months",
@@ -396,7 +418,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-037",
+    "id": "SC-E-CLM-039",
     "file": "app/guides/settlement-agreement-vs-tribunal-claim/page.tsx",
     "lineNumber": 156,
     "pattern": "1 to 3 months",
@@ -407,7 +429,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-038",
+    "id": "SC-E-CLM-040",
     "file": "app/guides/what-is-a-fair-settlement-agreement/page.tsx",
     "lineNumber": 125,
     "pattern": "1 to 3 months",
@@ -418,7 +440,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-039",
+    "id": "SC-E-CLM-041",
     "file": "app/guides/what-is-a-fair-settlement-agreement/page.tsx",
     "lineNumber": 168,
     "pattern": "1 to 3 months",
@@ -429,7 +451,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 Months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-040",
+    "id": "SC-E-CLM-042",
     "file": "app/guides/what-is-a-fair-settlement-agreement/page.tsx",
     "lineNumber": 594,
     "pattern": "average settlement",
@@ -440,7 +462,7 @@
     "recommendedAction": "Qualify or rephrase \"Average Settlement\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-041",
+    "id": "SC-E-CLM-043",
     "file": "app/page.tsx",
     "lineNumber": 182,
     "pattern": "1 to 3 months",
@@ -451,7 +473,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-042",
+    "id": "SC-E-CLM-044",
     "file": "app/page.tsx",
     "lineNumber": 262,
     "pattern": "average settlement",
@@ -462,7 +484,7 @@
     "recommendedAction": "Qualify or rephrase \"Average Settlement\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-043",
+    "id": "SC-E-CLM-045",
     "file": "app/regulatory-framework/page.tsx",
     "lineNumber": 170,
     "pattern": "almost always",
@@ -473,7 +495,7 @@
     "recommendedAction": "Qualify or rephrase \"almost always\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-044",
+    "id": "SC-E-CLM-046",
     "file": "app/reports/uk-settlement-index-2026/page.tsx",
     "lineNumber": 156,
     "pattern": "1 to 3 months",
@@ -484,7 +506,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-045",
+    "id": "SC-E-CLM-047",
     "file": "app/settlement-agreement-tax-calculator/page.tsx",
     "lineNumber": 272,
     "pattern": "average settlement",
@@ -495,7 +517,7 @@
     "recommendedAction": "Qualify or rephrase \"Average Settlement\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-046",
+    "id": "SC-E-CLM-048",
     "file": "app/sitemap/page.tsx",
     "lineNumber": 268,
     "pattern": "average settlement",
@@ -506,9 +528,9 @@
     "recommendedAction": "Qualify or rephrase \"Average Settlement\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-047",
+    "id": "SC-E-CLM-049",
     "file": "components/EmbeddedCalculatorCard.tsx",
-    "lineNumber": 204,
+    "lineNumber": 220,
     "pattern": "1 to 3 months",
     "matchedText": "1 to 3 months",
     "context": "<span className=\"block text-[10px] text-muted\">Statutory + 1 to 3 months illustrative range</span>",
@@ -517,7 +539,7 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-048",
+    "id": "SC-E-CLM-050",
     "file": "components/FaqAccordion.tsx",
     "lineNumber": 25,
     "pattern": "1 to 3 months",
@@ -528,9 +550,9 @@
     "recommendedAction": "Qualify or rephrase \"1 to 3 months\" to cite specific statutory terms or empirical telemetry."
   },
   {
-    "id": "SC-E-CLM-049",
+    "id": "SC-E-CLM-051",
     "file": "components/Nav.tsx",
-    "lineNumber": 72,
+    "lineNumber": 93,
     "pattern": "average settlement",
     "matchedText": "Average Settlement",
     "context": "label: 'Average Settlement Agreement Payouts',",
