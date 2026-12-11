@@ -109,10 +109,12 @@ async function handleEnrich(req: NextRequest) {
           displayName?: string
           triage?: any
           partnerCheck?: any
+          preFlightSummary?: any
           disputeReason?: string | null
           hasDiscrimination?: boolean
         }
       | undefined;
+    const preFlightSummary = currentBenchmark.pre_flight_dossier || snapshot?.preFlightSummary || null;
 
     let dispatchedNow = alreadyDispatched;
 
@@ -162,6 +164,7 @@ async function handleEnrich(req: NextRequest) {
           triage,
           partnerCheck,
           conflictCheck: skipped ? null : conflictPayload,
+          preFlightSummary,
           messageId: dossierMessageId,
           disputeReason: snapshot?.disputeReason ?? null,
           hasDiscrimination: Boolean(snapshot?.hasDiscrimination),
@@ -183,6 +186,7 @@ async function handleEnrich(req: NextRequest) {
           triage,
           partnerCheck,
           conflictCheck: conflictPayload,
+          preFlightSummary,
           inReplyToMessageId: dossierMessageId,
           isUpdateReply: true,
           disputeReason: snapshot?.disputeReason ?? null,

@@ -38,7 +38,10 @@ export async function GET(
     // 0. Isolated Sandbox Mode: strictly allowlisted synthetic IDs only, zero DB access
     const sandboxFixture = getSandboxDossierFixture(dossierId, token);
     if (sandboxFixture) {
-      const dossier = await AgenticOrchestrator.executeCaseDossier(sandboxFixture.matterContext);
+      const dossier = await AgenticOrchestrator.executeCaseDossier({
+        ...sandboxFixture.matterContext,
+        skipLockInsert: true,
+      });
       return NextResponse.json({
         success: true,
         isDemo: true,
@@ -152,6 +155,8 @@ export async function GET(
 
     const dossier = await AgenticOrchestrator.executeCaseDossier({
       matterId: dossierId,
+      leadId: leadRecord.id,
+      skipLockInsert: true,
       firstName: leadRecord.first_name || undefined,
       lastName: leadRecord.last_name || undefined,
       email: leadRecord.email || undefined,

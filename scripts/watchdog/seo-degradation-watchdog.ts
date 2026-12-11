@@ -39,7 +39,7 @@ async function main() {
   // STEP 2: Individual Package Audit & Auto-Rollback
   console.log('\n--- Step 2: Individual Package Audits ---');
   const report = await seoDegradationWatchdogWorker.execute({
-    autoRollbackEnabled: true,
+    autoRollbackEnabled: process.env.AUTO_ROLLBACK !== 'false',
   });
 
   console.log(`• Active Packages Evaluated: ${report.activePackagesEvaluated}`);

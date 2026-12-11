@@ -15,7 +15,7 @@
  */
 
 import { STATUTORY_RATES_2026_27 } from '@/lib/statutory-rates';
-import { enforceSraRegulatoryBoundary, auditRegulatoryAndAdversarialTraps } from '../guardrails/sra-boundary-guard';
+import { sanitizeAdvicePhrasing, auditRegulatoryAndAdversarialTraps } from '../guardrails/sra-boundary-guard';
 import { auditClaimsAndSubstantiation } from '../guardrails/cap-code-claims-guard';
 import { StatutoryAuditVerdict, ConversionCopyPackage, SeoTechnicalBrief } from '../types';
 
@@ -115,9 +115,10 @@ export class LegalComplianceAuditorAgent {
     }
 
     // 7. Audit SRA, FCA, CMA & 5 Adversarial Legal Traps
-    const boundaryCheck = enforceSraRegulatoryBoundary(fullText);
+    const phrasingSanitized = sanitizeAdvicePhrasing(fullText);
+    const phrasingModified = phrasingSanitized !== fullText;
     const trapAudit = auditRegulatoryAndAdversarialTraps(fullText);
-    const sraPassed = !boundaryCheck.isModified && trapAudit.isCompliant;
+    const sraPassed = !phrasingModified && trapAudit.isCompliant;
     if (!sraPassed) {
       issues.push('SRA / FCA / CMA Boundary warning: Phrasing crossed into formal legal advice, regulated claims management, or an adversarial legal trap.');
       for (const v of trapAudit.violations) {

@@ -1,3 +1,7 @@
+/**
+ * @deprecated Legacy free-text settlement auditor — retired alongside POST /api/review-agreement (410 Gone).
+ * Retained strictly for historical audit references in scripts/audit/.
+ */
 import { callAI } from '../gateway';
 import { evaluateSettlementOfferTool, getStatutoryRatesTool } from '../tools/statutory-tools';
 import { getOfficialBenchmark, OfficialBenchmarkData } from '@/lib/statutory-rates';

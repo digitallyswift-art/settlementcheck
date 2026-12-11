@@ -33,6 +33,8 @@ export const crmDispatchWorker: AgenticWorker<CrmDispatchInput, SolicitorPreFlig
         postcode: context.postcode,
         partnerId: context.partnerId,
         dossierId: input.dossierId,
+        leadId: context.leadId,
+        skipLockInsert: context.skipLockInsert,
       });
     }
 

@@ -11,6 +11,7 @@
 import { callAI } from '@/lib/ai/gateway';
 import { sanitizeMarketingClaims } from '../guardrails/cap-code-claims-guard';
 import { SeoPolicyRegistry } from '../services/seo-policy-registry';
+import { calculateSerpPixelWidth, SERP_PIXEL_BUDGETS } from '../tools/serp-pixel-calculator';
 import { ConversionCopyPackage, SeoTechnicalBrief, StatutoryWorkedCaseStudy, StatutoryComparisonTableData, InProseLinkPlacement } from '../types';
 
 export class ConversionCopywriterAgent {
@@ -71,49 +72,109 @@ export class ConversionCopywriterAgent {
   }
 
   /**
-   * Formats a calibrated Title (strictly 50-60 chars) without awkward word clipping
+   * Formats a calibrated Title (strictly 50-60 chars and <= 580px desktop SERP width) without awkward word clipping
    */
   public static craftCalibratedTitle(query: string): string {
-    const hasUk = /\buk\b/i.test(query);
-    let cleanQuery = query
+    const cleanQuery = query
       .replace(/\buk\b/gi, '')
       .trim()
       .split(/\s+/)
+      .filter(Boolean)
       .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
       .join(' ');
 
     const brand = ' | SettlementCheck'; // 18 chars
 
-    // Try variations in descending richness
+    const fitsBudget = (raw: string): string | null => {
+      const clean = this.sanitizeCopy(raw);
+      if (
+        clean.length >= 50 &&
+        clean.length <= 60 &&
+        calculateSerpPixelWidth(clean, 'title') <= SERP_PIXEL_BUDGETS.DESKTOP_TITLE_MAX_PX
+      ) {
+        return clean;
+      }
+      return null;
+    };
+
+    const testVariant = (base: string): string | null => {
+      const trimmed = base.trim();
+      if (!trimmed) return null;
+      const variants = [
+        `${trimmed} UK (2026 Rates)${brand}`,
+        `${trimmed} UK (2026)${brand}`,
+        `${trimmed} (2026 Rates)${brand}`,
+        `${trimmed} (2026)${brand}`,
+        `${trimmed} 2026${brand}`,
+        `${trimmed} UK${brand}`,
+        `${trimmed}${brand}`,
+      ];
+      for (const v of variants) {
+        const fit = fitsBudget(v);
+        if (fit) return fit;
+      }
+      return null;
+    };
+
+    // Try variations in descending richness (including short-query expansions)
     const candidates = [
       `${cleanQuery} UK (2026 Rates)${brand}`,
       `${cleanQuery} UK (2026)${brand}`,
       `${cleanQuery} (2026 Rates)${brand}`,
+      `${cleanQuery} (2026)${brand}`,
       `${cleanQuery} 2026${brand}`,
       `${cleanQuery} UK${brand}`,
       `${cleanQuery}${brand}`,
+      `${cleanQuery} UK Guide (2026 Rates)${brand}`,
+      `${cleanQuery} UK Guide (2026)${brand}`,
+      `${cleanQuery} UK Calculator (2026)${brand}`,
     ];
 
     for (const cand of candidates) {
-      if (cand.length >= 50 && cand.length <= 60) {
-        return this.sanitizeCopy(cand);
+      const fit = fitsBudget(cand);
+      if (fit) return fit;
+    }
+
+    // Compact long calculator queries cleanly while preserving "Calculator"
+    if (/\bcalculator\b/i.test(cleanQuery)) {
+      const compactCandidates: string[] = [];
+      const fillerRemoved = cleanQuery
+        .replace(/\b(Employment|Agreement)\b/gi, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+      if (fillerRemoved && fillerRemoved !== cleanQuery) {
+        compactCandidates.push(fillerRemoved);
+      }
+
+      const words = cleanQuery.split(/\s+/).filter(Boolean);
+      const calcIdx = words.findIndex(w => /^calculator$/i.test(w));
+      if (calcIdx > 1) {
+        for (let dropCount = 1; dropCount < calcIdx; dropCount++) {
+          compactCandidates.push(
+            [...words.slice(0, calcIdx - dropCount), ...words.slice(calcIdx)].join(' ')
+          );
+          compactCandidates.push(
+            [...words.slice(dropCount, calcIdx), ...words.slice(calcIdx)].join(' ')
+          );
+        }
+      }
+
+      for (const compacted of compactCandidates) {
+        const fit = testVariant(compacted);
+        if (fit) return fit;
       }
     }
 
-    // If query is very long, prune words from the right
-    const words = cleanQuery.split(' ');
+    // If query is still too long/wide, prune words from the right
+    const words = cleanQuery.split(/\s+/).filter(Boolean);
     while (words.length > 2) {
       words.pop();
-      const shortened = words.join(' ');
-      const cand = `${shortened} 2026${brand}`;
-      if (cand.length >= 45 && cand.length <= 60) {
-        return this.sanitizeCopy(cand);
-      }
+      const fit = testVariant(words.join(' '));
+      if (fit) return fit;
     }
 
-    // Safe fallback strictly in 50-60 chars
-    const fallback = `${cleanQuery.slice(0, 32)} (2026)${brand}`;
-    return this.sanitizeCopy(fallback);
+    // Guaranteed SERP-safe fallback (59ch, <= 580px)
+    return 'Settlement Agreement Calculator UK (2026) | SettlementCheck';
   }
 
   /**
@@ -167,7 +228,7 @@ export class ConversionCopywriterAgent {
     } else {
       // General & transactional settlement calculator queries
       candidates = [
-        `Calculate your UK settlement agreement payout under 2026 statutory rates (£${statutoryCap}/wk cap). Free 2-minute check. SRA solicitor review advice contribution.`,
+        `Calculate your UK settlement agreement payout under 2026 statutory rates (£${statutoryCap}/wk cap). Free 2-minute check. SRA solicitor review & fee contribution.`,
         `Calculate your settlement agreement payout under 2026 UK statutory rates (£${statutoryCap}/wk cap). Free check. Customary employer legal contribution applies.`,
         `Check your settlement agreement payout against 2026 UK statutory rates (£${statutoryCap}/wk cap). Free check. Customary employer legal contribution applies.`,
       ];
@@ -182,7 +243,7 @@ export class ConversionCopywriterAgent {
 
     const fallback = isTax
       ? `Calculate tax on your UK settlement agreement under 2026 statutory rates (£${taxFreeThreshold.toLocaleString('en-GB')} tax-free exemption). Free check. SRA solicitor advice contribution.`
-      : `Calculate your UK settlement agreement payout under 2026 statutory rates (£${statutoryCap}/wk cap). Free 2-minute check. SRA solicitor review advice contribution.`;
+      : `Calculate your UK settlement agreement payout under 2026 statutory rates (£${statutoryCap}/wk cap). Free 2-minute check. SRA solicitor review & fee contribution.`;
 
     return this.sanitizeCopy(fallback);
   }
@@ -434,7 +495,12 @@ export class ConversionCopywriterAgent {
     const inProsePlacement = this.locateInProseAnchorCandidate(brief);
 
     // Ensure the contextual link target NEVER points to the host destination page itself (prevent self-referential links)
-    const linkTarget = dest === '/' ? '/calculator/' : dest;
+    const linkTarget =
+      dest === '/'
+        ? '/calculator/'
+        : dest === '/calculator/'
+        ? '/guides/how-to-negotiate-a-settlement-agreement/'
+        : '/calculator/';
     let contextualSnippet = `If you have received an exit proposal, verify where you stand against official statutory baselines using our [${q}](${linkTarget}) before negotiating.`;
 
     // Attempt AI synthesis for tailored high-converting copy
@@ -537,7 +603,7 @@ Respond with a strictly valid JSON object matching this schema:
       },
       contextualInternalLinkBlock: {
         sourceRoute,
-        targetRoute: dest,
+        targetRoute: linkTarget,
         anchorText: q,
         surroundingText: contextualSnippet,
       },

@@ -145,6 +145,7 @@ export async function POST(req: NextRequest) {
       offerAmount: offerAmount ?? offer_amount,
       salary,
       monthsService: monthsService ?? months_service,
+      age: body.age,
       disputeReason: disputeReason ?? dispute_reason,
       hasDiscrimination: Boolean(
         hasDiscrimination ??

@@ -303,10 +303,10 @@ export class SeoWorkflowOrchestrator {
       const copyPackage: ConversionCopyPackage = await seoCopyWorker.execute(seoBrief);
 
       // 3. Specialist Legal & Compliance Auditor Worker in the loop (AGENTS.md Section 2.E)
-      const statutoryAudit = await legalComplianceWorker.execute({ copy: copyPackage, brief: seoBrief });
+      let statutoryAudit = await legalComplianceWorker.execute({ copy: copyPackage, brief: seoBrief });
 
       // 4. Specialist Anti-AI Quality & E-E-A-T Guard in the loop
-      const antiAiQuality = AntiAiQualityGuard.evaluateQuality(copyPackage);
+      let antiAiQuality = AntiAiQualityGuard.evaluateQuality(copyPackage);
 
       const primaryAnchor = seoBrief.queryClusterProfile?.primaryAnchorQuery || opp.query;
       const lockTitleByPolicy = SeoPolicyRegistry.isRouteTitleLocked(
@@ -468,6 +468,10 @@ export class SeoWorkflowOrchestrator {
         copyPackage.answerFirstFaq.characterCount = cp.faqAnswer.length;
         if (cp.contextualLinkSnippet) {
           copyPackage.contextualInternalLinkBlock.surroundingText = cp.contextualLinkSnippet;
+          const cpLinkMatch = cp.contextualLinkSnippet.match(/\[([^\]]+)\]\(([^)]+)\)/);
+          if (cpLinkMatch && cpLinkMatch[2]) {
+            copyPackage.contextualInternalLinkBlock.targetRoute = cpLinkMatch[2].trim();
+          }
         }
         if (cp.actuationScope) {
           pkg.actuationScope = cp.actuationScope;
@@ -481,6 +485,53 @@ export class SeoWorkflowOrchestrator {
         if (cp.comparisonTable) {
           pkg.comparisonTable = cp.comparisonTable;
         }
+
+        // Re-evaluate statutory, anti-AI, and blast-radius gates against the remediated counter-proposal
+        statutoryAudit = await legalComplianceWorker.execute({ copy: copyPackage, brief: seoBrief });
+        pkg.statutoryAudit = statutoryAudit;
+
+        antiAiQuality = AntiAiQualityGuard.evaluateQuality(copyPackage);
+        pkg.antiAiQuality = antiAiQuality;
+
+        const refreshedBlast = evaluateSeoBlastRadius({
+          query: opp.query,
+          targetCanonicalUrl: seoBrief.targetCanonicalUrl,
+          actionType: pkg.actionType,
+          actuationScope: pkg.actuationScope,
+          position: opp.position,
+          impressions: opp.impressions,
+          ctr: opp.ctr,
+          primaryAnchorQuery: primaryAnchor,
+          targetPageExistingH1: seoBrief.targetPageExistingH1,
+          calibratedTitle: copyPackage.calibratedTitle,
+          calibratedMetaDescription: copyPackage.calibratedMetaDescription,
+          faqQuestion: copyPackage.answerFirstFaq.question,
+          faqAnswer: copyPackage.answerFirstFaq.answer,
+          contextualLinkSnippet: copyPackage.contextualInternalLinkBlock.surroundingText,
+        });
+
+        pkg.actuationScope = refreshedBlast.actuationScope;
+        pkg.deploymentRisk = refreshedBlast.deploymentRisk;
+        pkg.tradeOffSummary = refreshedBlast.tradeOffSummary;
+
+        const refreshedPixelAudit = auditSerpPixelBudgets(
+          copyPackage.calibratedTitle,
+          copyPackage.calibratedMetaDescription
+        );
+        pkg.stagedDiffSummary = `
+### Action Proposal for "${opp.query}" (Pos ${opp.position.toFixed(1)} · ${opp.impressions} Impr)
+- **Target URL**: ${seoBrief.targetCanonicalUrl}
+- **Deployment Risk**: ${refreshedBlast.deploymentRisk} (${refreshedBlast.actuationScope})
+- **Existing Page H1**: ${seoBrief.targetPageExistingH1 || 'N/A'}
+- **Cluster Primary Anchor**: ${primaryAnchor}
+- **Search Intent**: ${seoBrief.searchIntent} (${seoBrief.statutoryCategory || 'FINANCIAL_CALCULATION'})
+- **Proposed Title**: ${copyPackage.calibratedTitle} (${copyPackage.calibratedTitle.length} chars · ${refreshedPixelAudit.titlePixels}px / ${refreshedPixelAudit.titleMaxPixels}px)
+- **Proposed Meta**: ${copyPackage.calibratedMetaDescription} (${copyPackage.calibratedMetaDescription.length} chars · ${refreshedPixelAudit.metaPixels}px / ${refreshedPixelAudit.metaMaxPixels}px)
+- **FAQ Snippet**: Q: ${copyPackage.answerFirstFaq.question} | A: ${copyPackage.answerFirstFaq.answer}
+- **Contextual Inbound Link**: ${copyPackage.contextualInternalLinkBlock.surroundingText}
+- **Statutory Audit**: ${statutoryAudit.isCompliant ? 'Passed (Compliant with UK Law)' : `Flagged: ${statutoryAudit.issues.join('; ')}`}
+- **Anti-AI Authenticity Score**: ${antiAiQuality.authenticityScore}% (Burstiness: ${antiAiQuality.burstinessScore})
+`.trim();
       }
 
       // 7. Validation Gate

@@ -3,6 +3,7 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import path from 'path';
 import { supabase } from '@/lib/supabase';
 import { SeoActuatorService } from '@/lib/agentic-engine/services/seo-actuator-service';
+import { seoActuatorWorker } from '@/lib/agentic-engine/workers/seo-actuator-worker';
 import { SeoArchitectAgent } from '@/lib/agentic-engine/agents/seo-architect-agent';
 import { SeoPolicyRegistry } from '@/lib/agentic-engine/services/seo-policy-registry';
 import { GoogleIndexingClient } from '@/lib/agentic-engine/services/google-indexing-client';
@@ -332,14 +333,18 @@ export async function POST(req: NextRequest) {
             { status: 400 }
           );
         }
-        const result = await SeoActuatorService.applyPackage(packageId, {
+        const result = await seoActuatorWorker.execute({
+          action: 'APPLY',
+          packageId,
           triggerIndexing: true,
-          expectedVersion: body.expectedVersion,
-          actorId: body.actorId || 'COCKPIT_ADMIN',
-          deployAsCanary: action === 'APPLY_CANARY' || Boolean(body.deployAsCanary),
-          fallbackPackage: body.packageSnapshot,
-          revalidate: async (urlOrPath) => {
-            revalidateSeoRouteAndTag(urlOrPath);
+          applyOptions: {
+            expectedVersion: body.expectedVersion,
+            actorId: body.actorId || 'COCKPIT_ADMIN',
+            deployAsCanary: action === 'APPLY_CANARY' || Boolean(body.deployAsCanary),
+            fallbackPackage: body.packageSnapshot,
+            revalidate: async (urlOrPath) => {
+              revalidateSeoRouteAndTag(urlOrPath);
+            },
           },
         });
 
@@ -353,7 +358,15 @@ export async function POST(req: NextRequest) {
         }
 
         const status = result.success ? 200 : result.error?.includes('OCC Conflict') ? 409 : 400;
-        return NextResponse.json(result, { status });
+        return NextResponse.json(
+          {
+            success: result.success,
+            package: result.package,
+            indexingResult: result.indexingResult,
+            error: result.error,
+          },
+          { status }
+        );
       }
 
       case 'ROLLBACK': {
@@ -363,33 +376,47 @@ export async function POST(req: NextRequest) {
             { status: 400 }
           );
         }
-        const result = await SeoActuatorService.rollbackPackage(packageId, {
-          fallbackPackage: body.packageSnapshot,
-          revalidate: async (urlOrPath) => {
-            revalidateSeoRouteAndTag(urlOrPath);
+        const result = await seoActuatorWorker.execute({
+          action: 'ROLLBACK',
+          packageId,
+          applyOptions: {
+            fallbackPackage: body.packageSnapshot,
+            revalidate: async (urlOrPath) => {
+              revalidateSeoRouteAndTag(urlOrPath);
+            },
           },
         });
-        return NextResponse.json(result);
+        return NextResponse.json({
+          success: result.success,
+          error: result.error,
+        });
       }
 
       case 'APPLY_ALL':
       case 'APPLY_LOW_RISK': {
-        const result = await SeoActuatorService.applyAllValidated({
-          onlyLowRisk: action === 'APPLY_LOW_RISK',
-          revalidate: async (urlOrPath) => {
-            revalidateSeoRouteAndTag(urlOrPath);
+        const result = await seoActuatorWorker.execute({
+          action: 'APPLY_ALL_VALIDATED',
+          applyOptions: {
+            onlyLowRisk: action === 'APPLY_LOW_RISK',
+            revalidate: async (urlOrPath) => {
+              revalidateSeoRouteAndTag(urlOrPath);
+            },
           },
         });
 
-        if (result.success && (result as any).appliedPackages) {
-          for (const applied of (result as any).appliedPackages) {
+        if (result.success && result.appliedPackages) {
+          for (const applied of result.appliedPackages) {
             try {
               await SeoOutcomesLedger.recordActionApplied(applied);
             } catch {}
           }
         }
 
-        return NextResponse.json(result);
+        return NextResponse.json({
+          success: result.success,
+          appliedCount: result.appliedCount ?? 0,
+          indexingResults: result.indexingResults ?? [],
+        });
       }
 
       case 'DISMISS_ALERT': {

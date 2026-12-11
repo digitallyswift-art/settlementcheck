@@ -15,7 +15,11 @@ import {
 } from '../guardrails/seo-blast-radius-guard';
 import { auditRegulatoryAndAdversarialTraps } from '../guardrails/sra-boundary-guard';
 import { SeoPolicyRegistry } from '../services/seo-policy-registry';
-import { auditSerpPixelBudgets } from '../tools/serp-pixel-calculator';
+import {
+  auditSerpPixelBudgets,
+  calculateSerpPixelWidth,
+  SERP_PIXEL_BUDGETS,
+} from '../tools/serp-pixel-calculator';
 import {
   AdversarialSeoReviewResult,
   SeoActuationScope,
@@ -102,7 +106,14 @@ export class AdversarialSeoHeadAgent {
     }
 
     const baseAnchor = primaryAnchor || query;
-    return ConversionCopywriterAgent.craftCalibratedTitle(baseAnchor);
+    let calibrated = ConversionCopywriterAgent.craftCalibratedTitle(baseAnchor);
+    if (normPath.includes('calculator') && !/calculator/i.test(calibrated)) {
+      calibrated = ConversionCopywriterAgent.craftCalibratedTitle(query);
+      if (!/calculator/i.test(calibrated)) {
+        return 'Settlement Agreement Calculator UK (2026) | SettlementCheck';
+      }
+    }
+    return calibrated;
   }
 
   /**
@@ -368,15 +379,23 @@ export class AdversarialSeoHeadAgent {
         ? 'ADDITIVE_CONTENT_AND_LINKS'
         : 'FULL_META_AND_FAQ';
 
+    const existingH1WithBrand = input.targetPageExistingH1
+      ? (input.targetPageExistingH1.includes('SettlementCheck')
+          ? input.targetPageExistingH1
+          : `${input.targetPageExistingH1} | SettlementCheck`)
+      : '';
+    const existingH1FitsSerpBudget =
+      existingH1WithBrand.length >= 50 &&
+      existingH1WithBrand.length <= 60 &&
+      calculateSerpPixelWidth(existingH1WithBrand, 'title') <= SERP_PIXEL_BUDGETS.DESKTOP_TITLE_MAX_PX;
+
     const safeTitle =
       normPath === '/'
         ? 'Settlement Agreement Calculator UK (2026) | SettlementCheck'
         : normPath === '/calculator/'
         ? 'Settlement Agreement Calculator UK (2026) | SettlementCheck'
-        : recommendedScope === 'ADDITIVE_CONTENT_AND_LINKS' && input.targetPageExistingH1
-        ? (input.targetPageExistingH1.includes('SettlementCheck')
-            ? input.targetPageExistingH1
-            : `${input.targetPageExistingH1} | SettlementCheck`)
+        : recommendedScope === 'ADDITIVE_CONTENT_AND_LINKS' && existingH1FitsSerpBudget
+        ? existingH1WithBrand
         : this.craftAnchorSafeTitle(input.query, normPath, input.primaryAnchorQuery);
 
     const safeMeta = ConversionCopywriterAgent.craftCalibratedMetaDescription(

@@ -42,22 +42,30 @@ async function main() {
   console.log(`   • 48h Maturation Gate:         ${report.reconciliation.maturationVerified ? '✅ VERIFIED' : '❌ UNSETTLED'}`);
   console.log(`   • Telemetry Loss Ratio (Λ):    ${report.reconciliation.metrics.telemetryLossRatio}`);
   console.log(`   • Corporate Proxy Density:     ${report.reconciliation.metrics.corporateProxyIndex}`);
-  console.log(`   • Client Tracking Fidelity:    ${report.reconciliation.metrics.clientTrackingFidelityPct}%\n`);
+  console.log(`   • Data Sources Used:           ${report.dataSourcesUsed?.join(', ') || 'None (offline / unconfigured)'}`);
+  console.log(`   • Real Hypotheses Evaluated:   ${report.evaluatedHypothesesCount}\n`);
 
   console.log(`3. Staged Conversion Improvement Packages (${report.stagedPackages.length}):`);
-  for (const pkg of report.stagedPackages) {
-    console.log(`   ------------------------------------------------------------`);
-    console.log(`   📦 Package ID:      ${pkg.id} [${pkg.status}]`);
-    console.log(`   🎯 Target:          ${pkg.targetRoute} (${pkg.targetComponent})`);
-    console.log(`   📊 Category:        ${pkg.category}`);
-    console.log(`   📈 Est. Recovery:   +${pkg.metrics.estimatedRecoverableLeads} leads/month (Z=${pkg.metrics.zScore}, p=${pkg.metrics.pValue})`);
-    console.log(`   ⚔️  Arbiter Insight: ${pkg.adversarialAnalysis.synthesizedInsight.slice(0, 95)}...`);
-    console.log(`   📝 Proposed Diff:   + "${pkg.proposedDiff.proposedReplacement}"`);
-    console.log(`   🛡️  SRA & CAP Code:  ${pkg.regulatorySignoff.sraCompliant && pkg.regulatorySignoff.capCodeCompliant ? '✅ 100% COMPLIANT' : '❌ INTERCEPTED'}`);
+  if (report.stagedPackages.length === 0) {
+    console.log('   • Silenced by deterministic statistical power gate (N >= 250 per cohort, p < 0.05) or no live telemetry available.');
+    for (const note of report.reconciliation.diagnosticNotes) {
+      console.log(`     - ${note}`);
+    }
+  } else {
+    for (const pkg of report.stagedPackages) {
+      console.log(`   ------------------------------------------------------------`);
+      console.log(`   📦 Package ID:      ${pkg.id} [${pkg.status}]`);
+      console.log(`   🎯 Target:          ${pkg.targetRoute} (${pkg.targetComponent})`);
+      console.log(`   📊 Category:        ${pkg.category}`);
+      console.log(`   📈 Est. Recovery:   +${pkg.metrics.estimatedRecoverableLeads} leads/month (Z=${pkg.metrics.zScore}, p=${pkg.metrics.pValue})`);
+      console.log(`   ⚔️  Arbiter Insight: ${pkg.adversarialAnalysis.synthesizedInsight.slice(0, 95)}...`);
+      console.log(`   📝 Proposed Diff:   + "${pkg.proposedDiff.proposedReplacement}"`);
+      console.log(`   🛡️  SRA & CAP Code:  ${pkg.regulatorySignoff.sraCompliant && pkg.regulatorySignoff.capCodeCompliant ? '✅ 100% COMPLIANT' : '❌ INTERCEPTED'}`);
+    }
   }
 
   console.log('\n===============================================================');
-  console.log('✅ Adversarial CRO Funnel Engine is fully operational!');
+  console.log('✅ Adversarial CRO Funnel Engine is operational (zero synthetic data)!');
   console.log('===============================================================\n');
 }
 

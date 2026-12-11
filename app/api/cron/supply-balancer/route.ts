@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { TerritorialSupplyBalancerWorker } from '@/lib/agentic-engine/workers/territorial-supply-balancer-worker';
+import { UnclaimedMatterAlertWorker } from '@/lib/agentic-engine/workers/unclaimed-matter-alert-worker';
 import { constantTimeEqual } from '@/lib/security/otp-tokens';
 
 export const dynamic = 'force-dynamic';
@@ -29,14 +30,18 @@ async function handleSupplyBalancer(req: NextRequest) {
     const dispatchOutreach =
       req.nextUrl.searchParams.get('dispatchOutreach') === 'true';
 
-    const report = await TerritorialSupplyBalancerWorker.execute({
-      applyWeightAdjustments,
-      dispatchOutreach,
-    });
+    const [report, unclaimedAlerts] = await Promise.all([
+      TerritorialSupplyBalancerWorker.execute({
+        applyWeightAdjustments,
+        dispatchOutreach,
+      }),
+      UnclaimedMatterAlertWorker.execute(),
+    ]);
 
     return NextResponse.json({
       success: true,
       report,
+      unclaimedAlerts,
     });
   } catch (error: any) {
     console.error('Territorial Supply Balancer cron execution failed:', error);

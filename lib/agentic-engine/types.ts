@@ -25,6 +25,8 @@ export type CaseWorkflowState =
 
 export interface EmployeeMatterContext {
   matterId?: string;
+  leadId?: string;
+  skipLockInsert?: boolean;
   firstName?: string;
   lastName?: string;
   email?: string;

@@ -26,6 +26,7 @@ export interface UnifiedLeadInput {
   salary?: number | string | null
   monthsService?: number | string | null
   months_service?: number | string | null
+  age?: number | string | null
   consent?: boolean
   gdprConsent?: boolean
   gdpr_consent?: boolean
@@ -252,6 +253,18 @@ export interface ConflictCheckDetails {
   skipped?: boolean
 }
 
+export interface PreFlightDossierEmailSummary {
+  dossierId: string
+  strategicVerdict: string
+  statutoryMinimum: number
+  statutoryShortfallDelta: number
+  captiveSteeringSeverity: string
+  s203RedFlagCount: number
+  matchedFirmId?: string | null
+  matchedFirmName?: string | null
+  lockExpiresAt?: string | null
+}
+
 export interface SolicitorDossierEmailParams {
   leadId?: string
   displayName: string
@@ -266,6 +279,7 @@ export interface SolicitorDossierEmailParams {
   triage: SraTriageDossier
   partnerCheck: { verified: boolean; firmName?: string; targetEmail?: string }
   conflictCheck?: ConflictCheckDetails | null
+  preFlightSummary?: PreFlightDossierEmailSummary | null
   scheduledAt?: string
   inReplyToMessageId?: string
   messageId?: string
@@ -318,6 +332,7 @@ export function buildSolicitorDossierEmail(
     triage,
     partnerCheck,
     conflictCheck,
+    preFlightSummary,
     inReplyToMessageId,
     messageId,
     isUpdateReply,
@@ -385,6 +400,62 @@ export function buildSolicitorDossierEmail(
   const verdictSummary = verdictLabel[triage.commercialOffer.verdict] ?? triage.commercialOffer.verdict
   const tenSecondBrief = `${displayName} has ${offerFormatted} offered on a ${salaryFormatted} salary (${serviceYears} service). ${verdictSummary}.`
 
+  const strategicVerdictMap: Record<string, string> = {
+    CRITICAL_STATUTORY_DEFICIT: 'Below statutory minimum floor',
+    BELOW_MARKET_BENCHMARK: 'Below illustrative UK range',
+    FAIR_MARKET_RANGE: 'Within illustrative UK range',
+    ABOVE_MARKET_STANDARD: 'Above illustrative UK range',
+  }
+  const statutoryFloorFormatted = preFlightSummary
+    ? `£${Math.round(preFlightSummary.statutoryMinimum).toLocaleString('en-GB')}${
+        preFlightSummary.statutoryShortfallDelta > 0
+          ? ` (£${Math.round(preFlightSummary.statutoryShortfallDelta).toLocaleString('en-GB')} shortfall)`
+          : ''
+      }`
+    : null
+  const strategicVerdictFormatted = preFlightSummary
+    ? strategicVerdictMap[preFlightSummary.strategicVerdict] || preFlightSummary.strategicVerdict
+    : null
+  const captiveSteeringFormatted = preFlightSummary
+    ? preFlightSummary.captiveSteeringSeverity === 'none'
+      ? 'None flagged'
+      : `${preFlightSummary.captiveSteeringSeverity.charAt(0).toUpperCase()}${preFlightSummary.captiveSteeringSeverity.slice(1)} steering risk`
+    : null
+  const territoryLockFormatted =
+    preFlightSummary && preFlightSummary.matchedFirmName
+      ? `${preFlightSummary.matchedFirmName}${preFlightSummary.lockExpiresAt ? ' (15m SLA lock active)' : ''}`
+      : null
+
+  const preFlightTextLines = preFlightSummary
+    ? [
+        ...(statutoryFloorFormatted ? [`Statutory Floor (ERA/Notice): ${statutoryFloorFormatted}`] : []),
+        ...(strategicVerdictFormatted ? [`Pre-Flight Assessment: ${strategicVerdictFormatted}`] : []),
+        ...(captiveSteeringFormatted ? [`Captive Steering Check: ${captiveSteeringFormatted}`] : []),
+        `S.203 Clause Flags: ${preFlightSummary.s203RedFlagCount} item(s)`,
+        ...(territoryLockFormatted ? [`Territorial Panel Match: ${territoryLockFormatted}`] : []),
+      ]
+    : []
+
+  const preFlightHtmlRows = preFlightSummary
+    ? `
+                ${statutoryFloorFormatted ? `<tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-top: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Statutory floor</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-top: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(statutoryFloorFormatted)}</td>
+                </tr>` : ''}
+                ${strategicVerdictFormatted ? `<tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-top: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Pre-flight assessment</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-top: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(strategicVerdictFormatted)}</td>
+                </tr>` : ''}
+                <tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-top: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">S.203 &amp; steering check</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-top: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(`${preFlightSummary.s203RedFlagCount} clause flag(s) | ${captiveSteeringFormatted || 'None flagged'}`)}</td>
+                </tr>
+                ${territoryLockFormatted ? `<tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-top: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Territory routing</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-top: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(territoryLockFormatted)}</td>
+                </tr>` : ''}`
+    : ''
+
   const text = [
     `NEW SOLICITOR ENQUIRY${isUpdateReply ? ' (CONFLICT CHECK UPDATE)' : ''}`,
     `Summary: ${tenSecondBrief}`,
@@ -411,6 +482,7 @@ export function buildSolicitorDossierEmail(
     `Tenure (ERA s.108): ${tenurePlain}`,
     `Fee Contribution (s.203): ${triage.commercialOffer.standardFeeBenchmark}`,
     `Limitation Status: ${triage.regulatoryLimitation.statutoryDeadlineNotice}`,
+    ...preFlightTextLines,
     '',
     '4. KEY LEGAL & TIMING NOTES:',
     ...triage.sraComplianceNotes.map(n => `- ${n}`),
@@ -532,6 +604,7 @@ export function buildSolicitorDossierEmail(
                   <td style="padding: 8px 0; color: #5B6577; font-family: ${EMAIL_SANS};">Limitation status</td>
                   <td style="padding: 8px 0; color: #0B1F3A; font-size: 13px; font-family: ${EMAIL_SANS};">${escapeHtml(triage.regulatoryLimitation.statutoryDeadlineNotice)}</td>
                 </tr>
+                ${preFlightHtmlRows}
               </table>
 
               <!-- 4. Key Legal & Timing Notes -->
@@ -1040,6 +1113,10 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
   // ── 3. Partner Verification ───────────────────────────────────────────────
   const partnerCheck = await verifyPartnerId(partnerId)
 
+  const effectiveHasDiscrimination = Boolean(
+    input.hasDiscrimination || (sourceUrl && sourceUrl.includes('discrimination=yes'))
+  )
+
   // ── 4. Deterministic SRA Solicitor Triage Evaluation ───────────────────────
   const triageInput: SraLeadTriageInput = {
     firstName,
@@ -1053,35 +1130,14 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
     offerAmount: offerNum,
     verdict,
     disputeReason: input.disputeReason || null,
-    hasDiscrimination: input.hasDiscrimination || false,
+    hasDiscrimination: effectiveHasDiscrimination,
     documentReadiness: input.documentReadiness || 'EXPLORATORY',
     sourceUrl: sourceUrl || undefined,
   }
 
   const triage: SraTriageDossier = evaluateSraLeadTriage(triageInput)
 
-  // ── 5. Agentic Engine Case Dossier Pre-flight (Non-blocking) ───────────────
-  let preFlightDossier = null
-  try {
-    preFlightDossier = await AgenticOrchestrator.executeCaseDossier({
-      firstName,
-      lastName: lastName || undefined,
-      email: normalizedEmail,
-      phone: rawPhone,
-      salary: salaryNum || 45000,
-      yearsOfService: monthsNum ? Math.floor(monthsNum / 12) : 3,
-      age: 38,
-      employerOffer: offerNum || 0,
-      disputeReason: (input.disputeReason as any) || 'redundancy',
-      partnerId: partnerId || undefined,
-      sourceUrl: sourceUrl || undefined,
-      consentVerified: true,
-    })
-  } catch (dErr) {
-    console.warn('Agentic dossier generation non-fatal fallback:', dErr)
-  }
-
-  // ── 6. Persist to Supabase with Schema Resilience ─────────────────────────
+  // ── 5. Persist to Supabase with Schema Resilience ─────────────────────────
   const isTest = Boolean(input.isTest)
   const effectiveBenchmarkData = isTest
     ? { ...(typeof benchmarkData === 'object' && benchmarkData !== null ? benchmarkData : {}), is_test: true, canary_run: true }
@@ -1235,14 +1291,71 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
     }
   }
 
+  // ── 6. Agentic Engine Case Dossier Pre-flight & Territorial Lock ──────────
+  const parsedAgeRaw = input.age != null && input.age !== '' ? Number(input.age) : null
+  const parsedAge =
+    parsedAgeRaw !== null && Number.isFinite(parsedAgeRaw) && parsedAgeRaw >= 16 && parsedAgeRaw <= 90
+      ? Math.round(parsedAgeRaw)
+      : 38
+
+  const mappedDisputeReason = (() => {
+    const r = (input.disputeReason || '').trim().toLowerCase()
+    if (r === 'redundancy_collective') return 'redundancy_collective' as const
+    if (r === 'pip' || r === 'performance') return 'pip' as const
+    if (r === 'constructive' || r === 'constructive_dismissal') return 'constructive_dismissal' as const
+    if (r === 'discrimination') return 'discrimination' as const
+    if (r === 'dismissal' || r === 'unfair_dismissal') return 'unfair_dismissal' as const
+    if (r === 'redundancy' || r === 'redundancy_individual' || !r) return 'redundancy' as const
+    return 'other' as const
+  })()
+
+  let preFlightDossier = null
+  try {
+    preFlightDossier = await AgenticOrchestrator.executeCaseDossier({
+      matterId: dbPersisted && leadId ? leadId : triage.triageId,
+      leadId: dbPersisted && leadId ? leadId : undefined,
+      skipLockInsert: isTest || !dbPersisted,
+      firstName,
+      lastName: lastName || undefined,
+      email: normalizedEmail,
+      phone: rawPhone,
+      postcode: postcode || undefined,
+      salary: salaryNum || 45000,
+      yearsOfService: monthsNum != null ? Math.floor(monthsNum / 12) : 3,
+      age: parsedAge,
+      employerOffer: offerNum ?? 0,
+      disputeReason: mappedDisputeReason,
+      isDiscrimination: effectiveHasDiscrimination,
+      partnerId: partnerId || undefined,
+      sourceUrl: sourceUrl || undefined,
+      consentVerified: true,
+    })
+  } catch (dErr) {
+    console.warn('Agentic dossier generation non-fatal fallback:', dErr)
+  }
+
+  const preFlightSummary: PreFlightDossierEmailSummary | null = preFlightDossier
+    ? {
+        dossierId: preFlightDossier.dossierId,
+        strategicVerdict: preFlightDossier.matterSummary.strategicVerdict,
+        statutoryMinimum: preFlightDossier.statutoryAnalysis.statutoryMinimumTotal,
+        statutoryShortfallDelta: preFlightDossier.statutoryAnalysis.statutoryShortfallDelta,
+        captiveSteeringSeverity: preFlightDossier.threatAssessment.severity,
+        s203RedFlagCount: preFlightDossier.contractAudit.redFlags.length,
+        matchedFirmId: preFlightDossier.territorialRouting?.matchedFirmId ?? null,
+        matchedFirmName: preFlightDossier.territorialRouting?.matchedFirmName ?? null,
+        lockExpiresAt: preFlightDossier.territorialRouting?.lockExpiresAt ?? null,
+      }
+    : null
+
   // ── 7. Deferred Notification Dispatch (2-minute grace window) ─────────────
-  const effectiveHasDiscrimination = Boolean(
-    input.hasDiscrimination || (sourceUrl && sourceUrl.includes('discrimination=yes'))
-  )
+  let dossierEmailId: string | null = null
+  let dossierMessageId: string | undefined = undefined
+
   if (!isTest) {
     try {
       const scheduledAt = new Date(Date.now() + 2 * 60 * 1000).toISOString()
-      const { emailId, messageId } = await sendSolicitorDossierEmail({
+      const emailRes = await sendSolicitorDossierEmail({
         leadId,
         displayName,
         normalizedEmail,
@@ -1256,23 +1369,32 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
         triage,
         partnerCheck,
         conflictCheck: null,
+        preFlightSummary,
         scheduledAt,
         disputeReason: input.disputeReason,
         hasDiscrimination: effectiveHasDiscrimination,
       })
+      dossierEmailId = emailRes.emailId
+      dossierMessageId = emailRes.messageId
+    } catch (emailErr) {
+      console.error('Owner notification email failed (non-fatal):', emailErr)
+    }
 
-      if (dbPersisted && leadId && !droppedColumns.includes('benchmark_data')) {
+    if (dbPersisted && leadId && !droppedColumns.includes('benchmark_data')) {
+      try {
         const updatedBenchmark = {
           ...(typeof effectiveBenchmarkData === 'object' && effectiveBenchmarkData !== null
             ? effectiveBenchmarkData
             : {}),
-          dossier_email_id: emailId,
-          dossier_message_id: messageId,
+          ...(preFlightSummary ? { pre_flight_dossier: preFlightSummary } : {}),
+          dossier_email_id: dossierEmailId,
+          dossier_message_id: dossierMessageId,
           dossier_dispatched: false,
           dossier_snapshot: {
             displayName,
             triage,
             partnerCheck,
+            preFlightSummary,
             disputeReason: input.disputeReason || null,
             hasDiscrimination: effectiveHasDiscrimination,
           },
@@ -1281,9 +1403,9 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
           .from('leads')
           .update({ benchmark_data: updatedBenchmark })
           .eq('id', leadId)
+      } catch (benchErr) {
+        console.warn('Lead benchmark_data pre-flight persistence warning:', benchErr)
       }
-    } catch (emailErr) {
-      console.error('Owner notification email failed (non-fatal):', emailErr)
     }
   }
 

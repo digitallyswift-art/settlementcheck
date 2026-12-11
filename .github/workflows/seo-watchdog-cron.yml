@@ -1,0 +1,65 @@
+name: SEO Regression & Anomaly Watchdog
+
+on:
+  schedule:
+    # Runs daily at 06:00 UTC after the 03:30 UTC SERP Sentinel run
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      auto_rollback:
+        description: 'Enable automatic rollback on >25% rank or >30% impression degradation (true/false)'
+        required: false
+        default: 'true'
+
+jobs:
+  run-seo-watchdog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run SEO Anomaly & Degradation Watchdog
+        env:
+          GSC_CLIENT_EMAIL: ${{ secrets.GSC_CLIENT_EMAIL }}
+          GSC_PRIVATE_KEY: ${{ secrets.GSC_PRIVATE_KEY }}
+          GSC_SITE_URL: ${{ secrets.GSC_SITE_URL || 'sc-domain:settlementcheck.co.uk' }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          SEO_ALERT_EMAILS: ${{ secrets.SEO_ALERT_EMAILS }}
+          NOTIFICATION_EMAIL: ${{ secrets.NOTIFICATION_EMAIL }}
+          AUTO_ROLLBACK: ${{ github.event.inputs.auto_rollback || 'true' }}
+        run: |
+          npm run watchdog:seo
+          npx tsx scripts/sentinel/sync-outcomes-ledger.ts
+
+      - name: Persist Watchdog Incident Dossiers & Outcomes Ledger
+        run: |
+          git config --global user.name "SettlementCheck Sentinel Fleet"
+          git config --global user.email "sentinel@settlementcheck.co.uk"
+
+          git add docs/incidents/ data/serp-actions/outcomes-ledger.json data/serp-actions/learned-strategy-weights.json 2>/dev/null || true
+          if git diff --staged --quiet; then
+            echo "No incident dossiers or outcomes ledger updates to commit."
+            exit 0
+          fi
+
+          git commit -m "chore(watchdog): update SEO outcomes ledger, learned weights, and incident dossiers"
+          git pull --rebase origin main
+          git push --no-verify origin main

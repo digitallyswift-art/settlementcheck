@@ -41,6 +41,8 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
       postcode: { type: 'string', description: 'UK employee postcode (e.g. M1 1AE, SW1A 1AA, BS8 1TH)' },
       partnerId: { type: 'string', description: 'Explicit partner ID if routed from B2B widget' },
       dossierId: { type: 'string', description: 'Unique identifier for the compiled pre-flight dossier' },
+      leadId: { type: 'string', description: 'UUID of the persisted leads row to link lead_claims.lead_id' },
+      skipLockInsert: { type: 'boolean', description: 'Skip writing a new lead_claims row (used for read-only views and canary tests)' },
     },
     required: ['postcode'],
   },
@@ -48,6 +50,8 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
     const rawPostcode = String(args.postcode || '').trim();
     const explicitPartnerId = args.partnerId ? String(args.partnerId) : undefined;
     const dossierId = args.dossierId ? String(args.dossierId) : `dossier_${Date.now()}`;
+    const leadId = args.leadId ? String(args.leadId) : undefined;
+    const skipLockInsert = Boolean(args.skipLockInsert);
 
     let normalized = rawPostcode.toUpperCase();
     let adminDistrict = 'United Kingdom';
@@ -187,11 +191,13 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
     const lockExpiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
     const claimUrl = `https://settlementcheck.co.uk/dossier/review/${dossierId}/?token=${claimToken}`;
 
-    // Register lock in lead_claims table (non-blocking)
-    if (matchedFirmId) {
+    // Register lock in lead_claims table (non-blocking; skipped on read-only views or test leads)
+    const shouldLockTerritory = Boolean(matchedFirmId && !skipLockInsert);
+    if (shouldLockTerritory && matchedFirmId) {
       try {
         await supabase.from('lead_claims').insert({
           dossier_id: dossierId,
+          lead_id: leadId ?? null,
           panel_firm_id: matchedFirmId,
           status: 'locked',
           claim_token: claimToken,
@@ -211,7 +217,7 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
       matchedFirmId,
       matchedFirmName,
       matchedFirmEmail,
-      isTerritoryLocked: true,
+      isTerritoryLocked: shouldLockTerritory,
       slaWatchdogMinutes: 15,
       claimToken,
       claimUrl,

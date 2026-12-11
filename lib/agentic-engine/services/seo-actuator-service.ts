@@ -1061,7 +1061,7 @@ export class SeoActuatorService {
   public static async applyAllValidated(options?: {
     onlyLowRisk?: boolean;
     revalidate?: (urlOrPath: string) => Promise<void> | void;
-  }): Promise<{ success: boolean; appliedCount: number; indexingResults: any[] }> {
+  }): Promise<{ success: boolean; appliedCount: number; appliedPackages: AppliedSeoRecord[]; indexingResults: any[] }> {
     const packages = await this.getAllPackages();
     const toApply = packages.filter(p => {
       const isPending = p.status === 'VALIDATED' || p.status === 'STAGED';
@@ -1077,17 +1077,22 @@ export class SeoActuatorService {
     });
 
     const indexingResults: any[] = [];
+    const appliedPackages: AppliedSeoRecord[] = [];
     for (const pkg of toApply) {
       const res = await this.applyPackage(pkg.id, {
         triggerIndexing: true,
         revalidate: options?.revalidate,
       });
+      if (res.success && res.package) {
+        appliedPackages.push(res.package);
+      }
       if (res.indexingResult) indexingResults.push(res.indexingResult);
     }
 
     return {
       success: true,
-      appliedCount: toApply.length,
+      appliedCount: appliedPackages.length,
+      appliedPackages,
       indexingResults,
     };
   }
