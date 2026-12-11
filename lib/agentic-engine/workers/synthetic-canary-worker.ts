@@ -37,6 +37,7 @@ export interface CanaryViewportResult {
     triageId?: string;
     dbError?: string | null;
     droppedColumns?: string[];
+    persistedColumns?: string[];
   };
 }
 
@@ -309,6 +310,7 @@ async function runViewportCanary(
       triageId: leadJson?.triageId,
       dbError: leadJson?.dbError ?? null,
       droppedColumns: Array.isArray(leadJson?.droppedColumns) ? leadJson.droppedColumns : undefined,
+      persistedColumns: Array.isArray(leadJson?.persistedColumns) ? leadJson.persistedColumns : undefined,
     };
 
     if (leadRes.status() !== 200 || !leadJson?.success) {

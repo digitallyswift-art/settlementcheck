@@ -173,7 +173,7 @@ export async function POST(req: NextRequest) {
       phoneProvided: result.phoneProvided,
       dbPersisted: result.dbPersisted,
       isTest: result.isTest,
-      ...(result.isTest ? { dbError: result.dbError ?? null, droppedColumns: result.droppedColumns ?? [] } : {}),
+      ...(result.isTest ? { dbError: result.dbError ?? null, droppedColumns: result.droppedColumns ?? [], persistedColumns: result.persistedColumns ?? [] } : {}),
       triage: {
         matterTier: result.triage.matterTier,
         tenureClassification: result.triage.employment.tenureClassification,

@@ -62,6 +62,7 @@ export interface UnifiedLeadResult {
   isTest: boolean
   dbError?: string | null
   droppedColumns?: string[]
+  persistedColumns?: string[]
   triage: SraTriageDossier
   clioPayload?: any
   leapPayload?: any
@@ -1142,23 +1143,25 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
   }
 
   const droppedColumns: string[] = []
+  let persistedColumns: string[] = []
   let lastDbError: string | null = null
 
   if (!insertedRow) {
-    const OPTIONAL_MIGRATION_COLUMNS = new Set([
-      'email_verified',
-      'postcode',
-      'postcode_region',
-      'postcode_lat',
-      'postcode_lng',
-      'partner_id',
-      'source_url',
-      'benchmark_data',
-    ])
+    const LEGACY_REQUIRED_ALIASES: Record<string, unknown> = {
+      gdpr_consent: true,
+      consent: true,
+      name: displayName,
+      full_name: displayName,
+      first_name: firstName,
+      phone: rawPhone || 'Not provided',
+      contact_time: safeContactTime,
+      preferred_contact_time: safeContactTime,
+      verdict: triage.commercialOffer.verdict || verdict,
+      status: 'new',
+    }
     const workingPayload: Record<string, unknown> = { ...insertPayload }
-    let triedCorePayload = false
 
-    for (let attempt = 0; attempt < OPTIONAL_MIGRATION_COLUMNS.size + 2; attempt++) {
+    for (let attempt = 0; attempt < 25; attempt++) {
       const res = await supabase
         .from('leads')
         .insert(workingPayload)
@@ -1170,6 +1173,7 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
         insertedRow = res.data
         leadId = res.data.id
         lastDbError = null
+        persistedColumns = Object.keys(workingPayload)
         break
       }
 
@@ -1177,26 +1181,34 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
       const errSummary = [res.error?.code, errMsg].filter(Boolean).join(': ') || 'unknown_insert_error'
       lastDbError = errSummary
 
+      // Case 1: Missing column in PostgREST schema cache (PGRST204) or Postgres (42703)
       const pgrstMatch = errMsg.match(/Could not find the '([a-z0-9_]+)' column of 'leads'/i)
       const pgMatch = errMsg.match(/column "([a-z0-9_]+)" of relation "leads" does not exist/i)
       const missingCol = pgrstMatch?.[1] || pgMatch?.[1] || null
 
-      if (missingCol && OPTIONAL_MIGRATION_COLUMNS.has(missingCol) && Object.prototype.hasOwnProperty.call(workingPayload, missingCol)) {
+      if (
+        missingCol &&
+        missingCol !== 'email' &&
+        Object.prototype.hasOwnProperty.call(workingPayload, missingCol) &&
+        Object.keys(workingPayload).length > 1
+      ) {
         delete workingPayload[missingCol]
         if (!droppedColumns.includes(missingCol)) droppedColumns.push(missingCol)
         console.warn(`Dropped missing leads column '${missingCol}' and retrying insert:`, errSummary)
         continue
       }
 
-      if (!triedCorePayload) {
-        triedCorePayload = true
-        for (const col of OPTIONAL_MIGRATION_COLUMNS) {
-          if (Object.prototype.hasOwnProperty.call(workingPayload, col)) {
-            delete workingPayload[col]
-            if (!droppedColumns.includes(col)) droppedColumns.push(col)
-          }
-        }
-        console.warn('Retrying leads insert with core schema columns only:', errSummary)
+      // Case 2: Legacy NOT NULL constraint (23502) where production expects an older column alias
+      const notNullMatch = errMsg.match(/null value in column "([a-z0-9_]+)"(?: of relation "leads")? violates not-null constraint/i)
+      const requiredCol = notNullMatch?.[1] || null
+
+      if (
+        requiredCol &&
+        Object.prototype.hasOwnProperty.call(LEGACY_REQUIRED_ALIASES, requiredCol) &&
+        !Object.prototype.hasOwnProperty.call(workingPayload, requiredCol)
+      ) {
+        workingPayload[requiredCol] = LEGACY_REQUIRED_ALIASES[requiredCol]
+        console.warn(`Populated legacy required leads column '${requiredCol}' and retrying insert:`, errSummary)
         continue
       }
 
@@ -1210,6 +1222,7 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
     }
   } else {
     leadId = insertedRow?.id
+    persistedColumns = ['phone', 'contact_time']
   }
 
   const dbPersisted = Boolean(leadId && !leadId.startsWith('lead_offline_'))
@@ -1360,6 +1373,7 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
     isTest,
     dbError: dbPersisted ? null : lastDbError,
     droppedColumns,
+    persistedColumns,
     triage,
     clioPayload,
     leapPayload,
