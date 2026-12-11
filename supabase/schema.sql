@@ -100,6 +100,7 @@ create table if not exists leads (
   postcode_lat      numeric,
   postcode_lng      numeric,
   consent           boolean not null default false,
+  email_verified    boolean not null default false,
   status            text not null default 'new' check (status in ('new', 'contacted', 'matched', 'closed')),
   created_at        timestamptz not null default now()
 );

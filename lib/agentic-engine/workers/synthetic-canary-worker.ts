@@ -133,6 +133,16 @@ async function sendCanaryAlert(report: SyntheticCanaryReport): Promise<boolean> 
   }
 }
 
+async function dismissCookieBannerIfPresent(page: any): Promise<void> {
+  try {
+    const rejectBtn = page.getByRole('button', { name: /Reject non-essential/i }).first();
+    await rejectBtn.waitFor({ state: 'visible', timeout: 1200 });
+    await rejectBtn.click();
+  } catch {
+    // Banner absent or already resolved on this route
+  }
+}
+
 async function runViewportCanary(
   browser: any,
   baseUrl: string,
@@ -184,6 +194,7 @@ async function runViewportCanary(
     // ── Step 1: /calculator/ ────────────────────────────────────────────────
     failedStep = 'calculator:load';
     await page.goto(`${baseUrl}/calculator/?canary=1&v=sequential`, { waitUntil: 'domcontentloaded' });
+    await dismissCookieBannerIfPresent(page);
     await page.locator('input[placeholder="42,000"]').waitFor({ state: 'visible' });
     stepsCompleted.push('calculator:load');
 
@@ -216,10 +227,11 @@ async function runViewportCanary(
     await page.locator('button').filter({ hasText: /offer|continue|next|my figure/i }).last().click();
     stepsCompleted.push('calculator:step4-offer');
 
-    // Calc Step 5: Notice pay included?
+    // Calc Step 5: Notice pay period
     failedStep = 'calculator:step5-notice';
-    await page.getByRole('button', { name: 'No', exact: true }).first().waitFor({ state: 'visible' });
-    await page.getByRole('button', { name: 'No', exact: true }).first().click();
+    const noticeChoice = page.getByRole('button', { name: '2 to 3 months', exact: true }).first();
+    await noticeChoice.waitFor({ state: 'visible' });
+    await noticeChoice.click();
     await page.getByRole('button', { name: 'That is my notice period' }).click();
     stepsCompleted.push('calculator:step5-notice');
 
@@ -241,6 +253,7 @@ async function runViewportCanary(
     failedStep = 'results:load';
     await page.waitForURL(/\/results\//, { timeout: 20000 });
     await page.waitForLoadState('domcontentloaded');
+    await dismissCookieBannerIfPresent(page);
     const resultsText = await page.locator('main, body').first().innerText();
     if (!resultsText.includes('£')) {
       throw new Error('Results page did not render statutory £ figures.');
@@ -249,71 +262,40 @@ async function runViewportCanary(
     const verdict = resultsUrl.searchParams.get('verdict') || 'BELOW_TYPICAL';
     stepsCompleted.push('results:load');
 
-    // ── Step 3: /get-matched/ (no OTP, with canary=1 test flag) ────────────
+    // ── Step 3: /get-matched/ (2-step InlineSolicitorIntakeCard, canary=1) ──
     failedStep = 'get-matched:load';
     await page.goto(
       `${baseUrl}/get-matched/?verdict=${encodeURIComponent(verdict)}&offer=18000&salary=48000&months=76&canary=1`,
       { waitUntil: 'domcontentloaded' }
     );
-    await page.locator('input[placeholder="Alex"]').waitFor({ state: 'visible' });
+    await dismissCookieBannerIfPresent(page);
+    await page.locator('#sc-first-name').waitFor({ state: 'visible' });
     stepsCompleted.push('get-matched:load');
 
-    // Slide: firstName
-    failedStep = 'get-matched:firstName';
-    await page.locator('input[placeholder="Alex"]').fill('Canary');
-    await page.getByRole('button', { name: /^OK/ }).click();
-    stepsCompleted.push('get-matched:firstName');
+    // Step 1 of 2: First name + personal email
+    failedStep = 'get-matched:step1-identity';
+    await page.locator('#sc-first-name').fill('Canary');
+    await page.locator('#sc-personal-email').fill('canary@settlementcheck.co.uk');
+    await page.locator('#solicitor-intake-card button[type="submit"]').click();
+    stepsCompleted.push('get-matched:step1-identity');
 
-    // Slide: email
-    failedStep = 'get-matched:email';
-    await page.locator('input[placeholder="alex@example.com"]').waitFor({ state: 'visible' });
-    await page.locator('input[placeholder="alex@example.com"]').fill('canary@settlementcheck.co.uk');
-    await page.getByRole('button', { name: /^OK/ }).click();
-    stepsCompleted.push('get-matched:email');
-
-    // Slide: postcode
-    failedStep = 'get-matched:postcode';
-    const postcodeInput = page.locator('input[type="text"]').first();
-    await postcodeInput.waitFor({ state: 'visible' });
-    await postcodeInput.fill('SW1A 1AA');
-    const okBtn = page.getByRole('button', { name: /^OK/ });
-    await okBtn.waitFor({ state: 'visible' });
-    await page.waitForFunction(
-      () => {
-        const btns = Array.from(document.querySelectorAll('button'));
-        const ok = btns.find((b) => b.textContent?.trim().startsWith('OK'));
-        return Boolean(ok && !ok.disabled);
-      },
-      { timeout: 10000 }
-    );
-    await okBtn.click();
-    stepsCompleted.push('get-matched:postcode');
-
-    // Slide: phone
-    failedStep = 'get-matched:phone';
-    await page.locator('input[placeholder="07700 900 000"]').waitFor({ state: 'visible' });
-    await page.locator('input[placeholder="07700 900 000"]').fill('07700900000');
-    await page.getByRole('button', { name: /^OK/ }).click();
-    stepsCompleted.push('get-matched:phone');
-
-    // Slide: contactTime
-    failedStep = 'get-matched:contactTime';
-    await page.getByRole('button', { name: /Morning/i }).first().waitFor({ state: 'visible' });
-    await page.getByRole('button', { name: /Morning/i }).first().click();
-    stepsCompleted.push('get-matched:contactTime');
-
-    // Slide: consent & submit
-    failedStep = 'get-matched:consent-submit';
-    const checkboxes = page.locator('input[type="checkbox"]');
-    await checkboxes.nth(0).waitFor({ state: 'visible' });
-    await checkboxes.nth(0).check();
-    await checkboxes.nth(1).check();
+    // Step 2 of 2: Phone + best time + UK GDPR consent -> Submit
+    failedStep = 'get-matched:step2-consent-submit';
+    await page.locator('#sc-phone').waitFor({ state: 'visible' });
+    await page.locator('#sc-phone').fill('07700900000');
+    const morningBtn = page.getByRole('button', { name: 'Morning', exact: true }).first();
+    if (await morningBtn.isVisible().catch(() => false)) {
+      await morningBtn.click();
+    }
+    const consentBox = page.locator('#sc-consent');
+    await consentBox.waitFor({ state: 'visible' });
+    await consentBox.check();
 
     const [leadRes] = await Promise.all([
       page.waitForResponse((res: any) => res.url().includes('/api/lead') && res.request().method() === 'POST', {
         timeout: 20000,
       }),
-      page.getByRole('button', { name: /Connect with specialist solicitor/i }).click(),
+      page.locator('#solicitor-intake-card button[type="submit"]').click(),
     ]);
 
     const leadJson = await leadRes.json().catch(() => ({}));
@@ -336,8 +318,8 @@ async function runViewportCanary(
     }
 
     // Wait for success screen
-    await page.getByText(/received your details|matching you/i).first().waitFor({ state: 'visible', timeout: 10000 });
-    stepsCompleted.push('get-matched:consent-submit');
+    await page.getByText(/Request received|matching you/i).first().waitFor({ state: 'visible', timeout: 10000 });
+    stepsCompleted.push('get-matched:step2-consent-submit');
 
     // Verify zero console, hydration, page, or 5xx errors
     if (hydrationErrors.length > 0) {

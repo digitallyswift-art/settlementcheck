@@ -50,6 +50,7 @@ export default function GetMatchedClient() {
   const disputeReasonLabel = REASON_LABELS[disputeReason] ?? ''
   const initialEmail = params.get('email') ?? ''
   const discrimination = params.get('discrimination') ?? (disputeReason === 'discrimination' ? 'yes' : 'no')
+  const isCanary = params.get('canary') === '1'
 
   function handleBack() {
     if (typeof window !== 'undefined' && window.history.length > 1 && document.referrer) {
@@ -163,6 +164,7 @@ export default function GetMatchedClient() {
             disputeReasonLabel={disputeReasonLabel}
             sourceUrl="/get-matched/"
             initialEmail={initialEmail}
+            isCanary={isCanary}
             saveParams={{
               salary,
               yearsNum: years,

@@ -13,6 +13,7 @@ import {
   WEEKLY_CAP_NI,
 } from '@/lib/calculations'
 import { trackClientEvent, trackSolicitorMatchClick } from '@/lib/telemetry'
+import { CONSENT_CHANGED_EVENT, readConsentCookie } from '@/lib/consent'
 import InlineSolicitorIntakeCard from '@/components/InlineSolicitorIntakeCard'
 
 /* ── Types ──────────────────────────────────────────────────────── */
@@ -294,25 +295,17 @@ function InputsSummaryPanel({
   )
 }
 
-/* ── Unified Estimate Report Card (Verdict + Take-Home + Breakdown) ── */
+/* ── 1. Verdict Hero Card (Top-Left on Desktop, 1st on Mobile) ──── */
 
-function EstimateReportCard({
+function VerdictHeroCard({
   result,
   offer,
   yearsNum,
-  onJumpToIntake,
 }: {
   result: VerdictResult
   offer: number
   yearsNum: number
-  onJumpToIntake: () => void
 }) {
-  const [detailsOpen, setDetailsOpen] = useState(false)
-
-  const taxRatePct = Math.round(result.taxRate * 100)
-  const srpLabel = result.redundancy > 0 ? 'Statutory redundancy pay' : 'Basic award (unfair dismissal)'
-  const srpValue = result.redundancy > 0 ? result.redundancy : result.basicAward
-
   const typicalRangeText = result.typicalHighUncapped
     ? `${formatCurrency(result.typicalLow)}+ (uncapped)`
     : `${formatCurrency(result.typicalLow)} to ${formatCurrency(result.typicalHigh)}`
@@ -352,12 +345,6 @@ function EstimateReportCard({
     summary = `Typical settlements for ${yearsNum} ${yearsNum === 1 ? 'year' : 'years'} of service sit around ${typicalRangeText}. First offers are often a starting point, and a solicitor can check if there is room to negotiate.`
   }
 
-  const totalBar = Math.max(result.effectiveOffer, result.pilon + result.taxFreeAmount + result.taxableTermination) || 1
-  const taxFreePct = Math.min(100, Math.max(0, (result.taxFreeAmount / totalBar) * 100))
-  const taxablePct = Math.min(100, Math.max(0, (result.taxableTermination / totalBar) * 100))
-  const pilonPct = Math.min(100, Math.max(0, (result.pilon / totalBar) * 100))
-  const exGratiaAmount = offer > 0 ? Math.max(0, result.effectiveOffer - result.minimum) : 0
-
   const hasAlerts =
     result.taxableTermination > 0 ||
     result.discriminationAsterisk ||
@@ -365,15 +352,14 @@ function EstimateReportCard({
 
   return (
     <section
-      aria-label="Your settlement estimate and breakdown"
+      aria-label="Your settlement verdict"
       className="bg-white border border-[#E2DCCE] rounded-xl overflow-hidden shadow-sm"
     >
-      {/* Top Tinted Verdict Header */}
       <div
-        className="p-5 sm:p-6"
-        style={{ background: headerBg, borderBottom: `1px solid ${headerBorder}` }}
+        className="p-4 sm:p-6"
+        style={{ background: headerBg }}
       >
-        <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
           <span
             className="inline-flex items-center px-3 py-1 rounded-full text-[12px] font-bold tracking-[0.08em] uppercase bg-white"
             style={{ color: pillColor, border: `1px solid ${headerBorder}` }}
@@ -382,19 +368,19 @@ function EstimateReportCard({
           </span>
         </div>
 
-        <h1 className="font-serif text-[26px] sm:text-[31px] leading-[1.2] font-bold text-[#0B1F3A] m-0 mb-4">
+        <h1 className="font-serif text-[25px] sm:text-[31px] leading-[1.2] font-bold text-[#0B1F3A] m-0 mb-3.5">
           {headline}
         </h1>
 
         {/* 3 Concrete Numbers Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-4 py-3.5 border-y border-[#0B1F3A]/10 mb-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 py-3 border-y border-[#0B1F3A]/10 mb-3">
           {offer > 0 ? (
             <>
               <div>
                 <div className="text-[12px] font-mono uppercase tracking-wider text-[#525D70] mb-1">
                   {result.offerIncludesNotice ? 'Your offer' : 'Total package'}
                 </div>
-                <div className="font-serif text-[24px] sm:text-[27px] font-bold text-[#0B1F3A] leading-tight tabular-nums">
+                <div className="font-serif text-[23px] sm:text-[27px] font-bold text-[#0B1F3A] leading-tight tabular-nums">
                   {formatCurrency(result.effectiveOffer)}
                 </div>
                 {!result.offerIncludesNotice && result.pilon > 0 && (
@@ -408,16 +394,16 @@ function EstimateReportCard({
                 <div className="text-[12px] font-mono uppercase tracking-wider text-[#525D70] mb-1">
                   Legal minimum
                 </div>
-                <div className="font-serif text-[24px] sm:text-[27px] font-bold text-[#0B1F3A] leading-tight tabular-nums">
+                <div className="font-serif text-[23px] sm:text-[27px] font-bold text-[#0B1F3A] leading-tight tabular-nums">
                   {formatCurrency(result.minimum)}
                 </div>
               </div>
 
-              <div className="col-span-2 sm:col-span-1 pt-3 sm:pt-0 border-t sm:border-t-0 sm:border-l border-[#0B1F3A]/10 sm:pl-4">
+              <div className="col-span-2 sm:col-span-1 pt-2.5 sm:pt-0 border-t sm:border-t-0 sm:border-l border-[#0B1F3A]/10 sm:pl-4">
                 <div className="text-[12px] font-mono uppercase tracking-wider text-[#525D70] mb-1">
                   What you keep (est.)
                 </div>
-                <div className="font-serif text-[24px] sm:text-[27px] font-bold text-[#C24D29] leading-tight tabular-nums">
+                <div className="font-serif text-[23px] sm:text-[27px] font-bold text-[#C24D29] leading-tight tabular-nums">
                   {formatCurrency(result.estimatedNet)}
                 </div>
               </div>
@@ -428,7 +414,7 @@ function EstimateReportCard({
                 <div className="text-[12px] font-mono uppercase tracking-wider text-[#525D70] mb-1">
                   Legal minimum
                 </div>
-                <div className="font-serif text-[24px] sm:text-[27px] font-bold text-[#0B1F3A] leading-tight tabular-nums">
+                <div className="font-serif text-[23px] sm:text-[27px] font-bold text-[#0B1F3A] leading-tight tabular-nums">
                   {formatCurrency(result.minimum)}
                 </div>
               </div>
@@ -437,16 +423,16 @@ function EstimateReportCard({
                 <div className="text-[12px] font-mono uppercase tracking-wider text-[#525D70] mb-1">
                   Notice pay ({result.noticeWeeksUsed} wk{result.noticeWeeksUsed !== 1 ? 's' : ''})
                 </div>
-                <div className="font-serif text-[24px] sm:text-[27px] font-bold text-[#0B1F3A] leading-tight tabular-nums">
+                <div className="font-serif text-[23px] sm:text-[27px] font-bold text-[#0B1F3A] leading-tight tabular-nums">
                   {formatCurrency(result.pilon)}
                 </div>
               </div>
 
-              <div className="col-span-2 sm:col-span-1 pt-3 sm:pt-0 border-t sm:border-t-0 sm:border-l border-[#0B1F3A]/10 sm:pl-4">
+              <div className="col-span-2 sm:col-span-1 pt-2.5 sm:pt-0 border-t sm:border-t-0 sm:border-l border-[#0B1F3A]/10 sm:pl-4">
                 <div className="text-[12px] font-mono uppercase tracking-wider text-[#525D70] mb-1">
                   Typical range
                 </div>
-                <div className="font-serif text-[22px] sm:text-[24px] font-bold text-[#0B1F3A] leading-tight tabular-nums">
+                <div className="font-serif text-[21px] sm:text-[24px] font-bold text-[#0B1F3A] leading-tight tabular-nums">
                   {typicalRangeText}
                 </div>
               </div>
@@ -456,37 +442,15 @@ function EstimateReportCard({
 
         <p className="text-body text-[#243247] max-w-[65ch] m-0">{summary}</p>
 
-        {/* Above-the-fold Mobile Intake Jump CTA */}
-        <div id="results-primary-cta" className="mt-4 lg:hidden no-print">
-          <button
-            type="button"
-            onClick={onJumpToIntake}
-            className="w-full min-h-[50px] py-3.5 px-4 rounded-xl bg-[#C24D29] hover:bg-[#A83E1E] text-white font-bold text-[16px] flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(194,77,41,0.26)] border-0 cursor-pointer transition-colors"
-          >
-            <span>
-              {offer <= 0
-                ? 'Check my options with a solicitor →'
-                : result.verdict === 'BELOW_MINIMUM'
-                ? 'Review this shortfall with a solicitor →'
-                : result.verdict === 'BELOW_TYPICAL'
-                ? 'Check my options with a solicitor →'
-                : 'Check my terms & sign off →'}
-            </span>
-          </button>
-          <p className="text-[13px] text-[#525D70] text-center m-0 mt-1.5">
-            Takes 20 seconds · Phone optional · 1 SRA firm match
-          </p>
-        </div>
-
         {offer > 0 && (
-          <p className="text-[14px] text-[#525D70] leading-[1.55] max-w-[65ch] m-0 mt-3">
+          <p className="text-[13.5px] text-[#525D70] leading-[1.5] max-w-[65ch] m-0 mt-2.5">
             ACAS guidance recommends 10 calendar days to consider a written offer, though employers can set shorter deadlines.
           </p>
         )}
 
         {/* Contextual 1-Line High-Value Flags (only when triggered) */}
         {hasAlerts && (
-          <div className="mt-3.5 pt-3 border-t border-[#0B1F3A]/10 space-y-2 text-[14px] text-[#0B1F3A] leading-[1.55]">
+          <div className="mt-3 pt-3 border-t border-[#0B1F3A]/10 space-y-2 text-[14px] text-[#0B1F3A] leading-[1.5]">
             {result.taxableTermination > 0 && (
               <p className="m-0">
                 <strong>Above £30,000 tax-free threshold:</strong> {formatCurrency(result.taxableTermination)} of your termination payment is taxable. Ask a solicitor whether redirecting part into a pension (ITEPA 2003 s.408) can reduce your tax bill before signing.
@@ -506,8 +470,36 @@ function EstimateReportCard({
           </div>
         )}
       </div>
+    </section>
+  )
+}
 
-      {/* Seamless Breakdown Body */}
+/* ── 2. Detailed Breakdown & Legislation Card ───────────────────── */
+
+function BreakdownCard({
+  result,
+  offer,
+}: {
+  result: VerdictResult
+  offer: number
+}) {
+  const [detailsOpen, setDetailsOpen] = useState(false)
+
+  const taxRatePct = Math.round(result.taxRate * 100)
+  const srpLabel = result.redundancy > 0 ? 'Statutory redundancy pay' : 'Basic award (unfair dismissal)'
+  const srpValue = result.redundancy > 0 ? result.redundancy : result.basicAward
+
+  const totalBar = Math.max(result.effectiveOffer, result.pilon + result.taxFreeAmount + result.taxableTermination) || 1
+  const taxFreePct = Math.min(100, Math.max(0, (result.taxFreeAmount / totalBar) * 100))
+  const taxablePct = Math.min(100, Math.max(0, (result.taxableTermination / totalBar) * 100))
+  const pilonPct = Math.min(100, Math.max(0, (result.pilon / totalBar) * 100))
+  const exGratiaAmount = offer > 0 ? Math.max(0, result.effectiveOffer - result.minimum) : 0
+
+  return (
+    <section
+      aria-label="Your settlement breakdown"
+      className="bg-white border border-[#E2DCCE] rounded-xl overflow-hidden shadow-sm"
+    >
       <div>
         <div className="px-5 sm:px-6 py-3.5 border-b border-[#EFEAE0] flex items-center justify-between gap-2">
           <h2 className="font-serif text-[20px] font-bold text-[#0B1F3A] m-0">
@@ -782,40 +774,36 @@ function SmartMobileStickyBar({
   const [show, setShow] = useState(false)
   const [overFooter, setOverFooter] = useState(false)
   const [keyboardOpen, setKeyboardOpen] = useState(false)
+  const [consentResolved, setConsentResolved] = useState(false)
 
   useEffect(() => {
-    const primaryCtaEl = document.getElementById('results-primary-cta')
+    setConsentResolved(Boolean(readConsentCookie()))
+    const onConsentChange = () => {
+      setConsentResolved(Boolean(readConsentCookie()))
+    }
+    window.addEventListener(CONSENT_CHANGED_EVENT, onConsentChange)
+    return () => window.removeEventListener(CONSENT_CHANGED_EVENT, onConsentChange)
+  }, [])
+
+  useEffect(() => {
     const intakeSectionEl =
       document.getElementById('solicitor-intake-section') ??
       document.getElementById('solicitor-intake-card')
     if (!intakeSectionEl || typeof IntersectionObserver === 'undefined') return
 
-    let primaryCtaVisible = !!primaryCtaEl
-    let primaryCtaAboveViewport = !primaryCtaEl
     let intakeCardVisible = false
+    let intakeAboveViewport = false
 
     const updateVisibility = () => {
-      setShow(!primaryCtaVisible && primaryCtaAboveViewport && !intakeCardVisible)
-    }
-
-    let primaryObserver: IntersectionObserver | null = null
-    if (primaryCtaEl) {
-      primaryObserver = new IntersectionObserver(
-        (entries) => {
-          const entry = entries[0]
-          if (!entry) return
-          primaryCtaVisible = entry.isIntersecting
-          primaryCtaAboveViewport = !entry.isIntersecting && entry.boundingClientRect.top < 56
-          updateVisibility()
-        },
-        { rootMargin: '-56px 0px 0px 0px', threshold: 0.05 }
-      )
-      primaryObserver.observe(primaryCtaEl)
+      setShow(!intakeCardVisible && (intakeAboveViewport || window.scrollY > 220))
     }
 
     const intakeObserver = new IntersectionObserver(
       (entries) => {
-        intakeCardVisible = !!entries[0]?.isIntersecting
+        const entry = entries[0]
+        if (!entry) return
+        intakeCardVisible = entry.isIntersecting
+        intakeAboveViewport = !entry.isIntersecting && entry.boundingClientRect.top < 56
         updateVisibility()
       },
       { rootMargin: '-56px 0px 0px 0px', threshold: 0.05 }
@@ -840,16 +828,17 @@ function SmartMobileStickyBar({
       setKeyboardOpen(window.innerHeight - vv.height > 150)
     }
     vv?.addEventListener('resize', onVpResize)
+    window.addEventListener('scroll', updateVisibility, { passive: true })
 
     return () => {
-      primaryObserver?.disconnect()
       intakeObserver.disconnect()
       footerObserver?.disconnect()
       vv?.removeEventListener('resize', onVpResize)
+      window.removeEventListener('scroll', updateVisibility)
     }
   }, [])
 
-  const visible = show && !keyboardOpen
+  const visible = consentResolved && show && !keyboardOpen
 
   return (
     <div
@@ -1092,9 +1081,15 @@ function ResultsContent() {
     const el = document.getElementById('solicitor-intake-card') || document.getElementById('solicitor-intake-section')
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      setTimeout(() => {
-        el.querySelector<HTMLInputElement>('input:not([type="hidden"])')?.focus({ preventScroll: true })
-      }, 500)
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          const targetInput =
+            (document.getElementById('sc-first-name') as HTMLInputElement | null) ||
+            (document.getElementById('sc-phone') as HTMLInputElement | null) ||
+            el.querySelector<HTMLInputElement>('input:not([type="hidden"])')
+          targetInput?.focus({ preventScroll: true })
+        }, 450)
+      })
     }
   }
 
@@ -1137,23 +1132,22 @@ function ResultsContent() {
 
           {result && (
             /* Single-DOM CSS Grid:
-               - Mobile: Unified Estimate -> Solicitor Intake & Email -> What Happens Next -> Compliance Footer
-               - Desktop (lg): Left 7 cols (Unified Estimate, What Happens Next, Compliance Footer) | Right 5 cols Sticky (Solicitor Intake & Email) */
+               - Mobile: Verdict Hero -> Solicitor Intake -> Breakdown -> What Happens Next -> Compliance Footer
+               - Desktop (lg): Left 7 cols (Verdict Hero, Breakdown, What Happens Next, Compliance Footer) | Right 5 cols Sticky (Solicitor Intake) */
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
-              {/* 1. Unified Estimate Report (Top-Left on Desktop, 1st on Mobile) */}
+              {/* 1. Verdict Hero Summary (Top-Left on Desktop, 1st on Mobile) */}
               <div className="lg:col-span-7 lg:col-start-1">
-                <EstimateReportCard
+                <VerdictHeroCard
                   result={result}
                   offer={offer}
                   yearsNum={Math.floor(yearsNum)}
-                  onJumpToIntake={handleScrollToIntake}
                 />
               </div>
 
-              {/* 2. Primary Solicitor Intake + Subordinate Email Action (Sticky Top-Right on Desktop, 2nd on Mobile) */}
+              {/* 2. Primary Solicitor Intake (Sticky Top-Right on Desktop, 2nd on Mobile directly below Verdict Hero) */}
               <div
                 id="solicitor-intake-section"
-                className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-[96px] lg:max-h-[calc(100vh-112px)] lg:overflow-y-auto scroll-mt-[72px] lg:scroll-mt-[104px] no-print"
+                className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-4 lg:sticky lg:top-[96px] lg:max-h-[calc(100vh-112px)] lg:overflow-y-auto scroll-mt-[72px] lg:scroll-mt-[104px] no-print"
               >
                 {revisitState ? (
                   <div
@@ -1253,6 +1247,7 @@ function ResultsContent() {
                     sourceUrl="/results/"
                     initialEmail={initialEmail}
                     hideEmailCapture={focusIntake && !!initialEmail}
+                    isCanary={searchParams.get('canary') === '1'}
                     saveParams={saveParams}
                     resultSummary={{
                       minimum: result.minimum,
@@ -1265,12 +1260,17 @@ function ResultsContent() {
                 )}
               </div>
 
-              {/* 3. What Happens Next (Left on Desktop, 3rd on Mobile) */}
+              {/* 3. Detailed Breakdown & Legislation (Left on Desktop, 3rd on Mobile) */}
+              <div className="lg:col-span-7 lg:col-start-1">
+                <BreakdownCard result={result} offer={offer} />
+              </div>
+
+              {/* 4. What Happens Next (Left on Desktop, 4th on Mobile) */}
               <div className="lg:col-span-7 lg:col-start-1">
                 <WhatHappensNextStrip hasOffer={offer > 0} />
               </div>
 
-              {/* 4. Quiet Compliance Disclosure */}
+              {/* 5. Quiet Compliance Disclosure */}
               <div className="lg:col-span-7 lg:col-start-1 pt-1 text-[13px] text-muted leading-[1.55] no-print">
                 <p className="m-0 max-w-[54ch]">
                   Estimates use 2026/27 UK statutory rates (£{WEEKLY_CAP_GB} GB / £{WEEKLY_CAP_NI} NI weekly cap) as a general guide, not legal or tax advice. Standard capped employer contributions (£350 to £500+ plus VAT) apply on completion; extra or abortive work depends on your solicitor&apos;s terms.

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { getVerdict, VerdictResult } from '@/lib/calculations'
 import { LegalFeeShieldBadge } from '@/components/LegalFeeShieldBadge'
@@ -132,10 +132,45 @@ function getAnnualSalary(raw: string, period: 'annual' | 'monthly' | 'weekly'): 
   return Math.round(n)
 }
 
+function computePrefilledSteps(initialValues?: InitialCalcValues): Set<number> {
+  const prefilled = new Set<number>()
+  if (initialValues?.salary && !isNaN(parseFloat(initialValues.salary)) && parseFloat(initialValues.salary) > 0) {
+    prefilled.add(1)
+  }
+  if (initialValues?.age) {
+    const a = parseInt(initialValues.age, 10)
+    if (!isNaN(a) && a >= 16 && a <= 100) {
+      prefilled.add(2)
+    }
+  }
+  if (initialValues?.yearsNum !== undefined && initialValues.yearsNum !== '') {
+    const y = parseInt(initialValues.yearsNum, 10)
+    if (!isNaN(y) && y >= 0 && y <= 60) {
+      prefilled.add(3)
+    }
+  }
+  if (initialValues?.offer && !isNaN(parseFloat(initialValues.offer)) && parseFloat(initialValues.offer) > 0) {
+    prefilled.add(4)
+  }
+  return prefilled
+}
+
 export default function SteppedCalculator({ onCalculate, initialValues }: Props) {
   const router = useRouter()
   const [phase, setPhase] = useState<Phase>('steps')
-  const [step, setStep] = useState(1)
+  const [editAllSteps, setEditAllSteps] = useState(false)
+  const prefilledSteps = useMemo(() => computePrefilledSteps(initialValues), [initialValues])
+  const activeSteps = useMemo(() => {
+    const all = [1, 2, 3, 4, 5, 6, 7]
+    if (editAllSteps || prefilledSteps.size === 0) return all
+    const filtered = all.filter((s) => !prefilledSteps.has(s))
+    return filtered.length > 0 ? filtered : all
+  }, [editAllSteps, prefilledSteps])
+  const [step, setStep] = useState<number>(() => {
+    const initialPrefilled = computePrefilledSteps(initialValues)
+    const first = [1, 2, 3, 4, 5, 6, 7].find((s) => !initialPrefilled.has(s))
+    return first ?? 1
+  })
   const [stepVisible, setStepVisible] = useState(true)
   const [shake, setShake] = useState(false)
   const transitioningRef = useRef(false)
@@ -372,6 +407,16 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
     return 'Continue'
   }
 
+  function advanceToNextActiveStep() {
+    const idx = activeSteps.indexOf(step)
+    const nextStep = idx >= 0 ? activeSteps[idx + 1] : activeSteps.find((s) => s > step)
+    if (nextStep !== undefined) {
+      goToStep(nextStep)
+    } else {
+      startLoading()
+    }
+  }
+
   function advance() {
     if (step === 1) {
       const s = getAnnualSalary(salary, salaryPeriod)
@@ -381,7 +426,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
         return
       }
       setSalaryError('')
-      goToStep(2)
+      advanceToNextActiveStep()
     } else if (step === 2) {
       const a = parseInt(age, 10)
       if (!age || isNaN(a) || a < 16 || a > 100) {
@@ -390,7 +435,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
         return
       }
       setAgeError('')
-      goToStep(3)
+      advanceToNextActiveStep()
     } else if (step === 3) {
       const hasAny = yearsNum !== '' || monthsNum !== ''
       const y = yearsNum === '' ? 0 : parseInt(yearsNum, 10)
@@ -401,7 +446,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
         return
       }
       setServiceError('')
-      goToStep(4)
+      advanceToNextActiveStep()
     } else if (step === 4) {
       // Monthly salary detection warning
       const o = parseFloat(offer)
@@ -415,7 +460,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
         }
       }
       setOfferWarning('')
-      goToStep(5)
+      advanceToNextActiveStep()
     } else if (step === 5) {
       if (!noticeOption) {
         setNoticeError('Please select the option that best matches your notice period.')
@@ -423,7 +468,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
         return
       }
       setNoticeError('')
-      goToStep(6)
+      advanceToNextActiveStep()
     } else if (step === 6) {
       if (!reason) {
         setReasonError('Please select why your employment is ending.')
@@ -431,7 +476,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
         return
       }
       setReasonError('')
-      goToStep(7)
+      advanceToNextActiveStep()
     } else if (step === 7) {
       if (!discrimination) {
         setDiscriminationError('Please select an option (choose "Not sure" if uncertain).')
@@ -572,6 +617,28 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
 
   /* ── STEPS PHASE ─────────────────────────────────────────────── */
 
+  const currentStepIdx = activeSteps.indexOf(step)
+  const currentStepPos = currentStepIdx >= 0 ? currentStepIdx + 1 : 1
+  const prevActiveStep = currentStepIdx > 0 ? activeSteps[currentStepIdx - 1] : null
+  const prefilledSummaryParts: string[] = []
+  if (prefilledSteps.has(1)) {
+    const ann = getAnnualSalary(salary, salaryPeriod)
+    if (ann > 0) prefilledSummaryParts.push(`£${ann.toLocaleString('en-GB')} salary`)
+  }
+  if (prefilledSteps.has(2) && age) {
+    prefilledSummaryParts.push(`Age ${age}`)
+  }
+  if (prefilledSteps.has(3) && yearsNum !== '') {
+    const yInt = parseInt(yearsNum, 10)
+    prefilledSummaryParts.push(`${yearsNum} ${yInt === 1 ? 'yr' : 'yrs'}`)
+  }
+  if (prefilledSteps.has(4) && offer) {
+    const oNum = parseFloat(offer)
+    if (!isNaN(oNum) && oNum > 0) {
+      prefilledSummaryParts.push(`£${Math.round(oNum).toLocaleString('en-GB')} offer`)
+    }
+  }
+
   return (
     <div
       style={{
@@ -615,7 +682,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
         </div>
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
           <div style={{ fontSize: 12, fontWeight: 600, color: '#525D70', letterSpacing: '-0.005em', marginBottom: 5 }}>
-            Question {step} of 7
+            Question {currentStepPos} of {activeSteps.length}
           </div>
           <div style={{ width: 96, height: 3, background: '#E2DCCE', borderRadius: 999, overflow: 'hidden', marginLeft: 'auto' }}>
             <div
@@ -623,7 +690,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
                 height: '100%',
                 width: '100%',
                 transformOrigin: 'left',
-                transform: `scaleX(${step / 7})`,
+                transform: `scaleX(${currentStepPos / activeSteps.length})`,
                 background: '#D9603B',
                 borderRadius: 999,
                 transition: 'transform 220ms var(--ease-out)',
@@ -649,6 +716,24 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
         }}
       >
         <div style={{ width: '100%', maxWidth: 480, opacity: stepVisible ? 1 : 0, transition: 'opacity 150ms ease' }}>
+
+          {prefilledSteps.size > 0 && !editAllSteps && prefilledSummaryParts.length > 0 && (
+            <div className="mb-4 px-3.5 py-2 rounded-lg bg-white border border-[#E2DCCE] flex items-center justify-between gap-2 text-[13px] text-[#525D70]">
+              <span className="truncate">
+                <strong className="text-[#0B1F3A]">Using your figures:</strong> {prefilledSummaryParts.join(' · ')}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditAllSteps(true)
+                  if (step !== 1) goToStep(1)
+                }}
+                className="min-h-[36px] px-1.5 text-[13px] font-semibold text-[#0B1F3A] underline underline-offset-2 hover:text-[#C24D29] bg-transparent border-0 cursor-pointer shrink-0"
+              >
+                Edit
+              </button>
+            </div>
+          )}
 
           {/* ── STEP 1: Basic salary ── */}
           {step === 1 && (() => {
@@ -940,7 +1025,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
                 onClick={() => {
                   setOffer('0')
                   setOfferWarning('')
-                  goToStep(5)
+                  goToStep(activeSteps.find((s) => s > 4) ?? 5)
                 }}
                 style={{
                   marginTop: 12,
@@ -1159,7 +1244,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
               width: '100%', background: isCalculating ? '#525D70' : '#C24D29', border: 'none', color: '#fff',
               fontFamily: 'var(--font-sans)', fontWeight: 600, fontSize: 16,
               letterSpacing: '-0.005em', minHeight: 50, padding: vp.keyboardOpen ? '13px 20px' : '15px 24px', borderRadius: 10,
-              cursor: isCalculating ? 'wait' : 'pointer', marginBottom: step === 4 ? 4 : (step > 1 ? 2 : 0),
+              cursor: isCalculating ? 'wait' : 'pointer', marginBottom: step === 4 ? 4 : (prevActiveStep !== null ? 2 : 0),
             }}
           >
             {isCalculating ? 'Calculating your estimate' : getAdvanceCopy()}
@@ -1172,13 +1257,13 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
             </p>
           )}
 
-          {/* Back link: 44px minimum mobile tap target from Step 2 onwards */}
-          {step > 1 && (
+          {/* Back link: 44px minimum mobile tap target when a previous active step exists */}
+          {prevActiveStep !== null && (
             <button
               type="button"
               onClick={() => {
                 setCollectiveVisible(false)
-                goToStep(step - 1)
+                goToStep(prevActiveStep)
               }}
               style={{
                 background: 'none', border: 'none', color: '#525D70',

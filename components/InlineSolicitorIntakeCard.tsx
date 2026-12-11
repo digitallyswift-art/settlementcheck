@@ -17,6 +17,7 @@ interface Props {
   sourceUrl?: string
   initialEmail?: string
   hideEmailCapture?: boolean
+  isCanary?: boolean
   className?: string
   saveParams?: Record<string, string | number>
   resultSummary?: {
@@ -89,6 +90,7 @@ export default function InlineSolicitorIntakeCard({
   disputeReasonLabel = '',
   sourceUrl = '/results/',
   initialEmail = '',
+  isCanary = false,
   className = '',
   saveParams,
   resultSummary,
@@ -256,6 +258,13 @@ export default function InlineSolicitorIntakeCard({
         return sourceUrl
       })()
 
+      const isCanarySubmission = Boolean(
+        isCanary ||
+          (typeof window !== 'undefined' &&
+            (new URLSearchParams(window.location.search).get('canary') === '1' ||
+              sessionStorage.getItem('sc_canary_mode') === '1'))
+      )
+
       const payload: Record<string, unknown> = {
         firstName: name.trim(),
         email: email.trim().toLowerCase(),
@@ -269,6 +278,7 @@ export default function InlineSolicitorIntakeCard({
         consent: true,
         gdpr_consent: true,
         sourceUrl: effectiveSourceUrl,
+        ...(isCanarySubmission ? { isTest: true } : {}),
       }
 
       if (trimmedPhone.length > 0 && contactTime) {
@@ -434,40 +444,36 @@ export default function InlineSolicitorIntakeCard({
       >
         <div className="h-1.5 bg-[#0B1F3A]" />
 
-        <div className="p-5 sm:p-6">
-          <h2 className="font-serif text-[23px] sm:text-[25px] font-bold text-[#0B1F3A] m-0 mb-1.5 leading-[1.22]">
+        <div className="p-4 sm:p-5">
+          <h2 className="font-serif text-[20px] sm:text-[22px] font-bold text-[#0B1F3A] m-0 mb-1 leading-[1.22]">
             {framing.heading}
           </h2>
 
-          <p className="text-[15px] text-[#525D70] leading-[1.55] m-0 mb-3.5">
+          <p className="text-[14px] text-[#525D70] leading-[1.45] m-0 mb-2.5">
             {framing.subtext}
           </p>
 
-          {/* 3 Scannable Single-Line Checkmark Bullets */}
-          <ul className="m-0 mb-3.5 p-0 list-none space-y-2 text-[14px] text-[#0B1F3A] leading-[1.45]">
+          {/* 2 Scannable Checkmark Bullets */}
+          <ul className="m-0 mb-3 p-0 list-none space-y-1.5 text-[13.5px] text-[#0B1F3A] leading-[1.4]">
             <li className="flex items-start gap-2">
               <span className="text-[#C24D29] font-bold shrink-0" aria-hidden="true">✓</span>
               <span>{framing.benefit1}</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-[#C24D29] font-bold shrink-0" aria-hidden="true">✓</span>
-              <span>100% private (your employer is never told)</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-[#C24D29] font-bold shrink-0" aria-hidden="true">✓</span>
-              <span>Employers standardly contribute £350 to £500+ plus VAT toward your solicitor&apos;s fee upon completion</span>
+              <span>100% private · Employers standardly contribute £350 to £500+ plus VAT upon completion</span>
             </li>
           </ul>
 
           {/* Compact 1-Line Attached Summary Strip */}
           {attachedSummaryParts.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 py-2 border-y border-[#EFEAE0] mb-4 text-[14px] text-[#0B1F3A] tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 py-1.5 border-y border-[#EFEAE0] mb-3 text-[13px] text-[#0B1F3A] tabular-nums">
               <span className="font-bold text-coral-ink shrink-0">Attached:</span>
               <span className="font-semibold">{attachedSummaryParts.join(' · ')}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-3">
+          <form onSubmit={handleSubmit} noValidate className="space-y-2.5">
             {/* Honeypot */}
             <input
               type="text"
@@ -481,13 +487,13 @@ export default function InlineSolicitorIntakeCard({
 
             {step === 1 ? (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12px] font-semibold uppercase tracking-wider text-[#525D70]">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#525D70]">
                   <span>Step 1 of 2 · Your private details</span>
                   <span className="text-[#C24D29]">£0 to enquire</span>
                 </div>
 
                 <div>
-                  <label htmlFor="sc-first-name" className="block text-[14px] font-semibold text-[#0B1F3A] mb-1">
+                  <label htmlFor="sc-first-name" className="block text-[13.5px] font-semibold text-[#0B1F3A] mb-1">
                     First name <span className="text-[#C24D29]">*</span>
                   </label>
                   <input
@@ -500,12 +506,12 @@ export default function InlineSolicitorIntakeCard({
                     value={name}
                     onFocus={handleFormFocus}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#5E6A7D] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#5E6A7D] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="sc-personal-email" className="block text-[14px] font-semibold text-[#0B1F3A] mb-1">
+                  <label htmlFor="sc-personal-email" className="block text-[13.5px] font-semibold text-[#0B1F3A] mb-1">
                     Personal email <span className="text-[#C24D29]">*</span>
                   </label>
                   <input
@@ -519,9 +525,9 @@ export default function InlineSolicitorIntakeCard({
                     value={email}
                     onFocus={handleFormFocus}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#5E6A7D] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#5E6A7D] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
                   />
-                  <p className="m-0 mt-1 text-[13px] text-[#525D70] leading-[1.45]">
+                  <p className="m-0 mt-1 text-[12px] text-[#525D70] leading-[1.35]">
                     Use a personal email, not your work inbox. Your employer is never told.
                   </p>
                 </div>
@@ -534,9 +540,9 @@ export default function InlineSolicitorIntakeCard({
 
                 <button
                   type="submit"
-                  className="w-full min-h-[50px] py-3.5 px-5 rounded-xl text-white font-bold text-[16px] flex items-center justify-center gap-2 transition-[background-color,transform] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0 bg-[#C24D29] hover:bg-[#A83E1E] shadow-[0_4px_16px_rgba(194,77,41,0.28)]"
+                  className="w-full min-h-[48px] py-3 px-5 rounded-xl text-white font-bold text-[16px] flex items-center justify-center gap-2 transition-[background-color,transform] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0 bg-[#C24D29] hover:bg-[#A83E1E] shadow-[0_4px_16px_rgba(194,77,41,0.28)]"
                 >
-                  <span>Continue to final step →</span>
+                  <span>Check solicitor availability →</span>
                 </button>
               </>
             ) : (

@@ -176,59 +176,51 @@ export default function CookieConsentBanner() {
 
   return (
     <>
-      {/* Bottom Consent Banner */}
+      {/* Bottom Consent Banner (compact height to keep above-the-fold CTAs unobstructed) */}
       {showBanner && !showModal && (
         <div
           role="dialog"
           aria-label="Cookie preferences"
           aria-live="polite"
-          className="fixed bottom-0 inset-x-0 z-50 border-t border-rule-strong bg-card shadow-2xl"
+          className="fixed bottom-0 inset-x-0 z-50 border-t border-rule-strong bg-card shadow-lg"
         >
-          <div className="sc-container py-5">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-              <div className="max-w-2xl">
-                <p className="text-[11px] font-mono uppercase tracking-eyebrow text-coral-ink font-semibold mb-1">
+          <div className="sc-container py-2 sm:py-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
+              <p className="text-[12px] sm:text-[13px] text-muted leading-[1.35] m-0 max-w-3xl">
+                We use essential storage for calculators and optional analytics to improve the site. No personal or financial inputs are shared.{' '}
+                <Link
+                  href="/privacy/#cookies"
+                  className="text-ink font-medium underline underline-offset-2 hover:text-coral transition-colors whitespace-nowrap"
+                >
                   Privacy &amp; Cookies
-                </p>
-                <p className="text-[14px] text-ink font-semibold leading-snug mb-1">
-                  We respect your privacy and never share your personal details with your employer.
-                </p>
-                <p className="text-[13px] text-muted leading-relaxed">
-                  We use strictly necessary storage to run our calculators and save your cookie choice. With your permission, we also use Google Analytics 4 and anonymised page testing to improve the site. No names, salaries, or dispute details are sent to analytics. Read our{' '}
-                  <Link
-                    href="/privacy/#cookies"
-                    className="text-ink underline underline-offset-2 hover:text-coral transition-colors"
-                  >
-                    Privacy &amp; Cookie Policy
-                  </Link>
-                  .
-                </p>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => commitConsent(false, false, 'reject_non_essential')}
-                  className="px-4 py-2.5 rounded-sm border border-ink bg-paper text-ink text-[13px] font-semibold hover:bg-paper-2 transition-colors whitespace-nowrap"
-                >
-                  Reject non-essential
-                </button>
-                <button
-                  type="button"
-                  onClick={() => commitConsent(true, true, 'accept_all')}
-                  className="px-4 py-2.5 rounded-sm border border-ink bg-ink text-white text-[13px] font-semibold hover:bg-ink-2 transition-colors whitespace-nowrap"
-                >
-                  Accept all
-                </button>
+                </Link>
+                {' · '}
                 <button
                   type="button"
                   onClick={() => {
                     setShowBanner(false)
                     setShowModal(true)
                   }}
-                  className="px-3 py-2.5 text-[13px] font-medium text-muted hover:text-ink underline underline-offset-2 transition-colors whitespace-nowrap"
+                  className="inline p-0 border-0 bg-transparent text-[12px] sm:text-[13px] font-medium text-ink underline underline-offset-2 hover:text-coral transition-colors cursor-pointer"
                 >
-                  Manage preferences
+                  Settings
+                </button>
+              </p>
+
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => commitConsent(false, false, 'reject_non_essential')}
+                  className="min-h-[40px] px-3 py-2 rounded-sm border border-ink bg-paper text-ink text-[12.5px] sm:text-[13px] font-semibold hover:bg-paper-2 transition-colors whitespace-nowrap text-center cursor-pointer"
+                >
+                  Reject non-essential
+                </button>
+                <button
+                  type="button"
+                  onClick={() => commitConsent(true, true, 'accept_all')}
+                  className="min-h-[40px] px-3 py-2 rounded-sm border border-ink bg-ink text-white text-[12.5px] sm:text-[13px] font-semibold hover:bg-ink-2 transition-colors whitespace-nowrap text-center cursor-pointer"
+                >
+                  Accept all
                 </button>
               </div>
             </div>

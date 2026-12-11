@@ -582,16 +582,32 @@ export async function sendSolicitorDossierEmail(
     ? targetEmail.split(',').map(e => e.trim()).filter(Boolean)
     : [targetEmail]
 
-  const res = await resend.emails.send({
+  const basePayload = {
     from: 'SettlementCheck <team@settlementcheck.co.uk>',
     to: recipients,
     subject,
     replyTo: normalizedEmail,
     headers,
-    ...(scheduledAt ? { scheduledAt } : {}),
     text,
     html,
+  }
+
+  let res = await resend.emails.send({
+    ...basePayload,
+    ...(scheduledAt ? { scheduledAt } : {}),
   })
+
+  if (res?.error) {
+    console.error('Solicitor dossier email error:', res.error)
+    if (scheduledAt) {
+      console.error('Retrying solicitor dossier email immediately without scheduledAt')
+      res = await resend.emails.send(basePayload)
+      if (res?.error) {
+        console.error('Immediate retry of solicitor dossier email failed:', res.error)
+      }
+    }
+  }
+
   return { emailId: res?.data?.id ?? null, messageId }
 }
 
@@ -1077,7 +1093,7 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
     salary: salaryNum,
     months_service: monthsNum,
     consent: true,
-    status: isTest ? 'canary_test' : 'new',
+    status: 'new',
     email_verified: Boolean(input.emailVerified ?? input.email_verified ?? true),
     postcode,
     postcode_region: postcodeRegion,
@@ -1133,30 +1149,43 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
   }
 
   if (insertError) {
-    console.warn('Initial lead insert failed, attempting fallback without optional columns:', insertError)
-    // Strip extended columns that might not exist in an earlier migration
-    const {
-      email_verified: _,
-      partner_id: __,
-      source_url: ___,
-      benchmark_data: ____,
-      postcode_lat: _____,
-      postcode_lng: ______,
-      ...minimalPayload
-    } = insertPayload
-
-    const fallbackResult = await supabase
+    console.warn('Initial lead insert failed, retrying without email_verified to preserve attribution & benchmark data:', insertError)
+    // Tier 1 fallback: strip ONLY email_verified (added in later migration) so partner_id, source_url, benchmark_data, and geo coords survive
+    const { email_verified: _, ...tier1Payload } = insertPayload
+    const tier1Result = await supabase
       .from('leads')
-      .insert(minimalPayload)
+      .insert(tier1Payload)
       .select('id')
       .maybeSingle()
 
-    if (fallbackResult.error) {
-      console.error('Lead insertion database warning (proceeding to notification dispatch so lead is never lost):', fallbackResult.error)
-      leadId = 'lead_offline_' + Date.now()
-    } else {
-      insertedRow = fallbackResult.data
+    if (!tier1Result.error) {
+      insertedRow = tier1Result.data
       leadId = insertedRow?.id
+    } else {
+      console.warn('Tier 1 lead insert failed, falling back to minimal leads schema:', tier1Result.error)
+      // Tier 2 fallback: strip all extended columns for older schema compatibility
+      const {
+        partner_id: __,
+        source_url: ___,
+        benchmark_data: ____,
+        postcode_lat: _____,
+        postcode_lng: ______,
+        ...minimalPayload
+      } = tier1Payload
+
+      const fallbackResult = await supabase
+        .from('leads')
+        .insert(minimalPayload)
+        .select('id')
+        .maybeSingle()
+
+      if (fallbackResult.error) {
+        console.error('Lead insertion database warning (proceeding to notification dispatch so lead is never lost):', fallbackResult.error)
+        leadId = 'lead_offline_' + Date.now()
+      } else {
+        insertedRow = fallbackResult.data
+        leadId = insertedRow?.id
+      }
     }
   } else {
     leadId = insertedRow?.id
@@ -1282,7 +1311,7 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
         recommendedGuides,
       })
 
-      await resend.emails.send({
+      const empEmailRes = await resend.emails.send({
         from: 'SettlementCheck <team@settlementcheck.co.uk>',
         replyTo: 'team@settlementcheck.co.uk',
         to: normalizedEmail,
@@ -1290,6 +1319,9 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
         text: employeeEmail.text,
         html: employeeEmail.html,
       })
+      if (empEmailRes?.error) {
+        console.error('Employee confirmation email API error (non-fatal):', empEmailRes.error)
+      }
     } catch (emailErr) {
       console.error('Employee confirmation email failed (non-fatal):', emailErr)
     }
