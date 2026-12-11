@@ -35,6 +35,8 @@ export interface CanaryViewportResult {
     dbPersisted?: boolean;
     isTest?: boolean;
     triageId?: string;
+    dbError?: string | null;
+    droppedColumns?: string[];
   };
 }
 
@@ -305,13 +307,17 @@ async function runViewportCanary(
       dbPersisted: leadJson?.dbPersisted,
       isTest: leadJson?.isTest,
       triageId: leadJson?.triageId,
+      dbError: leadJson?.dbError ?? null,
+      droppedColumns: Array.isArray(leadJson?.droppedColumns) ? leadJson.droppedColumns : undefined,
     };
 
     if (leadRes.status() !== 200 || !leadJson?.success) {
       throw new Error(`POST /api/lead/ failed with status ${leadRes.status()}: ${JSON.stringify(leadJson)}`);
     }
     if (leadJson?.dbPersisted !== true) {
-      throw new Error(`Supabase RLS/insert failure: dbPersisted was ${String(leadJson?.dbPersisted)} (triageId=${leadJson?.triageId})`);
+      throw new Error(
+        `Supabase RLS/insert failure: dbPersisted was ${String(leadJson?.dbPersisted)} (triageId=${leadJson?.triageId}, dbError=${leadJson?.dbError ?? 'none'})`
+      );
     }
     if (leadJson?.isTest !== true) {
       throw new Error(`Canary safety check failed: expected isTest=true, got ${String(leadJson?.isTest)}`);

@@ -60,6 +60,8 @@ export interface UnifiedLeadResult {
   phoneProvided: boolean
   dbPersisted: boolean
   isTest: boolean
+  dbError?: string | null
+  droppedColumns?: string[]
   triage: SraTriageDossier
   clioPayload?: any
   leapPayload?: any
@@ -1008,11 +1010,12 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
     : input.offer_amount != null && input.offer_amount !== ''
     ? Number(input.offer_amount)
     : null
-  const monthsNum = input.monthsService != null && input.monthsService !== ''
+  const rawMonthsVal = input.monthsService != null && input.monthsService !== ''
     ? Number(input.monthsService)
     : input.months_service != null && input.months_service !== ''
     ? Number(input.months_service)
     : null
+  const monthsNum = rawMonthsVal !== null && Number.isFinite(rawMonthsVal) ? Math.round(rawMonthsVal) : null
 
   const postcode = input.postcode?.trim() || null
   const postcodeRegion = input.postcodeRegion?.trim() || input.postcode_region?.trim() || null
@@ -1138,54 +1141,72 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
     }
   }
 
+  const droppedColumns: string[] = []
+  let lastDbError: string | null = null
+
   if (!insertedRow) {
-    const res = await supabase
-      .from('leads')
-      .insert(insertPayload)
-      .select('id')
-      .maybeSingle()
-    insertedRow = res.data
-    insertError = res.error
-  }
+    const OPTIONAL_MIGRATION_COLUMNS = new Set([
+      'email_verified',
+      'postcode',
+      'postcode_region',
+      'postcode_lat',
+      'postcode_lng',
+      'partner_id',
+      'source_url',
+      'benchmark_data',
+    ])
+    const workingPayload: Record<string, unknown> = { ...insertPayload }
+    let triedCorePayload = false
 
-  if (insertError) {
-    console.warn('Initial lead insert failed, retrying without email_verified to preserve attribution & benchmark data:', insertError)
-    // Tier 1 fallback: strip ONLY email_verified (added in later migration) so partner_id, source_url, benchmark_data, and geo coords survive
-    const { email_verified: _, ...tier1Payload } = insertPayload
-    const tier1Result = await supabase
-      .from('leads')
-      .insert(tier1Payload)
-      .select('id')
-      .maybeSingle()
-
-    if (!tier1Result.error) {
-      insertedRow = tier1Result.data
-      leadId = insertedRow?.id
-    } else {
-      console.warn('Tier 1 lead insert failed, falling back to minimal leads schema:', tier1Result.error)
-      // Tier 2 fallback: strip all extended columns for older schema compatibility
-      const {
-        partner_id: __,
-        source_url: ___,
-        benchmark_data: ____,
-        postcode_lat: _____,
-        postcode_lng: ______,
-        ...minimalPayload
-      } = tier1Payload
-
-      const fallbackResult = await supabase
+    for (let attempt = 0; attempt < OPTIONAL_MIGRATION_COLUMNS.size + 2; attempt++) {
+      const res = await supabase
         .from('leads')
-        .insert(minimalPayload)
+        .insert(workingPayload)
         .select('id')
         .maybeSingle()
 
-      if (fallbackResult.error) {
-        console.error('Lead insertion database warning (proceeding to notification dispatch so lead is never lost):', fallbackResult.error)
-        leadId = 'lead_offline_' + Date.now()
-      } else {
-        insertedRow = fallbackResult.data
-        leadId = insertedRow?.id
+      insertError = res.error
+      if (!res.error && res.data?.id) {
+        insertedRow = res.data
+        leadId = res.data.id
+        lastDbError = null
+        break
       }
+
+      const errMsg = res.error?.message || ''
+      const errSummary = [res.error?.code, errMsg].filter(Boolean).join(': ') || 'unknown_insert_error'
+      lastDbError = errSummary
+
+      const pgrstMatch = errMsg.match(/Could not find the '([a-z0-9_]+)' column of 'leads'/i)
+      const pgMatch = errMsg.match(/column "([a-z0-9_]+)" of relation "leads" does not exist/i)
+      const missingCol = pgrstMatch?.[1] || pgMatch?.[1] || null
+
+      if (missingCol && OPTIONAL_MIGRATION_COLUMNS.has(missingCol) && Object.prototype.hasOwnProperty.call(workingPayload, missingCol)) {
+        delete workingPayload[missingCol]
+        if (!droppedColumns.includes(missingCol)) droppedColumns.push(missingCol)
+        console.warn(`Dropped missing leads column '${missingCol}' and retrying insert:`, errSummary)
+        continue
+      }
+
+      if (!triedCorePayload) {
+        triedCorePayload = true
+        for (const col of OPTIONAL_MIGRATION_COLUMNS) {
+          if (Object.prototype.hasOwnProperty.call(workingPayload, col)) {
+            delete workingPayload[col]
+            if (!droppedColumns.includes(col)) droppedColumns.push(col)
+          }
+        }
+        console.warn('Retrying leads insert with core schema columns only:', errSummary)
+        continue
+      }
+
+      console.error('Lead insertion database warning (proceeding to notification dispatch so lead is never lost):', insertError || errSummary)
+      leadId = 'lead_offline_' + Date.now()
+      break
+    }
+
+    if (!insertedRow && !leadId) {
+      leadId = 'lead_offline_' + Date.now()
     }
   } else {
     leadId = insertedRow?.id
@@ -1227,7 +1248,7 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
         hasDiscrimination: effectiveHasDiscrimination,
       })
 
-      if (dbPersisted && leadId) {
+      if (dbPersisted && leadId && !droppedColumns.includes('benchmark_data')) {
         const updatedBenchmark = {
           ...(typeof effectiveBenchmarkData === 'object' && effectiveBenchmarkData !== null
             ? effectiveBenchmarkData
@@ -1337,6 +1358,8 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
     phoneProvided,
     dbPersisted,
     isTest,
+    dbError: dbPersisted ? null : lastDbError,
+    droppedColumns,
     triage,
     clioPayload,
     leapPayload,
