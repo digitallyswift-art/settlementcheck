@@ -461,6 +461,239 @@ const waitlistHardened = waitlistRouteContent.includes('rateLimitRequest') && wa
 
 assert(saveHardened && solHardened && waitlistHardened, 'All mutation routes (save-results, solicitor-application, waitlist) enforce honeypot and rate limiting');
 
+// 9. Stage 2 SEO Opportunity Portfolio Selector & Live Page Reader (Phase 1)
+console.log('\n--- 9. Stage 2 SEO Opportunity Selector & Live Page Reader ---');
+
+const {
+  SeoOpportunitySelector,
+  buildOwnDataCtrCurve,
+  computeConfidenceWeight,
+} = await import('../../lib/agentic-engine/services/seo-opportunity-selector.ts');
+const { readLivePage } = await import('../../lib/agentic-engine/tools/live-page-reader.ts');
+const { SeoWorkflowOrchestrator } = await import('../../lib/agentic-engine/orchestrator/seo-workflow-orchestrator.ts');
+
+const fixedNow = new Date('2026-12-12T12:00:00.000Z');
+const mockReadPageHealthy = (route) => ({
+  canonicalRoute: route,
+  filePath: `app${route}page.tsx`,
+  exists: true,
+  isNoIndex: false,
+  title: 'Test Title | SettlementCheck',
+  description: 'Test description',
+  h1: 'Test H1',
+  h2Headings: ['Test H2'],
+  existingFaqQuestions: ['Existing question?'],
+  bodyCopySummary: 'Test body summary.',
+  extractedWordCount: 100,
+});
+
+// Test 9A: 28-day cooldown enforcement (10 days ago excluded, 35 days ago eligible)
+const cooldownLedger = [
+  {
+    packageId: 'pkg_recent',
+    query: 'pilon tax treatment',
+    targetUrl: 'https://settlementcheck.co.uk/guides/pilon-tax-treatment-2026/',
+    strategy: 'META_RECALIBRATION',
+    appliedAt: '2026-12-02T12:00:00.000Z', // 10 days ago
+    status: 'APPLIED',
+    baseline: { position: 11, impressions: 200, clicks: 4, ctr: 2.0 },
+    overallOutcome: 'NEUTRAL',
+    checkpoints: {},
+  },
+  {
+    packageId: 'pkg_old',
+    query: 'protected conversation uk',
+    targetUrl: 'https://settlementcheck.co.uk/guides/protected-conversations-without-prejudice/',
+    strategy: 'META_RECALIBRATION',
+    appliedAt: '2026-11-07T12:00:00.000Z', // 35 days ago
+    status: 'APPLIED',
+    baseline: { position: 12, impressions: 250, clicks: 5, ctr: 2.0 },
+    overallOutcome: 'CONFIRMED_UPLIFT',
+    checkpoints: {},
+  },
+];
+
+const cooldownRows = [
+  { query: 'pilon tax treatment', page: 'https://settlementcheck.co.uk/guides/pilon-tax-treatment-2026/', impressions: 300, clicks: 6, ctr: 2.0, position: 9.8 },
+  { query: 'protected conversation uk', page: 'https://settlementcheck.co.uk/guides/protected-conversations-without-prejudice/', impressions: 300, clicks: 6, ctr: 2.0, position: 9.8 },
+];
+
+const cooldownRes = await SeoOpportunitySelector.selectOpportunities(cooldownRows, {
+  now: fixedNow,
+  ledgerEntries: cooldownLedger,
+  readPage: mockReadPageHealthy,
+});
+const cooldownRoutes = cooldownRes.selected.map(s => s.canonicalRoute);
+const cooldownExcluded = cooldownRes.excluded.find(e => e.canonicalRoute === '/guides/pilon-tax-treatment-2026/' && e.reason === 'COOLDOWN_28D');
+assert(
+  !cooldownRoutes.includes('/guides/pilon-tax-treatment-2026/') &&
+    Boolean(cooldownExcluded) &&
+    cooldownRoutes.includes('/guides/protected-conversations-without-prejudice/'),
+  '28-day cooldown excludes route modified 10 days ago and permits route modified 35 days ago'
+);
+
+// Test 9B: Max 1 pick per canonical URL (multi-query rollup)
+const multiQuerySamePage = [
+  { query: 'tax free settlement 30000', page: 'https://settlementcheck.co.uk/guides/tax-free-settlement-30000/', impressions: 400, clicks: 8, ctr: 2.0, position: 9.2 },
+  { query: '30000 tax free settlement uk', page: 'https://settlementcheck.co.uk/guides/tax-free-settlement-30000/', impressions: 250, clicks: 4, ctr: 1.6, position: 9.8 },
+  { query: 'is settlement agreement tax free', page: 'https://settlementcheck.co.uk/guides/tax-free-settlement-30000/', impressions: 150, clicks: 3, ctr: 2.0, position: 10.1 },
+];
+const rollupRes = await SeoOpportunitySelector.selectOpportunities(multiQuerySamePage, {
+  now: fixedNow,
+  ledgerEntries: [],
+  readPage: mockReadPageHealthy,
+});
+assert(
+  rollupRes.selected.length === 1 &&
+    rollupRes.selected[0].canonicalRoute === '/guides/tax-free-settlement-30000/' &&
+    rollupRes.selected[0].totalImpressions === 800 &&
+    rollupRes.selected[0].totalClicks === 15,
+  'Multi-query GSC rows roll up to canonical page with max 1 pick per canonical URL'
+);
+
+// Test 9C: Positions 8.6-10.4 eligibility (EDGE_OF_PAGE_1)
+const edgeRows = [
+  { query: 'how to negotiate settlement agreement uk', page: 'https://settlementcheck.co.uk/guides/how-to-negotiate-a-settlement-agreement/', impressions: 320, clicks: 7, ctr: 2.19, position: 9.4 },
+];
+const edgeRes = await SeoOpportunitySelector.selectOpportunities(edgeRows, {
+  now: fixedNow,
+  ledgerEntries: [],
+  readPage: mockReadPageHealthy,
+});
+assert(
+  edgeRes.selected.length === 1 &&
+    edgeRes.selected[0].diagnosis === 'EDGE_OF_PAGE_1' &&
+    edgeRes.selected[0].weightedPosition === 9.4,
+  'Position 9.4 (8.6-10.4 gap) is eligible and classified as EDGE_OF_PAGE_1'
+);
+
+// Test 9D: Small-sample shrinkage (600-impression page outranks 40-impression fluke)
+const shrinkageRows = [
+  { query: 'settlement agreement sick leave uk', page: 'https://settlementcheck.co.uk/guides/settlement-agreement-sick-leave/', impressions: 40, clicks: 0, ctr: 0, position: 9.4 },
+  { query: 'settlement agreement instead of pip', page: 'https://settlementcheck.co.uk/guides/settlement-agreement-instead-of-pip/', impressions: 600, clicks: 6, ctr: 1.0, position: 9.4 },
+];
+const shrinkageNoFloorRes = await SeoOpportunitySelector.selectOpportunities(shrinkageRows, {
+  now: fixedNow,
+  ledgerEntries: [],
+  readPage: mockReadPageHealthy,
+  minOpportunityScore: 0,
+});
+const shrinkageDefaultRes = await SeoOpportunitySelector.selectOpportunities(shrinkageRows, {
+  now: fixedNow,
+  ledgerEntries: [],
+  readPage: mockReadPageHealthy,
+});
+assert(
+  computeConfidenceWeight(600) > computeConfidenceWeight(40) &&
+    shrinkageNoFloorRes.selected.length === 2 &&
+    shrinkageNoFloorRes.selected[0].canonicalRoute === '/guides/settlement-agreement-instead-of-pip/' &&
+    shrinkageDefaultRes.selected.length === 1 &&
+    shrinkageDefaultRes.selected[0].canonicalRoute === '/guides/settlement-agreement-instead-of-pip/',
+  'Sample-size shrinkage ensures 600-impression page outranks 40-impression fluke (and default quality floor filters fluke)'
+);
+
+// Test 9E: Quality floor returns < 6 when fewer than 6 pages qualify
+const sparseRows = [
+  { query: 'redundancy pay cap 2026', page: 'https://settlementcheck.co.uk/guides/redundancy-pay-cap-2026/', impressions: 450, clicks: 9, ctr: 2.0, position: 9.5 },
+  { query: 'settlement agreement sick leave', page: 'https://settlementcheck.co.uk/guides/settlement-agreement-sick-leave/', impressions: 380, clicks: 6, ctr: 1.58, position: 13.5 },
+  { query: 'minor query 1', page: 'https://settlementcheck.co.uk/guides/pressured-to-sign/', impressions: 15, clicks: 0, ctr: 0, position: 14.0 },
+  { query: 'minor query 2', page: 'https://settlementcheck.co.uk/guides/what-happens-if-you-do-not-sign/', impressions: 25, clicks: 0, ctr: 0, position: 16.0 },
+];
+const qualityFloorRes = await SeoOpportunitySelector.selectOpportunities(sparseRows, {
+  limit: 6,
+  now: fixedNow,
+  ledgerEntries: [],
+  readPage: mockReadPageHealthy,
+});
+assert(
+  qualityFloorRes.selected.length === 2 && qualityFloorRes.selected.length < 6,
+  `Quality floor returns fewer than 6 picks when only 2 pages qualify (returned ${qualityFloorRes.selected.length})`
+);
+
+// Test 9F: Brand & banned US terms excluded
+const dirtyRows = [
+  { query: 'settlementcheck calculator', page: 'https://settlementcheck.co.uk/calculator/', impressions: 900, clicks: 200, ctr: 22.2, position: 1.2 },
+  { query: 'settlement check uk', page: 'https://settlementcheck.co.uk/', impressions: 500, clicks: 120, ctr: 24.0, position: 1.1 },
+  { query: 'severance agreement calculator', page: 'https://settlementcheck.co.uk/calculator/', impressions: 600, clicks: 10, ctr: 1.67, position: 9.0 },
+  { query: 'employment attorney uk', page: 'https://settlementcheck.co.uk/get-matched/', impressions: 400, clicks: 4, ctr: 1.0, position: 11.0 },
+  { query: 'at-will termination pay', page: 'https://settlementcheck.co.uk/guides/settlement-agreement-how-much/', impressions: 300, clicks: 3, ctr: 1.0, position: 12.0 },
+];
+const dirtyRes = await SeoOpportunitySelector.selectOpportunities(dirtyRows, {
+  now: fixedNow,
+  ledgerEntries: [],
+  readPage: mockReadPageHealthy,
+});
+assert(
+  dirtyRes.selected.length === 0 &&
+    dirtyRes.excluded.filter(e => e.reason === 'BRAND_QUERY').length === 2 &&
+    dirtyRes.excluded.filter(e => e.reason === 'BANNED_US_TERM').length === 3,
+  'Brand queries (settlementcheck) and banned US terms (severance, at-will, attorney) are strictly excluded'
+);
+
+// Test 9G: Max 1 core money page ('/' or '/calculator/') per run
+const dualCoreMoneyRows = [
+  { query: 'settlement agreement calculator', page: 'https://settlementcheck.co.uk/', impressions: 1200, clicks: 24, ctr: 2.0, position: 9.1 },
+  { query: 'calculate settlement agreement payout', page: 'https://settlementcheck.co.uk/calculator/', impressions: 950, clicks: 18, ctr: 1.89, position: 9.6 },
+];
+const coreCapRes = await SeoOpportunitySelector.selectOpportunities(dualCoreMoneyRows, {
+  now: fixedNow,
+  ledgerEntries: [],
+  readPage: mockReadPageHealthy,
+  resolveRoute: (_q, page) => (page ? new URL(page).pathname : '/'),
+});
+const coreSelectedCount = coreCapRes.selected.filter(s => s.canonicalRoute === '/' || s.canonicalRoute === '/calculator/').length;
+const coreCappedExcluded = coreCapRes.excluded.some(e => e.reason === 'CORE_MONEY_PAGE_CAP');
+assert(
+  coreSelectedCount === 1 && coreCappedExcluded,
+  'Portfolio enforces max 1 core money page (/ or /calculator/) per run'
+);
+
+// Test 9H: Live Page Reader extraction + path-traversal safety + noindex exclusion
+const liveTaxSnapshot = readLivePage('/guides/tax-free-settlement-30000/');
+const traversalSnapshot = readLivePage('/../../etc/passwd');
+const noIndexRes = await SeoOpportunitySelector.selectOpportunities(
+  [{ query: 'redundancy pay cap 2026', page: 'https://settlementcheck.co.uk/guides/redundancy-pay-cap-2026/', impressions: 500, clicks: 10, ctr: 2.0, position: 9.2 }],
+  {
+    now: fixedNow,
+    ledgerEntries: [],
+    readPage: (route) => ({ ...mockReadPageHealthy(route), isNoIndex: true }),
+  }
+);
+assert(
+  liveTaxSnapshot.exists &&
+    !liveTaxSnapshot.isNoIndex &&
+    Boolean(liveTaxSnapshot.title) &&
+    Boolean(liveTaxSnapshot.description) &&
+    Boolean(liveTaxSnapshot.h1) &&
+    liveTaxSnapshot.h2Headings.length > 0 &&
+    liveTaxSnapshot.existingFaqQuestions.length >= 4 &&
+    liveTaxSnapshot.bodyCopySummary.length > 50 &&
+    !traversalSnapshot.exists &&
+    noIndexRes.selected.length === 0 &&
+    noIndexRes.excluded.some(e => e.reason === 'NOINDEX_PAGE'),
+  'Live Page Reader extracts title, description, H1, H2s, FAQs, body summary, rejects traversal, and selector excludes noindex pages'
+);
+
+// Test 9I: Shadow-mode comparison keeps legacy extractOpportunities intact while returning portfolio picks
+const shadowRows = [
+  ...edgeRows,
+  ...multiQuerySamePage,
+  { query: 'redundancy calculator uk', page: 'https://settlementcheck.co.uk/redundancy-calculator/', impressions: 420, clicks: 8, ctr: 1.9, position: 13.0 },
+];
+const shadowReport = await SeoWorkflowOrchestrator.compareSelectionShadowMode(shadowRows, {
+  now: fixedNow,
+  ledgerEntries: [],
+  readPage: mockReadPageHealthy,
+});
+const ownCurve = buildOwnDataCtrCurve(shadowRows);
+assert(
+  Array.isArray(shadowReport.legacyPicks) &&
+    Array.isArray(shadowReport.portfolioPicks) &&
+    shadowReport.portfolioPicks.length === 3 &&
+    ownCurve.getExpectedCtrPct(9.5) > 0,
+  'Shadow-mode comparison returns both legacy and portfolio picks alongside own-data CTR curve'
+);
+
 // Summary Report
 console.log('\n====================================================');
 console.log(` Eval Results: ${passedTests}/${totalTests} Passed (${Math.round((passedTests / totalTests) * 100)}%)`);

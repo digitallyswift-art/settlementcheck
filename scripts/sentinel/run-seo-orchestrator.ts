@@ -1,23 +1,28 @@
 #!/usr/bin/env tsx
 /**
- * SettlementCheck Autonomous 4-Agent SEO Workflow Runner
+ * SettlementCheck Autonomous SEO Workflow Runner
  *
- * Replaces the legacy hardcoded JS template script (`autonomous-actuator.mjs`)
- * by invoking the real TypeScript `SeoWorkflowOrchestrator.executeDualAgentWorkflow`:
- *   1. `seoOpportunityWorker` (SeoArchitectAgent + query cluster deduplication)
- *   2. `seoCopyWorker` (ConversionCopywriterAgent via `callAI` + deterministic guardrails)
- *   3. `legalComplianceWorker` (LegalComplianceAuditorAgent + April 2026 statutory caps)
- *   4. `AntiAiQualityGuard` + `evaluateSeoBlastRadius` + `AdversarialSeoHeadAgent`
- *   5. `SeoStorageService.persistRun` (Supabase + `data/serp-actions/CHANGE_LOG.md` + staging files)
+ * Executes the production LangGraph 2-Agent + Deterministic Gate workflow
+ * (`executeLangGraphSeoWorkflow`) with Stage 2 Smart Select (`SeoOpportunitySelector`)
+ * and Live Page Reader (`readLivePage`) by default:
+ *   1. `seo_strategist_writer` (Live Page Reader + Strategy Skills + Copywriting)
+ *   2. `deterministic_safety_gate` (UK Law + Anti-AI + Blast Radius + Validation)
+ *   3. `adversarial_seo_critic` (Independent Adversarial Reviewer + Counter-Proposal)
+ *   4. `finalize_package` + `SeoStorageService.persistRun` (Supabase + CHANGE_LOG.md + staging)
+ *
+ * Reversible fallback: pass `--native` or set `USE_LANGGRAPH_SEO=false` to run
+ * `SeoWorkflowOrchestrator.executeDualAgentWorkflow`.
  *
  * Usage:
  *   npx tsx scripts/sentinel/run-seo-orchestrator.ts
+ *   npx tsx scripts/sentinel/run-seo-orchestrator.ts --dry-run
  *   npx tsx scripts/sentinel/run-seo-orchestrator.ts --email
  */
 
 import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
+import { getAiGatewayStats, resetAiGatewayStats } from '../../lib/ai/gateway';
 
 function loadLocalEnv(): void {
   const envPath = path.resolve('.env.local');
@@ -53,6 +58,14 @@ async function main(): Promise<void> {
     '../../lib/agentic-engine/orchestrator/seo-workflow-orchestrator'
   );
 
+  const useLangGraph =
+    !process.argv.includes('--native') && process.env.USE_LANGGRAPH_SEO !== 'false';
+  const usePortfolioSelector =
+    !process.argv.includes('--legacy-select') && process.env.USE_SMART_SELECT !== 'false';
+  const dryRun = process.argv.includes('--dry-run');
+
+  resetAiGatewayStats();
+
   const activeProvider = process.env.DEFAULT_AI_PROVIDER
     ? process.env.DEFAULT_AI_PROVIDER
     : process.env.GEMINI_API_KEY
@@ -64,7 +77,10 @@ async function main(): Promise<void> {
           : 'mock';
 
   console.log('================================================================');
-  console.log(' SettlementCheck Autonomous 4-Agent SEO Workflow Orchestrator');
+  console.log(' SettlementCheck Autonomous SEO Workflow Orchestrator');
+  console.log(
+    ` Engine: ${useLangGraph ? 'LangGraph (2-Agent + Deterministic Gate)' : 'Native Orchestrator'} | Smart-Select: ${usePortfolioSelector} | Dry-Run: ${dryRun}`
+  );
   console.log(` AI Gateway Provider: ${activeProvider}`);
   console.log('================================================================\n');
 
@@ -75,11 +91,29 @@ async function main(): Promise<void> {
     `   Queries:     ${gscData.rows.length} (${gscData.totalImpressions.toLocaleString('en-GB')} impressions, ${gscData.totalClicks} clicks)\n`
   );
 
-  console.log('2. Executing 4-Agent Dual-Loop Workflow...');
-  const result = await SeoWorkflowOrchestrator.executeDualAgentWorkflow(gscData, {
-    limit: 6,
-    outputMarkdown: true,
-  });
+  let result;
+  if (useLangGraph) {
+    console.log('2. Executing LangGraph Consolidated Workflow...');
+    const { executeLangGraphSeoWorkflow } = await import(
+      '../../lib/agentic-engine/langgraph'
+    );
+    const lgOut = await executeLangGraphSeoWorkflow(gscData, {
+      limit: 6,
+      dryRun,
+      enableHitl: false,
+      usePortfolioSelector,
+    });
+    result = lgOut.result;
+    console.log(`   Thread ID:   ${lgOut.threadId} (${lgOut.traceEvents.length} trace transitions)`);
+  } else {
+    console.log('2. Executing 4-Agent Dual-Loop Workflow...');
+    result = await SeoWorkflowOrchestrator.executeDualAgentWorkflow(gscData, {
+      limit: 6,
+      outputMarkdown: true,
+      dryRun,
+      usePortfolioSelector,
+    });
+  }
 
   console.log(`   Run ID:      ${result.runId}`);
   console.log(
@@ -101,11 +135,21 @@ async function main(): Promise<void> {
     );
   }
 
+  const gwStats = getAiGatewayStats();
+  console.log(
+    `\n   AI Gateway:  liveCalls=${gwStats.liveCalls}, retries=${gwStats.retries}, mockFallbacks=${gwStats.mockFallbacks}, providers=${JSON.stringify(gwStats.providerSuccesses)}`
+  );
+  if (activeProvider !== 'mock' && gwStats.mockFallbacks > 0) {
+    console.warn(
+      `   [AI Gateway WARNING] ${gwStats.mockFallbacks} call(s) fell back to mock despite activeProvider=${activeProvider}.`
+    );
+  }
+
   console.log('\n================================================================');
-  console.log(' 4-Agent SEO Orchestration Run Completed.');
+  console.log(' Autonomous SEO Orchestration Run Completed.');
   console.log('================================================================\n');
 
-  if (process.argv.includes('--email')) {
+  if (process.argv.includes('--email') && !dryRun) {
     console.log('--email flag detected. Dispatching stakeholder intelligence digest...');
     execSync('node scripts/sentinel/send-digest-email.mjs', { stdio: 'inherit' });
   }

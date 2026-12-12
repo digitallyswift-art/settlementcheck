@@ -8,7 +8,8 @@ import { callAI } from '@/lib/ai/gateway';
 import { STATUTORY_RATES_2026_27 } from '@/lib/statutory-rates';
 import { classifyStatutoryRequirementCategory } from '../guardrails/sra-boundary-guard';
 import { SERP_PIXEL_BUDGETS } from '../tools/serp-pixel-calculator';
-import { QueryClusterProfile, SeoSearchIntent, SeoTechnicalBrief } from '../types';
+import { readLivePage } from '../tools/live-page-reader';
+import { LivePageSnapshot, QueryClusterProfile, SeoSearchIntent, SeoTechnicalBrief } from '../types';
 
 export interface SeoAuditContext {
   query: string;
@@ -19,6 +20,7 @@ export interface SeoAuditContext {
   targetUrl?: string;
   queryClusterProfile?: QueryClusterProfile;
   targetPageExistingH1?: string;
+  livePageSnapshot?: LivePageSnapshot;
 }
 
 export class SeoArchitectAgent {
@@ -328,8 +330,11 @@ export class SeoArchitectAgent {
       protectiveAwardDays: 90, // TULRCA 1992 s.189
     };
 
+    const livePage = context.livePageSnapshot ?? readLivePage(destinationRoute);
+
     const existingH1 =
       context.targetPageExistingH1 ||
+      livePage.h1 ||
       this.CANONICAL_ROUTE_H1_MAP[destinationRoute] ||
       `${context.query.replace(/\b\w/g, c => c.toUpperCase())} UK (2026 Guide)`;
 
@@ -346,6 +351,7 @@ export class SeoArchitectAgent {
       statutoryCategory,
       targetCanonicalUrl: `${this.DOMAIN}${destinationRoute}`,
       targetPageExistingH1: existingH1,
+      livePageSnapshot: livePage.exists ? livePage : undefined,
       queryClusterProfile: context.queryClusterProfile,
       characterBudgets: {
         titleMin: 50,
@@ -370,13 +376,22 @@ export class SeoArchitectAgent {
 
     // Optionally refine schema questions or secondary keywords via AI if active
     try {
+      const livePageContextBlock = livePage.exists
+        ? `
+Existing Live Page Context (DO NOT duplicate existing FAQ questions):
+- Existing Title: ${livePage.title || 'None'}
+- Existing H1: ${livePage.h1 || existingH1}
+- Existing H2 Headings: ${livePage.h2Headings.slice(0, 8).join(' | ') || 'None'}
+- Existing FAQ Questions: ${livePage.existingFaqQuestions.join(' | ') || 'None'}`
+        : '';
+
       const prompt = `
 You are the senior SEO Architect for SettlementCheck (settlementcheck.co.uk).
 Review this technical brief for query "${context.query}" (Rank: ${context.position}, Impressions: ${context.impressions}).
-Confirm or refine the single most high-intent direct-answer question for UK employment law.
+Confirm or refine the single most high-intent direct-answer question for UK employment law (must NOT repeat any existing FAQ question on the live page).
 Search Intent: ${intent}
 Statutory Category: ${statutoryCategory}
-Statutory Caps to honor: £751/week cap (April 2026), £30,000 ITEPA tax-free exemption, Section 203 ERA 1996.
+Statutory Caps to honor: £751/week cap (April 2026), £30,000 ITEPA tax-free exemption, Section 203 ERA 1996.${livePageContextBlock}
 Note: Standalone commercial FAQPage schema is deprecated; use "WebApplication", "Article", or "HowTo".
 
 Return a JSON object:

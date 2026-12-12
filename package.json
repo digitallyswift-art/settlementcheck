@@ -13,6 +13,7 @@
     "sentinel:serp": "node scripts/sentinel/serp-sentinel.mjs",
     "sentinel:statutory": "npx tsx scripts/sentinel/statutory-drift-watcher.ts",
     "sentinel:act": "npx tsx scripts/sentinel/run-seo-orchestrator.ts",
+    "sentinel:langgraph": "npx tsx scripts/sentinel/run-seo-langgraph.ts",
     "sentinel:apply": "node scripts/sentinel/apply-staged-to-pr.mjs",
     "sentinel:digest": "npx tsx scripts/sentinel/run-seo-orchestrator.ts --email",
     "sentinel:email": "node scripts/sentinel/send-digest-email.mjs",
@@ -43,6 +44,8 @@
   },
   "license": "ISC",
   "dependencies": {
+    "@langchain/core": "^1.5.4",
+    "@langchain/langgraph": "^1.8.0",
     "@supabase/supabase-js": "^2.49.4",
     "@vercel/analytics": "^2.0.1",
     "firebase": "^13.0.0",

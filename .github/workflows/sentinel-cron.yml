@@ -30,7 +30,7 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      - name: Execute Autonomous SEO Actuator (4-Agent Loop)
+      - name: Execute Autonomous SEO Workflow (LangGraph 2-Agent + Gate)
         env:
           GSC_CLIENT_EMAIL: ${{ secrets.GSC_CLIENT_EMAIL }}
           GSC_PRIVATE_KEY: ${{ secrets.GSC_PRIVATE_KEY }}
@@ -40,6 +40,9 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          USE_LANGGRAPH_SEO: ${{ vars.USE_LANGGRAPH_SEO || 'true' }}
+          USE_SMART_SELECT: ${{ vars.USE_SMART_SELECT || 'true' }}
+          AI_MAX_CONCURRENCY: '2'
         run: |
           npm run sentinel:act
 

@@ -12,6 +12,7 @@ import { callAI } from '@/lib/ai/gateway';
 import { sanitizeMarketingClaims } from '../guardrails/cap-code-claims-guard';
 import { SeoPolicyRegistry } from '../services/seo-policy-registry';
 import { calculateSerpPixelWidth, SERP_PIXEL_BUDGETS } from '../tools/serp-pixel-calculator';
+import { readLivePage } from '../tools/live-page-reader';
 import { ConversionCopyPackage, SeoTechnicalBrief, StatutoryWorkedCaseStudy, StatutoryComparisonTableData, InProseLinkPlacement } from '../types';
 
 export class ConversionCopywriterAgent {
@@ -470,22 +471,79 @@ export class ConversionCopywriterAgent {
     };
   }
 
+  private static isDuplicateFaqQuestion(candidate: string, existingQuestions: string[]): boolean {
+    if (!existingQuestions || existingQuestions.length === 0) return false;
+    const normalize = (s: string) =>
+      s
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length > 2);
+
+    const candLower = candidate.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
+    const candTokens = new Set(normalize(candidate));
+
+    for (const existing of existingQuestions) {
+      const exLower = existing.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
+      if (candLower === exLower) return true;
+      const exTokens = new Set(normalize(existing));
+      if (candTokens.size === 0 || exTokens.size === 0) continue;
+      let overlap = 0;
+      candTokens.forEach(t => {
+        if (exTokens.has(t)) overlap++;
+      });
+      const ratio = overlap / Math.min(candTokens.size, exTokens.size);
+      if (ratio >= 0.8) return true;
+    }
+    return false;
+  }
+
   /**
    * Generates a complete Conversion Copy Package based on the SEO Technical Brief
    */
-  public static async generateCopyPackage(brief: SeoTechnicalBrief): Promise<ConversionCopyPackage> {
+  public static async generateCopyPackage(
+    brief: SeoTechnicalBrief,
+    options?: { revisionFeedback?: string[] }
+  ): Promise<ConversionCopyPackage> {
     const q = brief.query;
     const weeklyCap = brief.statutoryInvariants.weeklyCapGB;
     const taxFree = brief.statutoryInvariants.taxFreeThreshold;
     const dest = brief.internalLinkGraph.destinationRoute;
     const intent = brief.searchIntent;
     const sourceRoute = brief.internalLinkGraph.sourceRoutes[0] || '/guides/how-to-negotiate-a-settlement-agreement/';
+    const livePage = brief.livePageSnapshot ?? readLivePage(dest);
 
     // Deterministic baselines
     let title = this.craftCalibratedTitle(q);
     let metaDesc = this.craftCalibratedMetaDescription(q, weeklyCap, taxFree, intent);
 
-    const defaultFaq = this.craftAnswerFirstFaq(q, intent, weeklyCap, taxFree);
+    let defaultFaq = this.craftAnswerFirstFaq(q, intent, weeklyCap, taxFree);
+    if (livePage.exists && this.isDuplicateFaqQuestion(defaultFaq.question, livePage.existingFaqQuestions)) {
+      const nonDuplicateVariants = [
+        {
+          question: 'Why is independent solicitor advice required under Section 203(3) ERA 1996?',
+          answer: `Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement only waives statutory claims after an independent SRA-regulated solicitor advises on its terms. Employers standardly provide a capped contribution (£350 to £500+ plus VAT) upon completion, alongside statutory redundancy capped at £${weeklyCap} per week.`,
+        },
+        {
+          question: 'How does the April 2026 £751 weekly cap affect statutory settlement calculations?',
+          answer: `From 6 April 2026, the statutory redundancy weekly pay cap is £${weeklyCap} in Great Britain (£783 in Northern Ireland), with up to £${taxFree.toLocaleString('en-GB')} of genuine ex-gratia compensation remaining tax-free under Section 403 of ITEPA 2003. Independent SRA-regulated solicitor advice is required under Section 203(3) ERA 1996.`,
+        },
+        {
+          question: 'How are PILON notice payments separated from the £30,000 tax exemption?',
+          answer: `Under Section 402D of ITEPA 2003 (Post-Employment Notice Pay), contractual or unworked notice pay (PILON) is taxed as general earnings, whereas genuine non-contractual compensation up to £${taxFree.toLocaleString('en-GB')} qualifies for exemption under Section 403. An independent SRA-regulated solicitor verifies this breakdown under Section 203(3) ERA 1996.`,
+        },
+        {
+          question: 'What is the ACAS Code 4 guideline for considering a UK settlement offer?',
+          answer: `ACAS Code of Practice 4 recommends giving employees at least 10 calendar days to consider a settlement proposal and take independent advice from an SRA-regulated solicitor under Section 203(3) ERA 1996, though employers may set specific deadlines prior to acceptance. Genuine ex-gratia sums up to £${taxFree.toLocaleString('en-GB')} are tax-free.`,
+        },
+      ];
+      const replacement = nonDuplicateVariants.find(
+        v => !this.isDuplicateFaqQuestion(v.question, livePage.existingFaqQuestions)
+      );
+      if (replacement) {
+        defaultFaq = replacement;
+      }
+    }
     let faqQuestion = defaultFaq.question;
     let faqAnswer = defaultFaq.answer;
 
@@ -506,6 +564,13 @@ export class ConversionCopywriterAgent {
     // Attempt AI synthesis for tailored high-converting copy
     try {
       const policyConstraints = SeoPolicyRegistry.formatPromptConstraints(dest, intent);
+      const revisionBlock =
+        options?.revisionFeedback && options.revisionFeedback.length > 0
+          ? `\nREVISION FEEDBACK FROM PREVIOUS VALIDATION FAILURE (MUST FIX ALL):\n${options.revisionFeedback.map((f, idx) => `${idx + 1}. ${f}`).join('\n')}\n`
+          : '';
+      const livePageBlock = livePage.exists
+        ? `\nLIVE PAGE CONTEXT (DO NOT REPEAT OR CONTRADICT):\n- Existing Title: ${livePage.title || 'None'}\n- Existing Meta Description: ${livePage.description || 'None'}\n- Existing H1: ${livePage.h1 || 'None'}\n- Existing H2 Headings: ${livePage.h2Headings.slice(0, 8).join(' | ') || 'None'}\n- Existing FAQ Questions (STRICTLY FORBIDDEN to repeat or closely paraphrase any of these): ${livePage.existingFaqQuestions.join(' | ') || 'None'}\n- Live Body Summary: ${livePage.bodyCopySummary || 'None'}\n`
+        : '';
       const prompt = `
 You are the senior Conversion Copywriter for SettlementCheck (settlementcheck.co.uk).
 Target audience: Stressed UK employee who just received a settlement agreement or redundancy proposal.
@@ -526,7 +591,7 @@ STRICT BRAND & STATUTORY GUARDRAIL POLICIES:
 6. Meta description: exactly 140 to 155 characters.
 7. FAQ Answer: 45 to 70 words, distinguishing non-contractual ex-gratia compensation (£30,000 tax-free under s.403 ITEPA 2003) from taxable PILON / notice pay, plus qualified employer fee contribution upon agreement completion.
 8. Contextual Link Paragraph: 2 sentences embedding [${q}](${linkTarget}). CRITICAL: Never link to the same page being edited (prevent self-referential links).
-${policyConstraints ? `\nCURATED ROUTE & INTENT POLICIES (MANDATORY):\n${policyConstraints}` : ''}
+${policyConstraints ? `\nCURATED ROUTE & INTENT POLICIES (MANDATORY):\n${policyConstraints}` : ''}${livePageBlock}${revisionBlock}
 
 Respond with a strictly valid JSON object matching this schema:
 {

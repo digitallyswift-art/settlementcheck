@@ -37,6 +37,26 @@ import {
 import { GscFetchResult, GscQueryRow } from '../services/gsc-client';
 import { SafeFs } from '../services/safe-fs';
 import { auditClaimsAndSubstantiation } from '../guardrails/cap-code-claims-guard';
+import {
+  OpportunitySelectionOptions,
+  OpportunitySelectionResult,
+  SelectedPageOpportunity,
+  SeoOpportunitySelector,
+} from '../services/seo-opportunity-selector';
+
+export interface ShadowModeComparisonReport {
+  generatedAt: string;
+  legacyPicks: Array<{
+    query: string;
+    targetUrl: string;
+    position: number;
+    impressions: number;
+    ctr: number;
+  }>;
+  portfolioPicks: SelectedPageOpportunity[];
+  excludedSummary: Record<string, number>;
+  stats: OpportunitySelectionResult['stats'];
+}
 
 export interface SeoOrchestrationResult {
   runId: string;
@@ -50,6 +70,7 @@ export interface SeoOrchestrationResult {
     totalPassed: number;
     totalFailed: number;
   };
+  shadowComparison?: ShadowModeComparisonReport;
 }
 
 export class SeoWorkflowOrchestrator {
@@ -278,17 +299,81 @@ export class SeoWorkflowOrchestrator {
   }
 
   /**
+   * Runs the legacy query-level selector and the new Stage 2 Portfolio Selector side-by-side
+   * without altering production selection or writing artifacts.
+   */
+  public static async compareSelectionShadowMode(
+    rows: GscQueryRow[],
+    options?: OpportunitySelectionOptions
+  ): Promise<ShadowModeComparisonReport> {
+    const limit = options?.limit ?? 6;
+    const legacyContexts = this.extractOpportunities(rows, limit);
+    const portfolioResult = await SeoOpportunitySelector.selectOpportunities(rows, {
+      ...options,
+      limit,
+    });
+
+    const excludedSummary: Record<string, number> = {};
+    for (const ex of portfolioResult.excluded) {
+      excludedSummary[ex.reason] = (excludedSummary[ex.reason] || 0) + 1;
+    }
+
+    return {
+      generatedAt: new Date().toISOString(),
+      legacyPicks: legacyContexts.map(ctx => ({
+        query: ctx.query,
+        targetUrl: ctx.targetUrl || '',
+        position: ctx.position,
+        impressions: ctx.impressions,
+        ctr: ctx.ctr,
+      })),
+      portfolioPicks: portfolioResult.selected,
+      excludedSummary,
+      stats: portfolioResult.stats,
+    };
+  }
+
+  /**
    * Executes the full Dual-Agent Loop across GSC opportunities
    */
   public static async executeDualAgentWorkflow(
     gscData: GscFetchResult,
-    options?: { limit?: number; outputMarkdown?: boolean }
+    options?: {
+      limit?: number;
+      outputMarkdown?: boolean;
+      dryRun?: boolean;
+      shadowMode?: boolean;
+      usePortfolioSelector?: boolean;
+      selectionOptions?: OpportunitySelectionOptions;
+    }
   ): Promise<SeoOrchestrationResult> {
     const runId = `actuator_${Date.now()}`;
     const timestamp = new Date().toISOString();
     const limit = options?.limit || 6;
 
-    const opportunities = this.extractOpportunities(gscData.rows, limit);
+    let shadowComparison: ShadowModeComparisonReport | undefined;
+    if (options?.shadowMode) {
+      shadowComparison = await this.compareSelectionShadowMode(gscData.rows, {
+        ...options.selectionOptions,
+        limit,
+      });
+      console.log(
+        `[SeoWorkflowOrchestrator][ShadowMode] Legacy=${shadowComparison.legacyPicks.length} picks | Portfolio=${shadowComparison.portfolioPicks.length} picks (${shadowComparison.stats.uniquePagesEvaluated} unique pages, ${shadowComparison.stats.excludedCount} exclusions)`
+      );
+    }
+
+    let opportunities: SeoAuditContext[];
+    if (options?.usePortfolioSelector) {
+      const selection = shadowComparison
+        ? { selected: shadowComparison.portfolioPicks }
+        : await SeoOpportunitySelector.selectOpportunities(gscData.rows, {
+            ...options.selectionOptions,
+            limit,
+          });
+      opportunities = selection.selected.map(pick => SeoOpportunitySelector.toSeoAuditContext(pick));
+    } else {
+      opportunities = this.extractOpportunities(gscData.rows, limit);
+    }
     const packages: AutonomousSeoActionPackage[] = [];
     let passedCount = 0;
     let failedCount = 0;
@@ -555,25 +640,27 @@ export class SeoWorkflowOrchestrator {
     const stagedJsonPath = path.join(this.STAGING_DIR, 'latest-staged-actions.json');
     const stagedMarkdownPath = path.join(this.STAGING_DIR, 'latest-staged-actions.md');
 
-    // Write JSON artifact safely
-    SafeFs.writeFileSyncSafe(stagedJsonPath, JSON.stringify(packages, null, 2), 'utf-8');
+    if (!options?.dryRun) {
+      // Write JSON artifact safely
+      SafeFs.writeFileSyncSafe(stagedJsonPath, JSON.stringify(packages, null, 2), 'utf-8');
 
-    // Write Human-Reviewable Markdown Digest safely
-    const markdownContent = this.formatMarkdownStagingDigest(runId, timestamp, packages, gscData.source);
-    SafeFs.writeFileSyncSafe(stagedMarkdownPath, markdownContent, 'utf-8');
+      // Write Human-Reviewable Markdown Digest safely
+      const markdownContent = this.formatMarkdownStagingDigest(runId, timestamp, packages, gscData.source);
+      SafeFs.writeFileSyncSafe(stagedMarkdownPath, markdownContent, 'utf-8');
 
-    // Persist to cumulative CHANGE_LOG.md and Supabase
-    const metrics = {
-      totalQueries: gscData.rows.length,
-      totalImpressions: gscData.totalImpressions,
-      totalClicks: gscData.totalClicks,
-      avgCtr: gscData.totalImpressions > 0 ? Math.round((gscData.totalClicks / gscData.totalImpressions) * 10000) / 100 : 0,
-      avgPosition: gscData.rows.length > 0 ? Math.round((gscData.rows.reduce((acc, r) => acc + r.position, 0) / gscData.rows.length) * 10) / 10 : 0,
-    };
+      // Persist to cumulative CHANGE_LOG.md and Supabase
+      const metrics = {
+        totalQueries: gscData.rows.length,
+        totalImpressions: gscData.totalImpressions,
+        totalClicks: gscData.totalClicks,
+        avgCtr: gscData.totalImpressions > 0 ? Math.round((gscData.totalClicks / gscData.totalImpressions) * 10000) / 100 : 0,
+        avgPosition: gscData.rows.length > 0 ? Math.round((gscData.rows.reduce((acc, r) => acc + r.position, 0) / gscData.rows.length) * 10) / 10 : 0,
+      };
 
-    const { SeoActuatorService } = await import('../services/seo-actuator-service');
-    SeoActuatorService.stageRuntimePackages(packages);
-    await SeoStorageService.persistRun(runId, gscData.source, metrics, packages, false);
+      const { SeoActuatorService } = await import('../services/seo-actuator-service');
+      SeoActuatorService.stageRuntimePackages(packages);
+      await SeoStorageService.persistRun(runId, gscData.source, metrics, packages, false);
+    }
 
     return {
       runId,
@@ -587,13 +674,14 @@ export class SeoWorkflowOrchestrator {
         totalPassed: passedCount,
         totalFailed: failedCount,
       },
+      ...(shadowComparison ? { shadowComparison } : {}),
     };
   }
 
   /**
    * Formats a clean executive Markdown review digest
    */
-  private static formatMarkdownStagingDigest(
+  public static formatMarkdownStagingDigest(
     runId: string,
     timestamp: string,
     packages: AutonomousSeoActionPackage[],

@@ -355,6 +355,20 @@ export interface QueryClusterProfile {
   totalClusterClicks: number;
 }
 
+export interface LivePageSnapshot {
+  canonicalRoute: string;
+  filePath: string;
+  exists: boolean;
+  isNoIndex: boolean;
+  title: string | null;
+  description: string | null;
+  h1: string | null;
+  h2Headings: string[];
+  existingFaqQuestions: string[];
+  bodyCopySummary: string;
+  extractedWordCount: number;
+}
+
 export interface SeoTechnicalBrief {
   query: string;
   currentMetrics: {
@@ -367,6 +381,7 @@ export interface SeoTechnicalBrief {
   statutoryCategory?: SeoStatutoryCategory;
   targetCanonicalUrl: string;
   targetPageExistingH1?: string;
+  livePageSnapshot?: LivePageSnapshot;
   queryClusterProfile?: QueryClusterProfile;
   characterBudgets: {
     titleMin: number;
