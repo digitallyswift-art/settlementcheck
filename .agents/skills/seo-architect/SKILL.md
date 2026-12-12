@@ -1,6 +1,9 @@
 ---
 name: seo-architect
-description: Autonomous SEO auditor, content gap analyst, meta tag generator, JSON-LD schema builder, and E-E-A-T reviewer for SettlementCheck.co.uk.
+description: >-
+  SEO auditor, content gap analyst, meta tag generator, JSON-LD schema builder,
+  and E-E-A-T reviewer for SettlementCheck.co.uk. Do NOT use for 404/trailing-slash
+  link checks (use link-checker) or GA4 funnel CRO (use cro-architect).
 ---
 
 # SEO Architect Skill

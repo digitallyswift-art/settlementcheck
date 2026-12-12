@@ -1,0 +1,42 @@
+# Antigravity Workspace Hygiene (.geminiignore)
+
+# Dependencies
+node_modules/
+.venv/
+vendor/
+
+# Lockfiles (High Token Burn)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+skills-lock.json
+
+# Build outputs & artifacts
+.next/
+dist/
+build/
+coverage/
+out/
+.vercel/
+*.tsbuildinfo
+
+# IDE, Scratch & Local Caches
+.claude/
+.vscode/
+.impeccable/
+scratch/
+
+# Raw Data, Logs & Dumps
+*.log
+npm-debug.log*
+yarn-debug.log*
+data/gsc-history/
+
+# Data Files — Ignore raw dumps while preserving active public data
+*.csv
+!public/data/*.csv
+
+# SQL Files — Ignore arbitrary SQL dumps while preserving active Supabase schema & migrations
+*.sql
+!supabase/schema.sql
+!supabase/migrations/*.sql
