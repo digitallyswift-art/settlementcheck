@@ -14,7 +14,7 @@ For the full component map, alternating background tokens, verdict badge themes,
 
 ## 1. Calculator → Results URL Contract
 
-The calculator submits to `/results/` with: `salary`, `years`, `age`, `offer`, `reason`, `discrimination`. `ResultsClient.tsx` reads these params, invokes `getVerdict()` from `lib/calculations.ts`, and renders the breakdown.
+The calculator submits to `/results/` with canonical query params: `salary`, `years`/`yearsNum`, `months`/`monthsNum`, `age`, `offer`, `reason`, `discrimination`, `jurisdiction`, `sourceGuide` (also accepting legacy `tenure`/`dispute` aliases on ingress). `ResultsClient.tsx` reads these params, invokes `getVerdict()` from `lib/calculations.ts`, and renders the breakdown.
 
 ## 2. CRO Layout Rules
 

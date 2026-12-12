@@ -14,6 +14,7 @@ Enforces primary UK statutes, SRA Standards and Regulations, FCA Claims Manageme
 For full trap criteria, case law, and contrast matrix, read:
 - [The 5 Adversarial Legal Traps & Master Contrast Matrix](./references/traps-and-contrast-matrix.md)
 - [UK Employment Law Statutes & Regulatory Reference Guide](./references/uk-employment-statutes.md)
+- [Primary Legal Authorities & Statutory References](./references/primary-statutes-and-vento.md)
 
 ## 1. Core Regulatory Boundaries
 

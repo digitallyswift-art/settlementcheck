@@ -53,6 +53,7 @@ SettlementCheck's core user is a **UK employee under acute workplace exit pressu
 | **Intent** | `InlineSolicitorIntakeCard.tsx` / `LeadForm.tsx` | `primary_match_cta_click`, `intake_step1_started`, `intake_step1_completed` |
 | **Friction** | Validation / Secondary tools | `intake_validation_error` (`field`), `results_secondary_tab_click` (`tab`) |
 | **Conversion** | `POST /api/lead/` | `generate_lead`, `lead_submitted` (reconciled with Supabase `leads`) |
+| **B2B Panel** | `/for-solicitors/` | `solicitor_postcode_checked`, `solicitor_demo_to_apply`, `solicitor_form_step`, `solicitor_application_submitted` |
 
 > **GTM & GA4 Architecture (`GTM-PC9K5T4B` → `G-V5D87PYF67`):**
 > - `ga4 tag` initializes `G-V5D87PYF67` on all pages; `GA4 - Event - Funnel & Calculator` forwards funnel/step events via a single regex Custom Event trigger. Do not add a second config tag.
