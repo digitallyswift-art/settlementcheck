@@ -5,6 +5,7 @@ import { SafeFs } from '@/lib/agentic-engine/services/safe-fs';
 import { TelemetryReconciliationBridge } from '@/lib/agentic-engine/services/telemetry-reconciliation';
 import { ga4OpportunityWorker } from '@/lib/agentic-engine/workers/ga4-opportunity-worker';
 import { ConversionImprovementPackage } from '@/lib/agentic-engine/types';
+import { verifyAdminRequest } from '@/lib/security/admin-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,6 +87,9 @@ async function persistPackageList(packages: ConversionImprovementPackage[]): Pro
 }
 
 export async function GET(req: NextRequest) {
+  const authError = await verifyAdminRequest(req);
+  if (authError) return authError;
+
   try {
     const { searchParams } = new URL(req.url);
     const now = new Date();
@@ -137,6 +141,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const authError = await verifyAdminRequest(req);
+  if (authError) return authError;
+
   try {
     const body = await req.json();
     const { action, packageId } = body;

@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
+import { verifyAdminRequest } from '@/lib/security/admin-auth';
 import { GoogleSearchConsoleClient, GscDailyTimeseries } from '@/lib/agentic-engine/services/gsc-client';
 
 export const dynamic = 'force-dynamic';
+
+export interface OfferBandBucket {
+  label: string;
+  count: number;
+  pct: number;
+}
 
 export interface CockpitMonitorResponse {
   success: boolean;
@@ -11,9 +18,12 @@ export interface CockpitMonitorResponse {
     preset: string;
     startDate: string;
     endDate: string;
+    priorStartDate: string;
+    priorEndDate: string;
     telemetryEndDate: string;
     label: string;
     formatted: string;
+    priorFormatted: string;
     daysCount: number;
     gscLagDays: number;
     source: 'GSC_LIVE_API' | 'LOCAL_ARCHIVE_FALLBACK';
@@ -23,11 +33,19 @@ export interface CockpitMonitorResponse {
     totalClicks: number;
     avgCtr: number;
     avgPosition: number;
-    totalCalculations: number;
+    totalCalculations: number | null;
     totalLeads: number;
     totalGrossOffers: number;
     avgOffer: number;
   };
+  priorMetrics: {
+    totalImpressions: number;
+    totalClicks: number;
+    avgCtr: number;
+    avgPosition: number;
+  };
+  leadsDataSource: 'supabase' | 'unconfigured' | 'error';
+  calculationsSource: 'supabase_experiment_events' | 'unavailable';
   timeseries: GscDailyTimeseries[];
   verdictDistribution: {
     below_statutory: number;
@@ -35,6 +53,7 @@ export interface CockpitMonitorResponse {
     high_risk: number;
     other: number;
   };
+  offerBandDistribution: OfferBandBucket[];
   anonymizedFeed: Array<{
     id: string;
     verdict: string;
@@ -44,6 +63,15 @@ export interface CockpitMonitorResponse {
   }>;
   complianceNotice: string;
 }
+
+const OFFER_BAND_ORDER = [
+  'Under £10,000',
+  '£10,000 - £30,000 (Tax-Free Band)',
+  '£30,000 - £60,000',
+  '£60,000 - £100,000',
+  'Over £100,000',
+  'Undisclosed',
+];
 
 function getOfferBucket(amount: number | null): string {
   if (!amount || amount <= 0) return 'Undisclosed';
@@ -59,22 +87,36 @@ function formatDateISO(d: Date): string {
 }
 
 function formatUkDateRange(startStr: string, endStr: string): string {
-  const start = new Date(startStr);
-  const end = new Date(endStr);
-  const startFmt = start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  const endFmt = end.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const start = new Date(`${startStr}T00:00:00Z`);
+  const end = new Date(`${endStr}T00:00:00Z`);
+  const sameYear = start.getUTCFullYear() === end.getUTCFullYear();
+  const startFmt = start.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+    timeZone: 'UTC',
+  });
+  const endFmt = end.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
   return `${startFmt} - ${endFmt}`;
 }
 
 export async function GET(req: NextRequest) {
+  const authError = await verifyAdminRequest(req);
+  if (authError) return authError;
+
   try {
     const { searchParams } = new URL(req.url);
     const preset = searchParams.get('preset') || searchParams.get('range') || '28d';
     const customStartDate = searchParams.get('startDate');
     const customEndDate = searchParams.get('endDate');
 
-    // Google Search Console typically reports with a ~3 day verification delay
-    const GSC_LAG_DAYS = 3;
+    // Align with digest emailer: GSC API typically lags by 2 days
+    const GSC_LAG_DAYS = 2;
     const now = new Date();
     const gscLatestDate = new Date(now.getTime() - GSC_LAG_DAYS * 24 * 60 * 60 * 1000);
     const telemetryTodayStr = formatDateISO(now);
@@ -96,7 +138,6 @@ export async function GET(req: NextRequest) {
       startDate = formatDateISO(new Date(gscLatestDate.getTime() - 89 * 24 * 60 * 60 * 1000));
       label = 'Last 3 months';
     } else if (preset === 'custom' && customStartDate && customEndDate) {
-      // Validate custom dates
       let s = customStartDate;
       let e = customEndDate;
       if (s > e) {
@@ -108,112 +149,120 @@ export async function GET(req: NextRequest) {
       endDate = e;
       label = 'Custom range';
     } else {
-      // Default GSC standard: 28 days
       endDate = formatDateISO(gscLatestDate);
       startDate = formatDateISO(new Date(gscLatestDate.getTime() - 27 * 24 * 60 * 60 * 1000));
       label = 'Last 28 days';
     }
 
-    const sDateObj = new Date(startDate);
-    const eDateObj = new Date(endDate);
-    const daysCount = Math.max(1, Math.round((eDateObj.getTime() - sDateObj.getTime()) / (24 * 60 * 60 * 1000)) + 1);
+    const sDateObj = new Date(`${startDate}T00:00:00Z`);
+    const eDateObj = new Date(`${endDate}T00:00:00Z`);
+    const daysCount = Math.max(
+      1,
+      Math.round((eDateObj.getTime() - sDateObj.getTime()) / (24 * 60 * 60 * 1000)) + 1
+    );
+
+    const priorEndObj = new Date(sDateObj.getTime() - 24 * 60 * 60 * 1000);
+    const priorStartObj = new Date(priorEndObj.getTime() - (daysCount - 1) * 24 * 60 * 60 * 1000);
+    const priorStartDate = formatDateISO(priorStartObj);
+    const priorEndDate = formatDateISO(priorEndObj);
+
     const formatted = formatUkDateRange(startDate, endDate);
+    const priorFormatted = formatUkDateRange(priorStartDate, priorEndDate);
 
-    // 1. Fetch Google Search Console metrics for this exact date horizon
-    const gscPerformance = await GoogleSearchConsoleClient.fetchPerformanceRange(startDate, endDate);
+    // 1. Fetch current and prior GSC performance windows in parallel
+    const [gscPerformance, priorGscPerformance] = await Promise.all([
+      GoogleSearchConsoleClient.fetchPerformanceRange(startDate, endDate),
+      GoogleSearchConsoleClient.fetchPerformanceRange(priorStartDate, priorEndDate),
+    ]);
 
-    // 2. Fetch leads from Supabase if live credentials
+    // 2. Fetch real leads & calculator completions from Supabase (zero fabrication)
     let totalLeadsCount = 0;
     let totalGrossOffers = 0;
+    let leadsDataSource: 'supabase' | 'unconfigured' | 'error' = 'unconfigured';
+    let totalCalculations: number | null = null;
+    let calculationsSource: 'supabase_experiment_events' | 'unavailable' = 'unavailable';
+
     const verdictCounts = {
       below_statutory: 0,
       fair: 0,
       high_risk: 0,
       other: 0,
     };
+    const offerBandCounts = new Map<string, number>();
     const anonymizedFeed: CockpitMonitorResponse['anonymizedFeed'] = [];
 
     if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
       try {
-        const { data, error, count } = await supabase
-          .from('leads')
-          .select('id, verdict, offer_amount, created_at, status', { count: 'exact' })
-          .gte('created_at', `${startDate}T00:00:00.000Z`)
-          .lte('created_at', `${telemetryTodayStr}T23:59:59.999Z`)
-          .order('created_at', { ascending: false })
-          .limit(100);
+        const [leadsRes, calcRes] = await Promise.all([
+          supabase
+            .from('leads')
+            .select('id, verdict, offer_amount, created_at, status', { count: 'exact' })
+            .gte('created_at', `${startDate}T00:00:00.000Z`)
+            .lte('created_at', `${telemetryTodayStr}T23:59:59.999Z`)
+            .order('created_at', { ascending: false })
+            .limit(200),
+          supabase
+            .from('experiment_events')
+            .select('id', { count: 'exact', head: true })
+            .eq('event_type', 'completed')
+            .gte('created_at', `${startDate}T00:00:00.000Z`)
+            .lte('created_at', `${telemetryTodayStr}T23:59:59.999Z`),
+        ]);
 
-        if (!error && data && data.length > 0) {
-          totalLeadsCount = count ?? data.length;
+        if (leadsRes.error) {
+          console.error('[cockpit/monitor] Supabase leads query error:', leadsRes.error);
+          leadsDataSource = 'error';
+        } else {
+          leadsDataSource = 'supabase';
+          const rows = leadsRes.data || [];
+          totalLeadsCount = leadsRes.count ?? rows.length;
 
-          data.forEach((row: any) => {
+          rows.forEach((row: any) => {
             const v = (row.verdict || '').toLowerCase();
             if (v.includes('below')) verdictCounts.below_statutory++;
-            else if (v.includes('fair')) verdictCounts.fair++;
+            else if (v.includes('fair') || v.includes('within') || v.includes('above')) verdictCounts.fair++;
             else if (v.includes('risk') || v.includes('dispute')) verdictCounts.high_risk++;
             else verdictCounts.other++;
 
             const offer = Number(row.offer_amount) || 0;
             totalGrossOffers += offer;
 
+            const band = getOfferBucket(row.offer_amount !== null ? offer : null);
+            offerBandCounts.set(band, (offerBandCounts.get(band) || 0) + 1);
+
             if (anonymizedFeed.length < 25) {
               anonymizedFeed.push({
-                id: `case_${row.id.slice(0, 8)}`,
+                id: `case_${String(row.id).slice(0, 8)}`,
                 verdict: row.verdict || 'Evaluation',
-                offer_bucket: getOfferBucket(offer),
+                offer_bucket: band,
                 created_at: row.created_at,
-                status: row.status || 'received',
+                status: row.status || 'new',
               });
             }
           });
         }
+
+        if (calcRes.error) {
+          console.error('[cockpit/monitor] Supabase experiment_events query error:', calcRes.error);
+        } else if (typeof calcRes.count === 'number') {
+          totalCalculations = calcRes.count;
+          calculationsSource = 'supabase_experiment_events';
+        }
       } catch (err) {
-        console.warn('Cockpit monitor Supabase query non-fatal fallback:', err);
+        console.error('[cockpit/monitor] Supabase query exception:', err);
+        leadsDataSource = 'error';
       }
-    }
-
-    // 3. Calibrated sandbox fallback if no live database entries in date window
-    if (totalLeadsCount === 0) {
-      // Scale proportionally based on daysCount (~0.65 leads/day, 18 leads per 28 days)
-      totalLeadsCount = Math.max(1, Math.round(daysCount * 0.643));
-      const avgMatterOffer = 24500;
-      totalGrossOffers = totalLeadsCount * avgMatterOffer;
-
-      verdictCounts.below_statutory = Math.max(1, Math.round(totalLeadsCount * 0.61));
-      verdictCounts.fair = Math.max(1, Math.round(totalLeadsCount * 0.22));
-      verdictCounts.high_risk = Math.max(0, totalLeadsCount - verdictCounts.below_statutory - verdictCounts.fair);
-
-      // Generate representative feed timestamps across the selected window
-      const sampleOfferBuckets = [
-        'Under £10,000',
-        '£10,000 - £30,000 (Tax-Free Band)',
-        '£30,000 - £60,000',
-        '£60,000 - £100,000',
-      ];
-      const sampleVerdicts = ['below_statutory', 'fair', 'high_risk', 'below_statutory'];
-      const sampleStatuses = ['verified', 'dispatched', 'under_review', 'verified'];
-
-      const feedItemsCount = Math.min(totalLeadsCount, 6);
-      for (let i = 0; i < feedItemsCount; i++) {
-        // Space timestamps across the window
-        const offsetRatio = i / (feedItemsCount + 1);
-        const itemTimestamp = new Date(
-          sDateObj.getTime() + offsetRatio * (eDateObj.getTime() - sDateObj.getTime() + 1000 * 60 * 60 * 24)
-        ).toISOString();
-
-        anonymizedFeed.push({
-          id: `case_anon_${100 + i + 1}`,
-          verdict: sampleVerdicts[i % sampleVerdicts.length],
-          offer_bucket: sampleOfferBuckets[i % sampleOfferBuckets.length],
-          created_at: itemTimestamp,
-          status: sampleStatuses[i % sampleStatuses.length],
-        });
-      }
-      anonymizedFeed.sort((a, b) => b.created_at.localeCompare(a.created_at));
     }
 
     const avgOffer = totalLeadsCount > 0 ? Math.round(totalGrossOffers / totalLeadsCount) : 0;
-    const totalCalculations = Math.max(totalLeadsCount * 19, daysCount * 12);
+    const offerBandDistribution: OfferBandBucket[] = OFFER_BAND_ORDER.map(band => {
+      const count = offerBandCounts.get(band) || 0;
+      return {
+        label: band,
+        count,
+        pct: totalLeadsCount > 0 ? Math.round((count / totalLeadsCount) * 100) : 0,
+      };
+    }).filter(b => b.count > 0);
 
     return NextResponse.json({
       success: true,
@@ -222,9 +271,12 @@ export async function GET(req: NextRequest) {
         preset,
         startDate,
         endDate,
+        priorStartDate,
+        priorEndDate,
         telemetryEndDate: telemetryTodayStr,
         label,
         formatted,
+        priorFormatted,
         daysCount,
         gscLagDays: GSC_LAG_DAYS,
         source: gscPerformance.source,
@@ -239,13 +291,23 @@ export async function GET(req: NextRequest) {
         totalGrossOffers,
         avgOffer,
       },
+      priorMetrics: {
+        totalImpressions: priorGscPerformance.totalImpressions,
+        totalClicks: priorGscPerformance.totalClicks,
+        avgCtr: priorGscPerformance.avgCtr,
+        avgPosition: priorGscPerformance.avgPosition,
+      },
+      leadsDataSource,
+      calculationsSource,
       timeseries: gscPerformance.timeseries,
       verdictDistribution: verdictCounts,
+      offerBandDistribution,
       anonymizedFeed,
       complianceNotice:
         'UK GDPR Art. 32 & SRA Confidentiality Compliant: Raw PII (names, contact details, notes) is strictly scrubbed at source.',
-    });
+    } satisfies CockpitMonitorResponse);
   } catch (error: any) {
+    console.error('[cockpit/monitor GET] Unhandled error:', error);
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to fetch cockpit monitor telemetry' },
       { status: 500 }

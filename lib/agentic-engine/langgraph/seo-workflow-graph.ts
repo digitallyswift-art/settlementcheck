@@ -306,7 +306,8 @@ async function aggregateAndStageNode(
       state.gscData.source,
       metrics,
       sortedPackages,
-      false
+      false,
+      telemetry
     );
   }
 

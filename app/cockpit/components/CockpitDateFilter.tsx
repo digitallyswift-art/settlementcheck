@@ -1,6 +1,14 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import {
+  AlertTriangleIcon,
+  CalendarIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ClockIcon,
+  XIcon,
+} from './CockpitIcons';
 
 export interface DateRangeMeta {
   preset: string;
@@ -129,7 +137,7 @@ export default function CockpitDateFilter({
         aria-expanded={isOpen}
         aria-haspopup="dialog"
       >
-        <span className="text-base leading-none">📅</span>
+        <CalendarIcon className="w-4 h-4 text-[#0B1F3A] shrink-0" />
         <div className="text-left flex flex-col sm:flex-row sm:items-center sm:gap-2">
           <span className="text-xs font-bold text-[#0B1F3A] flex items-center gap-1.5">
             {triggerLabel}
@@ -137,11 +145,11 @@ export default function CockpitDateFilter({
               <span className="inline-block w-3 h-3 border-2 border-[#D9603B] border-t-transparent rounded-full animate-spin" />
             )}
           </span>
-          <span className="text-[11px] font-mono text-[#0B1F3A]/60 whitespace-nowrap">
+          <span className="text-[11px] font-mono tabular-nums text-[#64748B] whitespace-nowrap">
             {triggerRangeFmt}
           </span>
         </div>
-        <span className="text-xs text-[#0B1F3A]/50 ml-1">▾</span>
+        <ChevronDownIcon className="w-3.5 h-3.5 text-[#64748B] ml-1 shrink-0" />
       </button>
 
       {/* Popover / Calendar Modal */}
@@ -156,11 +164,12 @@ export default function CockpitDateFilter({
               </p>
             </div>
             <button
+              type="button"
               onClick={() => setIsOpen(false)}
-              className="text-[#0B1F3A]/50 hover:text-[#0B1F3A] text-lg font-bold p-1 leading-none"
+              className="text-[#475569] hover:text-[#0B1F3A] p-1"
               aria-label="Close date filter"
             >
-              ✕
+              <XIcon className="w-4 h-4" />
             </button>
           </div>
 
@@ -175,7 +184,7 @@ export default function CockpitDateFilter({
                   : 'text-[#0B1F3A]/70 hover:bg-[#0B1F3A]/5'
               }`}
             >
-              ⚡ Presets
+              Presets
             </button>
             <button
               type="button"
@@ -186,7 +195,7 @@ export default function CockpitDateFilter({
                   : 'text-[#0B1F3A]/70 hover:bg-[#0B1F3A]/5'
               }`}
             >
-              📅 Custom Dates
+              Custom Dates
             </button>
           </div>
 
@@ -222,7 +231,7 @@ export default function CockpitDateFilter({
                       </span>
                     </div>
                     {isSelected && (
-                      <span className="text-[#D9603B] font-bold text-sm">✓</span>
+                      <CheckIcon className="w-4 h-4 text-[#D9603B]" />
                     )}
                   </button>
                 );
@@ -262,8 +271,9 @@ export default function CockpitDateFilter({
               </div>
 
               {validationError && (
-                <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs">
-                  ⚠️ {validationError}
+                <div className="p-2.5 rounded-xl bg-[#F4E1DC] border border-[#A8341F]/30 text-[#A8341F] text-xs flex items-center gap-1.5">
+                  <AlertTriangleIcon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{validationError}</span>
                 </div>
               )}
 
@@ -300,12 +310,12 @@ export default function CockpitDateFilter({
           )}
 
           {/* GSC Verification Lag & Telemetry Disclaimer */}
-          <div className="p-3 bg-[#0B1F3A]/5 border-t border-[#0B1F3A]/10 text-[11px] text-[#0B1F3A]/70 flex items-start gap-2">
-            <span className="text-xs">⏱️</span>
+          <div className="p-3 bg-[#F7F4EE] border-t border-[#E5DFD3] text-[11px] text-[#475569] flex items-start gap-2">
+            <ClockIcon className="w-4 h-4 text-[#0B1F3A] shrink-0 mt-0.5" />
             <div className="leading-tight space-y-0.5">
               <strong className="text-[#0B1F3A] font-semibold block">Google Processing Window</strong>
               <span>
-                GSC search impressions and clicks have a standard ~3-day lag for Google verification. Inbound leads and calculator runs stream in real-time.
+                GSC search impressions and clicks have a standard 2-day lag for Google verification. Inbound leads and calculator runs stream in real-time.
               </span>
             </div>
           </div>

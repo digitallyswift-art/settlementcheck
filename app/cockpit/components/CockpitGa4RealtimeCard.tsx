@@ -1,12 +1,18 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
+import { useAuth } from '@/lib/firebase/auth-context';
 import {
   Ga4RealtimeData,
   Ga4TodayMetrics,
   Ga4ConnectionCheck,
 } from '@/lib/agentic-engine/services/ga4-client';
+import {
+  AlertTriangleIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  SlidersIcon,
+} from './CockpitIcons';
 
 interface RealtimeApiResponse {
   success: boolean;
@@ -18,20 +24,31 @@ interface RealtimeApiResponse {
 }
 
 export default function CockpitGa4RealtimeCard() {
+  const { getIdToken } = useAuth();
   const [data, setData] = useState<RealtimeApiResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshInterval, setRefreshInterval] = useState<number>(15); // 0 = off, 15s, 30s
   const [lastRefreshedAt, setLastRefreshedAt] = useState<string>('');
   const [copiedEmail, setCopiedEmail] = useState<boolean>(false);
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
+      setAuthError(null);
+      const token = await getIdToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
       const res = await fetch('/api/cockpit/realtime/', {
         cache: 'no-store',
+        headers,
       });
-      const json: RealtimeApiResponse = await res.json();
+      const json = await res.json();
+      if (!res.ok && (res.status === 401 || res.status === 403)) {
+        setAuthError(json.error || `HTTP ${res.status}`);
+        return;
+      }
       setData(json);
       setLastRefreshedAt(new Date().toLocaleTimeString('en-GB'));
     } catch (err) {
@@ -39,7 +56,7 @@ export default function CockpitGa4RealtimeCard() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [getIdToken]);
 
   useEffect(() => {
     fetchData();
@@ -77,9 +94,9 @@ export default function CockpitGa4RealtimeCard() {
                 <span className="w-2.5 h-2.5 rounded-full bg-[#D9603B] relative" />
               </>
             ) : check?.status === 'CONNECTED' ? (
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#0B1F3A]" />
             ) : (
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#B5802A]" />
             )}
           </div>
           <div className="min-w-0">
@@ -166,11 +183,11 @@ export default function CockpitGa4RealtimeCard() {
             <button
               type="button"
               onClick={() => setIsExpanded((prev) => !prev)}
-              className="px-2.5 py-1 rounded-xl border border-[#0B1F3A]/15 text-[#0B1F3A] hover:bg-[#0B1F3A]/5 text-[11px] font-mono font-medium flex items-center gap-1 transition-colors"
+              className="px-2.5 py-1 rounded-xl border border-[#E5DFD3] text-[#0B1F3A] hover:bg-[#F7F4EE] text-[11px] font-mono font-medium flex items-center gap-1 transition-colors"
               aria-label={isExpanded ? 'Collapse GA4 details' : 'Expand GA4 details'}
             >
               <span>{isExpanded ? 'Collapse' : 'Details'}</span>
-              <span className="text-[9px]">{isExpanded ? '▲' : '▼'}</span>
+              {isExpanded ? <ChevronUpIcon className="w-3.5 h-3.5" /> : <ChevronDownIcon className="w-3.5 h-3.5" />}
             </button>
           )}
         </div>
@@ -202,10 +219,12 @@ export default function CockpitGa4RealtimeCard() {
               </>
             )}
             <button
+              type="button"
               onClick={() => setIsExpanded(!isExpanded)}
-              className="text-[#D9603B] font-semibold underline underline-offset-2 ml-auto sm:ml-0"
+              className="text-[#D9603B] font-semibold underline underline-offset-2 ml-auto sm:ml-0 inline-flex items-center gap-1"
             >
-              {isExpanded ? 'Hide chart & pages ▴' : 'View chart & pages ▾'}
+              <span>{isExpanded ? 'Hide chart & pages' : 'View chart & pages'}</span>
+              {isExpanded ? <ChevronUpIcon className="w-3.5 h-3.5" /> : <ChevronDownIcon className="w-3.5 h-3.5" />}
             </button>
           </div>
         </div>
@@ -399,30 +418,39 @@ export default function CockpitGa4RealtimeCard() {
         </div>
       )}
 
+      {/* Auth Error State */}
+      {authError && (
+        <div className="p-4 rounded-xl bg-[#F4E1DC] border border-[#A8341F]/30 text-xs text-[#A8341F] flex items-center gap-2">
+          <AlertTriangleIcon className="w-4 h-4 shrink-0" />
+          <span>{authError}</span>
+        </div>
+      )}
+
       {/* When GA4 is connected but realtime payload is temporarily refreshing/loading */}
       {!isConnected && check?.status === 'CONNECTED' && (
-        <div className="p-4 rounded-2xl bg-emerald-500/[0.04] border border-emerald-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#0B1F3A]">
+        <div className="p-4 rounded-2xl bg-[#F7F4EE] border border-[#E5DFD3] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#0B1F3A]">
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-2 h-2 rounded-full bg-[#D9603B] animate-ping shrink-0" />
             <p className="font-medium truncate">
-              {check.message || 'Connected to GA4 Data API. Awaiting live visitor stream...'}
+              {check.message || 'Connected to GA4 Data API. Awaiting live visitor stream'}
             </p>
           </div>
           <button
+            type="button"
             onClick={() => fetchData()}
             disabled={loading}
-            className="w-full sm:w-auto px-3 py-1.5 rounded-xl bg-[#0B1F3A] text-white font-semibold hover:bg-[#0B1F3A]/90 transition-colors shrink-0 text-center"
+            className="w-full sm:w-auto px-3 py-1.5 rounded-xl bg-[#0B1F3A] text-white font-semibold hover:bg-[#1A2F4E] transition-colors shrink-0 text-center"
           >
-            {loading ? 'Refreshing...' : 'Refresh Telemetry'}
+            {loading ? 'Refreshing' : 'Refresh Telemetry'}
           </button>
         </div>
       )}
 
       {/* Setup & Diagnostic Assistant ONLY when connection actually requires initial configuration */}
       {!isConnected && check && check.status !== 'CONNECTED' && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-amber-500/[0.04] border border-amber-500/25 space-y-4 overflow-hidden">
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#F4ECD7]/60 border border-[#B5802A]/30 space-y-4 overflow-hidden">
           <div className="flex items-start gap-3">
-            <span className="text-lg shrink-0">⚙️</span>
+            <SlidersIcon className="w-5 h-5 text-[#0B1F3A] shrink-0 mt-0.5" />
             <div className="space-y-1 min-w-0 flex-1">
               <h4 className="text-sm font-bold text-[#0B1F3A] break-words">
                 {check.status === 'NEEDS_API_ENABLEMENT' && 'Google Analytics Data API Not Enabled Yet'}
@@ -499,9 +527,9 @@ export default function CockpitGa4RealtimeCard() {
                       <button
                         type="button"
                         onClick={() => handleCopyEmail(check.clientEmail!)}
-                        className="px-2.5 py-1 rounded-lg bg-[#0B1F3A] text-white text-[11px] font-mono hover:bg-[#0B1F3A]/90 transition-colors"
+                        className="px-2.5 py-1 rounded-lg bg-[#0B1F3A] text-white text-[11px] font-mono hover:bg-[#1A2F4E] transition-colors"
                       >
-                        {copiedEmail ? 'Copied! ✓' : 'Copy Email'}
+                        {copiedEmail ? 'Copied' : 'Copy Email'}
                       </button>
                       <span className="text-[11px] text-[#0B1F3A]/60">(Assign: Viewer)</span>
                     </div>

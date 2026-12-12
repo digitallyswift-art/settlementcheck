@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import path from 'path';
 import { supabase } from '@/lib/supabase';
+import { cleanEnv, verifyAdminRequest } from '@/lib/security/admin-auth';
 import { SeoActuatorService } from '@/lib/agentic-engine/services/seo-actuator-service';
 import { seoActuatorWorker } from '@/lib/agentic-engine/workers/seo-actuator-worker';
 import { SeoArchitectAgent } from '@/lib/agentic-engine/agents/seo-architect-agent';
@@ -10,169 +11,16 @@ import { GoogleIndexingClient } from '@/lib/agentic-engine/services/google-index
 import { SeoOutcomesLedger } from '@/lib/agentic-engine/services/seo-outcomes-ledger';
 import { SeoStrategyLearner } from '@/lib/agentic-engine/services/seo-strategy-learner';
 import { SafeFs } from '@/lib/agentic-engine/services/safe-fs';
+import { normalizeCanonicalPath } from '@/lib/agentic-engine/guardrails/seo-blast-radius-guard';
+import type { LangGraphRunTelemetry } from '@/lib/agentic-engine/langgraph/state';
 
 export const dynamic = 'force-dynamic';
 
-const cleanEnv = (val?: string) => (val || '').replace(/['"]/g, '').trim();
-
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let mismatch = 0;
-  for (let i = 0; i < a.length; i++) {
-    mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return mismatch === 0;
-}
-
-function getAdminEmailAllowlist(): Set<string> {
-  const raw = cleanEnv(process.env.ADMIN_EMAILS) || cleanEnv(process.env.COCKPIT_ADMIN_EMAILS);
-  if (!raw) {
-    return new Set(['admin@settlementcheck.co.uk']);
-  }
-  return new Set(
-    raw
-      .split(',')
-      .map(e => e.trim().toLowerCase())
-      .filter(Boolean)
-  );
-}
-
-function isAdminClaims(
-  email: string | undefined,
-  emailVerified: boolean,
-  claims: Record<string, any> | null | undefined
-): boolean {
-  if (claims) {
-    if (claims.admin === true || claims.role === 'admin' || claims.role === 'superadmin') {
-      return true;
-    }
-    if (
-      claims.app_metadata &&
-      (claims.app_metadata.admin === true ||
-        claims.app_metadata.role === 'admin' ||
-        (Array.isArray(claims.app_metadata.roles) && claims.app_metadata.roles.includes('admin')))
-    ) {
-      return true;
-    }
-  }
-  if (email && emailVerified) {
-    return getAdminEmailAllowlist().has(email.trim().toLowerCase());
-  }
-  return false;
-}
-
-async function verifyAdminRequest(req: NextRequest): Promise<NextResponse | null> {
-  let token = '';
-  const authHeader = req.headers.get('authorization');
-  if (authHeader?.startsWith('Bearer ')) {
-    token = authHeader.slice(7).trim();
-  }
-  if (!token) {
-    token =
-      req.cookies.get('sc_cockpit_auth')?.value?.trim() ||
-      req.cookies.get('sb-access-token')?.value?.trim() ||
-      req.cookies.get('supabase-auth-token')?.value?.trim() ||
-      '';
-  }
-
-  if (!token) {
-    return NextResponse.json(
-      { success: false, error: 'Unauthorized: Valid authentication token required.' },
-      { status: 401 }
-    );
-  }
-
-  // 1. Worker / Cron / Dev passkey
-  const cronSecret = cleanEnv(process.env.CRON_SECRET) || cleanEnv(process.env.INTERNAL_WORKER_KEY);
-  if (cronSecret && constantTimeEqual(token, cronSecret)) {
-    return null;
-  }
-  if (process.env.NODE_ENV === 'development') {
-    const devPass = cleanEnv(process.env.DEV_PASSKEY);
-    if (devPass && constantTimeEqual(token, devPass)) {
-      return null;
-    }
-  }
-
-  let isAuthenticated = false;
-  let isAdmin = false;
-
-  // 2. Firebase ID token verification
-  const firebaseApiKey = cleanEnv(process.env.NEXT_PUBLIC_FIREBASE_API_KEY);
-  if (token.split('.').length === 3 && firebaseApiKey && !firebaseApiKey.includes('placeholder')) {
-    try {
-      const origin = req.headers.get('origin') || req.nextUrl.origin || 'https://settlementcheck.co.uk';
-      const referer = req.headers.get('referer') || `${origin}/cockpit/`;
-      const lookupRes = await fetch(
-        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Origin: origin,
-            Referer: referer,
-          },
-          body: JSON.stringify({ idToken: token }),
-        }
-      );
-      if (lookupRes.ok) {
-        const data = await lookupRes.json();
-        const fbUser = Array.isArray(data?.users) && data.users.length > 0 ? data.users[0] : null;
-        if (fbUser?.localId) {
-          isAuthenticated = true;
-          let customClaims: Record<string, any> | null = null;
-          if (typeof fbUser.customAttributes === 'string') {
-            try {
-              customClaims = JSON.parse(fbUser.customAttributes);
-            } catch {
-              customClaims = null;
-            }
-          }
-          isAdmin = isAdminClaims(fbUser.email, Boolean(fbUser.emailVerified), customClaims);
-        }
-      }
-    } catch {
-      // Fall through
-    }
-  }
-
-  // 3. Supabase Auth JWT verification
-  if (!isAuthenticated && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    try {
-      const userRes = await fetch(`${cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_URL)}/auth/v1/user`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          apikey: cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
-        },
-      });
-      if (userRes.ok) {
-        const sbUser = await userRes.json();
-        isAuthenticated = true;
-        isAdmin = isAdminClaims(
-          sbUser?.email,
-          Boolean(sbUser?.email_confirmed_at || sbUser?.confirmed_at),
-          sbUser
-        );
-      }
-    } catch {
-      // Fall through
-    }
-  }
-
-  if (!isAuthenticated) {
-    return NextResponse.json(
-      { success: false, error: 'Unauthorized: Valid authentication token required.' },
-      { status: 401 }
-    );
-  }
-  if (!isAdmin) {
-    return NextResponse.json(
-      { success: false, error: 'Forbidden: Administrator privileges required.' },
-      { status: 403 }
-    );
-  }
-  return null;
-}
+const GITHUB_REPO = cleanEnv(process.env.GITHUB_REPO) || 'digitallyswift-art/settlementcheck';
+const GITHUB_WORKFLOW_FILE = cleanEnv(process.env.GITHUB_WORKFLOW_FILE) || 'sentinel-cron.yml';
+const GITHUB_WORKFLOW_REF = cleanEnv(process.env.GITHUB_WORKFLOW_REF) || 'main';
+const GITHUB_WORKFLOW_URL = `https://github.com/${GITHUB_REPO}/actions/workflows/${GITHUB_WORKFLOW_FILE}`;
+const CORE_PROTECTED_ROUTES = new Set(['/', '/calculator/', '/results/', '/get-matched/']);
 
 function revalidateSeoRouteAndTag(urlOrPath: string) {
   const pathName = SeoActuatorService.normalizePath(urlOrPath);
@@ -209,7 +57,7 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const allPackages = await SeoActuatorService.getAllPackages();
+    const { packages: allPackages, dataSource } = await SeoActuatorService.getAllPackagesWithSource();
     const policies = SeoPolicyRegistry.getAllPolicies();
     const outcomesSummary = await SeoOutcomesLedger.getLedgerSummary();
     const learnedProfile = await SeoStrategyLearner.getLearnedProfile();
@@ -223,9 +71,110 @@ export async function GET(req: NextRequest) {
           .select('*')
           .order('created_at', { ascending: false })
           .limit(10);
-        if (!logErr && logs) liveLogs = logs;
-      } catch {}
+        if (logErr) {
+          console.error('[seo-actions GET] Failed to fetch seo_run_logs:', logErr);
+        } else if (logs) {
+          liveLogs = logs;
+        }
+      } catch (logEx) {
+        console.error('[seo-actions GET] seo_run_logs query exception:', logEx);
+      }
     }
+
+    // Resolve latest LangGraph telemetry from Supabase run log or staging artifact fallback
+    let latestTelemetry: LangGraphRunTelemetry | null = null;
+    for (const row of liveLogs) {
+      if (row?.digest_json?.telemetry) {
+        latestTelemetry = row.digest_json.telemetry as LangGraphRunTelemetry;
+        break;
+      }
+    }
+    if (!latestTelemetry) {
+      const telemetryPath = path.resolve('data/serp-actions/staging/latest-run-telemetry.json');
+      const telemetryRaw = SafeFs.readFileSyncSafe(telemetryPath, 'utf-8');
+      if (telemetryRaw) {
+        try {
+          latestTelemetry = JSON.parse(telemetryRaw) as LangGraphRunTelemetry;
+        } catch {
+          latestTelemetry = null;
+        }
+      }
+    }
+
+    const recentRuns = liveLogs.map(row => {
+      const t = row?.digest_json?.telemetry as LangGraphRunTelemetry | undefined;
+      return {
+        runId: row.run_id,
+        createdAt: row.created_at,
+        source: row.source,
+        engine: t?.engine || 'Legacy Orchestrator',
+        totalQueries: row.total_queries ?? 0,
+        totalImpressions: row.total_impressions ?? 0,
+        totalClicks: row.total_clicks ?? 0,
+        actionsCount: row.actions_count ?? 0,
+        stagedPackagesCount: row.staged_packages_count ?? 0,
+        validatedCount: t?.execution?.validatedCount ?? row.staged_packages_count ?? 0,
+        rejectedCount: t?.execution?.rejectedCount ?? Math.max(0, (row.actions_count ?? 0) - (row.staged_packages_count ?? 0)),
+        selfCorrections: t?.execution?.selfCorrections ?? 0,
+        livePagesRead: t?.execution?.livePagesRead ?? 0,
+        selectionMode: t?.selection?.mode || 'legacy',
+        aiGateway: t?.aiGateway || null,
+      };
+    });
+
+    // Build 28-day cooldown watchlist from real outcomes ledger entries
+    const nowMs = Date.now();
+    const cooldownDays = 28;
+    const cooldownMs = cooldownDays * 24 * 60 * 60 * 1000;
+    const cooldownByRoute = new Map<
+      string,
+      {
+        canonicalRoute: string;
+        targetUrl: string;
+        query: string;
+        strategy: string;
+        appliedAt: string;
+        daysElapsed: number;
+        daysRemaining: number;
+        cooldownTotalDays: number;
+        status: string;
+      }
+    >();
+    for (const entry of outcomesLedger) {
+      if (!entry?.targetUrl || !entry?.appliedAt) continue;
+      if (entry.packageId?.startsWith('pkg_seed_')) continue;
+      const appliedMs = new Date(entry.appliedAt).getTime();
+      if (Number.isNaN(appliedMs)) continue;
+      const elapsedMs = nowMs - appliedMs;
+      if (elapsedMs >= 0 && elapsedMs < cooldownMs) {
+        const canonicalRoute = normalizeCanonicalPath(entry.targetUrl);
+        const existing = cooldownByRoute.get(canonicalRoute);
+        if (!existing || new Date(existing.appliedAt).getTime() < appliedMs) {
+          const daysElapsed = Math.floor(elapsedMs / (24 * 60 * 60 * 1000));
+          cooldownByRoute.set(canonicalRoute, {
+            canonicalRoute,
+            targetUrl: entry.targetUrl,
+            query: entry.query,
+            strategy: entry.strategy,
+            appliedAt: entry.appliedAt,
+            daysElapsed,
+            daysRemaining: Math.max(1, cooldownDays - daysElapsed),
+            cooldownTotalDays: cooldownDays,
+            status: entry.status,
+          });
+        }
+      }
+    }
+    const cooldownRoutes = Array.from(cooldownByRoute.values()).sort(
+      (a, b) => b.daysRemaining - a.daysRemaining
+    );
+
+    const traceByPackageId = new Map(
+      (latestTelemetry?.execution?.perPackage || []).map(t => [t.packageId, t])
+    );
+    const selectionByRoute = new Map(
+      (latestTelemetry?.selection?.selectedDetails || []).map(d => [d.canonicalRoute, d])
+    );
 
     let changeLogPreview = '';
     const changeLogPath = path.resolve('data/serp-actions/CHANGE_LOG.md');
@@ -242,9 +191,15 @@ export async function GET(req: NextRequest) {
     const stagedCount = allPackages.filter(p => p.status === 'STAGED').length;
     const regressionCount = allPackages.filter(p => Boolean(p.regressionAlert)).length;
 
+    const ghToken = cleanEnv(process.env.GITHUB_DISPATCH_TOKEN) || cleanEnv(process.env.GITHUB_TOKEN);
+
     return NextResponse.json({
       success: true,
       timestamp: new Date().toISOString(),
+      lastSyncedAt: new Date().toISOString(),
+      dataSource,
+      canDispatchWorkflow: Boolean(ghToken),
+      githubWorkflowUrl: GITHUB_WORKFLOW_URL,
       summary: {
         totalPackages: allPackages.length,
         appliedCount,
@@ -258,8 +213,12 @@ export async function GET(req: NextRequest) {
       },
       packages: allPackages.slice(0, limit).map(pkg => {
         const risk = SeoArchitectAgent.detectCannibalizationRisk(pkg.query, pkg.targetCanonicalUrl || '');
+        const normRoute = normalizeCanonicalPath(pkg.targetCanonicalUrl || '/');
         return {
           ...pkg,
+          isProtectedRoute: CORE_PROTECTED_ROUTES.has(normRoute),
+          langGraphTrace: traceByPackageId.get(pkg.id) || null,
+          selectionDetail: selectionByRoute.get(normRoute) || null,
           cannibalizationWarning: risk.hasRisk ? risk : undefined,
         };
       }),
@@ -268,7 +227,9 @@ export async function GET(req: NextRequest) {
       outcomesLedger,
       learnedWeights: learnedProfile.strategyWeights,
       learnedProfile,
-      recentRuns: liveLogs,
+      latestTelemetry,
+      recentRuns,
+      cooldownRoutes,
       changeLogPreview,
     });
   } catch (error: any) {
@@ -476,26 +437,68 @@ export async function POST(req: NextRequest) {
       }
 
       case 'TRIGGER_RUN': {
-        try {
-          const { GoogleSearchConsoleClient } = await import('@/lib/agentic-engine/services/gsc-client');
-          const { AutonomousSeoActionService } = await import('@/lib/agentic-engine/services/autonomous-seo-actions');
-          const gscData = await GoogleSearchConsoleClient.pullLatestSearchData();
-          const digest = await AutonomousSeoActionService.executeActionPipeline(gscData, {
-            batchLimit: 8,
-            sendEmail: false,
-          });
+        const ghToken = cleanEnv(process.env.GITHUB_DISPATCH_TOKEN) || cleanEnv(process.env.GITHUB_TOKEN);
+
+        if (!ghToken) {
           return NextResponse.json({
             success: true,
-            runId: digest.runId,
-            actionsGenerated: digest.actionsTaken.length,
-            packagesStaged: digest.dualAgentPackages?.length ?? 0,
-            metrics: digest.metrics,
+            dispatched: false,
+            mode: 'manual_github_actions_required',
+            workflowUrl: GITHUB_WORKFLOW_URL,
+            message:
+              'Live-page-aware LangGraph scans run in GitHub Actions so live-page-reader.ts can inspect app/**/page.tsx and Auto-PR gates can execute. Configure GITHUB_DISPATCH_TOKEN for 1-click remote dispatch, or run the workflow manually in GitHub Actions.',
+          });
+        }
+
+        try {
+          const dispatchRes = await fetch(
+            `https://api.github.com/repos/${GITHUB_REPO}/actions/workflows/${GITHUB_WORKFLOW_FILE}/dispatches`,
+            {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${ghToken}`,
+                Accept: 'application/vnd.github+json',
+                'X-GitHub-Api-Version': '2022-11-28',
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ ref: GITHUB_WORKFLOW_REF }),
+            }
+          );
+
+          if (!dispatchRes.ok) {
+            const errText = await dispatchRes.text().catch(() => '');
+            console.error('[seo-actions TRIGGER_RUN] GitHub dispatch failed:', dispatchRes.status, errText);
+            return NextResponse.json(
+              {
+                success: false,
+                dispatched: false,
+                mode: 'github_actions_error',
+                workflowUrl: GITHUB_WORKFLOW_URL,
+                error: `GitHub Actions workflow_dispatch returned HTTP ${dispatchRes.status}. Trigger manually via GitHub Actions.`,
+              },
+              { status: 502 }
+            );
+          }
+
+          return NextResponse.json({
+            success: true,
+            dispatched: true,
+            mode: 'github_actions',
+            workflowUrl: GITHUB_WORKFLOW_URL,
+            message:
+              'LangGraph Sentinel workflow dispatched to GitHub Actions. New packages and run telemetry will sync automatically once the job finishes.',
           });
         } catch (err: any) {
-          console.error('[seo-actions TRIGGER_RUN] Error:', err);
+          console.error('[seo-actions TRIGGER_RUN] Dispatch error:', err);
           return NextResponse.json(
-            { success: false, error: 'Fleet scan execution failed' },
-            { status: 500 }
+            {
+              success: false,
+              dispatched: false,
+              mode: 'github_actions_error',
+              workflowUrl: GITHUB_WORKFLOW_URL,
+              error: 'Failed to reach GitHub Actions API. Trigger the workflow directly in GitHub Actions.',
+            },
+            { status: 502 }
           );
         }
       }

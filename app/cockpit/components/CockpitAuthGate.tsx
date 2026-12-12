@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useAuth } from '@/lib/firebase/auth-context';
+import { GlobeIcon, ShieldIcon } from './CockpitIcons';
 
 export default function CockpitAuthGate({ children }: { children: React.ReactNode }) {
   const { user, loading, isConfigured, signInWithEmail, signInWithGoogle, signInWithDevPasskey } = useAuth();
@@ -17,7 +18,7 @@ export default function CockpitAuthGate({ children }: { children: React.ReactNod
         <div className="text-center space-y-3">
           <div className="w-8 h-8 border-3 border-[#D9603B] border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-xs font-mono text-[#0B1F3A]/70 uppercase tracking-wider">
-            Verifying Cockpit Access...
+            Verifying Cockpit Access
           </p>
         </div>
       </div>
@@ -65,8 +66,9 @@ export default function CockpitAuthGate({ children }: { children: React.ReactNod
       <div className="max-w-md w-full bg-white rounded-3xl shadow-xl border border-[#0B1F3A]/10 overflow-hidden">
         {/* Header Ribbon */}
         <div className="bg-[#0B1F3A] p-6 text-white text-center space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D9603B]/20 text-[#D9603B] text-[11px] font-mono font-bold uppercase tracking-widest border border-[#D9603B]/30">
-            <span>🛡️ SettlementCheck Cockpit</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D9603B]/20 text-[#F08A68] text-[11px] font-mono font-bold uppercase tracking-widest border border-[#D9603B]/30">
+            <ShieldIcon className="w-3.5 h-3.5" />
+            <span>SettlementCheck Cockpit</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-serif font-bold text-white">
             Administrator Gateway
@@ -120,7 +122,7 @@ export default function CockpitAuthGate({ children }: { children: React.ReactNod
                   disabled={isSubmitting}
                   className="w-full py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#0B1F3A]/90 text-white text-xs font-semibold transition-all shadow-sm disabled:opacity-50"
                 >
-                  {isSubmitting ? 'Authenticating...' : 'Sign In with Firebase Email →'}
+                  {isSubmitting ? 'Authenticating' : 'Sign In with Firebase Email ->'}
                 </button>
               </form>
 
@@ -139,7 +141,7 @@ export default function CockpitAuthGate({ children }: { children: React.ReactNod
                 disabled={isSubmitting}
                 className="w-full py-2.5 rounded-xl border border-[#0B1F3A]/15 bg-white hover:bg-[#F7F4EE] text-xs font-semibold text-[#0B1F3A] transition-all flex items-center justify-center gap-2"
               >
-                <span>🌐</span>
+                <GlobeIcon className="w-4 h-4 text-[#0B1F3A]" />
                 <span>Sign In with Google</span>
               </button>
             </div>
@@ -148,7 +150,8 @@ export default function CockpitAuthGate({ children }: { children: React.ReactNod
             <div className="space-y-4">
               <div className="p-3.5 rounded-2xl bg-[#0B1F3A]/5 border border-[#0B1F3A]/10 text-xs text-[#0B1F3A]/80 space-y-1">
                 <div className="flex items-center gap-1.5 font-bold text-[#0B1F3A]">
-                  <span>⚡ Firebase Wiring Active</span>
+                  <ShieldIcon className="w-3.5 h-3.5 text-[#D9603B]" />
+                  <span>Firebase Wiring Active</span>
                 </div>
                 <p className="text-[11px] leading-relaxed">
                   Firebase project credentials will activate automatically once environment variables are populated. In the meantime, enter the administrator passkey to access the cockpit immediately.
@@ -174,7 +177,7 @@ export default function CockpitAuthGate({ children }: { children: React.ReactNod
                   disabled={isSubmitting}
                   className="w-full py-2.5 rounded-xl bg-[#D9603B] hover:bg-[#D9603B]/90 text-white text-xs font-semibold transition-all shadow-sm disabled:opacity-50"
                 >
-                  {isSubmitting ? 'Accessing...' : 'Enter Website Cockpit →'}
+                  {isSubmitting ? 'Accessing' : 'Enter Website Cockpit ->'}
                 </button>
               </form>
             </div>

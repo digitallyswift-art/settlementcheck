@@ -5,6 +5,7 @@ import {
   calculateSerpPixelWidth,
   SERP_PIXEL_BUDGETS,
 } from '@/lib/agentic-engine/tools/serp-pixel-calculator';
+import { AlertTriangleIcon, XIcon } from './CockpitIcons';
 
 interface InlineEditModalProps {
   pkg: any;
@@ -56,18 +57,20 @@ export default function InlineEditModal({ pkg, onClose, onSaveAndApply }: Inline
             </h2>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-sm font-bold transition-colors"
+            aria-label="Close modal"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
           >
-            ✕
+            <XIcon className="w-4 h-4" />
           </button>
         </div>
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-5 flex-1 text-[#0B1F3A]">
           {hasEmDash && (
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
-              <span>⚠️</span>
+            <div className="p-3 rounded-xl bg-[#F4ECD7] border border-[#B5802A]/40 text-xs text-[#0B1F3A] flex items-center gap-2">
+              <AlertTriangleIcon className="w-4 h-4 text-[#B5802A] shrink-0" />
               <span>
                 <strong>Brand Invariant Warning:</strong> Em dashes detected. Replace with hyphens (-), colons (:), or parentheses to satisfy AGENTS.md rules.
               </span>
@@ -163,10 +166,10 @@ export default function InlineEditModal({ pkg, onClose, onSaveAndApply }: Inline
               {isSubmitting ? (
                 <>
                   <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Deploying to Live...</span>
+                  <span>Deploying Live</span>
                 </>
               ) : (
-                <span>⚡ Save &amp; Deploy Live Now →</span>
+                <span>Save &amp; Deploy Live Now</span>
               )}
             </button>
           </div>

@@ -369,6 +369,14 @@ export interface LivePageSnapshot {
   extractedWordCount: number;
 }
 
+export interface LivePageSnapshotSummary {
+  canonicalRoute: string;
+  exists: boolean;
+  h1: string | null;
+  h2Count: number;
+  existingFaqCount: number;
+}
+
 export interface SeoTechnicalBrief {
   query: string;
   currentMetrics: {

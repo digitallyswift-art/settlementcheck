@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleAnalytics4Client } from '@/lib/agentic-engine/services/ga4-client';
+import { verifyAdminRequest } from '@/lib/security/admin-auth';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
+  const authError = await verifyAdminRequest(req);
+  if (authError) return authError;
+
   try {
     const check = await GoogleAnalytics4Client.checkConnection();
 

@@ -18,6 +18,7 @@ import { evaluateSeoBlastRadius } from '../guardrails/seo-blast-radius-guard';
 import { SeoPolicyRegistry } from './seo-policy-registry';
 import {
   AdversarialSeoReviewResult,
+  LivePageSnapshotSummary,
   SeoActionLifecycleStatus,
   SeoActionType,
   SeoActuationScope,
@@ -76,6 +77,15 @@ export interface AppliedSeoRecord {
   contentGapBrief?: ContentGapBrief;
   digitalPrPitch?: DigitalPrPitchBrief;
   contentDepthUpgrade?: ContentDepthUpgradeBrief;
+  livePageSnapshot?: LivePageSnapshotSummary;
+  antiAiQuality?: {
+    authenticityScore: number;
+    burstinessScore: number;
+    answerFirstVerified?: boolean;
+    isLowEffort?: boolean;
+  };
+  runId?: string;
+  createdAt?: string;
 }
 
 export class SeoActuatorService {
@@ -119,6 +129,7 @@ export class SeoActuatorService {
     const norm = this.normalizePath(rec.targetCanonicalUrl || '/calculator/');
     const existingH1 =
       rec.targetPageExistingH1 ||
+      rec.livePageSnapshot?.h1 ||
       SeoArchitectAgent.CANONICAL_ROUTE_H1_MAP[norm] ||
       'Settlement Agreement Calculator & Free Solicitor Check UK';
     const primaryAnchor =
@@ -160,9 +171,33 @@ export class SeoActuatorService {
       targetPageExistingH1: existingH1,
       primaryAnchorQuery: primaryAnchor,
       actuationScope: blast.actuationScope,
-      deploymentRisk: blast.deploymentRisk,
-      tradeOffSummary: blast.tradeOffSummary,
+      deploymentRisk: rec.deploymentRisk || blast.deploymentRisk,
+      tradeOffSummary: rec.tradeOffSummary || blast.tradeOffSummary,
       riskReasons: blast.riskReasons,
+    };
+  }
+
+  private static toLivePageSnapshotSummary(snap: any): LivePageSnapshotSummary | undefined {
+    if (!snap || typeof snap !== 'object') return undefined;
+    if (typeof snap.canonicalRoute !== 'string') return undefined;
+    const h2Count =
+      typeof snap.h2Count === 'number'
+        ? snap.h2Count
+        : Array.isArray(snap.h2Headings)
+        ? snap.h2Headings.length
+        : 0;
+    const existingFaqCount =
+      typeof snap.existingFaqCount === 'number'
+        ? snap.existingFaqCount
+        : Array.isArray(snap.existingFaqQuestions)
+        ? snap.existingFaqQuestions.length
+        : 0;
+    return {
+      canonicalRoute: snap.canonicalRoute,
+      exists: Boolean(snap.exists),
+      h1: typeof snap.h1 === 'string' ? snap.h1 : null,
+      h2Count,
+      existingFaqCount,
     };
   }
 
@@ -261,14 +296,30 @@ export class SeoActuatorService {
 
     const resolvedId = d.seo_brief?.packageId || d.id;
     const resolvedStatus: SeoActionLifecycleStatus = d.seo_brief?.lifecycleStatus || d.status;
+    const livePageSnapshot = this.toLivePageSnapshotSummary(d.seo_brief?.livePageSnapshot);
+    const antiAiRaw = d.anti_ai_quality;
 
     const base: AppliedSeoRecord = {
       id: resolvedId,
+      runId: d.run_id || undefined,
+      createdAt: d.created_at || undefined,
       query: d.query,
       priority: d.priority || 'CRITICAL',
       actionType: d.action_type || 'INTERNAL_LINK_BOOST',
       actuationScope: d.seo_brief?.actuationScope,
+      deploymentRisk: d.seo_brief?.deploymentRisk,
+      tradeOffSummary: d.seo_brief?.tradeOffSummary,
       adversarialReview: d.seo_brief?.adversarialReview,
+      livePageSnapshot,
+      antiAiQuality:
+        antiAiRaw && typeof antiAiRaw === 'object'
+          ? {
+              authenticityScore: Number(antiAiRaw.authenticityScore ?? 0),
+              burstinessScore: Number(antiAiRaw.burstinessScore ?? 0),
+              answerFirstVerified: Boolean(antiAiRaw.answerFirstVerified),
+              isLowEffort: Boolean(antiAiRaw.isLowEffort),
+            }
+          : undefined,
       impressions: d.impressions ?? d.seo_brief?.currentMetrics?.impressions ?? 0,
       clicks: d.clicks ?? d.seo_brief?.currentMetrics?.clicks ?? 0,
       position: d.position ?? d.seo_brief?.currentMetrics?.position ?? 0,
@@ -280,6 +331,7 @@ export class SeoActuatorService {
       canaryExpiresAt,
       targetPageExistingH1:
         d.seo_brief?.targetPageExistingH1 ||
+        livePageSnapshot?.h1 ||
         SeoArchitectAgent.CANONICAL_ROUTE_H1_MAP[norm] ||
         undefined,
       primaryAnchorQuery:
@@ -325,17 +377,30 @@ export class SeoActuatorService {
       const norm = this.normalizePath(pkg.seoTechnicalBrief?.targetCanonicalUrl || '/calculator/');
       const base: AppliedSeoRecord = {
         id: pkg.id,
+        createdAt: pkg.timestamp || undefined,
         query: pkg.query,
         priority: pkg.priority || 'CRITICAL',
         actionType: pkg.actionType || 'INTERNAL_LINK_BOOST',
         actuationScope: pkg.actuationScope,
+        deploymentRisk: pkg.deploymentRisk,
+        tradeOffSummary: pkg.tradeOffSummary,
         adversarialReview: pkg.adversarialReview,
+        livePageSnapshot: this.toLivePageSnapshotSummary(pkg.seoTechnicalBrief?.livePageSnapshot),
+        antiAiQuality: pkg.antiAiQuality
+          ? {
+              authenticityScore: Number(pkg.antiAiQuality.authenticityScore ?? 0),
+              burstinessScore: Number(pkg.antiAiQuality.burstinessScore ?? 0),
+              answerFirstVerified: Boolean(pkg.antiAiQuality.answerFirstVerified),
+              isLowEffort: Boolean(pkg.antiAiQuality.isLowEffort),
+            }
+          : undefined,
         impressions: pkg.seoTechnicalBrief?.currentMetrics?.impressions ?? 0,
         clicks: pkg.seoTechnicalBrief?.currentMetrics?.clicks ?? 0,
         position: pkg.seoTechnicalBrief?.currentMetrics?.position ?? 0,
         ctr: pkg.seoTechnicalBrief?.currentMetrics?.ctr ?? 0,
         targetPageExistingH1:
           pkg.seoTechnicalBrief?.targetPageExistingH1 ||
+          pkg.seoTechnicalBrief?.livePageSnapshot?.h1 ||
           SeoArchitectAgent.CANONICAL_ROUTE_H1_MAP[norm],
         primaryAnchorQuery:
           pkg.seoTechnicalBrief?.queryClusterProfile?.primaryAnchorQuery ||
@@ -366,10 +431,15 @@ export class SeoActuatorService {
 
   /**
    * Reads all current packages across Supabase, in-memory state, and repo/tmp staging artifacts
+   * and reports whether Supabase served live rows or staging fallback was used.
    */
-  public static async getAllPackages(): Promise<AppliedSeoRecord[]> {
+  public static async getAllPackagesWithSource(): Promise<{
+    packages: AppliedSeoRecord[];
+    dataSource: 'supabase' | 'staging_fallback';
+  }> {
     const list: AppliedSeoRecord[] = [];
     const seenIds = new Set<string>();
+    let supabaseLoaded = false;
 
     // 1. In-memory runtime overlay first (reflects immediate local/Challenge/Edit updates)
     for (const item of Array.from(this.memoryStore.values())) {
@@ -388,7 +458,10 @@ export class SeoActuatorService {
           .order('created_at', { ascending: false })
           .limit(50);
 
-        if (!error && data) {
+        if (error) {
+          console.error('[SeoActuatorService] Failed to query seo_autonomous_actions:', error);
+        } else if (data) {
+          supabaseLoaded = data.length > 0;
           for (const d of data) {
             const mapped = this.mapSupabaseRowToRecord(d);
             if (!seenIds.has(mapped.id) && (!d.id || !seenIds.has(d.id))) {
@@ -398,7 +471,9 @@ export class SeoActuatorService {
             }
           }
         }
-      } catch {}
+      } catch (err) {
+        console.error('[SeoActuatorService] Supabase query exception:', err);
+      }
     }
 
     // 3. Committed disk or /tmp applied actions
@@ -424,19 +499,33 @@ export class SeoActuatorService {
           if (!seenIds.has(pkg.id)) {
             seenIds.add(pkg.id);
             const norm = this.normalizePath(pkg.seoTechnicalBrief?.targetCanonicalUrl || '/calculator/');
+            const livePageSnapshot = this.toLivePageSnapshotSummary(pkg.seoTechnicalBrief?.livePageSnapshot);
             const base: AppliedSeoRecord = {
               id: pkg.id,
+              createdAt: pkg.timestamp || undefined,
               query: pkg.query,
               priority: pkg.priority || 'CRITICAL',
               actionType: pkg.actionType || 'INTERNAL_LINK_BOOST',
               actuationScope: pkg.actuationScope,
+              deploymentRisk: pkg.deploymentRisk,
+              tradeOffSummary: pkg.tradeOffSummary,
               adversarialReview: pkg.adversarialReview,
+              livePageSnapshot,
+              antiAiQuality: pkg.antiAiQuality
+                ? {
+                    authenticityScore: Number(pkg.antiAiQuality.authenticityScore ?? 0),
+                    burstinessScore: Number(pkg.antiAiQuality.burstinessScore ?? 0),
+                    answerFirstVerified: Boolean(pkg.antiAiQuality.answerFirstVerified),
+                    isLowEffort: Boolean(pkg.antiAiQuality.isLowEffort),
+                  }
+                : undefined,
               impressions: pkg.seoTechnicalBrief?.currentMetrics?.impressions ?? 0,
               clicks: pkg.seoTechnicalBrief?.currentMetrics?.clicks ?? 0,
               position: pkg.seoTechnicalBrief?.currentMetrics?.position ?? 0,
               ctr: pkg.seoTechnicalBrief?.currentMetrics?.ctr ?? 0,
               targetPageExistingH1:
                 pkg.seoTechnicalBrief?.targetPageExistingH1 ||
+                livePageSnapshot?.h1 ||
                 SeoArchitectAgent.CANONICAL_ROUTE_H1_MAP[norm],
               primaryAnchorQuery:
                 pkg.seoTechnicalBrief?.queryClusterProfile?.primaryAnchorQuery ||
@@ -466,7 +555,18 @@ export class SeoActuatorService {
       } catch {}
     }
 
-    return list;
+    return {
+      packages: list,
+      dataSource: supabaseLoaded ? 'supabase' : 'staging_fallback',
+    };
+  }
+
+  /**
+   * Reads all current packages across Supabase, in-memory state, and repo/tmp staging artifacts
+   */
+  public static async getAllPackages(): Promise<AppliedSeoRecord[]> {
+    const { packages } = await this.getAllPackagesWithSource();
+    return packages;
   }
 
   /**
@@ -496,7 +596,11 @@ export class SeoActuatorService {
         priority: fallback.priority || 'CRITICAL',
         actionType: fallback.actionType || 'INTERNAL_LINK_BOOST',
         actuationScope: fallback.actuationScope,
+        deploymentRisk: fallback.deploymentRisk,
+        tradeOffSummary: fallback.tradeOffSummary,
         adversarialReview: fallback.adversarialReview,
+        livePageSnapshot: fallback.livePageSnapshot,
+        antiAiQuality: fallback.antiAiQuality,
         impressions: fallback.impressions ?? 0,
         clicks: fallback.clicks ?? 0,
         position: fallback.position ?? 0,
@@ -530,7 +634,9 @@ export class SeoActuatorService {
       lifecycleStatus: target.status,
       actuationScope: target.actuationScope,
       deploymentRisk: target.deploymentRisk,
+      tradeOffSummary: target.tradeOffSummary,
       adversarialReview: target.adversarialReview,
+      livePageSnapshot: target.livePageSnapshot,
       version: target.version || 1,
       targetPageExistingH1: target.targetPageExistingH1,
       regressionAlert: target.regressionAlert || null,

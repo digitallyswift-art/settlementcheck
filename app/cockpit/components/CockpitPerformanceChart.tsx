@@ -2,6 +2,7 @@
 
 import React, { useState, useId } from 'react';
 import { GscDailyTimeseries } from '@/lib/agentic-engine/services/gsc-client';
+import { CalendarIcon, ChartLineIcon, ChevronDownIcon, ChevronUpIcon } from './CockpitIcons';
 
 interface CockpitPerformanceChartProps {
   timeseries?: GscDailyTimeseries[];
@@ -119,8 +120,8 @@ export default function CockpitPerformanceChart({
       {/* Header Bar */}
       <div className="p-4 sm:p-5 border-b border-[#0B1F3A]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-[#0B1F3A]/5 flex items-center justify-center text-xl">
-            📈
+          <div className="w-10 h-10 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] flex items-center justify-center text-[#0B1F3A]">
+            <ChartLineIcon className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -178,10 +179,11 @@ export default function CockpitPerformanceChart({
           <button
             type="button"
             onClick={() => setIsCollapsed(!isCollapsed)}
-            className="p-2 rounded-xl border border-[#0B1F3A]/10 text-xs text-[#0B1F3A]/60 hover:text-[#0B1F3A] hover:bg-[#0B1F3A]/5 transition-colors"
+            className="p-2 rounded-xl border border-[#E5DFD3] text-xs text-[#475569] hover:text-[#0B1F3A] hover:bg-[#F7F4EE] transition-colors"
             title={isCollapsed ? 'Expand chart' : 'Collapse chart'}
+            aria-label={isCollapsed ? 'Expand chart' : 'Collapse chart'}
           >
-            {isCollapsed ? '▼' : '▲'}
+            {isCollapsed ? <ChevronDownIcon className="w-4 h-4" /> : <ChevronUpIcon className="w-4 h-4" />}
           </button>
         </div>
       </div>
@@ -254,7 +256,7 @@ export default function CockpitPerformanceChart({
             {activeDay ? (
               <div className="flex flex-wrap items-center gap-3 sm:gap-5">
                 <div className="flex items-center gap-1.5 font-mono font-bold text-[#0B1F3A]">
-                  <span>📅</span>
+                  <CalendarIcon className="w-3.5 h-3.5 text-[#0B1F3A]" />
                   <span>
                     {new Date(activeDay.date).toLocaleDateString('en-GB', {
                       weekday: 'short',

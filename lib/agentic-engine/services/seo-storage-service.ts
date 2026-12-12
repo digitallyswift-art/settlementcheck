@@ -9,7 +9,13 @@
 import fs from 'fs';
 import path from 'path';
 import { supabase } from '@/lib/supabase';
-import { AutonomousSeoActionPackage, SeoAutonomousActionRecord, SeoRunLogRecord } from '../types';
+import type { LangGraphRunTelemetry } from '../langgraph/state';
+import {
+  AutonomousSeoActionPackage,
+  LivePageSnapshotSummary,
+  SeoAutonomousActionRecord,
+  SeoRunLogRecord,
+} from '../types';
 import { SafeFs } from './safe-fs';
 
 export class SeoStorageService {
@@ -17,14 +23,15 @@ export class SeoStorageService {
   private static readonly STAGING_DIR = path.resolve('data/serp-actions/staging');
 
   /**
-   * Persists run digest and all action packages to Supabase and persistent change log
+   * Persists run digest, LangGraph telemetry, and action packages to Supabase and persistent change log
    */
   public static async persistRun(
     runId: string,
     source: string,
     metrics: { totalQueries: number; totalImpressions: number; totalClicks: number; avgCtr: number; avgPosition: number },
     packages: AutonomousSeoActionPackage[],
-    emailSent: boolean
+    emailSent: boolean,
+    telemetry?: LangGraphRunTelemetry | null
   ): Promise<{ supabaseSuccess: boolean; logPath: string }> {
     let supabaseSuccess = false;
 
@@ -43,31 +50,61 @@ export class SeoStorageService {
           actions_count: packages.length,
           staged_packages_count: packages.filter(p => p.status === 'STAGED' || p.status === 'VALIDATED').length,
           email_sent: emailSent,
-          digest_json: { metrics, packageIds: packages.map(p => p.id) },
+          digest_json: {
+            metrics,
+            packageIds: packages.map(p => p.id),
+            ...(telemetry ? { telemetry } : {}),
+          },
         };
 
-        await supabase.from('seo_run_logs').insert(runRecord);
+        const { error: runLogErr } = await supabase.from('seo_run_logs').insert(runRecord);
+        if (runLogErr) {
+          console.error('[SeoStorageService] Failed to insert seo_run_logs:', runLogErr);
+        }
 
-        // Insert individual action packages (preserving deterministic package IDs)
-        const actionRecords: SeoAutonomousActionRecord[] = packages.map(p => ({
-          id: p.id,
-          run_id: runId,
-          query: p.query,
-          action_type: p.actionType,
-          priority: p.priority,
-          status: p.status,
-          target_canonical_url: p.seoTechnicalBrief.targetCanonicalUrl,
-          calibrated_title: p.copyPackage.calibratedTitle,
-          calibrated_meta_description: p.copyPackage.calibratedMetaDescription,
-          faq_question: p.copyPackage.answerFirstFaq.question,
-          faq_answer: p.copyPackage.answerFirstFaq.answer,
-          contextual_link_snippet: p.copyPackage.contextualInternalLinkBlock.surroundingText,
-          seo_brief: { ...p.seoTechnicalBrief, packageId: p.id },
-          copy_package: p.copyPackage,
-          statutory_audit: p.statutoryAudit,
-          anti_ai_quality: p.antiAiQuality,
-        }));
+        // Insert individual action packages (preserving deterministic package IDs and LangGraph metadata)
+        const actionRecords: SeoAutonomousActionRecord[] = packages.map(p => {
+          const { livePageSnapshot: rawLiveSnap, ...briefWithoutFullSnap } = p.seoTechnicalBrief;
+          const livePageSnapshot: LivePageSnapshotSummary | undefined = rawLiveSnap
+            ? {
+                canonicalRoute: rawLiveSnap.canonicalRoute,
+                exists: rawLiveSnap.exists,
+                h1: rawLiveSnap.h1,
+                h2Count: rawLiveSnap.h2Headings.length,
+                existingFaqCount: rawLiveSnap.existingFaqQuestions.length,
+              }
+            : undefined;
 
+          return {
+            id: p.id,
+            run_id: runId,
+            query: p.query,
+            action_type: p.actionType,
+            priority: p.priority,
+            status: p.status,
+            target_canonical_url: p.seoTechnicalBrief.targetCanonicalUrl,
+            calibrated_title: p.copyPackage.calibratedTitle,
+            calibrated_meta_description: p.copyPackage.calibratedMetaDescription,
+            faq_question: p.copyPackage.answerFirstFaq.question,
+            faq_answer: p.copyPackage.answerFirstFaq.answer,
+            contextual_link_snippet: p.copyPackage.contextualInternalLinkBlock.surroundingText,
+            seo_brief: {
+              ...briefWithoutFullSnap,
+              packageId: p.id,
+              lifecycleStatus: p.status,
+              actuationScope: p.actuationScope,
+              deploymentRisk: p.deploymentRisk,
+              tradeOffSummary: p.tradeOffSummary,
+              adversarialReview: p.adversarialReview,
+              ...(livePageSnapshot ? { livePageSnapshot } : {}),
+            },
+            copy_package: p.copyPackage,
+            statutory_audit: p.statutoryAudit,
+            anti_ai_quality: p.antiAiQuality,
+          };
+        });
+
+        let actionErr: any = null;
         if (actionRecords.length > 0) {
           const { error: upsertErr } = await supabase
             .from('seo_autonomous_actions')
@@ -75,15 +112,22 @@ export class SeoStorageService {
 
           // Fallback if remote DB still has legacy UUID constraint on id column
           if (upsertErr) {
+            console.error('[SeoStorageService] Failed to upsert seo_autonomous_actions (trying legacy insert):', upsertErr);
             const legacyRecords = actionRecords.map(({ id: _omit, ...rest }) => rest);
-            await supabase.from('seo_autonomous_actions').insert(legacyRecords);
+            const { error: fallbackErr } = await supabase
+              .from('seo_autonomous_actions')
+              .insert(legacyRecords);
+            if (fallbackErr) {
+              console.error('[SeoStorageService] Legacy insert into seo_autonomous_actions failed:', fallbackErr);
+              actionErr = fallbackErr;
+            }
           }
         }
 
-        supabaseSuccess = true;
+        supabaseSuccess = !runLogErr && !actionErr;
       }
     } catch (dbErr) {
-      console.warn('Supabase SEO audit log insertion warning (fallback to disk log):', dbErr);
+      console.error('[SeoStorageService] Supabase SEO audit log insertion failed (fallback to disk log):', dbErr);
     }
 
     // 2. Persist to local cumulative CHANGE_LOG.md
