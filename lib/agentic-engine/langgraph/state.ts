@@ -56,6 +56,89 @@ export interface LangGraphTraceEvent {
   timestamp: string;
 }
 
+export interface LangGraphSelectionDetail {
+  canonicalRoute: string;
+  primaryQuery: string;
+  slotType: string;
+  diagnosis: string;
+  weightedPosition: number;
+  totalImpressions: number;
+  totalClicks: number;
+  observedCtrPct: number;
+  expectedCtrPct: number;
+  opportunityScore: number;
+}
+
+export interface LangGraphSelectionSummary {
+  mode: 'smart_select' | 'legacy';
+  rawQueries: number;
+  cleanedQueries: number;
+  uniquePagesEvaluated: number;
+  qualifiedCandidates: number;
+  selectedCount: number;
+  excludedCount: number;
+  excludedByReason: Record<string, number>;
+  selectedDetails: LangGraphSelectionDetail[];
+}
+
+export interface LangGraphPackageExecutionTrace {
+  packageId: string;
+  query: string;
+  canonicalRoute: string;
+  steps: string[];
+  revisions: number;
+  criticVerdict: string;
+  criticSummary: string;
+  livePageH1: string | null;
+  livePageH2Count: number;
+  livePageFaqCount: number;
+}
+
+export interface LangGraphRunTelemetry {
+  runId: string;
+  timestamp: string;
+  engine: 'LangGraph 2-Agent + Deterministic Gate';
+  subgraphNodeCount: number;
+  gsc: {
+    source: string;
+    startDate: string;
+    endDate: string;
+    totalQueries: number;
+    totalClicks: number;
+    totalImpressions: number;
+  };
+  selection: LangGraphSelectionSummary | null;
+  execution: {
+    totalTransitions: number;
+    totalDurationMs: number;
+    nodeRuns: {
+      seo_strategist_writer: number;
+      deterministic_safety_gate: number;
+      adversarial_seo_critic: number;
+      hitl_risk_gate: number;
+      finalize_package: number;
+    };
+    selfCorrections: number;
+    criticVerdicts: {
+      approvedAsIs: number;
+      counterPlanRecommended: number;
+      vetoDestructive: number;
+    };
+    livePagesRead: number;
+    validatedCount: number;
+    rejectedCount: number;
+    avgAntiAiScore: number;
+    perPackage: LangGraphPackageExecutionTrace[];
+  };
+  aiGateway: {
+    liveCalls: number;
+    retries: number;
+    providerFailures: number;
+    mockFallbacks: number;
+    providerSuccesses: Record<string, number>;
+  };
+}
+
 const appendReducer = <T>(prev: T[], next: T[]): T[] => [...prev, ...next];
 
 /**
@@ -195,6 +278,10 @@ export const SeoWorkflowState = Annotation.Root({
     reducer: (_prev, next) => next,
     default: () => [],
   }),
+  selectionSummary: Annotation<LangGraphSelectionSummary | null>({
+    reducer: (_prev, next) => next,
+    default: () => null,
+  }),
   packages: Annotation<AutonomousSeoActionPackage[]>({
     reducer: appendReducer,
     default: () => [],
@@ -204,6 +291,10 @@ export const SeoWorkflowState = Annotation.Root({
     default: () => [],
   }),
   result: Annotation<SeoOrchestrationResult | null>({
+    reducer: (_prev, next) => next,
+    default: () => null,
+  }),
+  telemetry: Annotation<LangGraphRunTelemetry | null>({
     reducer: (_prev, next) => next,
     default: () => null,
   }),

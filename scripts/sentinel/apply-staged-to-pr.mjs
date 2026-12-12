@@ -16,6 +16,7 @@ import path from 'path';
 const DRY_RUN = process.argv.includes('--dry-run');
 const STAGED_JSON_PATH = path.resolve('data/serp-actions/staging/latest-staged-actions.json');
 const PR_SUMMARY_PATH = path.resolve('data/serp-actions/staging/latest-pr-summary.md');
+const PR_SUMMARY_JSON_PATH = path.resolve('data/serp-actions/staging/latest-pr-summary.json');
 
 // Only low-risk content/guide routes may be auto-edited by the PR bot.
 // Core calculator logic, statutory rates, auth, APIs, and config are strictly excluded.
@@ -273,7 +274,7 @@ function main() {
     `### ⏭️ Skipped / Held for Review`,
     needsAttention.length > 0
       ? needsAttention.map((s) => `- **For "${s.query}"**: ${s.reason}`).join('\n')
-      : `- Nothing needed from you today — all checks passed and eligible updates are already live.`,
+      : `- Nothing needed from you today - all checks passed and eligible updates are already live.`,
     ``,
     `### 🛡️ Deterministic Quality Gates`,
     `- \`npm run verify\` (\`tsc\`, \`evals\`, \`audit:legal\`, \`audit:copy\`, \`audit:titles\`, \`check:links\`, \`lint:audit\`) must pass.`,
@@ -281,8 +282,20 @@ function main() {
   ];
 
   const summaryMd = summaryLines.join('\n');
+  const structuredPrSummary = {
+    runTimestamp: timestamp,
+    packagesEvaluated: packages.length,
+    appliedCount: appliedActions.length,
+    alreadyUpToDateCount: alreadyUpToDate.length,
+    needsAttentionCount: needsAttention.length,
+    appliedActions,
+    alreadyUpToDate,
+    needsAttention,
+  };
+
   if (!DRY_RUN) {
     fs.writeFileSync(PR_SUMMARY_PATH, summaryMd, 'utf-8');
+    fs.writeFileSync(PR_SUMMARY_JSON_PATH, JSON.stringify(structuredPrSummary, null, 2), 'utf-8');
   }
 
   console.log(summaryMd);

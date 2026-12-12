@@ -11,6 +11,8 @@
 
 import path from 'path';
 import { END, MemorySaver, Send, START, StateGraph } from '@langchain/langgraph';
+import { getAiGatewayStats } from '../../ai/gateway';
+import { normalizeCanonicalPath } from '../guardrails/seo-blast-radius-guard';
 import {
   type SeoOrchestrationResult,
   SeoWorkflowOrchestrator,
@@ -23,6 +25,9 @@ import { SeoStorageService } from '../services/seo-storage-service';
 import type { AutonomousSeoActionPackage } from '../types';
 import { buildConsolidatedOpportunitySubgraph } from './consolidated-opportunity-subgraph';
 import {
+  type LangGraphPackageExecutionTrace,
+  type LangGraphRunTelemetry,
+  type LangGraphSelectionSummary,
   type LangGraphTraceEvent,
   SeoWorkflowState,
   type SeoWorkflowStateType,
@@ -41,6 +46,7 @@ async function pullAndClusterNode(
   const startedAt = Date.now();
 
   let opportunities: SeoAuditContext[];
+  let selectionSummary: LangGraphSelectionSummary;
   let routingDecision: string;
 
   if (state.usePortfolioSelector) {
@@ -50,17 +56,69 @@ async function pullAndClusterNode(
     opportunities = selection.selected.map(pick =>
       SeoOpportunitySelector.toSeoAuditContext(pick)
     );
+
+    const excludedByReason: Record<string, number> = {};
+    for (const ex of selection.excluded) {
+      excludedByReason[ex.reason] = (excludedByReason[ex.reason] || 0) + 1;
+    }
+
+    selectionSummary = {
+      mode: 'smart_select',
+      rawQueries: selection.stats.rawRows,
+      cleanedQueries: selection.stats.cleanedRows,
+      uniquePagesEvaluated: selection.stats.uniquePagesEvaluated,
+      qualifiedCandidates: selection.stats.qualifiedCandidates,
+      selectedCount: selection.stats.selectedCount,
+      excludedCount: selection.stats.excludedCount,
+      excludedByReason,
+      selectedDetails: selection.selected.map(pick => ({
+        canonicalRoute: pick.canonicalRoute,
+        primaryQuery: pick.primaryQuery,
+        slotType: pick.slotType,
+        diagnosis: pick.diagnosis,
+        weightedPosition: pick.weightedPosition,
+        totalImpressions: pick.totalImpressions,
+        totalClicks: pick.totalClicks,
+        observedCtrPct: pick.observedCtrPct,
+        expectedCtrPct: pick.expectedCtrPct,
+        opportunityScore: pick.opportunityScore,
+      })),
+    };
+
     routingDecision = `smart_select: ${opportunities.length} selected (${selection.stats.uniquePagesEvaluated} unique pages, ${selection.stats.qualifiedCandidates} qualified, ${selection.stats.excludedCount} excluded, limit=${state.limit})`;
   } else {
     opportunities = SeoWorkflowOrchestrator.extractOpportunities(
       state.gscData.rows,
       state.limit
     );
+    selectionSummary = {
+      mode: 'legacy',
+      rawQueries: state.gscData.rows.length,
+      cleanedQueries: state.gscData.rows.length,
+      uniquePagesEvaluated: new Set(opportunities.map(o => o.targetUrl || o.query)).size,
+      qualifiedCandidates: opportunities.length,
+      selectedCount: opportunities.length,
+      excludedCount: Math.max(0, state.gscData.rows.length - opportunities.length),
+      excludedByReason: {},
+      selectedDetails: opportunities.map(opp => ({
+        canonicalRoute: normalizeCanonicalPath(opp.targetUrl || '/'),
+        primaryQuery: opp.query,
+        slotType: 'LEGACY',
+        diagnosis: opp.position >= 10.5 ? 'STRIKING_DISTANCE' : 'SNIPPET_UNDERPERFORMER',
+        weightedPosition: opp.position,
+        totalImpressions: opp.impressions,
+        totalClicks: opp.clicks,
+        observedCtrPct: opp.ctr,
+        expectedCtrPct: opp.ctr,
+        opportunityScore: opp.impressions,
+      })),
+    };
     routingDecision = `extracted ${opportunities.length} opportunities (limit=${state.limit})`;
   }
 
   return {
     opportunities,
+    selectionSummary,
     traceEvents: [
       {
         node: 'pull_and_cluster',
@@ -111,9 +169,109 @@ async function aggregateAndStageNode(
 
   const stagedJsonPath = path.join(STAGING_DIR, 'latest-staged-actions.json');
   const stagedMarkdownPath = path.join(STAGING_DIR, 'latest-staged-actions.md');
+  const stagedTelemetryPath = path.join(STAGING_DIR, 'latest-run-telemetry.json');
+
+  const nodeRuns = {
+    seo_strategist_writer: 0,
+    deterministic_safety_gate: 0,
+    adversarial_seo_critic: 0,
+    hitl_risk_gate: 0,
+    finalize_package: 0,
+  };
+  let selfCorrections = 0;
+  for (const ev of state.traceEvents) {
+    if (ev.node in nodeRuns) {
+      nodeRuns[ev.node as keyof typeof nodeRuns]++;
+    }
+    if (ev.node === 'deterministic_safety_gate' && ev.routingDecision?.startsWith('RETRY')) {
+      selfCorrections++;
+    }
+  }
+
+  const criticVerdicts = {
+    approvedAsIs: 0,
+    counterPlanRecommended: 0,
+    vetoDestructive: 0,
+  };
+  for (const pkg of sortedPackages) {
+    const verdict = pkg.adversarialReview?.verdict;
+    if (verdict === 'APPROVED_AS_IS') criticVerdicts.approvedAsIs++;
+    else if (verdict === 'COUNTER_PLAN_RECOMMENDED') criticVerdicts.counterPlanRecommended++;
+    else if (verdict === 'VETO_DESTRUCTIVE') criticVerdicts.vetoDestructive++;
+  }
+
+  const livePagesRead = sortedPackages.filter(p =>
+    Boolean(p.seoTechnicalBrief.livePageSnapshot?.exists)
+  ).length;
+  const avgAntiAiScore =
+    sortedPackages.length > 0
+      ? Math.round(
+          (sortedPackages.reduce((acc, p) => acc + p.antiAiQuality.authenticityScore, 0) /
+            sortedPackages.length) *
+            10
+        ) / 10
+      : 0;
+
+  const perPackage: LangGraphPackageExecutionTrace[] = sortedPackages.map((pkg, idx) => {
+    const pkgOrderIdx = extractPackageOrderIndex(pkg.id);
+    const oppIdx = Number.isFinite(pkgOrderIdx) && pkgOrderIdx > 0 ? pkgOrderIdx - 1 : idx;
+    const pkgTraces = state.traceEvents.filter(e => e.opportunityIndex === oppIdx);
+    const liveSnap = pkg.seoTechnicalBrief.livePageSnapshot;
+    const maxRev = pkgTraces.reduce(
+      (m, e) => (typeof e.revisionCount === 'number' && e.revisionCount > m ? e.revisionCount : m),
+      0
+    );
+    return {
+      packageId: pkg.id,
+      query: pkg.query,
+      canonicalRoute: normalizeCanonicalPath(pkg.seoTechnicalBrief.targetCanonicalUrl),
+      steps: pkgTraces.map(e => e.node),
+      revisions: maxRev,
+      criticVerdict: pkg.adversarialReview?.verdict || 'NOT_RUN',
+      criticSummary:
+        pkg.adversarialReview?.executiveSummary ||
+        pkg.tradeOffSummary?.whyTriggered ||
+        'Passed deterministic gates.',
+      livePageH1: liveSnap?.exists ? liveSnap.h1 : null,
+      livePageH2Count: liveSnap?.exists ? liveSnap.h2Headings.length : 0,
+      livePageFaqCount: liveSnap?.exists ? liveSnap.existingFaqQuestions.length : 0,
+    };
+  });
+
+  const aggregateDurationMs = Date.now() - startedAt;
+  const telemetry: LangGraphRunTelemetry = {
+    runId: state.runId,
+    timestamp: state.timestamp,
+    engine: 'LangGraph 2-Agent + Deterministic Gate',
+    subgraphNodeCount: 5,
+    gsc: {
+      source: state.gscData.source,
+      startDate: state.gscData.startDate,
+      endDate: state.gscData.endDate,
+      totalQueries: state.gscData.rows.length,
+      totalClicks: state.gscData.totalClicks,
+      totalImpressions: state.gscData.totalImpressions,
+    },
+    selection: state.selectionSummary,
+    execution: {
+      totalTransitions: state.traceEvents.length + 1,
+      totalDurationMs:
+        Date.now() - new Date(state.timestamp).getTime() || aggregateDurationMs,
+      nodeRuns,
+      selfCorrections,
+      criticVerdicts,
+      livePagesRead,
+      validatedCount: passedCount,
+      rejectedCount: failedCount,
+      avgAntiAiScore,
+      perPackage,
+    },
+    aiGateway: getAiGatewayStats(),
+  };
 
   if (!state.dryRun) {
     SafeFs.writeFileSyncSafe(stagedJsonPath, JSON.stringify(sortedPackages, null, 2), 'utf-8');
+    SafeFs.writeFileSyncSafe(stagedTelemetryPath, JSON.stringify(telemetry, null, 2), 'utf-8');
 
     const markdownContent = SeoWorkflowOrchestrator.formatMarkdownStagingDigest(
       state.runId,
@@ -168,10 +326,11 @@ async function aggregateAndStageNode(
 
   return {
     result,
+    telemetry,
     traceEvents: [
       {
         node: 'aggregate_and_stage',
-        durationMs: Date.now() - startedAt,
+        durationMs: aggregateDurationMs,
         routingDecision: state.dryRun
           ? `dry_run=true (${passedCount} VALIDATED, ${failedCount} REJECTED)`
           : `persisted (${passedCount} VALIDATED, ${failedCount} REJECTED)`,
@@ -217,6 +376,7 @@ export interface LangGraphSeoExecutionOutput {
   result: SeoOrchestrationResult;
   traceEvents: LangGraphTraceEvent[];
   threadId: string;
+  telemetry: LangGraphRunTelemetry | null;
 }
 
 /**
@@ -256,5 +416,6 @@ export async function executeLangGraphSeoWorkflow(
     result: finalState.result,
     traceEvents: finalState.traceEvents,
     threadId,
+    telemetry: finalState.telemetry ?? null,
   };
 }

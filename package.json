@@ -16,7 +16,7 @@
     "sentinel:langgraph": "npx tsx scripts/sentinel/run-seo-langgraph.ts",
     "sentinel:apply": "node scripts/sentinel/apply-staged-to-pr.mjs",
     "sentinel:digest": "npx tsx scripts/sentinel/run-seo-orchestrator.ts --email",
-    "sentinel:email": "node scripts/sentinel/send-digest-email.mjs",
+    "sentinel:email": "npx tsx scripts/sentinel/send-digest-email.ts",
     "sentinel:index": "node scripts/sentinel/test-indexing-api.mjs",
     "sentinel:indexnow": "node scripts/sentinel/indexnow-ping.mjs",
     "sentinel:canary": "npx tsx scripts/sentinel/synthetic-canary.ts",

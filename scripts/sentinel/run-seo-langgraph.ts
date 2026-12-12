@@ -409,7 +409,7 @@ async function main(): Promise<void> {
 
   if (sendEmail && !dryRun) {
     console.log('--email flag detected. Dispatching stakeholder intelligence digest...');
-    execSync('node scripts/sentinel/send-digest-email.mjs', { stdio: 'inherit' });
+    execSync('npx tsx scripts/sentinel/send-digest-email.ts', { stdio: 'inherit' });
   }
 }
 
