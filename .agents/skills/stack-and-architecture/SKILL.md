@@ -1,6 +1,9 @@
 ---
 name: stack-and-architecture
-description: Technical architecture, Next.js 14 App Router layout, Tailwind CSS color tokens, font tokens, and development standards for SettlementCheck.co.uk.
+description: >-
+  Next.js 14 App Router layout, Tailwind CSS brand tokens, typography, and env
+  var boundaries for SettlementCheck.co.uk. Do NOT use for CRO layout rules
+  (use pages-and-components) or statutory math (use calculator-and-data).
 ---
 
 # SettlementCheck — Stack & Architecture Skill

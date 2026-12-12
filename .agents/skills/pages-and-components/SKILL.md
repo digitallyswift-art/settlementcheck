@@ -1,85 +1,33 @@
 ---
 name: pages-and-components
-description: UI component catalog, page routing contracts, Conversion Rate Optimization (CRO) rules, and LeadForm state machine for SettlementCheck.
+description: >-
+  UI component catalog, Calculator-to-Results URL contracts, CRO layout rules,
+  and LeadForm state machine for SettlementCheck. Do NOT use for Tailwind
+  design tokens (use stack-and-architecture) or GA4 funnel audits (use cro-architect).
 ---
 
 # SettlementCheck — Pages & Components Skill
 
-Component catalog, URL search param contracts, CRO layout rules, and user interaction states.
+URL search param contracts, CRO layout rules, and LeadForm interaction states.
 
-## 1. Component Map
+For the full component map, alternating background tokens, verdict badge themes, and shared input contracts, read [Component Map, Tokens & Shared Input Contracts](./references/component-contracts.md).
 
-| File | What it renders |
-| :--- | :--- |
-| `app/HomeClient.tsx` | Hero (pill + H1 + stats), How It Works, Trust, FAQ, CTA banner |
-| `components/Calculator.tsx` | 6-field calculator card (salary, years, age, offer, reason, discrimination) |
-| `components/LeadForm.tsx` | Lead capture form (first name, email, phone, contact time, consent) |
-| `app/results/ResultsClient.tsx` | Verdict card, breakdown, discrimination flag, testimonial, lead form |
-| `components/Nav.tsx` | Sticky nav, desktop links, mobile hamburger |
-| `components/Footer.tsx` | Footer with statutory legal disclaimer |
-| `components/FaqAccordion.tsx` | Accessible FAQ accordion (homepage and how-it-works page) |
-| `components/PostcodeInput.tsx` | UK postcode lookup (`postcodes.io`); supports `id`, `variant` (`typeform` \| `boxed`), `initialValidLabel` |
-| `app/for-solicitors/ForSolicitorsClient.tsx` | B2B solicitor panel sales page, sample statutory dossiers, and 2-step SRA registration wizard |
-| `lib/calculations.ts` | `getVerdict()` - all calculator logic (do not duplicate) |
+## 1. Calculator → Results URL Contract
 
----
+The calculator submits to `/results/` with canonical query params: `salary`, `years`/`yearsNum`, `months`/`monthsNum`, `age`, `offer`, `reason`, `discrimination`, `jurisdiction`, `sourceGuide` (also accepting legacy `tenure`/`dispute` aliases on ingress). `ResultsClient.tsx` reads these params, invokes `getVerdict()` from `lib/calculations.ts`, and renders the breakdown.
 
-## 2. Calculator → Results URL Contract
+## 2. CRO Layout Rules
 
-The calculator submits to `/results/` with these query parameters:
-`salary`, `years`, `age`, `offer`, `reason`, `discrimination`
+1. **Calculator is Hero**: Visible without scrolling on mobile above the fold.
+2. **Value Before Commitment**: Show statutory estimate immediately; never email-gate the result.
+3. **Employer Fee Reassurance**: Appear in hero subtext, stats bar (£0), result page, FAQ, and footer (with s.203(3) capped-contribution accuracy).
+4. **Lead Form Simplicity**: Max 5 fields (first name, email, phone, preferred contact time, consent checkbox).
+5. **Zero Lead Form on Homepage**: Reserve lead capture for `/results/` or `/get-matched/` after initial value.
+6. **Factual Urgency**: Reference 10-day ACAS guidance; zero artificial countdown timers.
+7. **Trust Signals Above Fold**: Statutory/regulatory anchors only (SRA-regulated panel, April 2026 rates, ERA 1996 s.203(3)). Never fabricate scores or user counts.
 
-`ResultsClient.tsx` reads these parameters, executes `getVerdict()`, and renders the verdict breakdown.
+## 3. Lead Form States (`ResultsClient`)
 
----
-
-## 3. CRO Rules (Conversion Rate Optimization)
-
-1. **Calculator is Hero**: Visible without scrolling on mobile devices above the fold.
-2. **Value Before Commitment**: The statutory estimate and verdict are shown immediately *before* requesting any user contact details (never email gate the result).
-3. **Employer Fee Reassurance**: "Your employer pays" appears in: hero subtext, stats bar (£0), result page, FAQ, and footer.
-4. **Lead Form Simplicity**: Maximum 5 fields (first name, email, phone, preferred contact time, consent checkbox).
-5. **Zero Lead Form on Homepage**: Lead capture is reserved for `/results/` after the user has received initial value.
-6. **Factual Urgency**: 10-day ACAS reasonable timeframe referenced in subtext; no artificial countdown timers.
-7. **Trust Signals Above Fold**: Statutory and regulatory anchors only (SRA-regulated panel · April 2026 statutory rates · Employer fee contribution standard under ERA 1996 s.203(3)). Never hardcode fabricated review scores or user-count vanity metrics.
-
----
-
-## 4. Lead Form States (`ResultsClient`)
-
-- **STATE 1 — Form Entry**: Validate inputs → `POST /api/send-otp` (triggers 6-digit code via Resend).
-- **STATE 2 — OTP Verification**: 6-digit code entry, 60s resend countdown, "Wrong email? Go back" action.
-- **STATE 3 — Success**: Green-free verified badge, "A specialist solicitor will contact you within 24 hours", no further action required.
-
----
-
-## 5. Alternating Background Tokens
-
-```text
-bg-paper      #F7F4EE  — Hero, about, how-it-works sections
-bg-paper-2    #EFEAE0  — Stats bar, trust section, FAQ (with border-y border-rule)
-bg-card       #FFFFFF  — Card interiors
-#0B1F3A                — CTA banner (Navy)
-```
-
----
-
-## 6. Verdict Badge Theme
-
-| Verdict | Background | Border | Badge Text |
-| :--- | :--- | :--- | :--- |
-| `BELOW_MINIMUM` | `crimson-tint` | `crimson` | Action recommended |
-| `BELOW_TYPICAL` | `amber-tint` | `amber` | Worth reviewing |
-| `WITHIN_RANGE` | `sage-tint` | `sage` | Looks reasonable |
-| `ABOVE_TYPICAL` | `sage-tint` | `sage` | Strong offer |
-
----
-
-## 7. Shared Input & Form Contracts
-
-- **`PostcodeInput`**:
-  - Use `variant="boxed"` inside standard card forms (e.g. `/for-solicitors/`) and `variant="typeform"` (default) inside Typeform slides (`/get-matched/`, `EmployeeLeadTypeform`).
-  - Always pass `id` paired with `<label htmlFor="...">`, and pass `initialValidLabel` when mounting with a pre-validated postcode so it renders as valid without re-fetching.
-  - Keep `placeholder` concise (`e.g. M2 5PF`); never duplicate the example in helper text below the input.
-  - Callback props (`onValidated`) are stored in refs internally to avoid infinite `postcodes.io` lookup loops.
-- **Multi-Step Forms**: Wrap each step in `<form onSubmit>` with a `type="submit"` primary button, use `<fieldset>`/`<legend>` + `aria-pressed` for button option groups, and compute progress bar percentages from actual completed required fields.
+- **STATE 1 — Form Entry**: Validate inputs → `POST /api/send-otp` (6-digit code via Resend).
+- **STATE 2 — OTP Verification**: 6-digit code entry, 60s resend countdown, `"Wrong email? Go back"` action.
+- **STATE 3 — Success**: Green-free verified badge, `"A specialist solicitor will contact you within 24 hours"`.

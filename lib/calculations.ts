@@ -45,6 +45,39 @@ export interface VerdictResult {
 }
 
 import { STATUTORY_RATES, getRatesForDate, VENTO_BANDS_2026_27 } from './statutory-rates';
+import {
+  calculateTotalIncomeTax,
+  getTaxRate,
+  calcPensionSacrifice,
+  type PensionSacrificeResult,
+} from './calculations/tax-calculator';
+import {
+  calcProtectiveAward,
+  type ProtectiveAwardParams,
+  type ProtectiveAwardResult,
+  calcNhsExit,
+  type NhsExitParams,
+  type NhsExitResult,
+  calcPipExit,
+  type PipExitParams,
+  type PipExitResult,
+} from './calculations/specialized-calculators';
+
+export {
+  calculateTotalIncomeTax,
+  getTaxRate,
+  calcPensionSacrifice,
+  type PensionSacrificeResult,
+  calcProtectiveAward,
+  type ProtectiveAwardParams,
+  type ProtectiveAwardResult,
+  calcNhsExit,
+  type NhsExitParams,
+  type NhsExitResult,
+  calcPipExit,
+  type PipExitParams,
+  type PipExitResult,
+};
 
 // ERA 1996 s.227 — weekly pay cap, England/Scotland/Wales.
 export const WEEKLY_CAP_GB = STATUTORY_RATES.weeklyCapGB;
@@ -138,45 +171,6 @@ export function calcNotice(
     weeksUsed,
     isContractual: cleanContractual > statWeeks,
   };
-}
-
-// ITEPA 2003 / Income Tax Act 2007: England/Wales/NI progressive tax bands
-// Personal Allowance: £12,570 (tapered by £1 for every £2 of income above £100,000)
-// Basic Rate: 20% on taxable income up to £37,700 (£12,571 to £50,270)
-// Higher Rate: 40% on taxable income between £37,700 and £112,570 (£50,271 to £125,140)
-// Personal Allowance Taper (60% effective marginal trap): £100,001 to £125,140
-// Additional Rate: 45% on income above £125,140
-export function calculateTotalIncomeTax(grossAnnual: number): number {
-  if (grossAnnual <= 12570) return 0;
-  if (grossAnnual <= 50270) {
-    return (grossAnnual - 12570) * 0.20;
-  }
-  if (grossAnnual <= 100000) {
-    const basicTax = (50270 - 12570) * 0.20; // £7,540
-    return basicTax + (grossAnnual - 50270) * 0.40;
-  }
-  if (grossAnnual <= 125140) {
-    const basicTax = (50270 - 12570) * 0.20; // £7,540
-    const higherTax = (100000 - 50270) * 0.40; // £19,892
-    // 60% effective marginal rate due to £1 allowance reduction per £2 earnings
-    return basicTax + higherTax + (grossAnnual - 100000) * 0.60;
-  }
-  // Additional rate 45% (Personal allowance fully tapered to £0 at £125,140)
-  const basicTax = (50270 - 12570) * 0.20; // £7,540
-  const higherTax = (100000 - 50270) * 0.40; // £19,892
-  const trapTax = (125140 - 100000) * 0.60; // £15,084
-  return basicTax + higherTax + trapTax + (grossAnnual - 125140) * 0.45;
-}
-
-// ITEPA 2003: derive baseline marginal income tax rate from gross annual salary.
-// Accounts for the UK Personal Allowance tapering (the 60% tax trap between £100,000 and £125,140).
-// Uses England/Wales/NI bands as baseline (Scottish bands differ: flagged in UI).
-export function getTaxRate(grossAnnual: number): number {
-  if (grossAnnual <= 0) return 0;
-  if (grossAnnual <= 50_270) return 0.20;  // basic rate
-  if (grossAnnual <= 100_000) return 0.40; // higher rate (before personal allowance tapering)
-  if (grossAnnual <= 125_140) return 0.60; // 60% tax trap (tapering of personal allowance by £1 for every £2 earned)
-  return 0.45;                              // additional rate (personal allowance is already £0)
 }
 
 /* ── Main calculation function ─────────────────────────────────── */
@@ -325,294 +319,3 @@ export function formatCurrency(n: number): string {
   if (!isFinite(n)) return '£-';
   return '£' + Math.round(n).toLocaleString('en-GB');
 }
-
-export interface PensionSacrificeResult {
-  taxSaved: number;
-  pensionGrowth: number;
-  cashNetReduction: number;
-  netWealthBenefit: number;
-}
-
-export function calcPensionSacrifice(
-  taxableTermination: number,
-  sacrificeAmount: number,
-  salary: number,
-): PensionSacrificeResult {
-  const currentTaxable = salary + taxableTermination;
-  const newTaxable = currentTaxable - sacrificeAmount;
-
-  const currentTax = calculateTotalIncomeTax(currentTaxable);
-  const newTax = calculateTotalIncomeTax(newTaxable);
-  const taxSaved = Math.max(0, Math.round(currentTax - newTax));
-
-  const pensionGrowth = sacrificeAmount;
-  const cashNetReduction = Math.max(0, Math.round(sacrificeAmount - taxSaved));
-  const netWealthBenefit = taxSaved;
-
-  return {
-    taxSaved,
-    pensionGrowth,
-    cashNetReduction,
-    netWealthBenefit,
-  };
-}
-
-/* ── Protective Award Engine (TULRCA 1992 s.189) ─────────────────── */
-
-export interface ProtectiveAwardParams {
-  salary: number; // gross annual salary
-  daysAwarded?: number; // up to 90 days (TULRCA 1992 s.189)
-  employerStatus?: 'solvent' | 'insolvent';
-  jurisdiction?: 'GB' | 'NI';
-  employeesProposed?: number; // 20-99 (30 days consultation) or 100+ (45 days)
-}
-
-export interface ProtectiveAwardResult {
-  daysAwarded: number;
-  weeksAwarded: number;
-  weeklyGrossPay: number;
-  solventAward: number;
-  insolventAward: number;
-  insolventShortfall: number;
-  weeklyCapUsed: number;
-  maxInsolvencyWeeks: number;
-  isCollectiveThresholdMet: boolean;
-  statutoryConsultationPeriod: number; // 30 days (20-99) or 45 days (100+)
-  taxFreeAmount: number;
-  taxableAmount: number;
-  estimatedTax: number;
-  estimatedNet: number;
-}
-
-export function calcProtectiveAward({
-  salary,
-  daysAwarded = 90,
-  employerStatus = 'solvent',
-  jurisdiction = 'GB',
-  employeesProposed = 20,
-}: ProtectiveAwardParams): ProtectiveAwardResult {
-  const cappedDays = Math.min(Math.max(1, daysAwarded), 90);
-  const weeksAwarded = Number((cappedDays / 7).toFixed(2));
-  const weeklyGrossPay = Math.round(salary / 52);
-  const weeklyCapUsed = jurisdiction === 'NI' ? WEEKLY_CAP_NI : WEEKLY_CAP_GB;
-
-  // Solvent employer: uncapped actual gross pay for days awarded
-  const solventAward = Math.round((salary / 52) * (cappedDays / 7));
-
-  // Insolvent employer: paid by Insolvency Service, capped at 8 weeks and statutory weekly cap
-  const maxInsolvencyWeeks = 8;
-  const insolventWeeksUsed = Math.min(maxInsolvencyWeeks, cappedDays / 7);
-  const insolventWeeklyPay = Math.min(weeklyGrossPay, weeklyCapUsed);
-  const insolventAward = Math.round(insolventWeeklyPay * insolventWeeksUsed);
-  const insolventShortfall = Math.max(0, solventAward - insolventAward);
-
-  const isCollectiveThresholdMet = employeesProposed >= 20;
-  const statutoryConsultationPeriod = employeesProposed >= 100 ? 45 : employeesProposed >= 20 ? 30 : 0;
-
-  // Selected award based on employer status
-  const effectiveGrossAward = employerStatus === 'insolvent' ? insolventAward : solventAward;
-
-  // Tax treatment under HMRC EIM02550 and ITEPA 2003 s.62:
-  // Protective awards under TULRCA 1992 s.189 are taxable as remuneration/earnings.
-  // They are not termination compensation under s.401, so the s.403 £30,000 exemption does not apply.
-  // Subject to standard PAYE income tax and Class 1 National Insurance.
-  const taxFreeAmount = 0;
-  const taxableAmount = effectiveGrossAward;
-  const baseSalaryTax = calculateTotalIncomeTax(salary);
-  const totalTaxWithAward = calculateTotalIncomeTax(salary + taxableAmount);
-  const estimatedTax = Math.max(0, Math.round(totalTaxWithAward - baseSalaryTax));
-  const estimatedNet = effectiveGrossAward - estimatedTax;
-
-  return {
-    daysAwarded: cappedDays,
-    weeksAwarded,
-    weeklyGrossPay,
-    solventAward,
-    insolventAward,
-    insolventShortfall,
-    weeklyCapUsed,
-    maxInsolvencyWeeks,
-    isCollectiveThresholdMet,
-    statutoryConsultationPeriod,
-    taxFreeAmount,
-    taxableAmount,
-    estimatedTax,
-    estimatedNet,
-  };
-}
-
-/* ── NHS Agenda for Change & MARS Engine (AfC s.16 / s.17) ────────── */
-
-export interface NhsExitParams {
-  salary: number; // gross annual salary
-  yearsOfService: number; // reckonable NHS continuous service
-  exitType?: 'afc_redundancy' | 'mars' | 'statutory_only';
-  customExGratia?: number; // any additional special severance payment
-}
-
-export interface NhsExitResult {
-  monthlyGrossPay: number;
-  monthsAwarded: number;
-  grossAward: number;
-  statutoryRedundancyEquivalent: number;
-  afcEnhancement: number; // difference between AfC and statutory floor
-  treasuryApprovalRequired: boolean; // true if any ex-gratia or package >= £100k
-  requiresMinisterialApproval: boolean; // true if package >= £100k or salary >= £150k
-  taxFreeAmount: number;
-  taxableAmount: number;
-  estimatedTax: number;
-  estimatedNet: number;
-}
-
-export function calcNhsExit({
-  salary,
-  yearsOfService,
-  exitType = 'afc_redundancy',
-  customExGratia = 0,
-}: NhsExitParams): NhsExitResult {
-  const monthlyGrossPay = Math.round(salary / 12);
-  const years = Math.max(0, Math.floor(yearsOfService));
-
-  let monthsAwarded = 0;
-  let basePayout = 0;
-
-  if (exitType === 'afc_redundancy') {
-    // AfC Section 16: minimum 2 years service, 1 month per year, max 24 months
-    monthsAwarded = years >= 2 ? Math.min(years, 24) : 0;
-    basePayout = Math.round(monthlyGrossPay * monthsAwarded);
-  } else if (exitType === 'mars') {
-    // AfC Section 17 MARS: 1 month per year, typically max 21 months
-    monthsAwarded = years >= 1 ? Math.min(years, 21) : 0;
-    basePayout = Math.round(monthlyGrossPay * monthsAwarded);
-  } else {
-    // Statutory only
-    monthsAwarded = 0;
-    basePayout = 0;
-  }
-
-  // Statutory redundancy benchmark for comparison (assuming mid-age multiplier 1.0)
-  const statYears = Math.min(years, 20);
-  const statutoryRedundancyEquivalent = Math.round(Math.min(salary / 52, WEEKLY_CAP_GB) * statYears);
-
-  const grossAward = basePayout + customExGratia;
-  const afcEnhancement = Math.max(0, grossAward - statutoryRedundancyEquivalent);
-
-  // Treasury thresholds:
-  // Any Special Severance Payment (ex-gratia) requires DHSC & Treasury sign-off.
-  // Exit packages >= £100,000 or salary >= £150,000 require Ministerial approval.
-  const requiresMinisterialApproval = grossAward >= 100000 || salary >= 150000;
-  const treasuryApprovalRequired = requiresMinisterialApproval || customExGratia > 0;
-
-  // Tax treatment under ITEPA 2003 s.403 (first £30,000 tax-free)
-  const taxFreeAmount = Math.min(grossAward, TAX_FREE_FLOOR);
-  const taxableAmount = Math.max(0, grossAward - TAX_FREE_FLOOR);
-  const baseSalaryTax = calculateTotalIncomeTax(salary);
-  const totalTaxWithExit = calculateTotalIncomeTax(salary + taxableAmount);
-  const estimatedTax = Math.max(0, Math.round(totalTaxWithExit - baseSalaryTax));
-  const estimatedNet = grossAward - estimatedTax;
-
-  return {
-    monthlyGrossPay,
-    monthsAwarded,
-    grossAward,
-    statutoryRedundancyEquivalent,
-    afcEnhancement,
-    treasuryApprovalRequired,
-    requiresMinisterialApproval,
-    taxFreeAmount,
-    taxableAmount,
-    estimatedTax,
-    estimatedNet,
-  };
-}
-
-export interface PipExitParams {
-  salary: number;
-  yearsOfService: number;
-  noticeWeeks?: number;
-  pipStage?: 'pre_pip' | 'formal_pip' | 'final_warning';
-  currentOffer?: number;
-}
-
-export interface PipExitResult {
-  monthlyGrossPay: number;
-  weeklyGrossPay: number;
-  contractualNoticePay: number;
-  hasUnfairDismissalRights: boolean;
-  processCostAvoidanceMin: number;
-  processCostAvoidanceMax: number;
-  benchmarkedExGratiaMin: number;
-  benchmarkedExGratiaMax: number;
-  recommendedSettlementTarget: number;
-  taxFreeExGratia: number;
-  taxableNotice: number;
-  estimatedNet: number;
-  legalFeeTarget: number;
-}
-
-export function calcPipExit({
-  salary,
-  yearsOfService,
-  noticeWeeks,
-  pipStage = 'formal_pip',
-  currentOffer = 0,
-}: PipExitParams): PipExitResult {
-  const monthlyGrossPay = Math.round(salary / 12);
-  const weeklyGrossPay = Math.round(salary / 52);
-  const years = Math.max(0, Math.floor(yearsOfService));
-
-  // Statutory notice (ERA 1996 s.86) vs contractual notice
-  const statutoryNoticeWeeks = years < 1 ? 1 : Math.min(years, 12);
-  const effectiveNoticeWeeks = noticeWeeks && noticeWeeks > 0 ? noticeWeeks : statutoryNoticeWeeks;
-  const contractualNoticePay = Math.round(weeklyGrossPay * effectiveNoticeWeeks);
-
-  // Unfair dismissal protection under ERA 1996 s.108 requires 2 complete years
-  const hasUnfairDismissalRights = years >= 2;
-
-  // PIP Process cost avoidance for employer:
-  // Running a 60-90 day PIP involves management time, HR hours, and salary during the procedure.
-  const stageMultiplier = pipStage === 'final_warning' ? 1.0 : pipStage === 'formal_pip' ? 2.0 : 2.5;
-  const processCostAvoidanceMin = Math.round(monthlyGrossPay * (stageMultiplier * 0.75));
-  const processCostAvoidanceMax = Math.round(monthlyGrossPay * (stageMultiplier * 1.25));
-
-  // Commercial ex-gratia benchmark range:
-  // With unfair dismissal rights: 2 to 3.5 months' pay. Without: 1 to 2 months' pay.
-  const exGratiaMonthsMin = hasUnfairDismissalRights ? 2.0 : 1.0;
-  const exGratiaMonthsMax = hasUnfairDismissalRights ? 3.5 : 2.0;
-
-  const benchmarkedExGratiaMin = Math.round(monthlyGrossPay * exGratiaMonthsMin);
-  const benchmarkedExGratiaMax = Math.round(monthlyGrossPay * exGratiaMonthsMax);
-
-  // Recommended settlement package (Notice + Ex-Gratia median)
-  const recommendedSettlementTarget = contractualNoticePay + Math.round((benchmarkedExGratiaMin + benchmarkedExGratiaMax) / 2);
-
-  // Tax treatment: Notice is 100% taxable (ITEPA s.402D), ex-gratia is tax-free up to £30k (s.403)
-  const targetExGratia = Math.max(0, recommendedSettlementTarget - contractualNoticePay);
-  const taxFreeExGratia = Math.min(targetExGratia, TAX_FREE_FLOOR);
-  const taxableExGratia = Math.max(0, targetExGratia - TAX_FREE_FLOOR);
-  const totalTaxable = contractualNoticePay + taxableExGratia;
-
-  const baseTax = calculateTotalIncomeTax(salary);
-  const totalTax = calculateTotalIncomeTax(salary + totalTaxable);
-  const estimatedTax = Math.max(0, Math.round(totalTax - baseTax));
-  const estimatedNet = recommendedSettlementTarget - estimatedTax;
-
-  const legalFeeTarget = hasUnfairDismissalRights ? 750 : 500;
-
-  return {
-    monthlyGrossPay,
-    weeklyGrossPay,
-    contractualNoticePay,
-    hasUnfairDismissalRights,
-    processCostAvoidanceMin,
-    processCostAvoidanceMax,
-    benchmarkedExGratiaMin,
-    benchmarkedExGratiaMax,
-    recommendedSettlementTarget,
-    taxFreeExGratia,
-    taxableNotice: contractualNoticePay,
-    estimatedNet,
-    legalFeeTarget,
-  };
-}
-

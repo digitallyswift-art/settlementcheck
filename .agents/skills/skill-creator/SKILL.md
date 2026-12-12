@@ -43,6 +43,6 @@ Build lean, non-overlapping skills that trigger reliably without bloating contex
 ## 4. Execution & Verification
 
 1. Draft and write `.agents/skills/<name>/SKILL.md` and any supporting `references/`, `examples/`, `resources/`, or `scripts/` files.
-2. If a new project skill is created, propose adding its `@<name>` entry to `AGENTS.md` (Section 1 & Section 2).
+2. Skills in `.agents/skills/` are auto-discovered via their YAML `description`; do not bloat `AGENTS.md` with per-skill command catalogs.
 3. **Self-Audit:** Confirm `description` < 100 tokens with trigger + anti-trigger, `SKILL.md` < 500 lines, zero overlap with existing skills, compliance guardrails intact, and 1-hop relative links only.
 4. **Verify:** Offer to dry-run the new or refactored skill immediately on one real task in the repo.
