@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 export interface VisualWorkflowStage {
   id: string;
@@ -45,7 +45,13 @@ export default function VisualWorkflowDiagram({
 }: VisualWorkflowDiagramProps) {
   const [selectedId, setSelectedId] = useState<string>(activeStageId || stages[0]?.id || '');
 
-  const currentSelected = stages.find((s) => s.id === (activeStageId || selectedId)) || stages[0];
+  useEffect(() => {
+    if (activeStageId) {
+      setSelectedId(activeStageId);
+    }
+  }, [activeStageId]);
+
+  const currentSelected = stages.find((s) => s.id === selectedId) || stages[0];
 
   return (
     <section className="rounded-2xl bg-white border border-[#E5DFD3] p-4 sm:p-5 space-y-4">

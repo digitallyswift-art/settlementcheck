@@ -48,8 +48,10 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
   const [isSendingRevision, setIsSendingRevision] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<'publish' | 'reject' | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<{ text: string; liveUrl?: string } | null>(null);
+  const lastCompletedJobRef = React.useRef<string | null>(null);
 
   const loadWorkspace = useCallback(async () => {
     setIsLoading(true);
@@ -69,6 +71,8 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
       const wfJson = (await wfRes.json()) as WorkflowMapApiResponse;
       if (wfRes.ok && wfJson.success) {
         setWorkflowData(wfJson);
+      } else {
+        setActionError(wfJson.error || `Failed to load guide workspace (HTTP ${wfRes.status}).`);
       }
 
       if (jobsRes.ok) {
@@ -76,15 +80,16 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
         const jobs = (jobsJson.jobs || []) as CockpitJobRecord[];
         if (jobs.length > 0) {
           setLatestJob(jobs[0]);
-          if (!activeJobId) {
-            setActiveJobId(jobs[0].id);
-          }
+          const runningJob = jobs.find((j) => j.status === 'QUEUED' || j.status === 'RUNNING');
+          setActiveJobId((prev) => prev || (runningJob ? runningJob.id : null));
         }
       }
+    } catch (err: any) {
+      setActionError(err?.message || 'Network error loading guide workspace.');
     } finally {
       setIsLoading(false);
     }
-  }, [getIdToken, slug, activeJobId]);
+  }, [getIdToken, slug]);
 
   useEffect(() => {
     loadWorkspace();
@@ -173,8 +178,13 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
     }
   };
 
+  const isJobRunning = Boolean(
+    latestJob && (latestJob.status === 'QUEUED' || latestJob.status === 'RUNNING')
+  );
+
   const handlePublish = async () => {
     if (!prReview) return;
+    setConfirmAction(null);
     setIsPublishing(true);
     setActionError(null);
     try {
@@ -206,6 +216,7 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
 
   const handleReject = async () => {
     if (!prReview) return;
+    setConfirmAction(null);
     setIsRejecting(true);
     setActionError(null);
     try {
@@ -366,9 +377,14 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
         <LiveJobTracePanel
           jobId={activeJobId}
           initialJob={latestJob}
+          onDismiss={() => {
+            setActiveJobId(null);
+            setLatestJob(null);
+          }}
           onJobUpdated={(job) => {
             setLatestJob(job);
-            if (job.status === 'COMPLETED' && !prReview) {
+            if (job.status === 'COMPLETED' && lastCompletedJobRef.current !== job.id) {
+              lastCompletedJobRef.current = job.id;
               loadWorkspace();
             }
           }}
@@ -475,23 +491,63 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
                 </span>
               )}
 
-              <button
-                type="button"
-                disabled={isPublishing || isRejecting}
-                onClick={handlePublish}
-                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0B1F3A] hover:bg-[#16325B] text-white text-xs font-semibold disabled:opacity-40"
-              >
-                {isPublishing ? 'Publishing…' : 'Approve & Publish Live'}
-              </button>
+              {confirmAction === 'publish' ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={isPublishing || isRejecting || isJobRunning}
+                    onClick={handlePublish}
+                    className="min-h-[42px] px-4 py-2 rounded-xl bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-bold disabled:opacity-40"
+                  >
+                    {isPublishing ? 'Publishing…' : 'Confirm Publish Live'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmAction(null)}
+                    className="min-h-[42px] px-3 py-2 rounded-xl bg-white border border-[#E5DFD3] text-[#475569] text-xs font-semibold"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isPublishing || isRejecting || isJobRunning}
+                  onClick={() => setConfirmAction('publish')}
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0B1F3A] hover:bg-[#16325B] text-white text-xs font-semibold disabled:opacity-40"
+                >
+                  {isPublishing ? 'Publishing…' : 'Approve & Publish Live'}
+                </button>
+              )}
 
-              <button
-                type="button"
-                disabled={isPublishing || isRejecting}
-                onClick={handleReject}
-                className="min-h-[42px] px-3 py-2 rounded-xl bg-white border border-[#E5DFD3] text-[#64748B] hover:text-[#A8341F] text-xs font-semibold disabled:opacity-40"
-              >
-                {isRejecting ? 'Pausing…' : 'Pause 90d'}
-              </button>
+              {confirmAction === 'reject' ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={isPublishing || isRejecting || isJobRunning}
+                    onClick={handleReject}
+                    className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#A8341F] text-white text-xs font-bold disabled:opacity-40"
+                  >
+                    {isRejecting ? 'Pausing…' : 'Confirm 90d Pause'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmAction(null)}
+                    className="min-h-[42px] px-3 py-2 rounded-xl bg-white border border-[#E5DFD3] text-[#475569] text-xs font-semibold"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isPublishing || isRejecting || isJobRunning}
+                  onClick={() => setConfirmAction('reject')}
+                  className="min-h-[42px] px-3 py-2 rounded-xl bg-white border border-[#E5DFD3] text-[#64748B] hover:text-[#A8341F] text-xs font-semibold disabled:opacity-40"
+                >
+                  {isRejecting ? 'Pausing…' : 'Pause 90d'}
+                </button>
+              )}
             </div>
           </div>
 
@@ -553,11 +609,15 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
 
               <button
                 type="button"
-                disabled={isSendingRevision || revisionText.trim().length < 5}
+                disabled={isSendingRevision || isJobRunning || revisionText.trim().length < 5}
                 onClick={handleSubmitRevision}
                 className="min-h-[42px] px-4 py-2 rounded-xl bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold disabled:opacity-40"
               >
-                {isSendingRevision ? 'Dispatching…' : 'Apply Edits & Track Live'}
+                {isSendingRevision
+                  ? 'Dispatching…'
+                  : isJobRunning
+                    ? 'Job In Progress…'
+                    : 'Apply Edits & Track Live'}
               </button>
             </div>
           </div>

@@ -13,6 +13,7 @@ export default function TopicQueueClient() {
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [manualQuery, setManualQuery] = useState('');
   const [isAdding, setIsAdding] = useState(false);
+  const [dismissingSlug, setDismissingSlug] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   const loadQueue = useCallback(async () => {
@@ -26,7 +27,13 @@ export default function TopicQueueClient() {
         cache: 'no-store',
       });
       const json = (await res.json()) as WorkflowMapApiResponse;
-      if (res.ok && json.success) setData(json);
+      if (res.ok && json.success) {
+        setData(json);
+      } else {
+        setFeedback({ ok: false, text: json.error || `Failed to load Topic Queue (HTTP ${res.status}).` });
+      }
+    } catch (err: any) {
+      setFeedback({ ok: false, text: err?.message || 'Network error loading Topic Queue.' });
     } finally {
       setIsLoading(false);
     }
@@ -94,19 +101,29 @@ export default function TopicQueueClient() {
   };
 
   const handleDismiss = async (slug: string) => {
-    const token = await getIdToken();
-    const res = await fetch('/api/cockpit/workflow-map/discover/', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ mode: 'dismiss', slug }),
-    });
-    const json = await res.json();
-    if (res.ok && json.success) {
-      setFeedback({ ok: true, text: `Paused "/guides/${slug}/" for 90 days.` });
-      await loadQueue();
+    setDismissingSlug(slug);
+    setFeedback(null);
+    try {
+      const token = await getIdToken();
+      const res = await fetch('/api/cockpit/workflow-map/discover/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ mode: 'dismiss', slug }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setFeedback({ ok: true, text: `Paused "/guides/${slug}/" for 90 days.` });
+        await loadQueue();
+      } else {
+        setFeedback({ ok: false, text: json.error || `Could not dismiss topic (HTTP ${res.status}).` });
+      }
+    } catch (err: any) {
+      setFeedback({ ok: false, text: err?.message || 'Network error dismissing topic.' });
+    } finally {
+      setDismissingSlug(null);
     }
   };
 
@@ -208,10 +225,11 @@ export default function TopicQueueClient() {
                     </Link>
                     <button
                       type="button"
+                      disabled={dismissingSlug === item.slug}
                       onClick={() => handleDismiss(item.slug)}
-                      className="min-h-[40px] px-3 py-2 rounded-lg bg-white border border-[#E5DFD3] text-[#64748B] hover:text-[#A8341F] text-xs font-semibold"
+                      className="min-h-[40px] px-3 py-2 rounded-lg bg-white border border-[#E5DFD3] text-[#64748B] hover:text-[#A8341F] text-xs font-semibold disabled:opacity-40"
                     >
-                      Dismiss
+                      {dismissingSlug === item.slug ? 'Pausing…' : 'Dismiss'}
                     </button>
                   </>
                 )}

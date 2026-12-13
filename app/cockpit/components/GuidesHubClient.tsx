@@ -74,10 +74,12 @@ export default function GuidesHubClient() {
   const { getIdToken } = useAuth();
   const [data, setData] = useState<WorkflowMapApiResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
+    setError(null);
     try {
       const token = await getIdToken();
       const headers: Record<string, string> = {};
@@ -87,7 +89,13 @@ export default function GuidesHubClient() {
         cache: 'no-store',
       });
       const json = (await res.json()) as WorkflowMapApiResponse;
-      if (res.ok && json.success) setData(json);
+      if (res.ok && json.success) {
+        setData(json);
+      } else {
+        setError(json.error || `Failed to load guides data (HTTP ${res.status}).`);
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Network error loading guides.');
     } finally {
       setIsLoading(false);
     }
@@ -142,6 +150,19 @@ export default function GuidesHubClient() {
           </button>
         </div>
       </div>
+
+      {error && (
+        <div className="p-4 rounded-xl bg-[#F4E1DC] border border-[#A8341F]/30 text-xs text-[#A8341F] font-semibold flex items-center justify-between gap-2">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={loadData}
+            className="px-3 py-1 rounded-lg bg-white border border-[#A8341F]/30 text-[#A8341F] text-xs font-semibold shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Visual Graph 2 Pipeline */}
       <VisualWorkflowDiagram

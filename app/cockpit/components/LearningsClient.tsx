@@ -62,32 +62,68 @@ export default function LearningsClient() {
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [watchdogReport, setWatchdogReport] = useState<any | null>(null);
   const [showPolicies, setShowPolicies] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
-    const token = await getIdToken();
-    const headers: Record<string, string> = {};
-    if (token) headers['Authorization'] = `Bearer ${token}`;
+    setError(null);
+    try {
+      const token = await getIdToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    const [seoRes, wfRes] = await Promise.all([
-      fetch('/api/portal/seo-actions/', { headers, cache: 'no-store' }),
-      fetch(`/api/cockpit/workflow-map/?_t=${Date.now()}`, { headers, cache: 'no-store' }),
-    ]);
+      const [seoRes, wfRes] = await Promise.all([
+        fetch('/api/portal/seo-actions/', { headers, cache: 'no-store' }),
+        fetch(`/api/cockpit/workflow-map/?_t=${Date.now()}`, { headers, cache: 'no-store' }),
+      ]);
 
-    if (seoRes.ok) {
-      const seoJson = (await seoRes.json()) as SeoActionsApiResponse;
-      if (seoJson.success) {
-        setOutcomesLedger(seoJson.outcomesLedger || []);
-        setLearnedProfile(seoJson.learnedProfile || null);
-        setPolicies(seoJson.policies || []);
+      if (seoRes.ok) {
+        const seoJson = (await seoRes.json()) as SeoActionsApiResponse;
+        if (seoJson.success) {
+          setOutcomesLedger(seoJson.outcomesLedger || []);
+          setLearnedProfile(seoJson.learnedProfile || null);
+          setPolicies(seoJson.policies || []);
+        }
+      } else {
+        setError(`Failed to load outcomes ledger (HTTP ${seoRes.status}).`);
       }
-    }
-    if (wfRes.ok) {
-      const wfJson = (await wfRes.json()) as WorkflowMapApiResponse;
-      if (wfJson.success) {
-        setCohorts(wfJson.launchCohorts.items || []);
+      if (wfRes.ok) {
+        const wfJson = (await wfRes.json()) as WorkflowMapApiResponse;
+        if (wfJson.success) {
+          setCohorts(wfJson.launchCohorts.items || []);
+        }
       }
+    } catch (err: any) {
+      setError(err?.message || 'Network error loading learnings data.');
     }
   }, [getIdToken]);
+
+  const handlePromotePolicy = async (rule: {
+    scopeType: 'GLOBAL' | 'ROUTE' | 'INTENT';
+    scopeValue: string;
+    ruleTitle: string;
+    constraintDescription: string;
+    lockTitleOverwrite: boolean;
+  }) => {
+    try {
+      const token = await getIdToken();
+      const res = await fetch('/api/portal/seo-actions/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ action: 'PROMOTE_POLICY', rule }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setPolicies(data.policies || []);
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  };
 
   useEffect(() => {
     loadAll();
@@ -151,6 +187,19 @@ export default function LearningsClient() {
           Open Memory Vault (.md) →
         </Link>
       </div>
+
+      {error && (
+        <div className="p-4 rounded-xl bg-[#F4E1DC] border border-[#A8341F]/30 text-xs text-[#A8341F] font-semibold flex items-center justify-between gap-2">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={loadAll}
+            className="px-3 py-1 rounded-lg bg-white border border-[#A8341F]/30 text-[#A8341F] text-xs font-semibold shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <VisualWorkflowDiagram
         heading="The 3 Learning & Feedback Loops"
@@ -231,7 +280,7 @@ export default function LearningsClient() {
         isOpen={showPolicies}
         policies={policies}
         onClose={() => setShowPolicies(false)}
-        onPromotePolicy={async () => false}
+        onPromotePolicy={handlePromotePolicy}
       />
     </div>
   );

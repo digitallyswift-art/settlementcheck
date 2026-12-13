@@ -65,11 +65,17 @@ async function main(): Promise<void> {
   const prNumberRaw = getFlag(argv, 'pr-number');
   const prNumber = prNumberRaw && /^\d+$/.test(prNumberRaw) ? Number(prNumberRaw) : undefined;
   const previewUrl = getFlag(argv, 'preview-url') || undefined;
+  const slug = getFlag(argv, 'slug') || undefined;
+  const onlyIfNotFailed = argv.includes('--if-not-failed');
 
   if (argv.includes('--fail')) {
     const error = getFlag(argv, 'error') || 'Workflow failed during execution. Check GitHub Actions logs.';
     const step = getFlag(argv, 'step') || undefined;
-    await CockpitJobsService.failJob(jobId, error, step, { githubRunId, githubRunUrl });
+    await CockpitJobsService.failJob(jobId, error, step, {
+      githubRunId,
+      githubRunUrl,
+      onlyIfNotFailed,
+    });
     console.log(`[update-cockpit-job] Marked job ${jobId} FAILED (${error})`);
     return;
   }
@@ -83,6 +89,7 @@ async function main(): Promise<void> {
       branchName,
       prNumber,
       previewUrl,
+      slug,
     });
     console.log(`[update-cockpit-job] Marked job ${jobId} COMPLETED`);
     return;
@@ -103,6 +110,7 @@ async function main(): Promise<void> {
     branchName,
     prNumber,
     previewUrl,
+    slug,
   });
   console.log(`[update-cockpit-job] Updated job ${jobId} step "${step}" -> ${status}`);
 }

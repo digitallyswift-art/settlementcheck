@@ -8,6 +8,9 @@ import type { CockpitJobRecord } from '@/lib/agentic-engine/services/cockpit-job
 import {
   ChartLineIcon,
   CheckCircleIcon,
+  ClockIcon,
+  EditIcon,
+  MonitorIcon,
   RefreshIcon,
   ShieldIcon,
   SlidersIcon,
@@ -220,41 +223,61 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
         </div>
       </header>
 
-      {/* Mobile Slide-down Menu for Secondary Pages */}
+      {/* Mobile Bottom Sheet Menu (accessible from anywhere on the page) */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#0B1F3A] text-white border-t border-white/10 px-4 py-3 space-y-2 z-30">
-          <div className="grid grid-cols-1 gap-1.5">
-            {NAV_ITEMS.map((item) => {
-              const active = isRouteActive(pathname, item);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`px-3 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-between ${
-                    active ? 'bg-[#D9603B] text-white' : 'bg-white/5 text-[#E2E8F0]'
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  <span className="text-[10px] opacity-80">{item.description}</span>
-                </Link>
-              );
-            })}
+        <>
+          <div
+            className="lg:hidden fixed inset-0 bg-[#0B1F3A]/40 z-40"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+          <div className="lg:hidden fixed inset-x-0 bottom-[60px] bg-[#0B1F3A] text-white border-t border-white/15 px-4 py-4 space-y-2.5 z-50 rounded-t-2xl shadow-2xl max-h-[75vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-1 border-b border-white/10">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#F08A68]">
+                All Cockpit Views
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-1.5 rounded-lg bg-white/10 text-white"
+                aria-label="Close menu"
+              >
+                <XIcon className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-1.5">
+              {NAV_ITEMS.map((item) => {
+                const active = isRouteActive(pathname, item);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`px-3 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-between ${
+                      active ? 'bg-[#D9603B] text-white' : 'bg-white/5 text-[#E2E8F0]'
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    <span className="text-[10px] opacity-80">{item.description}</span>
+                  </Link>
+                );
+              })}
+            </div>
+            <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
+              <span className="text-[#94A3B8] truncate">{user?.email || 'Admin'}</span>
+              <button
+                type="button"
+                onClick={signOut}
+                className="px-3 py-1.5 rounded-lg bg-white/10 text-white font-semibold"
+              >
+                Sign Out
+              </button>
+            </div>
           </div>
-          <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
-            <span className="text-[#94A3B8] truncate">{user?.email || 'Admin'}</span>
-            <button
-              type="button"
-              onClick={signOut}
-              className="px-3 py-1.5 rounded-lg bg-white/10 text-white font-semibold"
-            >
-              Sign Out
-            </button>
-          </div>
-        </div>
+        </>
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col pb-20 lg:pb-8">
+      <div className="flex-1 min-w-0 flex flex-col pb-28 lg:pb-8">
         {/* Desktop Slim Status Bar */}
         <div className="hidden lg:flex items-center justify-between gap-4 bg-white border-b border-[#E5DFD3] px-6 py-3">
           <div className="flex items-center gap-3 text-xs text-[#475569]">
@@ -294,10 +317,18 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
       {/* Mobile Sticky Bottom Tab Bar (44px+ touch targets) */}
       <nav
         aria-label="Mobile cockpit navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#E5DFD3] grid grid-cols-5 px-1 py-1 shadow-lg"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#E5DFD3] grid grid-cols-5 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-lg"
       >
         {primaryMobileItems.map((item) => {
           const active = isRouteActive(pathname, item);
+          const TabIcon =
+            item.href === '/cockpit/'
+              ? MonitorIcon
+              : item.href === '/cockpit/guides/'
+                ? EditIcon
+                : item.href === '/cockpit/guides/queue/'
+                  ? ClockIcon
+                  : SlidersIcon;
           return (
             <Link
               key={item.href}
@@ -306,7 +337,7 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
                 active ? 'text-[#D9603B] bg-[#FDF2EE]' : 'text-[#475569]'
               }`}
             >
-              <SlidersIcon className="w-4 h-4" />
+              <TabIcon className="w-4 h-4" />
               <span className="truncate max-w-full px-1">{item.shortLabel}</span>
             </Link>
           );

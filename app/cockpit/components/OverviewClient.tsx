@@ -180,7 +180,18 @@ export default function OverviewClient() {
           </h2>
           <div className="space-y-3">
             {activeJobs.map((job) => (
-              <LiveJobTracePanel key={job.id} jobId={job.id} initialJob={job} compact />
+              <LiveJobTracePanel
+                key={job.id}
+                jobId={job.id}
+                initialJob={job}
+                compact
+                onDismiss={loadAll}
+                onJobUpdated={(updated) => {
+                  if (updated.status === 'COMPLETED') {
+                    loadAll();
+                  }
+                }}
+              />
             ))}
           </div>
         </section>

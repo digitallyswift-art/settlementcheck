@@ -68,9 +68,23 @@ jobs:
           COCKPIT_JOB_ID: ${{ inputs.job_id }}
           COCKPIT_PROVIDER: ${{ inputs.provider }}
         run: |
-          # Ensure the latest revision runner, job service, renderer, drafter & guardrails from main are available even on older PR branches
+          # Ensure the latest revision runner, job service, AI gateway, renderer, drafter & guardrails from main are available even on older PR branches
           git fetch origin main --depth=1
-          git checkout origin/main -- scripts/sentinel/run-graph2-revise.ts scripts/sentinel/update-cockpit-job.ts lib/agentic-engine/services/cockpit-jobs-service.ts lib/agentic-engine/services/guide-tsx-renderer.ts lib/agentic-engine/guardrails/anti-ai-quality-guard.ts lib/agentic-engine/agents/guide-drafter-agent.ts lib/supabase.ts
+          git checkout origin/main -- \
+            scripts/sentinel/run-graph2-revise.ts \
+            scripts/sentinel/update-cockpit-job.ts \
+            lib/agentic-engine/services/cockpit-jobs-service.ts \
+            lib/agentic-engine/services/guide-tsx-renderer.ts \
+            lib/agentic-engine/services/graph2-memory-service.ts \
+            lib/agentic-engine/guardrails/anti-ai-quality-guard.ts \
+            lib/agentic-engine/agents/guide-drafter-agent.ts \
+            lib/ai/gateway.ts \
+            lib/ai/types.ts \
+            lib/ai/providers/gemini.ts \
+            lib/ai/providers/anthropic.ts \
+            lib/ai/providers/openai.ts \
+            lib/ai/providers/mock.ts \
+            lib/supabase.ts
           if [ -n "${{ inputs.job_id }}" ]; then
             npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --step=dispatch --status=done --github-run-id="${{ github.run_id }}" --github-run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" --branch="${{ inputs.branch }}"
           fi
@@ -126,4 +140,6 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --fail --error="Revision workflow failed in GitHub Actions. Open the GitHub run link for full logs." --github-run-id="${{ github.run_id }}" --github-run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          git fetch origin main --depth=1 || true
+          git checkout origin/main -- scripts/sentinel/update-cockpit-job.ts lib/agentic-engine/services/cockpit-jobs-service.ts lib/supabase.ts || true
+          npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --fail --if-not-failed --error="Revision workflow failed in GitHub Actions. Open the GitHub run link for full logs." --github-run-id="${{ github.run_id }}" --github-run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

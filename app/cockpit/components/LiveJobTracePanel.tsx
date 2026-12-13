@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/lib/firebase/auth-context';
 import type { CockpitJobRecord } from '@/lib/agentic-engine/services/cockpit-jobs-service';
 import type { PendingGuideReview } from '@/lib/agentic-engine/services/github-editorial-service';
@@ -9,12 +9,14 @@ import {
   CheckCircleIcon,
   ExternalLinkIcon,
   RefreshIcon,
+  XIcon,
 } from './CockpitIcons';
 
 interface LiveJobTracePanelProps {
   jobId: string;
   initialJob?: CockpitJobRecord | null;
   onJobUpdated?: (job: CockpitJobRecord, prReview: PendingGuideReview | null) => void;
+  onDismiss?: () => void;
   compact?: boolean;
 }
 
@@ -40,13 +42,19 @@ export default function LiveJobTracePanel({
   jobId,
   initialJob = null,
   onJobUpdated,
+  onDismiss,
   compact = false,
 }: LiveJobTracePanelProps) {
   const { getIdToken } = useAuth();
   const [job, setJob] = useState<CockpitJobRecord | null>(initialJob);
   const [prReview, setPrReview] = useState<PendingGuideReview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [isDismissing, setIsDismissing] = useState(false);
   const [, setTick] = useState(0);
+
+  const onJobUpdatedRef = useRef(onJobUpdated);
+  onJobUpdatedRef.current = onJobUpdated;
 
   const isRunning = !job || job.status === 'QUEUED' || job.status === 'RUNNING';
 
@@ -70,8 +78,8 @@ export default function LiveJobTracePanel({
         setError(null);
         setJob(data.job);
         setPrReview(data.prReview || null);
-        if (onJobUpdated && data.job) {
-          onJobUpdated(data.job, data.prReview || null);
+        if (onJobUpdatedRef.current && data.job) {
+          onJobUpdatedRef.current(data.job, data.prReview || null);
         }
       } catch (err: any) {
         if (mounted) setError(err?.message || 'Network error polling job status');
@@ -81,14 +89,54 @@ export default function LiveJobTracePanel({
     fetchStatus();
     if (!isRunning) return;
 
-    const pollTimer = window.setInterval(fetchStatus, 4000);
+    const pollTimer = window.setInterval(fetchStatus, 5000);
     const clockTimer = window.setInterval(() => setTick((t) => t + 1), 1000);
     return () => {
       mounted = false;
       window.clearInterval(pollTimer);
       window.clearInterval(clockTimer);
     };
-  }, [jobId, isRunning, getIdToken, onJobUpdated]);
+  }, [jobId, isRunning, getIdToken]);
+
+  const handleCancel = async () => {
+    if (!job || isCancelling) return;
+    setIsCancelling(true);
+    try {
+      const token = await getIdToken();
+      const res = await fetch(`/api/cockpit/jobs/${encodeURIComponent(job.id)}/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ action: 'cancel', reason: 'Stopped by user from Cockpit.' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.job) {
+        setJob(data.job);
+        if (onJobUpdatedRef.current) onJobUpdatedRef.current(data.job, prReview);
+      }
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
+  const handleDismiss = async () => {
+    if (isDismissing) return;
+    setIsDismissing(true);
+    try {
+      if (job && (job.status === 'FAILED' || job.status === 'TIMED_OUT')) {
+        const token = await getIdToken();
+        await fetch(`/api/cockpit/jobs/${encodeURIComponent(job.id)}/`, {
+          method: 'DELETE',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }).catch(() => {});
+      }
+      if (onDismiss) onDismiss();
+    } finally {
+      setIsDismissing(false);
+    }
+  };
 
   if (error && !job) {
     return (
@@ -154,6 +202,27 @@ export default function LiveJobTracePanel({
               <span>Logs</span>
               <ExternalLinkIcon className="w-3 h-3" />
             </a>
+          )}
+          {isRunning && (
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={isCancelling}
+              className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-[#A8341F] text-white text-[11px] font-semibold disabled:opacity-50"
+            >
+              {isCancelling ? 'Stopping…' : 'Stop'}
+            </button>
+          )}
+          {!isRunning && onDismiss && (
+            <button
+              type="button"
+              onClick={handleDismiss}
+              disabled={isDismissing}
+              aria-label="Dismiss job panel"
+              className="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-white disabled:opacity-50"
+            >
+              <XIcon className="w-3.5 h-3.5" />
+            </button>
           )}
         </div>
       </div>
@@ -265,17 +334,21 @@ export default function LiveJobTracePanel({
           {Number(job.estimated_cost_usd || 0).toFixed(4)}
         </div>
 
-        {(job.preview_url || prReview?.previewUrl) && (
+        {isRunning && job.job_type === 'GRAPH2_REVISE' ? (
+          <span className="text-[11px] text-[#475569] italic">
+            Preview will update automatically when Step 6 completes.
+          </span>
+        ) : (job.preview_url || prReview?.previewUrl) ? (
           <a
             href={job.preview_url || prReview?.previewUrl || '#'}
             target="_blank"
             rel="noopener noreferrer"
             className="px-3 py-1.5 rounded-lg bg-[#D9603B] hover:bg-[#C24D29] text-white font-semibold inline-flex items-center gap-1.5"
           >
-            <span>Open Live Preview</span>
+            <span>{job.status === 'COMPLETED' ? 'Open Updated Preview' : 'Open Live Preview'}</span>
             <ExternalLinkIcon className="w-3.5 h-3.5" />
           </a>
-        )}
+        ) : null}
       </div>
     </div>
   );

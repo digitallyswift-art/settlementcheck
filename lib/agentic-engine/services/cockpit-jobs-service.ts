@@ -343,6 +343,7 @@ export class CockpitJobsService {
       branchName?: string;
       prNumber?: number;
       previewUrl?: string;
+      slug?: string;
     }
   ): Promise<CockpitJobRecord | null> {
     const existing = await this.getJob(jobId);
@@ -397,6 +398,7 @@ export class CockpitJobsService {
       branch_name: patch.branchName ?? existing.branch_name,
       pr_number: patch.prNumber ?? existing.pr_number,
       preview_url: patch.previewUrl ?? existing.preview_url,
+      slug: patch.slug ?? existing.slug,
       updated_at: now,
     };
 
@@ -415,11 +417,15 @@ export class CockpitJobsService {
       branchName?: string;
       prNumber?: number;
       previewUrl?: string;
+      slug?: string;
       metadata?: Record<string, unknown>;
     }
   ): Promise<CockpitJobRecord | null> {
     const existing = await this.getJob(jobId);
     if (!existing) return null;
+    if (existing.status === 'FAILED' || existing.status === 'TIMED_OUT') {
+      return existing;
+    }
 
     const now = new Date().toISOString();
     const updatedSteps: CockpitJobStep[] = existing.steps_log.map((step) => {
@@ -452,6 +458,7 @@ export class CockpitJobsService {
       branch_name: patch?.branchName ?? existing.branch_name,
       pr_number: patch?.prNumber ?? existing.pr_number,
       preview_url: patch?.previewUrl ?? existing.preview_url,
+      slug: patch?.slug ?? existing.slug,
       metadata: patch?.metadata ? { ...existing.metadata, ...patch.metadata } : existing.metadata,
       error_message: null,
       updated_at: now,
@@ -469,10 +476,14 @@ export class CockpitJobsService {
       providerUsed?: string | null;
       tokensIn?: number;
       tokensOut?: number;
+      onlyIfNotFailed?: boolean;
     }
   ): Promise<CockpitJobRecord | null> {
     const existing = await this.getJob(jobId);
     if (!existing) return null;
+    if (extra?.onlyIfNotFailed && (existing.status === 'FAILED' || existing.status === 'TIMED_OUT')) {
+      return existing;
+    }
 
     const now = new Date().toISOString();
     const targetKey = failedStepKey || existing.current_step || existing.steps_log.find((s) => s.status === 'running')?.key;
@@ -507,6 +518,54 @@ export class CockpitJobsService {
       updated_at: now,
       completed_at: now,
     });
+  }
+
+  public static async cancelJob(jobId: string, reason = 'Cancelled from Cockpit.'): Promise<CockpitJobRecord | null> {
+    const existing = await this.getJob(jobId);
+    if (!existing) return null;
+    if (existing.status === 'COMPLETED' || existing.status === 'FAILED' || existing.status === 'TIMED_OUT') {
+      return existing;
+    }
+
+    const now = new Date().toISOString();
+    const updatedSteps: CockpitJobStep[] = existing.steps_log.map((step) => {
+      if (step.status === 'running') {
+        return { ...step, status: 'failed', detail: reason, completedAt: now };
+      }
+      if (step.status === 'pending') {
+        return { ...step, status: 'skipped' };
+      }
+      return step;
+    });
+
+    return await this.persistPatch(jobId, {
+      status: 'FAILED',
+      steps_log: updatedSteps,
+      error_message: reason,
+      updated_at: now,
+      completed_at: now,
+    });
+  }
+
+  public static async deleteJob(jobId: string): Promise<boolean> {
+    if (!jobId) return false;
+    if (hasSupabaseConfig()) {
+      try {
+        const { error } = await supabase.from('cockpit_jobs').delete().eq('id', jobId);
+        if (!error) return true;
+        console.warn('[CockpitJobsService] deleteJob Supabase error:', error.message);
+      } catch (err) {
+        console.warn('[CockpitJobsService] deleteJob error:', err);
+      }
+    }
+
+    const jobs = readLocalJobs();
+    const next = jobs.filter((j) => j.id !== jobId);
+    if (next.length !== jobs.length) {
+      writeLocalJobs(next);
+      return true;
+    }
+    return false;
   }
 
   public static async getTokenSummary(days = 30): Promise<TokenUsageSummary> {

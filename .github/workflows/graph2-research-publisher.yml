@@ -181,4 +181,4 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --fail --error="Graph 2 publisher workflow failed in GitHub Actions. Open the GitHub run link for full logs." --github-run-id="${{ github.run_id }}" --github-run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --fail --if-not-failed --error="Graph 2 publisher workflow failed in GitHub Actions. Open the GitHub run link for full logs." --github-run-id="${{ github.run_id }}" --github-run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

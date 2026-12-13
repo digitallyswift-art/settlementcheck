@@ -178,6 +178,13 @@ async function main(): Promise<void> {
 
   if (jobId) {
     const primaryOutcome = summary.outcomes[0];
+    const resolvedSlug = primaryOutcome?.slug || targetSlug || undefined;
+    const isDuplicateOrRedirect =
+      primaryOutcome?.status === 'REDIRECTED_TO_G1' ||
+      primaryOutcome?.status === 'SKIPPED_DUPLICATE';
+    const isRejected =
+      primaryOutcome?.status === 'REJECTED_COMPLIANCE' ||
+      primaryOutcome?.status === 'ERROR';
     const providerLabel = Object.entries(aiStats.providerSuccesses)
       .filter(([, count]) => count > 0)
       .map(([p]) => p)
@@ -185,23 +192,36 @@ async function main(): Promise<void> {
 
     await CockpitJobsService.updateStep(jobId, 'dedupe', {
       status: 'done',
+      slug: resolvedSlug,
       detail: primaryOutcome
         ? `${primaryOutcome.status} for /guides/${primaryOutcome.slug}/`
-        : 'Checked topic queue',
+        : 'Checked topic queue (0 queued topics)',
     });
     await CockpitJobsService.updateStep(jobId, 'research', {
-      status: 'done',
-      detail: 'Grounded in GOV.UK & UK statute',
+      status: isDuplicateOrRedirect || !primaryOutcome ? 'skipped' : 'done',
+      slug: resolvedSlug,
+      detail: isDuplicateOrRedirect
+        ? primaryOutcome.reason
+        : primaryOutcome
+          ? 'Grounded in GOV.UK & UK statute'
+          : 'No queued topics to research',
     });
     await CockpitJobsService.updateStep(jobId, 'draft', {
-      status: primaryOutcome?.status === 'READY_FOR_PR' ? 'done' : 'skipped',
+      status: primaryOutcome?.status === 'READY_FOR_PR' ? 'done' : isRejected ? 'done' : 'skipped',
+      slug: resolvedSlug,
       detail: primaryOutcome?.wordCount ? `Drafted ${primaryOutcome.wordCount} words` : primaryOutcome?.reason,
       provider: providerLabel,
       tokensIn: aiStats.promptTokens,
       tokensOut: aiStats.completionTokens,
     });
     await CockpitJobsService.updateStep(jobId, 'legal_gates', {
-      status: primaryOutcome?.status === 'READY_FOR_PR' ? 'done' : 'failed',
+      status:
+        primaryOutcome?.status === 'READY_FOR_PR'
+          ? 'done'
+          : isRejected
+            ? 'failed'
+            : 'skipped',
+      slug: resolvedSlug,
       detail: primaryOutcome?.reason || 'Completed legal & anti-AI checks',
     });
 
@@ -216,6 +236,7 @@ async function main(): Promise<void> {
           tokensOut: aiStats.completionTokens,
         }
       );
+      process.exitCode = 1;
     }
   }
   console.log('================================================================');

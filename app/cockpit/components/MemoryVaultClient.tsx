@@ -14,11 +14,13 @@ export default function MemoryVaultClient() {
   const [activePromptMaxTokens, setActivePromptMaxTokens] = useState(400);
   const [selectedKey, setSelectedKey] = useState<string>('program');
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [busyPr, setBusyPr] = useState<number | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
 
   const loadMemory = useCallback(async () => {
     setIsLoading(true);
+    setError(null);
     try {
       const token = await getIdToken();
       const headers: Record<string, string> = {};
@@ -33,7 +35,11 @@ export default function MemoryVaultClient() {
         setDigestPrs(data.digestPrs || []);
         setTotalTokens(data.totalTokens || 0);
         setActivePromptMaxTokens(data.activePromptMaxTokens || 400);
+      } else {
+        setError(data.error || `Failed to load memory vault (HTTP ${res.status}).`);
       }
+    } catch (err: any) {
+      setError(err?.message || 'Network error loading memory vault.');
     } finally {
       setIsLoading(false);
     }
@@ -90,6 +96,19 @@ export default function MemoryVaultClient() {
           <span>Refresh</span>
         </button>
       </div>
+
+      {error && (
+        <div className="p-4 rounded-xl bg-[#F4E1DC] border border-[#A8341F]/30 text-xs text-[#A8341F] font-semibold flex items-center justify-between gap-2">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={loadMemory}
+            className="px-3 py-1 rounded-lg bg-white border border-[#A8341F]/30 text-[#A8341F] text-xs font-semibold shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {banner && (
         <div className="p-3.5 rounded-xl bg-[#FDF2EE] border border-[#F3C4B5] text-xs font-semibold text-[#0B1F3A]">
