@@ -45,6 +45,8 @@ export interface AIServiceRequest {
   temperature?: number;
   maxTokens?: number;
   jsonMode?: boolean;
+  /** When false (default in production/CI), throws instead of silently falling back to mock */
+  allowMockFallback?: boolean;
 }
 
 export interface AIServiceResponse<T = unknown> {

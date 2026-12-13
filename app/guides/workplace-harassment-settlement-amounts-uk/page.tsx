@@ -131,6 +131,14 @@ const FAQS: Array<{ q: string; a: string }> = [
   {
     "q": "Can I bring a harassment claim after signing a settlement agreement?",
     "a": "No. Once a settlement agreement is validly signed and accompanied by an independent solicitor certificate, it acts as a full and final waiver of all specified claims listed in the agreement, preventing you from pursuing a tribunal claim later."
+  },
+  {
+    "q": "What if I feel pressured to sign the agreement quickly?",
+    "a": "You should not feel pressured to sign a settlement agreement without fully understanding its terms. Seek independent legal advice to ensure the agreement is fair and that you are not waiving important rights without adequate compensation."
+  },
+  {
+    "q": "Can I negotiate the terms of the settlement agreement?",
+    "a": "Yes, you can negotiate the terms of a settlement agreement. It is advisable to discuss any concerns or desired changes with your solicitor, who can negotiate on your behalf to achieve a more favourable outcome."
   }
 ]
 
@@ -280,15 +288,15 @@ export default function WorkplaceHarassmentSettlementAmountsUkGuidePage() {
                 Guides
               </Link>
               <span className="text-muted text-xs">/</span>
-              <span className="text-xs text-ink truncate">Harassment Settlement Amounts UK</span>
+              <span className="text-xs text-ink truncate">Harassment Settlement Guide</span>
             </div>
             <p className="sc-eyebrow mb-4" style={{ letterSpacing: '0.10em' }}>
               WORKPLACE HARASSMENT SETTLEMENTS UK
             </p>
             <h1 className="sc-h1 mb-4">Workplace Harassment Settlement Amounts UK: What Is a Fair Payout?</h1>
-            <p className="sc-lead mb-6">Discover typical UK workplace harassment settlement amounts under the Equality Act 2010. Learn Vento bands, tax rules, and how to negotiate your exit.</p>
+            <p className="sc-lead mb-6">Typical UK workplace harassment settlement amounts are determined under the Equality Act 2010, with injury to feelings assessed using Vento bands. Tax rules under s.403 ITEPA 2003 allow for up to £30,000 of genuine compensation to be tax-free.</p>
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-              <span>5 min read</span>
+              <span>6 min read</span>
               <span>·</span>
               <span>April 2026 UK Statutory Rates</span>
               <span>·</span>

@@ -7,6 +7,7 @@
  */
 
 import { callAI } from '@/lib/ai/gateway';
+import type { AIProvider } from '@/lib/ai/types';
 import { STATUTORY_RATES_2026_27, VENTO_BANDS_2026_27 } from '@/lib/statutory-rates';
 import {
   Graph2MemoryService,
@@ -169,24 +170,30 @@ export class GuideDrafterAgent {
    */
   public static async draftGuide(
     brief: GuideResearchBrief,
-    memory?: Graph2MemorySnapshot
+    memory?: Graph2MemorySnapshot,
+    options?: { provider?: AIProvider }
   ): Promise<GuideDraftOutput> {
     const snap = memory ?? Graph2MemoryService.loadMemory();
-    const memoryPrompt = Graph2MemoryService.formatPromptContext(snap, 'drafter');
+    const topicKeywords = brief.primaryQuery.split(/\s+/).filter((w) => w.length >= 3);
+    const memoryPrompt = Graph2MemoryService.formatPromptContext(snap, 'drafter', {
+      mode: 'filtered',
+      topicKeywords,
+    });
 
     const systemPrompt = `You are the Senior UK Employment Law Editorial Writer for SettlementCheck.co.uk.
 Write clear, empathetic, authoritative UK employee guidance grounded in statute (ERA 1996, ITEPA 2003, Equality Act 2010, ACAS Code 1).
 
 NON-NEGOTIABLE RULES:
-1. UK English only ("solicitor", "redundancy", "tribunal", "holiday pay"). Never use US terms ("severance", "attorney", "layoff", "401k").
+1. Strict British UK English only ("solicitor", "redundancy", "tribunal", "holiday pay", and UK "-ise/-ising/-ised" spellings such as "formalising", "categorised", "recognised", "organising"). Never use US terms ("severance", "attorney", "layoff", "401k") or US "-ize" spellings.
 2. ZERO em dashes (—) anywhere in the JSON. Use commas, colons, or full stops.
-3. ZERO AI clichés ("delve", "tapestry", "furthermore", "moreover", "crucially", "navigating the complexities", "game-changer", "paramount", "seamlessly").
+3. ZERO AI clichés ("delve", "tapestry", "furthermore", "moreover", "crucially", "navigating the complexities", "game-changer", "paramount", "seamlessly") and ZERO banned corporate buzzwords ("leverage", "don't worry", "reach out", "touch base").
 4. ZERO fabricated stats or unverified claims (no "98% of employees", no "guaranteed win", no "free legal advice" — state clearly that employers typically contribute £350 to £500+ plus VAT upon completion, and no statutory duty exists).
 5. Answer-First opening: \`answerFirstSummary\` MUST give the direct UK statutory answer with hard 2026 numbers in sentence 1.
 6. April 2026 statutory rates (exact): Weekly cap GB £${STATUTORY_RATES_2026_27.weeklyCapGB}, NI £${STATUTORY_RATES_2026_27.weeklyCapNI}, Max basic award £${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}, Compensatory cap £${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}, Tax-free limit £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')}, Employer Class 1A NIC ${(STATUTORY_RATES_2026_27.employerClass1ANICRate * 100).toFixed(1)}%, Vento bands £${VENTO_BANDS_2026_27.lowerMin.toLocaleString('en-GB')} to £${VENTO_BANDS_2026_27.upperMax.toLocaleString('en-GB')}+.
 7. Vary sentence length naturally (short punchy sentences mixed with detailed statutory explanations).
-8. Every internal link href MUST come verbatim from the brief's \`internalLinkTargets\` and end with a trailing slash.
-9. Return ONLY valid JSON matching the requested schema.
+8. Inline internal links: When referencing another SettlementCheck page inside prose, ALWAYS format it as a natural Markdown link like \`[settlement agreement calculator](/calculator/)\` or \`[discrimination settlement agreements guide](/guides/discrimination-settlement-agreements/)\`. NEVER write bare raw paths like \`/calculator/\` or \`/guides/.../\` in prose. Every internal link href MUST come verbatim from the brief's \`internalLinkTargets\` and end with a trailing slash.
+9. Keep \`title\` to 32-38 characters max (do NOT include "| SettlementCheck", as the site layout appends it automatically).
+10. Return ONLY valid JSON matching the requested schema.
 
 ${memoryPrompt}`;
 
@@ -223,6 +230,7 @@ Return JSON with keys:
     try {
       const response = await callAI({
         tier: 'reasoning',
+        provider: options?.provider,
         systemPrompt,
         messages: [{ role: 'user', content: userPrompt }],
         temperature: 0.3,
@@ -278,14 +286,19 @@ Return JSON with keys:
   public static async patchGuideDraftFields(
     draft: GuideDraftDocument,
     instructions: GuidePatchInstruction[],
-    memory?: Graph2MemorySnapshot
+    memory?: Graph2MemorySnapshot,
+    options?: { strict?: boolean; provider?: AIProvider }
   ): Promise<GuideDraftOutput> {
     if (instructions.length === 0) {
       return { draft: sanitizeDraft(draft), providerUsed: 'noop' };
     }
 
     const snap = memory ?? Graph2MemoryService.loadMemory();
-    const memoryPrompt = Graph2MemoryService.formatPromptContext(snap, 'drafter');
+    const topicKeywords = (draft.primaryQuery || draft.slug).split(/[\s-]+/).filter((w) => w.length >= 3);
+    const memoryPrompt = Graph2MemoryService.formatPromptContext(snap, 'drafter', {
+      mode: 'filtered',
+      topicKeywords,
+    });
 
     const systemPrompt = `You are performing a SURGICAL JSON PATCH on an existing UK employment law guide draft for SettlementCheck.co.uk.
 DO NOT rewrite unaffected sections. Fix ONLY the specific fields listed in PATCH_INSTRUCTIONS.
@@ -305,6 +318,8 @@ Return the complete patched GuideDraftDocument JSON with ONLY the targeted issue
     try {
       const response = await callAI({
         tier: 'reasoning',
+        provider: options?.provider,
+        allowMockFallback: options?.strict ? false : undefined,
         systemPrompt,
         messages: [{ role: 'user', content: userPrompt }],
         temperature: 0.15,
@@ -313,6 +328,9 @@ Return the complete patched GuideDraftDocument JSON with ONLY the targeted issue
       });
 
       if (response.provider === 'mock' || !response.content) {
+        if (options?.strict) {
+          throw new Error('AI revision failed: provider returned mock or empty content.');
+        }
         return { draft: sanitizeDraft(draft), providerUsed: response.provider || 'mock' };
       }
 
@@ -327,6 +345,9 @@ Return the complete patched GuideDraftDocument JSON with ONLY the targeted issue
       patched.readTime = estimateReadTime(patched);
       return { draft: sanitizeDraft(patched), providerUsed: response.provider };
     } catch (err) {
+      if (options?.strict) {
+        throw err instanceof Error ? err : new Error(String(err));
+      }
       console.warn('[GuideDrafterAgent] Patch fallback (keeping sanitized draft):', err);
       return { draft: sanitizeDraft(draft), providerUsed: 'fallback' };
     }
