@@ -126,6 +126,8 @@ jobs:
           git config --global user.name "SettlementCheck Graph 2 Co-Editor"
           git config --global user.email "sentinel@settlementcheck.co.uk"
 
+          # Unstage any runner/lib files checked out from origin/main so ONLY guide & playbook changes are committed
+          git reset HEAD -- scripts/ lib/ || true
           git add app/guides/ data/guides/ data/agent-memory/graph2/editorial-playbook.md
           git commit -m "chore(guides): apply Cockpit editorial revision for ${{ inputs.slug }}"
           git push origin HEAD:"${{ inputs.branch }}"

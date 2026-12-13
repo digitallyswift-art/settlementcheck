@@ -49,6 +49,11 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
   const [isPublishing, setIsPublishing] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
   const [confirmAction, setConfirmAction] = useState<'publish' | 'reject' | null>(null);
+  const [publishedResult, setPublishedResult] = useState<{
+    liveUrl: string;
+    prNumber: number;
+    message: string;
+  } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<{ text: string; liveUrl?: string } | null>(null);
   const lastCompletedJobRef = React.useRef<string | null>(null);
@@ -184,9 +189,9 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
 
   const handlePublish = async () => {
     if (!prReview) return;
-    setConfirmAction(null);
     setIsPublishing(true);
     setActionError(null);
+    setActionSuccess(null);
     try {
       const token = await getIdToken();
       const res = await fetch('/api/cockpit/workflow-map/editorial/', {
@@ -202,13 +207,23 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
           prUrl: prReview.prUrl,
         }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.success) {
-        setActionError(json.error || 'Could not publish guide.');
+        setActionError(json.error || `Could not publish guide (HTTP ${res.status}).`);
         return;
       }
+      setConfirmAction(null);
+      setPublishedResult({
+        liveUrl: json.liveUrl || `https://settlementcheck.co.uk/guides/${prReview.slug}/`,
+        prNumber: prReview.prNumber,
+        message:
+          json.message ||
+          `Published! "/guides/${prReview.slug}/" is deploying live now (about 60 seconds).`,
+      });
       setActionSuccess({ text: json.message, liveUrl: json.liveUrl });
       await loadWorkspace();
+    } catch (err: any) {
+      setActionError(err?.message || 'Network error while publishing guide.');
     } finally {
       setIsPublishing(false);
     }
@@ -216,9 +231,9 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
 
   const handleReject = async () => {
     if (!prReview) return;
-    setConfirmAction(null);
     setIsRejecting(true);
     setActionError(null);
+    setActionSuccess(null);
     try {
       const token = await getIdToken();
       const res = await fetch('/api/cockpit/workflow-map/editorial/', {
@@ -234,13 +249,16 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
           prUrl: prReview.prUrl,
         }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.success) {
-        setActionError(json.error || 'Could not reject guide.');
+        setActionError(json.error || `Could not pause guide (HTTP ${res.status}).`);
         return;
       }
+      setConfirmAction(null);
       setActionSuccess({ text: json.message });
       await loadWorkspace();
+    } catch (err: any) {
+      setActionError(err?.message || 'Network error while pausing guide.');
     } finally {
       setIsRejecting(false);
     }
@@ -391,8 +409,43 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
         />
       )}
 
-      {/* Pre-Flight Brief (when no PR is open yet) */}
-      {!prReview && (
+      {/* Published Live Confirmation Card */}
+      {publishedResult && (
+        <section className="rounded-2xl bg-[#0B1F3A] text-white p-5 sm:p-6 space-y-3 shadow-md">
+          <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-[0.08em] px-2.5 py-1 rounded-full bg-[#D9603B] text-white">
+            Published Live · PR #{publishedResult.prNumber} Merged
+          </span>
+          <h2 className="font-serif text-xl font-bold">Guide Is Going Live on SettlementCheck</h2>
+          <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+            {publishedResult.message}
+          </p>
+          <ol className="text-xs text-[#E2E8F0] space-y-1.5 list-decimal list-inside pt-1">
+            <li>PR #{publishedResult.prNumber} merged into main</li>
+            <li>Vercel production deployment building (~60 seconds)</li>
+            <li>Loop 2 Day 0 launch cohort &amp; IndexNow ping triggered automatically</li>
+          </ol>
+          <div className="flex flex-wrap items-center gap-2.5 pt-2">
+            <a
+              href={publishedResult.liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <span>Open Live Guide</span>
+              <ExternalLinkIcon className="w-3.5 h-3.5" />
+            </a>
+            <Link
+              href="/cockpit/guides/"
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center"
+            >
+              Back to Guides Hub →
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {/* Pre-Flight Brief (when no PR is open yet and not just published) */}
+      {!prReview && !publishedResult && (
         <section className="rounded-2xl bg-white border border-[#E5DFD3] p-4 sm:p-5 space-y-4">
           <div className="border-b border-[#EFEAE0] pb-3">
             <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#D9603B]">
@@ -491,65 +544,94 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
                 </span>
               )}
 
-              {confirmAction === 'publish' ? (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isPublishing || isRejecting || isJobRunning}
-                    onClick={handlePublish}
-                    className="min-h-[42px] px-4 py-2 rounded-xl bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-bold disabled:opacity-40"
-                  >
-                    {isPublishing ? 'Publishing…' : 'Confirm Publish Live'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmAction(null)}
-                    className="min-h-[42px] px-3 py-2 rounded-xl bg-white border border-[#E5DFD3] text-[#475569] text-xs font-semibold"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  disabled={isPublishing || isRejecting || isJobRunning}
-                  onClick={() => setConfirmAction('publish')}
-                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0B1F3A] hover:bg-[#16325B] text-white text-xs font-semibold disabled:opacity-40"
-                >
-                  {isPublishing ? 'Publishing…' : 'Approve & Publish Live'}
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={isPublishing || isRejecting || isJobRunning}
+                onClick={() => setConfirmAction(confirmAction === 'publish' ? null : 'publish')}
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0B1F3A] hover:bg-[#16325B] text-white text-xs font-semibold disabled:opacity-40"
+              >
+                {isPublishing ? 'Publishing…' : 'Approve & Publish Live'}
+              </button>
 
-              {confirmAction === 'reject' ? (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isPublishing || isRejecting || isJobRunning}
-                    onClick={handleReject}
-                    className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#A8341F] text-white text-xs font-bold disabled:opacity-40"
-                  >
-                    {isRejecting ? 'Pausing…' : 'Confirm 90d Pause'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmAction(null)}
-                    className="min-h-[42px] px-3 py-2 rounded-xl bg-white border border-[#E5DFD3] text-[#475569] text-xs font-semibold"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  disabled={isPublishing || isRejecting || isJobRunning}
-                  onClick={() => setConfirmAction('reject')}
-                  className="min-h-[42px] px-3 py-2 rounded-xl bg-white border border-[#E5DFD3] text-[#64748B] hover:text-[#A8341F] text-xs font-semibold disabled:opacity-40"
-                >
-                  {isRejecting ? 'Pausing…' : 'Pause 90d'}
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={isPublishing || isRejecting || isJobRunning}
+                onClick={() => setConfirmAction(confirmAction === 'reject' ? null : 'reject')}
+                className="min-h-[42px] px-3 py-2 rounded-xl bg-white border border-[#E5DFD3] text-[#64748B] hover:text-[#A8341F] text-xs font-semibold disabled:opacity-40"
+              >
+                {isRejecting ? 'Pausing…' : 'Pause 90d'}
+              </button>
             </div>
           </div>
+
+          {/* Inline Confirmation Bar (right next to the action buttons) */}
+          {confirmAction === 'publish' && (
+            <div className="p-3.5 rounded-xl bg-[#FDF2EE] border border-[#D9603B]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs text-[#0B1F3A]">
+                <p className="font-bold">Publish /guides/{prReview.slug}/ live now?</p>
+                <p className="text-[11px] text-[#475569] mt-0.5">
+                  Merges PR #{prReview.prNumber}, deploys to settlementcheck.co.uk (~60s), and starts Day 0 cohort tracking.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={isPublishing}
+                  onClick={handlePublish}
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  {isPublishing && <RefreshIcon className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{isPublishing ? 'Publishing to Live…' : 'Yes, Publish Live Now'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isPublishing}
+                  onClick={() => setConfirmAction(null)}
+                  className="min-h-[40px] px-3 py-2 rounded-xl bg-white border border-[#E5DFD3] text-[#475569] text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
+          {confirmAction === 'reject' && (
+            <div className="p-3.5 rounded-xl bg-[#F4E1DC] border border-[#A8341F]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs text-[#A8341F]">
+                <p className="font-bold">Close PR #{prReview.prNumber} and pause this topic for 90 days?</p>
+                <p className="text-[11px] text-[#1E293B] mt-0.5">
+                  The draft will not be published and Graph 2 will skip this topic for 90 days.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={isRejecting}
+                  onClick={handleReject}
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#A8341F] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  {isRejecting && <RefreshIcon className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{isRejecting ? 'Pausing…' : 'Yes, Pause 90d'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isRejecting}
+                  onClick={() => setConfirmAction(null)}
+                  className="min-h-[40px] px-3 py-2 rounded-xl bg-white border border-[#E5DFD3] text-[#475569] text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Inline Action Error right inside the Review Card (never hidden off-screen on mobile) */}
+          {actionError && (
+            <div className="p-3.5 rounded-xl bg-[#F4E1DC] border border-[#A8341F]/40 text-xs text-[#A8341F] space-y-1">
+              <p className="font-bold">Could not complete action</p>
+              <p className="text-[#1E293B] break-words">{actionError}</p>
+            </div>
+          )}
 
           {/* Suggest Improvements Box */}
           <div className="p-4 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] space-y-3">

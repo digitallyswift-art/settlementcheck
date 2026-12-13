@@ -629,12 +629,17 @@ export class GithubEditorialService {
       };
 
       if (!res.ok || !data.merged) {
+        const rawMsg = data.message || `GitHub HTTP ${res.status}`;
+        let friendlyError = `Could not publish guide (${rawMsg}).`;
+        if (res.status === 403) {
+          friendlyError = `GitHub blocked the publish (HTTP 403: ${rawMsg}). Check that GITHUB_DISPATCH_TOKEN on Vercel has "Contents: Read & write" and "Pull requests: Read & write" permissions.`;
+        } else if (res.status === 405 || res.status === 409) {
+          friendlyError = `GitHub could not merge PR #${prNumber} yet (HTTP ${res.status}: ${rawMsg}). Wait 30 seconds if a check is still running, or inspect PR #${prNumber}.`;
+        }
         return {
           ok: false,
           statusCode: res.status,
-          error:
-            data.message ||
-            `Could not publish guide (GitHub HTTP ${res.status}). Check that GITHUB_DISPATCH_TOKEN has Pull Requests write permission.`,
+          error: friendlyError,
         };
       }
 
