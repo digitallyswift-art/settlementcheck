@@ -323,6 +323,57 @@ export default function LiveJobTracePanel({
         })}
       </div>
 
+      {/* What Changed in This Revision (for completed Graph 2 revisions) */}
+      {(() => {
+        const summary = job.metadata?.revisionSummary as
+          | {
+              wordsBefore?: number;
+              wordsAfter?: number;
+              wordDelta?: number;
+              changes?: Array<{ area: string; action: 'added' | 'updated' | 'removed'; summary: string }>;
+            }
+          | undefined;
+        if (!summary || !Array.isArray(summary.changes) || summary.changes.length === 0) {
+          return null;
+        }
+        const delta = summary.wordDelta ?? 0;
+        const deltaText = delta > 0 ? `+${delta} words` : delta < 0 ? `${delta} words` : 'same length';
+        return (
+          <div className="mx-4 sm:mx-5 mb-4 p-3.5 sm:p-4 rounded-xl bg-[#FDF2EE] border border-[#F3C4B5] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#D9603B]">
+                What Changed in This Revision
+              </span>
+              {typeof summary.wordsBefore === 'number' && typeof summary.wordsAfter === 'number' && (
+                <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-[#F3C4B5] text-[#0B1F3A]">
+                  {summary.wordsBefore.toLocaleString()} → {summary.wordsAfter.toLocaleString()} words ({deltaText})
+                </span>
+              )}
+            </div>
+            <ul className="space-y-1.5 text-xs text-[#0B1F3A]">
+              {summary.changes.map((item, i) => (
+                <li key={`${item.area}-${i}`} className="flex items-start gap-2 leading-snug">
+                  <span
+                    className={`font-mono text-[9px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0 mt-0.5 ${
+                      item.action === 'added'
+                        ? 'bg-[#D9603B] text-white'
+                        : item.action === 'removed'
+                          ? 'bg-[#A8341F]/15 text-[#A8341F]'
+                          : 'bg-[#0B1F3A] text-white'
+                    }`}
+                  >
+                    {item.action}
+                  </span>
+                  <span className="min-w-0 break-words">
+                    <strong className="font-semibold">{item.area}:</strong> {item.summary}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })()}
+
       {/* Footer: Tokens & Preview Link */}
       <div className="px-4 sm:px-5 py-3 bg-[#F7F4EE] border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div className="font-mono text-[#475569]">

@@ -344,6 +344,7 @@ export class CockpitJobsService {
       prNumber?: number;
       previewUrl?: string;
       slug?: string;
+      metadata?: Record<string, unknown>;
     }
   ): Promise<CockpitJobRecord | null> {
     const existing = await this.getJob(jobId);
@@ -399,6 +400,7 @@ export class CockpitJobsService {
       pr_number: patch.prNumber ?? existing.pr_number,
       preview_url: patch.previewUrl ?? existing.preview_url,
       slug: patch.slug ?? existing.slug,
+      metadata: patch.metadata ? { ...existing.metadata, ...patch.metadata } : existing.metadata,
       updated_at: now,
     };
 

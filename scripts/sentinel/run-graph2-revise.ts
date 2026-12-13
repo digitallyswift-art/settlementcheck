@@ -156,6 +156,172 @@ function reconstructDraftFromBranch(slug: string): GuideDraftDocument {
   };
 }
 
+interface RevisionChangeItem {
+  area: string;
+  action: 'added' | 'updated' | 'removed';
+  summary: string;
+}
+
+interface RevisionDiffSummary {
+  wordsBefore: number;
+  wordsAfter: number;
+  wordDelta: number;
+  sectionsChanged: number;
+  faqsChanged: number;
+  savedToPlaybook: boolean;
+  changes: RevisionChangeItem[];
+}
+
+function countDraftWords(draft: GuideDraftDocument): number {
+  const parts: string[] = [
+    draft.title,
+    draft.metaDescription,
+    draft.h1,
+    draft.answerFirstSummary,
+    ...draft.keyTakeaways,
+    ...draft.sections.flatMap((s) => [
+      s.heading,
+      ...s.paragraphs,
+      ...(s.bullets || []),
+      s.calloutTitle || '',
+      s.calloutBody || '',
+    ]),
+    ...draft.faqs.flatMap((f) => [f.q, f.a]),
+  ];
+  return parts
+    .join(' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+}
+
+function buildRevisionDiffSummary(
+  before: GuideDraftDocument,
+  after: GuideDraftDocument,
+  savedToPlaybook: boolean
+): RevisionDiffSummary {
+  const changes: RevisionChangeItem[] = [];
+  const wordsBefore = countDraftWords(before);
+  const wordsAfter = countDraftWords(after);
+
+  if (before.title !== after.title) {
+    changes.push({
+      area: 'Page Title',
+      action: 'updated',
+      summary: `"${before.title}" -> "${after.title}"`,
+    });
+  }
+  if (before.metaDescription !== after.metaDescription) {
+    changes.push({
+      area: 'Meta Description',
+      action: 'updated',
+      summary: `Updated search snippet (${after.metaDescription.length} chars)`,
+    });
+  }
+  if (before.answerFirstSummary !== after.answerFirstSummary) {
+    changes.push({
+      area: 'Direct UK Answer (Intro)',
+      action: 'updated',
+      summary: after.answerFirstSummary.slice(0, 140) + (after.answerFirstSummary.length > 140 ? '…' : ''),
+    });
+  }
+
+  const beforeTakeaways = new Set(before.keyTakeaways);
+  const addedTakeaways = after.keyTakeaways.filter((t) => !beforeTakeaways.has(t));
+  if (JSON.stringify(before.keyTakeaways) !== JSON.stringify(after.keyTakeaways)) {
+    changes.push({
+      area: 'Key Takeaways',
+      action: addedTakeaways.length > 0 && after.keyTakeaways.length > before.keyTakeaways.length ? 'added' : 'updated',
+      summary:
+        after.keyTakeaways.length > before.keyTakeaways.length
+          ? `Expanded from ${before.keyTakeaways.length} to ${after.keyTakeaways.length} key takeaways`
+          : `Refined ${Math.max(1, addedTakeaways.length)} takeaway bullet(s)`,
+    });
+  }
+
+  let sectionsChanged = 0;
+  const beforeSectionById = new Map(before.sections.map((s) => [s.id || s.heading, s]));
+  const afterSectionById = new Map(after.sections.map((s) => [s.id || s.heading, s]));
+
+  for (const sec of after.sections) {
+    const key = sec.id || sec.heading;
+    const prev = beforeSectionById.get(key);
+    if (!prev) {
+      sectionsChanged++;
+      changes.push({
+        area: 'Section',
+        action: 'added',
+        summary: `Added "${sec.heading}" (${sec.paragraphs.length} paragraph(s)${sec.bullets?.length ? `, ${sec.bullets.length} bullet(s)` : ''})`,
+      });
+    } else if (JSON.stringify(prev) !== JSON.stringify(sec)) {
+      sectionsChanged++;
+      const details: string[] = [];
+      if (prev.heading !== sec.heading) details.push(`renamed to "${sec.heading}"`);
+      const paraDelta = sec.paragraphs.length - prev.paragraphs.length;
+      if (paraDelta > 0) details.push(`+${paraDelta} paragraph(s)`);
+      else if (JSON.stringify(prev.paragraphs) !== JSON.stringify(sec.paragraphs)) details.push('revised prose');
+      if (JSON.stringify(prev.bullets || []) !== JSON.stringify(sec.bullets || [])) details.push('updated bullets');
+      if (prev.calloutBody !== sec.calloutBody && sec.calloutBody) details.push('added/updated callout box');
+      changes.push({
+        area: 'Section',
+        action: 'updated',
+        summary: `"${sec.heading}" (${details.join(', ') || 'revised content'})`,
+      });
+    }
+  }
+
+  for (const prev of before.sections) {
+    const key = prev.id || prev.heading;
+    if (!afterSectionById.has(key)) {
+      sectionsChanged++;
+      changes.push({
+        area: 'Section',
+        action: 'removed',
+        summary: `Removed "${prev.heading}"`,
+      });
+    }
+  }
+
+  let faqsChanged = 0;
+  const beforeFaqByQ = new Map(before.faqs.map((f) => [f.q.trim().toLowerCase(), f]));
+  for (const faq of after.faqs) {
+    const prev = beforeFaqByQ.get(faq.q.trim().toLowerCase());
+    if (!prev) {
+      faqsChanged++;
+      changes.push({
+        area: 'FAQ',
+        action: 'added',
+        summary: `Added Q: "${faq.q}"`,
+      });
+    } else if (prev.a !== faq.a) {
+      faqsChanged++;
+      changes.push({
+        area: 'FAQ',
+        action: 'updated',
+        summary: `Updated answer for "${faq.q}"`,
+      });
+    }
+  }
+
+  if (savedToPlaybook) {
+    changes.push({
+      area: 'Editorial Playbook',
+      action: 'added',
+      summary: 'Saved your preference to data/agent-memory/graph2/editorial-playbook.md for future guides',
+    });
+  }
+
+  return {
+    wordsBefore,
+    wordsAfter,
+    wordDelta: wordsAfter - wordsBefore,
+    sectionsChanged,
+    faqsChanged,
+    savedToPlaybook,
+    changes: changes.slice(0, 12),
+  };
+}
+
 async function main(): Promise<void> {
   loadLocalEnv();
   resetAiGatewayStats();
@@ -296,6 +462,18 @@ async function main(): Promise<void> {
   );
 
   const finalStats = getAiGatewayStats();
+  const revisionSummary = buildRevisionDiffSummary(
+    currentDraft,
+    revisedDraft,
+    rememberInPlaybook
+  );
+  console.log(
+    `Revision diff summary: ${revisionSummary.wordsBefore} -> ${revisionSummary.wordsAfter} words (${revisionSummary.wordDelta >= 0 ? '+' : ''}${revisionSummary.wordDelta}), ${revisionSummary.changes.length} change(s)`
+  );
+  for (const c of revisionSummary.changes) {
+    console.log(`  [${c.action.toUpperCase()}] ${c.area}: ${c.summary}`);
+  }
+
   if (jobId) {
     await CockpitJobsService.updateStep(jobId, 'legal_gates', {
       status: 'done',
@@ -303,6 +481,9 @@ async function main(): Promise<void> {
       provider: providerUsed,
       tokensIn: finalStats.promptTokens,
       tokensOut: finalStats.completionTokens,
+      metadata: {
+        revisionSummary,
+      },
     });
   }
 
