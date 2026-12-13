@@ -1,6 +1,11 @@
+import fs from 'fs';
+import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/security/admin-auth';
-import { Graph2MemoryService, type Graph2MemoryFileKey } from '@/lib/agentic-engine/services/graph2-memory-service';
+import {
+  Graph2MemoryService,
+  type Graph2MemoryFileKey,
+} from '@/lib/agentic-engine/services/graph2-memory-service';
 import { SeoStorageService } from '@/lib/agentic-engine/services/seo-storage-service';
 import { listAllLiveRoutes } from '@/lib/agentic-engine/tools/live-page-reader';
 import type {
@@ -9,6 +14,7 @@ import type {
   SeoTopicQueueRecord,
   SeoTopicQueueStatus,
 } from '@/lib/agentic-engine/types';
+import type { WorkflowMapGraph2RunTelemetry } from '@/app/cockpit/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,6 +69,28 @@ const MEMORY_FILE_META: Record<
   },
 };
 
+function readLatestGraph2Telemetry(): WorkflowMapGraph2RunTelemetry | null {
+  const telemetryPath = path.resolve('data/serp-actions/graph2/latest-run-telemetry.json');
+  if (!fs.existsSync(telemetryPath)) return null;
+  try {
+    const raw = JSON.parse(fs.readFileSync(telemetryPath, 'utf-8')) as Partial<WorkflowMapGraph2RunTelemetry>;
+    if (!raw.runId || !raw.timestamp) return null;
+    return {
+      runId: raw.runId,
+      timestamp: raw.timestamp,
+      dryRun: Boolean(raw.dryRun),
+      selectedTopicCount: raw.selectedTopicCount ?? 0,
+      readyForPrCount: raw.readyForPrCount ?? 0,
+      redirectedToG1Count: raw.redirectedToG1Count ?? 0,
+      skippedDuplicateCount: raw.skippedDuplicateCount ?? 0,
+      rejectedComplianceCount: raw.rejectedComplianceCount ?? 0,
+      totalPatchRetries: raw.totalPatchRetries ?? 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(req: NextRequest) {
   const authError = await verifyAdminRequest(req);
   if (authError) return authError;
@@ -74,6 +102,7 @@ export async function GET(req: NextRequest) {
     ]);
 
     const memorySnapshot = Graph2MemoryService.loadMemory();
+    const graph2LatestRun = readLatestGraph2Telemetry();
 
     let totalLiveRoutes = 0;
     let totalGuideRoutes = 0;
@@ -112,10 +141,19 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    let latestMemoryMs = 0;
     const memoryFiles = (Object.keys(MEMORY_FILE_META) as Graph2MemoryFileKey[]).map((key) => {
       const meta = MEMORY_FILE_META[key];
       const tokens = memorySnapshot.estimatedTokens[key] ?? 0;
       const utilizationPct = Math.min(100, Math.round((tokens / meta.maxTokens) * 100));
+      let lastModifiedAt: string | null = null;
+      try {
+        const stat = fs.statSync(path.join(memorySnapshot.memoryDir, meta.filename));
+        lastModifiedAt = stat.mtime.toISOString();
+        if (stat.mtimeMs > latestMemoryMs) latestMemoryMs = stat.mtimeMs;
+      } catch {
+        lastModifiedAt = null;
+      }
       return {
         key,
         filename: meta.filename,
@@ -124,6 +162,7 @@ export async function GET(req: NextRequest) {
         tokens,
         maxTokens: meta.maxTokens,
         utilizationPct,
+        lastModifiedAt,
       };
     });
 
@@ -146,47 +185,17 @@ export async function GET(req: NextRequest) {
         launchCohorts: {
           total: cohorts.length,
           byStatus: cohortsByStatus,
-          items: cohorts.slice(0, 10) as SeoLaunchCohortRecord[],
+          items: cohorts.slice(0, 12) as SeoLaunchCohortRecord[],
         },
         memory: {
           loadedAt: memorySnapshot.loadedAt,
+          latestModifiedAt: latestMemoryMs > 0 ? new Date(latestMemoryMs).toISOString() : null,
           totalTokens: totalMemoryTokens,
           totalBudget: totalMemoryBudget,
           budgetWarnings: memorySnapshot.budgetWarnings,
           files: memoryFiles,
         },
-        graph2Phases: [
-          {
-            id: '2A',
-            label: 'Phase 2A · Memory, Queue & Handoff',
-            status: 'COMPLETE',
-            detail: 'Karpathy .md files, Supabase topic queue & launch cohorts schema, dedupe & Graph 1 handoff.',
-          },
-          {
-            id: '2A.5',
-            label: 'Phase 2A.5 · Cockpit Workflow Map',
-            status: 'COMPLETE',
-            detail: 'Live multi-graph topology, handoff connectors, queue & memory inspection.',
-          },
-          {
-            id: '2B',
-            label: 'Phase 2B · Agents, Grounding & TSX Renderer',
-            status: 'COMPLETE',
-            detail: 'GOV.UK Search API grounding, Research/Draft/Critic agents, file-per-guide registry & deterministic TSX.',
-          },
-          {
-            id: '2C',
-            label: 'Phase 2C · Compiled LangGraph 2',
-            status: 'COMPLETE',
-            detail: 'StateGraph orchestration, targeted field-level compliance retries & CLI runner.',
-          },
-          {
-            id: '2D',
-            label: 'Phase 2D · GitHub Actions & 3 Learning Loops',
-            status: 'COMPLETE',
-            detail: 'Scheduled Graph 2 PRs, Post-PR Diff Learner → Auto-Digest PR, Day 0/7/14/28 cohort learner.',
-          },
-        ],
+        graph2LatestRun,
       },
       {
         headers: {

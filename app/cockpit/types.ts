@@ -31,13 +31,19 @@ export interface WorkflowMapMemoryFile {
   tokens: number;
   maxTokens: number;
   utilizationPct: number;
+  lastModifiedAt: string | null;
 }
 
-export interface WorkflowMapPhaseItem {
-  id: string;
-  label: string;
-  status: 'COMPLETE' | 'NEXT' | 'PENDING';
-  detail: string;
+export interface WorkflowMapGraph2RunTelemetry {
+  runId: string;
+  timestamp: string;
+  dryRun: boolean;
+  selectedTopicCount: number;
+  readyForPrCount: number;
+  redirectedToG1Count: number;
+  skippedDuplicateCount: number;
+  rejectedComplianceCount: number;
+  totalPatchRetries: number;
 }
 
 export interface WorkflowMapApiResponse {
@@ -60,12 +66,13 @@ export interface WorkflowMapApiResponse {
   };
   memory: {
     loadedAt: string;
+    latestModifiedAt: string | null;
     totalTokens: number;
     totalBudget: number;
     budgetWarnings: string[];
     files: WorkflowMapMemoryFile[];
   };
-  graph2Phases: WorkflowMapPhaseItem[];
+  graph2LatestRun: WorkflowMapGraph2RunTelemetry | null;
 }
 
 export type DecisionQueueFilter =
