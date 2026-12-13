@@ -11,8 +11,8 @@ let _client: SupabaseClient | null = null
 
 function getClient(): SupabaseClient {
   if (!_client) {
-    const url = process.env.SUPABASE_URL
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim()
+    const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()
     if (!url) throw new Error('SUPABASE_URL env var is not set')
     if (!key) throw new Error('SUPABASE_SERVICE_ROLE_KEY env var is not set')
     _client = createClient(url, key, {

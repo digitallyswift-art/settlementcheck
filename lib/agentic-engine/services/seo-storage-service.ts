@@ -207,7 +207,9 @@ ${packageEntries}
   private static readonly LOCAL_TOPIC_QUEUE_PATH = path.resolve('data/serp-actions/topic-queue.json');
 
   private static hasLiveSupabase(): boolean {
-    return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
+    const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+    return Boolean(url && key);
   }
 
   private static readLocalTopicQueue(): SeoTopicQueueRecord[] {
@@ -355,6 +357,11 @@ ${packageEntries}
           .limit(limit);
         if (!error && Array.isArray(data)) {
           return data as SeoTopicQueueRecord[];
+        }
+        if (error) {
+          console.error(
+            `[SeoStorageService] fetchTopicQueue Supabase error (${error.code || 'UNKNOWN'}): ${error.message}`
+          );
         }
       } catch (err) {
         console.error('[SeoStorageService] fetchTopicQueue fallback to local:', err);
