@@ -186,7 +186,10 @@ export default function CockpitClient() {
     setWorkflowMapError(null);
     try {
       const headers = await getAuthHeaders(forceRefresh);
-      const res = await fetch('/api/cockpit/workflow-map/', { headers, cache: 'no-store' });
+      const res = await fetch(`/api/cockpit/workflow-map/?_t=${Date.now()}`, {
+        headers,
+        cache: 'no-store',
+      });
       const data: WorkflowMapApiResponse = await res.json();
       if (!res.ok || !data.success) {
         setWorkflowMapError({
@@ -648,6 +651,9 @@ export default function CockpitClient() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
+        if (data.topicQueue) {
+          setWorkflowMapData(prev => (prev ? { ...prev, topicQueue: data.topicQueue } : prev));
+        }
         const msg =
           data.enqueued > 0
             ? `Queued ${data.enqueued} missing UK topic(s) from ${data.evaluatedRows} GSC rows (${data.gscSource}).`
@@ -678,6 +684,9 @@ export default function CockpitClient() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
+        if (data.topicQueue) {
+          setWorkflowMapData(prev => (prev ? { ...prev, topicQueue: data.topicQueue } : prev));
+        }
         const msg = `Queued "/guides/${data.topic.slug}/" for Graph 2 (${data.backend}).`;
         showToast(msg);
         await fetchWorkflowMapData(false);
@@ -688,6 +697,35 @@ export default function CockpitClient() {
       return { success: false, message: errMsg };
     } catch (e: any) {
       const errMsg = e?.message || 'Network error while queuing topic.';
+      showToast(errMsg);
+      return { success: false, message: errMsg };
+    }
+  };
+
+  const handleDismissTopic = async (
+    slug: string
+  ): Promise<{ success: boolean; message: string }> => {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/cockpit/workflow-map/discover/', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ mode: 'dismiss', slug }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (data.topicQueue) {
+          setWorkflowMapData(prev => (prev ? { ...prev, topicQueue: data.topicQueue } : prev));
+        }
+        const msg = `Dismissed "/guides/${slug}/" (90-day suppression).`;
+        showToast(msg);
+        return { success: true, message: msg };
+      }
+      const errMsg = data.error || `Failed to dismiss topic (HTTP ${res.status})`;
+      showToast(errMsg);
+      return { success: false, message: errMsg };
+    } catch (e: any) {
+      const errMsg = e?.message || 'Network error while dismissing topic.';
       showToast(errMsg);
       return { success: false, message: errMsg };
     }
@@ -751,6 +789,7 @@ export default function CockpitClient() {
             onOpenPolicies={() => setShowPolicyDrawer(true)}
             onDiscoverGsc={handleDiscoverGscTopics}
             onAddManualTopic={handleAddManualTopic}
+            onDismissTopic={handleDismissTopic}
           />
         )}
 

@@ -73,8 +73,15 @@ export function computeRouteFitScore(
   const normRoute = normalizeCanonicalPath(resolvedRoute);
   const queryTokens = tokenizeTopic(query);
 
-  // Broad generic queries (e.g. "settlement agreement calculator") belong on core pages
+  // Broad generic queries (e.g. "settlement agreement") or explicit calculator queries
+  // mapped to existing calculator routes are already well-served — never queue as new guides.
   if (queryTokens.size === 0) {
+    return 1.0;
+  }
+  if (
+    /\b(calculator|calculate|estimator)\b/i.test(query) &&
+    (normRoute === '/calculator/' || normRoute.startsWith('/calculators/'))
+  ) {
     return 1.0;
   }
 

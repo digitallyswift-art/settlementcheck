@@ -70,6 +70,7 @@ interface WorkflowMapTabProps {
   onOpenPolicies: () => void;
   onDiscoverGsc: () => Promise<{ success: boolean; message: string }>;
   onAddManualTopic: (query: string) => Promise<{ success: boolean; message: string }>;
+  onDismissTopic: (slug: string) => Promise<{ success: boolean; message: string }>;
 }
 
 const QUEUE_STATUS_LABELS: Record<string, { label: string; style: string }> = {
@@ -115,6 +116,7 @@ export default function WorkflowMapTab({
   onOpenPolicies,
   onDiscoverGsc,
   onAddManualTopic,
+  onDismissTopic,
 }: WorkflowMapTabProps) {
   const [selectedNode, setSelectedNode] = useState<SelectedNodeId>('graph2');
   const [isFlowPlaying, setIsFlowPlaying] = useState(true);
@@ -124,6 +126,7 @@ export default function WorkflowMapTab({
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [manualQuery, setManualQuery] = useState('');
   const [isAddingTopic, setIsAddingTopic] = useState(false);
+  const [dismissingSlug, setDismissingSlug] = useState<string | null>(null);
   const [queueFeedback, setQueueFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
@@ -1116,13 +1119,37 @@ export default function WorkflowMapTab({
           {queueFeedback && (
             <div
               role="status"
-              className={`px-3 py-2 rounded-lg text-xs border ${
+              className={`px-3.5 py-2.5 rounded-xl text-xs border space-y-1.5 ${
                 queueFeedback.ok
-                  ? 'bg-[#F7F4EE] border-[#0B1F3A]/20 text-[#0B1F3A]'
+                  ? 'bg-[#FDF2EE] border-[#F3C4B5] text-[#0B1F3A]'
                   : 'bg-[#F4E1DC] border-[#A8341F]/30 text-[#A8341F]'
               }`}
             >
-              {queueFeedback.text}
+              <p className="font-semibold">{queueFeedback.text}</p>
+            </div>
+          )}
+
+          {/* Next Actions Strip when topics are queued */}
+          {qCounts.QUEUED > 0 && (
+            <div className="p-3.5 rounded-xl bg-[#0B1F3A] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <p className="text-xs font-semibold">
+                  {qCounts.QUEUED} topic{qCounts.QUEUED === 1 ? '' : 's'} ready for Graph 2 drafting
+                </p>
+                <p className="text-[11px] text-[#CBD5E1]">
+                  Auto-runs Mon &amp; Thu 07:00 UTC (opens a review-required PR), or trigger a run now:
+                </p>
+              </div>
+              <a
+                href="https://github.com/digitallyswift-art/settlementcheck/actions/workflows/graph2-research-publisher.yml"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[38px] px-3.5 py-2 rounded-lg bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
+              >
+                <PlayIcon className="w-3 h-3" />
+                <span>Run Graph 2 Now</span>
+                <ExternalLinkIcon className="w-3 h-3" />
+              </a>
             </div>
           )}
 
@@ -1136,7 +1163,7 @@ export default function WorkflowMapTab({
               </p>
             </div>
           ) : (
-            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
               {workflowData.topicQueue.items.map((item) => {
                 const badge = QUEUE_STATUS_LABELS[item.status] || {
                   label: item.status,
@@ -1163,17 +1190,37 @@ export default function WorkflowMapTab({
                         Score {item.priority_score} · {item.impressions_28d} impr · {item.clicks_28d} clicks ·{' '}
                         {item.source}
                       </span>
-                      {item.pr_url && (
-                        <a
-                          href={item.pr_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[#D9603B] hover:underline inline-flex items-center gap-1 font-semibold"
-                        >
-                          <span>View PR</span>
-                          <ExternalLinkIcon className="w-3 h-3" />
-                        </a>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {item.pr_url && (
+                          <a
+                            href={item.pr_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#D9603B] hover:underline inline-flex items-center gap-1 font-semibold"
+                          >
+                            <span>View PR</span>
+                            <ExternalLinkIcon className="w-3 h-3" />
+                          </a>
+                        )}
+                        {item.status === 'QUEUED' && (
+                          <button
+                            type="button"
+                            disabled={dismissingSlug === item.slug}
+                            onClick={async () => {
+                              setDismissingSlug(item.slug);
+                              try {
+                                const res = await onDismissTopic(item.slug);
+                                setQueueFeedback({ ok: res.success, text: res.message });
+                              } finally {
+                                setDismissingSlug(null);
+                              }
+                            }}
+                            className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-[#64748B] hover:text-[#A8341F] hover:border-[#A8341F]/40 transition-colors disabled:opacity-40"
+                          >
+                            {dismissingSlug === item.slug ? '…' : 'Dismiss'}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );

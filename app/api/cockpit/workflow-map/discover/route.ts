@@ -22,18 +22,69 @@ const ALL_QUEUE_STATUSES: SeoTopicQueueStatus[] = [
   'HUMAN_REJECTED',
 ];
 
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+};
+
+async function buildFreshQueuePayload() {
+  const items = await SeoStorageService.fetchTopicQueue({
+    statuses: ALL_QUEUE_STATUSES,
+    limit: 100,
+  });
+  const byStatus: Record<SeoTopicQueueStatus, number> = {
+    QUEUED: 0,
+    IN_PROGRESS: 0,
+    DUPLICATE_REDIRECT_G1: 0,
+    AWAITING_SIGN_OFF: 0,
+    PUBLISHED: 0,
+    HUMAN_REJECTED: 0,
+  };
+  for (const item of items) {
+    if (item.status in byStatus) {
+      byStatus[item.status] += 1;
+    }
+  }
+  return {
+    total: items.length,
+    byStatus,
+    items: items.slice(0, 20),
+  };
+}
+
 export async function POST(req: NextRequest) {
   const authError = await verifyAdminRequest(req);
   if (authError) return authError;
 
   try {
     const body = (await req.json().catch(() => ({}))) as {
-      mode?: 'discover_gsc' | 'add_manual';
+      mode?: 'discover_gsc' | 'add_manual' | 'dismiss';
       query?: string;
       slug?: string;
     };
     const mode = body.mode || 'discover_gsc';
     const runId = `cockpit_discover_${Date.now()}`;
+
+    if (mode === 'dismiss') {
+      const slug = (body.slug || '').trim().toLowerCase();
+      if (!slug) {
+        return NextResponse.json(
+          { success: false, error: 'Missing topic slug to dismiss.' },
+          { status: 400, headers: NO_STORE_HEADERS }
+        );
+      }
+      const suppressedUntil = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
+      await SeoStorageService.updateTopicQueueStatus(slug, {
+        status: 'HUMAN_REJECTED',
+        suppressed_until: suppressedUntil,
+        decision_reason: 'Dismissed manually from Cockpit Workflow Map (90-day suppression).',
+        run_id: runId,
+      });
+      const topicQueue = await buildFreshQueuePayload();
+      return NextResponse.json(
+        { success: true, mode: 'dismiss', slug, topicQueue },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
 
     const [existingQueue, siteIndex] = await Promise.all([
       SeoStorageService.fetchTopicQueue({ statuses: ALL_QUEUE_STATUSES, limit: 150 }),
@@ -45,7 +96,7 @@ export async function POST(req: NextRequest) {
       if (rawQuery.length < 4) {
         return NextResponse.json(
           { success: false, error: 'Please enter a UK search topic of at least 4 characters.' },
-          { status: 400 }
+          { status: 400, headers: NO_STORE_HEADERS }
         );
       }
       if (BANNED_US_TERM_REGEX.test(rawQuery)) {
@@ -55,7 +106,7 @@ export async function POST(req: NextRequest) {
             error:
               'Non-UK employment terminology detected. Please use UK employment terms (e.g. settlement agreement, redundancy, solicitor).',
           },
-          { status: 400 }
+          { status: 400, headers: NO_STORE_HEADERS }
         );
       }
 
@@ -77,7 +128,7 @@ export async function POST(req: NextRequest) {
             overlapScore: dedupe.overlapScore,
             error: dedupe.reason,
           },
-          { status: 409 }
+          { status: 409, headers: NO_STORE_HEADERS }
         );
       }
 
@@ -98,13 +149,18 @@ export async function POST(req: NextRequest) {
       };
 
       const writeRes = await SeoStorageService.enqueueMissingTopics([candidate]);
-      return NextResponse.json({
-        success: true,
-        mode: 'add_manual',
-        enqueued: writeRes.enqueued,
-        backend: writeRes.backend,
-        topic: candidate,
-      });
+      const topicQueue = await buildFreshQueuePayload();
+      return NextResponse.json(
+        {
+          success: true,
+          mode: 'add_manual',
+          enqueued: writeRes.enqueued,
+          backend: writeRes.backend,
+          topic: candidate,
+          topicQueue,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
     }
 
     // Default: discover_gsc — pull live 28d GSC data and queue net-new UK topic gaps
@@ -123,23 +179,29 @@ export async function POST(req: NextRequest) {
         ? await SeoStorageService.enqueueMissingTopics(discovery.candidates)
         : { enqueued: 0, skippedSuppressed: 0, backend: 'supabase' as const };
 
-    return NextResponse.json({
-      success: true,
-      mode: 'discover_gsc',
-      gscSource: gsc.source,
-      evaluatedRows: discovery.evaluatedRows,
-      discoveredCount: discovery.candidates.length,
-      enqueued: writeRes.enqueued,
-      skippedSuppressed: writeRes.skippedSuppressed,
-      skippedWellMapped: discovery.skippedWellMapped,
-      skippedDuplicates: discovery.skippedDuplicates,
-      backend: writeRes.backend,
-    });
+    const topicQueue = await buildFreshQueuePayload();
+
+    return NextResponse.json(
+      {
+        success: true,
+        mode: 'discover_gsc',
+        gscSource: gsc.source,
+        evaluatedRows: discovery.evaluatedRows,
+        discoveredCount: discovery.candidates.length,
+        enqueued: writeRes.enqueued,
+        skippedSuppressed: writeRes.skippedSuppressed,
+        skippedWellMapped: discovery.skippedWellMapped,
+        skippedDuplicates: discovery.skippedDuplicates,
+        backend: writeRes.backend,
+        topicQueue,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (err: any) {
     console.error('[WorkflowMap Discover API] Error:', err);
     return NextResponse.json(
       { success: false, error: err?.message || 'Failed to discover missing topics.' },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }

@@ -130,63 +130,70 @@ export async function GET(req: NextRequest) {
     const totalMemoryTokens = memoryFiles.reduce((acc, f) => acc + f.tokens, 0);
     const totalMemoryBudget = memoryFiles.reduce((acc, f) => acc + f.maxTokens, 0);
 
-    return NextResponse.json({
-      success: true,
-      timestamp: new Date().toISOString(),
-      siteIndex: {
-        totalLiveRoutes,
-        totalGuideRoutes,
+    return NextResponse.json(
+      {
+        success: true,
+        timestamp: new Date().toISOString(),
+        siteIndex: {
+          totalLiveRoutes,
+          totalGuideRoutes,
+        },
+        topicQueue: {
+          total: queueItems.length,
+          byStatus: queueByStatus,
+          items: queueItems.slice(0, 20) as SeoTopicQueueRecord[],
+        },
+        launchCohorts: {
+          total: cohorts.length,
+          byStatus: cohortsByStatus,
+          items: cohorts.slice(0, 10) as SeoLaunchCohortRecord[],
+        },
+        memory: {
+          loadedAt: memorySnapshot.loadedAt,
+          totalTokens: totalMemoryTokens,
+          totalBudget: totalMemoryBudget,
+          budgetWarnings: memorySnapshot.budgetWarnings,
+          files: memoryFiles,
+        },
+        graph2Phases: [
+          {
+            id: '2A',
+            label: 'Phase 2A · Memory, Queue & Handoff',
+            status: 'COMPLETE',
+            detail: 'Karpathy .md files, Supabase topic queue & launch cohorts schema, dedupe & Graph 1 handoff.',
+          },
+          {
+            id: '2A.5',
+            label: 'Phase 2A.5 · Cockpit Workflow Map',
+            status: 'COMPLETE',
+            detail: 'Live multi-graph topology, handoff connectors, queue & memory inspection.',
+          },
+          {
+            id: '2B',
+            label: 'Phase 2B · Agents, Grounding & TSX Renderer',
+            status: 'COMPLETE',
+            detail: 'GOV.UK Search API grounding, Research/Draft/Critic agents, file-per-guide registry & deterministic TSX.',
+          },
+          {
+            id: '2C',
+            label: 'Phase 2C · Compiled LangGraph 2',
+            status: 'COMPLETE',
+            detail: 'StateGraph orchestration, targeted field-level compliance retries & CLI runner.',
+          },
+          {
+            id: '2D',
+            label: 'Phase 2D · GitHub Actions & 3 Learning Loops',
+            status: 'COMPLETE',
+            detail: 'Scheduled Graph 2 PRs, Post-PR Diff Learner → Auto-Digest PR, Day 0/7/14/28 cohort learner.',
+          },
+        ],
       },
-      topicQueue: {
-        total: queueItems.length,
-        byStatus: queueByStatus,
-        items: queueItems.slice(0, 12) as SeoTopicQueueRecord[],
-      },
-      launchCohorts: {
-        total: cohorts.length,
-        byStatus: cohortsByStatus,
-        items: cohorts.slice(0, 10) as SeoLaunchCohortRecord[],
-      },
-      memory: {
-        loadedAt: memorySnapshot.loadedAt,
-        totalTokens: totalMemoryTokens,
-        totalBudget: totalMemoryBudget,
-        budgetWarnings: memorySnapshot.budgetWarnings,
-        files: memoryFiles,
-      },
-      graph2Phases: [
-        {
-          id: '2A',
-          label: 'Phase 2A · Memory, Queue & Handoff',
-          status: 'COMPLETE',
-          detail: 'Karpathy .md files, Supabase topic queue & launch cohorts schema, dedupe & Graph 1 handoff.',
+      {
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
         },
-        {
-          id: '2A.5',
-          label: 'Phase 2A.5 · Cockpit Workflow Map',
-          status: 'COMPLETE',
-          detail: 'Live multi-graph topology, handoff connectors, queue & memory inspection.',
-        },
-        {
-          id: '2B',
-          label: 'Phase 2B · Agents, Grounding & TSX Renderer',
-          status: 'COMPLETE',
-          detail: 'GOV.UK Search API grounding, Research/Draft/Critic agents, file-per-guide registry & deterministic TSX.',
-        },
-        {
-          id: '2C',
-          label: 'Phase 2C · Compiled LangGraph 2',
-          status: 'COMPLETE',
-          detail: 'StateGraph orchestration, targeted field-level compliance retries & CLI runner.',
-        },
-        {
-          id: '2D',
-          label: 'Phase 2D · GitHub Actions & 3 Learning Loops',
-          status: 'COMPLETE',
-          detail: 'Scheduled Graph 2 PRs, Post-PR Diff Learner → Auto-Digest PR, Day 0/7/14/28 cohort learner.',
-        },
-      ],
-    });
+      }
+    );
   } catch (err: any) {
     console.error('[WorkflowMap API] Error:', err);
     return NextResponse.json(
