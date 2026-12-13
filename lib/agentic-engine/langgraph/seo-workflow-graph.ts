@@ -22,6 +22,7 @@ import type { GscFetchResult } from '../services/gsc-client';
 import { SafeFs } from '../services/safe-fs';
 import { SeoOpportunitySelector } from '../services/seo-opportunity-selector';
 import { SeoStorageService } from '../services/seo-storage-service';
+import { TopicGapDiscoveryService } from '../services/topic-gap-discovery';
 import type { AutonomousSeoActionPackage } from '../types';
 import { buildConsolidatedOpportunitySubgraph } from './consolidated-opportunity-subgraph';
 import {
@@ -311,6 +312,29 @@ async function aggregateAndStageNode(
     );
   }
 
+  // Graph 1 -> Graph 2 Handoff: detect unmapped UK "Missing topic" queries and enqueue into seo_topic_queue
+  let handoffSummary = 'handoff=0';
+  try {
+    const existingQueue = await SeoStorageService.fetchTopicQueue({
+      statuses: ['QUEUED', 'IN_PROGRESS', 'DUPLICATE_REDIRECT_G1', 'AWAITING_SIGN_OFF', 'PUBLISHED', 'HUMAN_REJECTED'],
+      limit: 200,
+    });
+    const discovery = TopicGapDiscoveryService.discoverMissingTopicsFromGsc(state.gscData.rows, {
+      runId: state.runId,
+      existingQueue,
+      maxCandidates: 5,
+    });
+    if (discovery.candidates.length > 0) {
+      const enqueueRes = await SeoStorageService.enqueueMissingTopics(discovery.candidates, {
+        dryRun: state.dryRun,
+      });
+      handoffSummary = `handoff=${enqueueRes.enqueued}/${discovery.candidates.length}(${enqueueRes.backend})`;
+    }
+  } catch (handoffErr) {
+    console.warn('[Graph1->Graph2 Handoff] Non-fatal error while enqueueing missing topics:', handoffErr);
+    handoffSummary = 'handoff=error_nonfatal';
+  }
+
   const result: SeoOrchestrationResult = {
     runId: state.runId,
     timestamp: state.timestamp,
@@ -333,8 +357,8 @@ async function aggregateAndStageNode(
         node: 'aggregate_and_stage',
         durationMs: aggregateDurationMs,
         routingDecision: state.dryRun
-          ? `dry_run=true (${passedCount} VALIDATED, ${failedCount} REJECTED)`
-          : `persisted (${passedCount} VALIDATED, ${failedCount} REJECTED)`,
+          ? `dry_run=true (${passedCount} VALIDATED, ${failedCount} REJECTED, ${handoffSummary})`
+          : `persisted (${passedCount} VALIDATED, ${failedCount} REJECTED, ${handoffSummary})`,
         timestamp: new Date().toISOString(),
       },
     ],

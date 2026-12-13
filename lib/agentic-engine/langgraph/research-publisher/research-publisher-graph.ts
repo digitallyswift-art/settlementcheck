@@ -1,0 +1,363 @@
+/**
+ * Graph 2 — Research & New Page Publisher (Parent LangGraph Orchestrator)
+ *
+ * Coordinates:
+ * 1. `load_memory_and_queue`: Loads Karpathy `.md` memory, live site index, and `seo_topic_queue`.
+ * 2. `select_topics`: Picks up to 2 highest-priority `QUEUED` topics (or an explicit `--slug`).
+ * 3. `topic_publisher_subgraph` (fan-out via `Send`): Dedupe -> Research -> Draft ->
+ *    Compliance/Critic Gate -> Loop 1 Surgical Patch (max 2 retries) -> Deterministic TSX Renderer.
+ * 4. `stage_pr_metadata_and_telemetry`: Stages review-required PR metadata (`needs-human-signoff`)
+ *    and run telemetry to `data/serp-actions/graph2/`.
+ *
+ * Governance invariants:
+ * - Hard-capped at max 2 new guides per run.
+ * - Never auto-merges; every guide PR carries `needs-human-signoff`.
+ * - Never mutates `data/agent-memory/graph2/program.md`.
+ */
+
+import path from 'path';
+import { END, MemorySaver, Send, START, StateGraph } from '@langchain/langgraph';
+import { Graph2MemoryService } from '../../services/graph2-memory-service';
+import { SafeFs } from '../../services/safe-fs';
+import { SeoStorageService } from '../../services/seo-storage-service';
+import { buildSiteTopicIndex } from '../../tools/live-page-reader';
+import type { SeoTopicQueueRecord, SeoTopicQueueStatus } from '../../types';
+import {
+  type Graph2PrMetadata,
+  type Graph2RunSummary,
+  ResearchPublisherParentState,
+  type ResearchPublisherParentStateType,
+  type TopicPublisherOutcome,
+} from './state';
+import { buildTopicPublisherSubgraph } from './topic-publisher-subgraph';
+
+const GRAPH2_STAGING_DIR = path.resolve('data/serp-actions/graph2');
+const ALL_QUEUE_STATUSES: SeoTopicQueueStatus[] = [
+  'QUEUED',
+  'IN_PROGRESS',
+  'DUPLICATE_REDIRECT_G1',
+  'AWAITING_SIGN_OFF',
+  'PUBLISHED',
+  'HUMAN_REJECTED',
+];
+
+async function loadMemoryAndQueueNode(
+  state: ResearchPublisherParentStateType
+): Promise<Partial<ResearchPublisherParentStateType>> {
+  const startedAt = Date.now();
+  const memory = Graph2MemoryService.loadMemory();
+  const siteIndex = buildSiteTopicIndex();
+  const queueSnapshot = await SeoStorageService.fetchTopicQueue({
+    statuses: ALL_QUEUE_STATUSES,
+    limit: 100,
+  });
+
+  const queuedCount = queueSnapshot.filter((r) => r.status === 'QUEUED').length;
+
+  return {
+    memory,
+    siteIndex,
+    queueSnapshot,
+    traceEvents: [
+      {
+        node: 'load_memory_and_queue',
+        durationMs: Date.now() - startedAt,
+        routingDecision: `loaded ${siteIndex.length} live routes, ${queueSnapshot.length} queue rows (${queuedCount} QUEUED), ${memory.budgetWarnings.length} memory warnings`,
+        timestamp: new Date().toISOString(),
+      },
+    ],
+  };
+}
+
+async function selectTopicsNode(
+  state: ResearchPublisherParentStateType
+): Promise<Partial<ResearchPublisherParentStateType>> {
+  const startedAt = Date.now();
+  const hardCappedMax = Math.min(Math.max(1, state.maxTopics || 1), 2);
+  const nowMs = Date.now();
+
+  let selectedTopics: SeoTopicQueueRecord[] = [];
+  let routingDecision = '';
+
+  if (state.targetSlug) {
+    const cleanSlug = state.targetSlug.trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+    const existing = state.queueSnapshot.find((r) => r.slug.toLowerCase() === cleanSlug);
+    if (existing) {
+      selectedTopics = [existing];
+      routingDecision = `selected explicit queued slug "${cleanSlug}" (status=${existing.status})`;
+    } else {
+      const slugWords = cleanSlug.replace(/-/g, ' ').trim();
+      const inferredQuery =
+        state.targetQuery?.trim() || (/\buk\b/i.test(slugWords) ? slugWords : `${slugWords} uk`);
+      selectedTopics = [
+        {
+          slug: cleanSlug,
+          primary_query: inferredQuery,
+          supporting_queries: [inferredQuery],
+          source: 'manual',
+          impressions_28d: 0,
+          clicks_28d: 0,
+          lead_value_score: 1.0,
+          priority_score: 100,
+          status: 'QUEUED',
+          run_id: state.runId,
+          decision_reason: 'Manual seed invocation via Graph 2 CLI / workflow_dispatch.',
+        },
+      ];
+      routingDecision = `constructed manual seed topic "${cleanSlug}" (query="${inferredQuery}")`;
+    }
+  } else {
+    selectedTopics = state.queueSnapshot
+      .filter((row) => {
+        if (row.status !== 'QUEUED') return false;
+        if (row.suppressed_until && new Date(row.suppressed_until).getTime() > nowMs) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => (b.priority_score || 0) - (a.priority_score || 0))
+      .slice(0, hardCappedMax);
+
+    routingDecision = `selected ${selectedTopics.length} QUEUED topic(s) (cap=${hardCappedMax})`;
+  }
+
+  return {
+    selectedTopics,
+    traceEvents: [
+      {
+        node: 'select_topics',
+        durationMs: Date.now() - startedAt,
+        routingDecision,
+        timestamp: new Date().toISOString(),
+      },
+    ],
+  };
+}
+
+function fanOutSelectedTopics(
+  state: ResearchPublisherParentStateType
+): Send[] | 'stage_pr_metadata_and_telemetry' {
+  if (!state.selectedTopics || state.selectedTopics.length === 0 || !state.memory) {
+    return 'stage_pr_metadata_and_telemetry';
+  }
+
+  return state.selectedTopics.map(
+    (topic) =>
+      new Send('topic_publisher_subgraph', {
+        runId: state.runId,
+        topic,
+        siteIndex: state.siteIndex,
+        existingQueue: state.queueSnapshot,
+        memory: state.memory!,
+        maxPatchRetries: state.maxPatchRetries,
+        dryRun: state.dryRun,
+        skipLiveGovUkFetch: state.skipLiveGovUkFetch,
+        dedupeResult: null,
+        researchBrief: null,
+        draft: null,
+        deterministicAudit: null,
+        criticVerdict: null,
+        patchAttempts: 0,
+        renderedBundle: null,
+        outcomes: [],
+        traceEvents: [],
+      })
+  );
+}
+
+function buildPrMetadata(runId: string, readyOutcomes: TopicPublisherOutcome[]): Graph2PrMetadata | null {
+  if (readyOutcomes.length === 0) return null;
+
+  const dateTag = new Date().toISOString().slice(0, 10);
+  const firstSlug = readyOutcomes[0].slug.slice(0, 42);
+  const branchName =
+    readyOutcomes.length === 1
+      ? `graph2/new-guide-${dateTag}-${firstSlug}`
+      : `graph2/new-guides-${dateTag}-${readyOutcomes.length}-topics`;
+
+  const prTitle =
+    readyOutcomes.length === 1
+      ? `feat(guides): publish "${readyOutcomes[0].slug}" [Graph 2 · Human Sign-Off Required]`
+      : `feat(guides): publish ${readyOutcomes.length} new UK guides [Graph 2 · Human Sign-Off Required]`;
+
+  const filesWritten: string[] = [];
+  const lines: string[] = [
+    '## Graph 2 — Research & New Page Publisher (Human Sign-Off Required)',
+    '',
+    `- **Run ID**: \`${runId}\``,
+    `- **Governance**: Review-required PR (\`needs-human-signoff\`). **Never auto-merged.**`,
+    `- **Post-Merge Automation**: Merging this PR triggers Loop 2 (Post-PR Diff Learner + Day 0 \`seo_launch_cohorts\` baseline + IndexNow ping).`,
+    '',
+    '### Generated Guide(s)',
+    '',
+  ];
+
+  for (const item of readyOutcomes) {
+    if (item.pageRelativePath) filesWritten.push(item.pageRelativePath);
+    if (item.registryRelativePath) filesWritten.push(item.registryRelativePath);
+
+    lines.push(`#### \`/guides/${item.slug}/\``);
+    lines.push(`- **Primary Query**: ${item.primaryQuery}`);
+    lines.push(`- **Archetype**: \`${item.archetype || 'STATUTORY_EXPLAINER'}\``);
+    lines.push(`- **Word Count**: ${item.wordCount ?? 'N/A'} | **Anti-AI Score**: ${item.authenticityScore ?? 'N/A'}/100 | **Critic**: ${item.criticDecision || 'N/A'} (${item.criticScore ?? 'N/A'}/100)`);
+    lines.push(`- **Loop 1 Surgical Patch Attempts**: ${item.patchAttempts}`);
+    lines.push(`- **Files**: \`${item.pageRelativePath}\`, \`${item.registryRelativePath}\``);
+    if (item.legalRiskNotes.length > 0) {
+      lines.push('- **Legal Review Notes**:');
+      for (const note of item.legalRiskNotes) {
+        lines.push(`  - ${note}`);
+      }
+    }
+    lines.push('');
+  }
+
+  lines.push('### Human Reviewer Checklist (SRA / CMA / UK Statute)');
+  lines.push('- [ ] Verify statutory figures match April 2026 caps (£751/wk GB, £772/wk NI, £30,000 s.403 ITEPA 2003).');
+  lines.push('- [ ] Confirm no implied legal advice, no guaranteed payout claims, and accurate s.203(3) ERA 1996 framing.');
+  lines.push('- [ ] Check UK English tone, zero em dashes, and internal trailing-slash links.');
+  lines.push('- [ ] Edit copy directly on this branch if needed (Loop 2 will learn from your diff after merge).');
+
+  return {
+    branchName,
+    prTitle,
+    prBodyMarkdown: lines.join('\n'),
+    labels: ['graph-2-new-guide', 'needs-human-signoff'],
+    filesWritten,
+    readySlugs: readyOutcomes.map((o) => o.slug),
+  };
+}
+
+async function stagePrMetadataAndTelemetryNode(
+  state: ResearchPublisherParentStateType
+): Promise<Partial<ResearchPublisherParentStateType>> {
+  const startedAt = Date.now();
+  const readyOutcomes = state.outcomes.filter((o) => o.status === 'READY_FOR_PR');
+  const redirectedToG1Count = state.outcomes.filter((o) => o.status === 'REDIRECTED_TO_G1').length;
+  const skippedDuplicateCount = state.outcomes.filter((o) => o.status === 'SKIPPED_DUPLICATE').length;
+  const rejectedComplianceCount = state.outcomes.filter(
+    (o) => o.status === 'REJECTED_COMPLIANCE' || o.status === 'ERROR'
+  ).length;
+  const totalPatchRetries = state.outcomes.reduce((acc, o) => acc + (o.patchAttempts || 0), 0);
+
+  const prMetadata = buildPrMetadata(state.runId, readyOutcomes);
+  const stagedTelemetryPath = path.join(GRAPH2_STAGING_DIR, 'latest-run-telemetry.json');
+  const stagedPrMetadataPath = path.join(GRAPH2_STAGING_DIR, 'latest-pr-metadata.json');
+
+  // Strip heavy rendered TSX strings before persisting telemetry JSON
+  const leanOutcomes = state.outcomes.map(({ bundle: _omit, ...rest }) => rest);
+
+  const finalTraceEvent = {
+    node: 'stage_pr_metadata_and_telemetry',
+    durationMs: Date.now() - startedAt,
+    routingDecision: `ready=${readyOutcomes.length}, redirectG1=${redirectedToG1Count}, skipped=${skippedDuplicateCount}, rejected=${rejectedComplianceCount}`,
+    timestamp: new Date().toISOString(),
+  };
+
+  const summary: Graph2RunSummary = {
+    runId: state.runId,
+    timestamp: state.timestamp,
+    dryRun: state.dryRun,
+    selectedTopicCount: state.selectedTopics.length,
+    readyForPrCount: readyOutcomes.length,
+    redirectedToG1Count,
+    skippedDuplicateCount,
+    rejectedComplianceCount,
+    totalPatchRetries,
+    memoryBudgetWarnings: state.memory?.budgetWarnings || [],
+    outcomes: leanOutcomes,
+    prMetadata,
+    stagedTelemetryPath,
+    stagedPrMetadataPath,
+    traceEvents: [...state.traceEvents, finalTraceEvent],
+  };
+
+  if (!state.dryRun) {
+    SafeFs.writeFileSyncSafe(stagedTelemetryPath, JSON.stringify(summary, null, 2) + '\n', 'utf-8');
+    if (prMetadata) {
+      SafeFs.writeFileSyncSafe(
+        stagedPrMetadataPath,
+        JSON.stringify(prMetadata, null, 2) + '\n',
+        'utf-8'
+      );
+    }
+  }
+
+  return {
+    summary,
+    traceEvents: [finalTraceEvent],
+  };
+}
+
+/**
+ * Compiles the parent Graph 2 StateGraph with an optional checkpointer.
+ */
+export function buildResearchPublisherGraph(checkpointer = new MemorySaver()) {
+  const topicSubgraph = buildTopicPublisherSubgraph();
+
+  const parentGraph = new StateGraph(ResearchPublisherParentState)
+    .addNode('load_memory_and_queue', loadMemoryAndQueueNode)
+    .addNode('select_topics', selectTopicsNode)
+    .addNode('topic_publisher_subgraph', topicSubgraph)
+    .addNode('stage_pr_metadata_and_telemetry', stagePrMetadataAndTelemetryNode)
+    .addEdge(START, 'load_memory_and_queue')
+    .addEdge('load_memory_and_queue', 'select_topics')
+    .addConditionalEdges('select_topics', fanOutSelectedTopics, [
+      'topic_publisher_subgraph',
+      'stage_pr_metadata_and_telemetry',
+    ])
+    .addEdge('topic_publisher_subgraph', 'stage_pr_metadata_and_telemetry')
+    .addEdge('stage_pr_metadata_and_telemetry', END);
+
+  return parentGraph.compile({ checkpointer });
+}
+
+export interface RunGraph2Options {
+  maxTopics?: number;
+  targetSlug?: string | null;
+  targetQuery?: string | null;
+  maxPatchRetries?: number;
+  dryRun?: boolean;
+  skipLiveGovUkFetch?: boolean;
+  threadId?: string;
+}
+
+/**
+ * Top-level execution helper for Graph 2 (used by CLI & GitHub Actions).
+ */
+export async function runGraph2ResearchPublisher(
+  options: RunGraph2Options = {}
+): Promise<Graph2RunSummary> {
+  const runId = `graph2_${Date.now()}`;
+  const timestamp = new Date().toISOString();
+  const threadId = options.threadId || runId;
+
+  const compiled = buildResearchPublisherGraph();
+  const finalState = await compiled.invoke(
+    {
+      runId,
+      timestamp,
+      maxTopics: options.maxTopics ?? 1,
+      targetSlug: options.targetSlug ?? null,
+      targetQuery: options.targetQuery ?? null,
+      maxPatchRetries: options.maxPatchRetries ?? 2,
+      dryRun: options.dryRun ?? true,
+      skipLiveGovUkFetch: options.skipLiveGovUkFetch ?? false,
+    },
+    { configurable: { thread_id: threadId } }
+  );
+
+  if (!finalState.summary) {
+    throw new Error('Graph 2 finished without producing a summary.');
+  }
+
+  return finalState.summary;
+}
+
+/**
+ * Returns a Mermaid flowchart definition of the compiled Graph 2 workflow.
+ */
+export async function getGraph2MermaidDiagram(): Promise<string> {
+  const compiled = buildResearchPublisherGraph();
+  const drawable = await compiled.getGraphAsync();
+  return drawable.drawMermaid();
+}

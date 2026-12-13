@@ -19,8 +19,10 @@ import type {
   RiskFilter,
   ScanDispatchState,
   SeoActionsApiResponse,
+  WorkflowMapApiResponse,
 } from './types';
 import CockpitHeader from './components/CockpitHeader';
+import WorkflowMapTab from './components/WorkflowMapTab';
 import PipelineTab from './components/PipelineTab';
 import DecisionsTab from './components/DecisionsTab';
 import OutcomesTab from './components/OutcomesTab';
@@ -33,7 +35,7 @@ import { CheckCircleIcon, XIcon } from './components/CockpitIcons';
 
 export default function CockpitClient() {
   const { user, getIdToken, signOut } = useAuth();
-  const [activeTab, setActiveTab] = useState<CockpitTab>('pipeline');
+  const [activeTab, setActiveTab] = useState<CockpitTab>('workflow');
 
   // SEO & LangGraph state
   const [seoPackages, setSeoPackages] = useState<CockpitSeoPackage[]>([]);
@@ -68,6 +70,11 @@ export default function CockpitClient() {
   const [monitorData, setMonitorData] = useState<CockpitMonitorResponseData | null>(null);
   const [isLoadingMonitor, setIsLoadingMonitor] = useState<boolean>(true);
   const [monitorError, setMonitorError] = useState<ApiErrorState | null>(null);
+
+  // Workflow Map state
+  const [workflowMapData, setWorkflowMapData] = useState<WorkflowMapApiResponse | null>(null);
+  const [isLoadingWorkflowMap, setIsLoadingWorkflowMap] = useState<boolean>(true);
+  const [workflowMapError, setWorkflowMapError] = useState<ApiErrorState | null>(null);
   const [dateRangePreset, setDateRangePreset] = useState<string>('28d');
   const [customStartDate, setCustomStartDate] = useState<string | undefined>(undefined);
   const [customEndDate, setCustomEndDate] = useState<string | undefined>(undefined);
@@ -86,8 +93,8 @@ export default function CockpitClient() {
     setTimeout(() => setToastMessage(null), 5000);
   }, []);
 
-  const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
-    const token = await getIdToken();
+  const getAuthHeaders = useCallback(async (forceRefresh = false): Promise<Record<string, string>> => {
+    const token = await getIdToken(forceRefresh);
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
@@ -97,11 +104,11 @@ export default function CockpitClient() {
     return headers;
   }, [getIdToken]);
 
-  const fetchSeoData = useCallback(async () => {
+  const fetchSeoData = useCallback(async (forceRefresh = false) => {
     setIsLoadingSeo(true);
     setSeoError(null);
     try {
-      const headers = await getAuthHeaders();
+      const headers = await getAuthHeaders(forceRefresh);
       const res = await fetch('/api/portal/seo-actions/', { headers, cache: 'no-store' });
       const data: SeoActionsApiResponse = await res.json();
       if (!res.ok || !data.success) {
@@ -137,12 +144,13 @@ export default function CockpitClient() {
     async (
       preset = dateRangePreset,
       startDate = customStartDate,
-      endDate = customEndDate
+      endDate = customEndDate,
+      forceRefresh = false
     ) => {
       setIsLoadingMonitor(true);
       setMonitorError(null);
       try {
-        const headers = await getAuthHeaders();
+        const headers = await getAuthHeaders(forceRefresh);
         const params = new URLSearchParams();
         if (preset) params.set('preset', preset);
         if (startDate) params.set('startDate', startDate);
@@ -173,16 +181,45 @@ export default function CockpitClient() {
     [customEndDate, customStartDate, dateRangePreset, getAuthHeaders]
   );
 
+  const fetchWorkflowMapData = useCallback(async (forceRefresh = false) => {
+    setIsLoadingWorkflowMap(true);
+    setWorkflowMapError(null);
+    try {
+      const headers = await getAuthHeaders(forceRefresh);
+      const res = await fetch('/api/cockpit/workflow-map/', { headers, cache: 'no-store' });
+      const data: WorkflowMapApiResponse = await res.json();
+      if (!res.ok || !data.success) {
+        setWorkflowMapError({
+          statusCode: res.status || 500,
+          message: data.error || `Failed to load workflow map (HTTP ${res.status}).`,
+        });
+        return;
+      }
+      setWorkflowMapData(data);
+    } catch (err: any) {
+      setWorkflowMapError({
+        statusCode: 500,
+        message: err?.message || 'Network error while fetching workflow map telemetry.',
+      });
+    } finally {
+      setIsLoadingWorkflowMap(false);
+    }
+  }, [getAuthHeaders]);
+
   useEffect(() => {
     fetchSeoData();
     fetchMonitorData();
+    fetchWorkflowMapData();
 
     const syncFromHash = () => {
       if (typeof window === 'undefined') return;
       const rawHash = window.location.hash.toLowerCase().replace(/^#/, '').trim();
       if (!rawHash) return;
 
-      if (rawHash === 'pipeline') {
+      if (rawHash === 'workflow' || rawHash === 'map' || rawHash === 'graphs') {
+        setActiveTab('workflow');
+        setShowPolicyDrawer(false);
+      } else if (rawHash === 'pipeline') {
         setActiveTab('pipeline');
         setShowPolicyDrawer(false);
       } else if (
@@ -221,7 +258,7 @@ export default function CockpitClient() {
     syncFromHash();
     window.addEventListener('hashchange', syncFromHash);
     return () => window.removeEventListener('hashchange', syncFromHash);
-  }, [fetchMonitorData, fetchSeoData]);
+  }, [fetchMonitorData, fetchSeoData, fetchWorkflowMapData]);
 
   const handleTabChange = (tab: CockpitTab) => {
     setActiveTab(tab);
@@ -619,14 +656,22 @@ export default function CockpitClient() {
         recentRuns={recentRuns}
         dataSource={dataSource}
         lastSyncedAt={lastSyncedAt}
-        isLoading={isLoadingSeo || isLoadingMonitor}
+        isLoading={isLoadingSeo || isLoadingMonitor || isLoadingWorkflowMap}
         isTriggeringScan={actionLoadingId === 'TRIGGER_RUN'}
         seoError={seoError}
         scanDispatchState={scanDispatchState}
         onDismissScanState={() => setScanDispatchState(null)}
         onRefresh={() => {
-          fetchSeoData();
-          fetchMonitorData();
+          const shouldForceRefresh =
+            seoError?.statusCode === 401 ||
+            seoError?.statusCode === 403 ||
+            monitorError?.statusCode === 401 ||
+            monitorError?.statusCode === 403 ||
+            workflowMapError?.statusCode === 401 ||
+            workflowMapError?.statusCode === 403;
+          fetchSeoData(shouldForceRefresh);
+          fetchMonitorData(dateRangePreset, customStartDate, customEndDate, shouldForceRefresh);
+          fetchWorkflowMapData(shouldForceRefresh);
         }}
         onTriggerScan={handleTriggerRun}
         onOpenPolicies={() => setShowPolicyDrawer(true)}
@@ -634,6 +679,24 @@ export default function CockpitClient() {
       />
 
       <main id="main-content" className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+        {activeTab === 'workflow' && (
+          <WorkflowMapTab
+            workflowData={workflowMapData}
+            isLoading={isLoadingWorkflowMap}
+            error={workflowMapError}
+            latestTelemetry={latestTelemetry}
+            recentRuns={recentRuns}
+            cooldownRoutes={cooldownRoutes}
+            outcomesLedger={outcomesLedger}
+            learnedProfile={learnedProfile}
+            pendingDecisionsCount={pendingDecisionsCount}
+            dataSource={dataSource}
+            onRetry={() => fetchWorkflowMapData(true)}
+            onNavigateTab={handleTabChange}
+            onOpenPolicies={() => setShowPolicyDrawer(true)}
+          />
+        )}
+
         {activeTab === 'pipeline' && (
           <PipelineTab
             latestTelemetry={latestTelemetry}
@@ -664,7 +727,7 @@ export default function CockpitClient() {
             onQueueFilterChange={setQueueFilter}
             onRiskFilterChange={setRiskFilter}
             onStrategyFilterChange={setStrategyFilter}
-            onRetryLoad={fetchSeoData}
+            onRetryLoad={() => fetchSeoData(true)}
             onBatchApproveLowRisk={handleBatchApproveLowRisk}
             onOpenPolicies={() => setShowPolicyDrawer(true)}
             onDeployCanary={pkg => handleApply(pkg.id, true)}
@@ -699,7 +762,7 @@ export default function CockpitClient() {
             isLoadingMonitor={isLoadingMonitor}
             monitorError={monitorError}
             onSelectDateRange={handleSelectDateRange}
-            onRetryMonitor={() => fetchMonitorData()}
+            onRetryMonitor={() => fetchMonitorData(dateRangePreset, customStartDate, customEndDate, true)}
           />
         )}
       </main>

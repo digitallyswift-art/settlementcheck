@@ -14,7 +14,10 @@ import {
   AutonomousSeoActionPackage,
   LivePageSnapshotSummary,
   SeoAutonomousActionRecord,
+  SeoLaunchCohortRecord,
   SeoRunLogRecord,
+  SeoTopicQueueRecord,
+  SeoTopicQueueStatus,
 } from '../types';
 import { SafeFs } from './safe-fs';
 
@@ -196,6 +199,320 @@ ${packageEntries}
       SafeFs.writeFileSyncSafe(this.CHANGE_LOG_PATH, header + entry, 'utf-8');
     } else {
       SafeFs.appendFileSyncSafe(this.CHANGE_LOG_PATH, entry, 'utf-8');
+    }
+  }
+
+  // ── Graph 2 Shared Memory Hub: Topic Queue & Launch Cohorts ───────────────
+
+  private static readonly LOCAL_TOPIC_QUEUE_PATH = path.resolve('data/serp-actions/topic-queue.json');
+
+  private static hasLiveSupabase(): boolean {
+    return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+  }
+
+  private static readLocalTopicQueue(): SeoTopicQueueRecord[] {
+    const raw = SafeFs.readFileSyncSafe(this.LOCAL_TOPIC_QUEUE_PATH, 'utf-8');
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private static writeLocalTopicQueue(records: SeoTopicQueueRecord[]): void {
+    SafeFs.writeFileSyncSafe(
+      this.LOCAL_TOPIC_QUEUE_PATH,
+      JSON.stringify(records, null, 2),
+      'utf-8'
+    );
+  }
+
+  /**
+   * Enqueues "Missing topic" candidates from Graph 1 or discovery into `seo_topic_queue`.
+   * Respects existing non-queued statuses (PUBLISHED, AWAITING_SIGN_OFF, active suppression locks)
+   * to prevent Graph 1 <-> Graph 2 ping-pong loops.
+   */
+  public static async enqueueMissingTopics(
+    candidates: SeoTopicQueueRecord[],
+    options?: { dryRun?: boolean }
+  ): Promise<{ enqueued: number; skippedSuppressed: number; backend: 'supabase' | 'local' | 'dry_run' }> {
+    if (candidates.length === 0) {
+      return { enqueued: 0, skippedSuppressed: 0, backend: options?.dryRun ? 'dry_run' : 'local' };
+    }
+    if (options?.dryRun) {
+      return { enqueued: candidates.length, skippedSuppressed: 0, backend: 'dry_run' };
+    }
+
+    const nowIso = new Date().toISOString();
+    const nowMs = Date.now();
+
+    if (this.hasLiveSupabase()) {
+      try {
+        const slugs = candidates.map((c) => c.slug);
+        const { data: existingRows } = await supabase
+          .from('seo_topic_queue')
+          .select('slug, status, suppressed_until')
+          .in('slug', slugs);
+
+        const existingMap = new Map<string, { status: string; suppressed_until?: string | null }>();
+        for (const row of existingRows || []) {
+          existingMap.set(row.slug, row);
+        }
+
+        const toUpsert: SeoTopicQueueRecord[] = [];
+        let skippedSuppressed = 0;
+
+        for (const c of candidates) {
+          const ex = existingMap.get(c.slug);
+          if (ex) {
+            const isTerminalOrActive =
+              ex.status === 'PUBLISHED' ||
+              ex.status === 'AWAITING_SIGN_OFF' ||
+              ex.status === 'IN_PROGRESS';
+            const isSuppressed =
+              Boolean(ex.suppressed_until) && new Date(ex.suppressed_until!).getTime() > nowMs;
+            if (isTerminalOrActive || isSuppressed) {
+              skippedSuppressed++;
+              continue;
+            }
+          }
+          toUpsert.push({
+            ...c,
+            status: 'QUEUED',
+            updated_at: nowIso,
+          });
+        }
+
+        if (toUpsert.length > 0) {
+          const { error } = await supabase
+            .from('seo_topic_queue')
+            .upsert(toUpsert, { onConflict: 'slug' });
+          if (error) {
+            console.error('[SeoStorageService] Failed to upsert seo_topic_queue:', error);
+          } else {
+            return { enqueued: toUpsert.length, skippedSuppressed, backend: 'supabase' };
+          }
+        } else {
+          return { enqueued: 0, skippedSuppressed, backend: 'supabase' };
+        }
+      } catch (err) {
+        console.error('[SeoStorageService] Supabase enqueueMissingTopics fallback to local:', err);
+      }
+    }
+
+    // Local disk fallback
+    const local = this.readLocalTopicQueue();
+    const bySlug = new Map(local.map((r) => [r.slug, r]));
+    let enqueued = 0;
+    let skippedSuppressed = 0;
+
+    for (const c of candidates) {
+      const ex = bySlug.get(c.slug);
+      if (ex) {
+        const isTerminalOrActive =
+          ex.status === 'PUBLISHED' ||
+          ex.status === 'AWAITING_SIGN_OFF' ||
+          ex.status === 'IN_PROGRESS';
+        const isSuppressed =
+          Boolean(ex.suppressed_until) && new Date(ex.suppressed_until!).getTime() > nowMs;
+        if (isTerminalOrActive || isSuppressed) {
+          skippedSuppressed++;
+          continue;
+        }
+      }
+      bySlug.set(c.slug, {
+        ...c,
+        status: 'QUEUED',
+        created_at: ex?.created_at || nowIso,
+        updated_at: nowIso,
+      });
+      enqueued++;
+    }
+
+    this.writeLocalTopicQueue(Array.from(bySlug.values()));
+    return { enqueued, skippedSuppressed, backend: 'local' };
+  }
+
+  /**
+   * Fetches active `QUEUED` (or specified status) records from `seo_topic_queue` ordered by priority.
+   */
+  public static async fetchTopicQueue(options?: {
+    statuses?: SeoTopicQueueStatus[];
+    limit?: number;
+  }): Promise<SeoTopicQueueRecord[]> {
+    const statuses = options?.statuses ?? ['QUEUED'];
+    const limit = options?.limit ?? 25;
+
+    if (this.hasLiveSupabase()) {
+      try {
+        const { data, error } = await supabase
+          .from('seo_topic_queue')
+          .select('*')
+          .in('status', statuses)
+          .order('priority_score', { ascending: false })
+          .limit(limit);
+        if (!error && Array.isArray(data)) {
+          return data as SeoTopicQueueRecord[];
+        }
+      } catch (err) {
+        console.error('[SeoStorageService] fetchTopicQueue fallback to local:', err);
+      }
+    }
+
+    const statusSet = new Set(statuses);
+    return this.readLocalTopicQueue()
+      .filter((r) => statusSet.has(r.status))
+      .sort((a, b) => (b.priority_score || 0) - (a.priority_score || 0))
+      .slice(0, limit);
+  }
+
+  /**
+   * Updates a topic's state in `seo_topic_queue` (e.g., DUPLICATE_REDIRECT_G1 with 60d suppression,
+   * AWAITING_SIGN_OFF with PR URL, HUMAN_REJECTED with 90d cooldown, or PUBLISHED).
+   */
+  public static async updateTopicQueueStatus(
+    slug: string,
+    patch: Partial<SeoTopicQueueRecord> & { status: SeoTopicQueueStatus }
+  ): Promise<boolean> {
+    const nowIso = new Date().toISOString();
+
+    if (this.hasLiveSupabase()) {
+      try {
+        const { error } = await supabase
+          .from('seo_topic_queue')
+          .update({ ...patch, updated_at: nowIso })
+          .eq('slug', slug);
+        if (!error) return true;
+        console.error('[SeoStorageService] updateTopicQueueStatus error:', error);
+      } catch (err) {
+        console.error('[SeoStorageService] updateTopicQueueStatus exception:', err);
+      }
+    }
+
+    const local = this.readLocalTopicQueue();
+    const idx = local.findIndex((r) => r.slug === slug);
+    if (idx >= 0) {
+      local[idx] = { ...local[idx], ...patch, updated_at: nowIso };
+      this.writeLocalTopicQueue(local);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Records a brand-new guide's Day 0 Launch Cohort in `seo_launch_cohorts`
+   * (isolated from existing-page position-delta regression checks until Day 28 graduation).
+   */
+  public static async recordLaunchCohortDay0(
+    record: Omit<SeoLaunchCohortRecord, 'cohort_status' | 'created_at' | 'updated_at'>
+  ): Promise<{ success: boolean; backend: 'supabase' | 'local' }> {
+    const nowIso = new Date().toISOString();
+    const fullRecord: SeoLaunchCohortRecord = {
+      ...record,
+      cohort_status: 'INCUBATING',
+      learning_distilled: false,
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+
+    if (this.hasLiveSupabase()) {
+      try {
+        const { error } = await supabase
+          .from('seo_launch_cohorts')
+          .upsert(fullRecord, { onConflict: 'slug' });
+        if (!error) {
+          return { success: true, backend: 'supabase' };
+        }
+        console.error('[SeoStorageService] recordLaunchCohortDay0 error:', error);
+      } catch (err) {
+        console.error('[SeoStorageService] recordLaunchCohortDay0 exception:', err);
+      }
+    }
+
+    const localPath = path.resolve('data/serp-actions/launch-cohorts.json');
+    const raw = SafeFs.readFileSyncSafe(localPath, 'utf-8');
+    let list: SeoLaunchCohortRecord[] = [];
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) list = parsed;
+      } catch {}
+    }
+    const existingIdx = list.findIndex((c) => c.slug === fullRecord.slug);
+    if (existingIdx >= 0) list[existingIdx] = fullRecord;
+    else list.push(fullRecord);
+    SafeFs.writeFileSyncSafe(localPath, JSON.stringify(list, null, 2), 'utf-8');
+    return { success: true, backend: 'local' };
+  }
+
+  /**
+   * Fetches launch cohort records from `seo_launch_cohorts` (or local fallback)
+   * ordered by most recently published.
+   */
+  public static async fetchLaunchCohorts(limit: number = 30): Promise<SeoLaunchCohortRecord[]> {
+    if (this.hasLiveSupabase()) {
+      try {
+        const { data, error } = await supabase
+          .from('seo_launch_cohorts')
+          .select('*')
+          .order('published_at', { ascending: false })
+          .limit(limit);
+        if (!error && Array.isArray(data)) {
+          return data as SeoLaunchCohortRecord[];
+        }
+      } catch (err) {
+        console.error('[SeoStorageService] fetchLaunchCohorts fallback to local:', err);
+      }
+    }
+
+    const localPath = path.resolve('data/serp-actions/launch-cohorts.json');
+    const raw = SafeFs.readFileSyncSafe(localPath, 'utf-8');
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? (parsed as SeoLaunchCohortRecord[]).slice(0, limit) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * Updates Day 7 / 14 / 28 / 60 checkpoints or graduation status on `seo_launch_cohorts`.
+   */
+  public static async updateLaunchCohort(
+    slug: string,
+    patch: Partial<SeoLaunchCohortRecord>
+  ): Promise<boolean> {
+    const nowIso = new Date().toISOString();
+
+    if (this.hasLiveSupabase()) {
+      try {
+        const { error } = await supabase
+          .from('seo_launch_cohorts')
+          .update({ ...patch, updated_at: nowIso })
+          .eq('slug', slug);
+        if (!error) return true;
+        console.error('[SeoStorageService] updateLaunchCohort error:', error);
+      } catch (err) {
+        console.error('[SeoStorageService] updateLaunchCohort exception:', err);
+      }
+    }
+
+    const localPath = path.resolve('data/serp-actions/launch-cohorts.json');
+    const raw = SafeFs.readFileSyncSafe(localPath, 'utf-8');
+    if (!raw) return false;
+    try {
+      const list = JSON.parse(raw) as SeoLaunchCohortRecord[];
+      if (!Array.isArray(list)) return false;
+      const idx = list.findIndex((c) => c.slug === slug);
+      if (idx < 0) return false;
+      list[idx] = { ...list[idx], ...patch, updated_at: nowIso };
+      SafeFs.writeFileSyncSafe(localPath, JSON.stringify(list, null, 2), 'utf-8');
+      return true;
+    } catch {
+      return false;
     }
   }
 }

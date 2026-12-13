@@ -10,7 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import { AIToolDefinition } from '@/lib/ai/types';
 import { normalizeCanonicalPath } from '../guardrails/seo-blast-radius-guard';
-import { LivePageSnapshot } from '../types';
+import { LivePageSnapshot, SiteTopicIndexEntry } from '../types';
 
 function decodeHtmlAndJsxEntities(input: string): string {
   return input
@@ -287,3 +287,78 @@ export const livePageReaderTool: AIToolDefinition = {
     return snapshot as unknown as Record<string, unknown>;
   },
 };
+
+const IGNORED_APP_SEGMENTS = new Set(['api', 'admin', 'partner', 'preview', 'test']);
+
+/**
+ * Recursively discovers all public Next.js App Router routes under `app/`
+ * (excluding API routes, dynamic `[param]` segments, and private/admin folders).
+ */
+export function listAllLiveRoutes(options?: { appRoot?: string }): string[] {
+  const appRoot = path.resolve(options?.appRoot || path.resolve(process.cwd(), 'app'));
+  if (!fs.existsSync(appRoot)) return [];
+
+  const routes: string[] = [];
+
+  const walk = (dir: string, segments: string[]): void => {
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.isFile() && entry.name === 'page.tsx') {
+        const route = segments.length === 0 ? '/' : `/${segments.join('/')}/`;
+        routes.push(normalizeCanonicalPath(route));
+      } else if (entry.isDirectory()) {
+        const name = entry.name;
+        if (
+          name.startsWith('_') ||
+          name.startsWith('(') ||
+          name.startsWith('[') ||
+          IGNORED_APP_SEGMENTS.has(name)
+        ) {
+          continue;
+        }
+        walk(path.join(dir, name), [...segments, name]);
+      }
+    }
+  };
+
+  walk(appRoot, []);
+  return routes.sort();
+}
+
+function classifyRouteCategory(route: string): SiteTopicIndexEntry['category'] {
+  if (route.startsWith('/guides/') && route !== '/guides/') return 'guide';
+  if (route.includes('calculator')) return 'calculator';
+  if (route === '/' || route === '/guides/' || route === '/settlement-agreement-review/') {
+    return 'core';
+  }
+  return 'other';
+}
+
+/**
+ * Builds a deterministic index of every live public page on SettlementCheck
+ * for Graph 2 duplicate/cannibalisation prevention and Graph 1 route-fit scoring.
+ */
+export function buildSiteTopicIndex(options?: { appRoot?: string }): SiteTopicIndexEntry[] {
+  const routes = listAllLiveRoutes(options);
+  const index: SiteTopicIndexEntry[] = [];
+
+  for (const route of routes) {
+    const snap = readLivePage(route, options);
+    if (!snap.exists) continue;
+    const segments = route.split('/').filter(Boolean);
+    const slug = segments[segments.length - 1] || 'home';
+
+    index.push({
+      canonicalRoute: snap.canonicalRoute,
+      slug,
+      category: classifyRouteCategory(snap.canonicalRoute),
+      title: snap.title,
+      h1: snap.h1,
+      h2Headings: snap.h2Headings,
+      existingFaqQuestions: snap.existingFaqQuestions,
+      isNoIndex: snap.isNoIndex,
+    });
+  }
+
+  return index;
+}

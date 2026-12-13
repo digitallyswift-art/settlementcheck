@@ -5,6 +5,7 @@ import type {
 } from '@/lib/agentic-engine/langgraph/state';
 import type {
   AdversarialSeoReviewResult,
+  LaunchCohortStatus,
   LearnedStrategyProfile,
   LivePageSnapshotSummary,
   OutcomesLedgerEntry,
@@ -13,11 +14,59 @@ import type {
   SeoActuationScope,
   SeoDeploymentRiskTier,
   SeoGuardrailPolicyRule,
+  SeoLaunchCohortRecord,
+  SeoTopicQueueRecord,
+  SeoTopicQueueStatus,
   SeoTradeOffSummary,
 } from '@/lib/agentic-engine/types';
 import type { GscDailyTimeseries } from '@/lib/agentic-engine/services/gsc-client';
 
-export type CockpitTab = 'pipeline' | 'decisions' | 'outcomes' | 'performance';
+export type CockpitTab = 'workflow' | 'pipeline' | 'decisions' | 'outcomes' | 'performance';
+
+export interface WorkflowMapMemoryFile {
+  key: string;
+  filename: string;
+  title: string;
+  governance: 'HUMAN_ONLY' | 'AUTO_DIGEST_PR';
+  tokens: number;
+  maxTokens: number;
+  utilizationPct: number;
+}
+
+export interface WorkflowMapPhaseItem {
+  id: string;
+  label: string;
+  status: 'COMPLETE' | 'NEXT' | 'PENDING';
+  detail: string;
+}
+
+export interface WorkflowMapApiResponse {
+  success: boolean;
+  error?: string;
+  timestamp: string;
+  siteIndex: {
+    totalLiveRoutes: number;
+    totalGuideRoutes: number;
+  };
+  topicQueue: {
+    total: number;
+    byStatus: Record<SeoTopicQueueStatus, number>;
+    items: SeoTopicQueueRecord[];
+  };
+  launchCohorts: {
+    total: number;
+    byStatus: Record<LaunchCohortStatus, number>;
+    items: SeoLaunchCohortRecord[];
+  };
+  memory: {
+    loadedAt: string;
+    totalTokens: number;
+    totalBudget: number;
+    budgetWarnings: string[];
+    files: WorkflowMapMemoryFile[];
+  };
+  graph2Phases: WorkflowMapPhaseItem[];
+}
 
 export type DecisionQueueFilter =
   | 'ALL'

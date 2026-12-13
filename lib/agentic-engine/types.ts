@@ -846,3 +846,206 @@ export interface LearnedStrategyProfile {
     guidance: string[];
   };
 }
+
+// ── Graph 2: Research & New Page Publisher Types ─────────────────────────────
+
+export type SeoTopicSource = 'graph1_gap' | 'gsc_unmapped' | 'forum_demand' | 'manual';
+
+export type SeoTopicQueueStatus =
+  | 'QUEUED'
+  | 'IN_PROGRESS'
+  | 'DUPLICATE_REDIRECT_G1'
+  | 'AWAITING_SIGN_OFF'
+  | 'PUBLISHED'
+  | 'HUMAN_REJECTED';
+
+export interface SeoTopicQueueRecord {
+  id?: string;
+  slug: string;
+  primary_query: string;
+  supporting_queries: string[];
+  source: SeoTopicSource;
+  fallback_route?: string | null;
+  route_fit_score?: number | null;
+  impressions_28d: number;
+  clicks_28d: number;
+  lead_value_score: number;
+  priority_score: number;
+  status: SeoTopicQueueStatus;
+  duplicate_of_route?: string | null;
+  overlap_score?: number | null;
+  suppressed_until?: string | null;
+  pr_url?: string | null;
+  pr_number?: number | null;
+  agent_base_sha?: string | null;
+  run_id?: string | null;
+  decision_reason?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export type LaunchCohortStatus = 'INCUBATING' | 'INDEX_ALERT' | 'GRADUATED_TO_G1' | 'ARCHIVED';
+
+export interface SeoLaunchCohortRecord {
+  id?: string;
+  topic_queue_id?: string | null;
+  slug: string;
+  canonical_url: string;
+  primary_query: string;
+  archetype: string;
+  embedded_tool?: string | null;
+  word_count: number;
+  pr_url?: string | null;
+  agent_base_sha?: string | null;
+  merged_sha?: string | null;
+  human_edit_distance: number;
+  published_at: string;
+  cohort_status: LaunchCohortStatus;
+  graduated_at?: string | null;
+  day7_indexed?: boolean | null;
+  day7_impressions?: number | null;
+  day7_position?: number | null;
+  day7_checked_at?: string | null;
+  day14_indexed?: boolean | null;
+  day14_impressions?: number | null;
+  day14_clicks?: number | null;
+  day14_position?: number | null;
+  day14_checked_at?: string | null;
+  day28_impressions?: number | null;
+  day28_clicks?: number | null;
+  day28_position?: number | null;
+  day28_calc_starts?: number | null;
+  day28_leads?: number | null;
+  day28_checked_at?: string | null;
+  day60_impressions?: number | null;
+  day60_clicks?: number | null;
+  day60_position?: number | null;
+  day60_calc_starts?: number | null;
+  day60_leads?: number | null;
+  day60_checked_at?: string | null;
+  learning_distilled?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface SiteTopicIndexEntry {
+  canonicalRoute: string;
+  slug: string;
+  category: 'guide' | 'calculator' | 'core' | 'other';
+  title: string | null;
+  h1: string | null;
+  h2Headings: string[];
+  existingFaqQuestions: string[];
+  isNoIndex: boolean;
+}
+
+export type GuideArchetype =
+  | 'STATUTORY_EXPLAINER'
+  | 'DISPUTE_SCENARIO'
+  | 'TAX_AND_PAYOUT'
+  | 'CLAUSE_DEEP_DIVE'
+  | 'PROCESS_TIMELINE';
+
+export interface GuideResearchBrief {
+  slug: string;
+  primaryQuery: string;
+  supportingQueries: string[];
+  archetype: GuideArchetype;
+  eyebrow: string;
+  breadcrumbLabel: string;
+  recommendedTitle: string;
+  recommendedH1: string;
+  targetMetaDescription: string;
+  answerFirstAngle: string;
+  embeddedTool: 'calculator' | 'redundancy' | 'tax' | 'unfair_dismissal' | 'none';
+  statutoryReferences: Array<{
+    statute: string;
+    url: string;
+    relevance: string;
+  }>;
+  outline: Array<{
+    heading: string;
+    keyPoints: string[];
+    statutoryAnchor?: string;
+  }>;
+  ukEmployeeObjections: string[];
+  internalLinkTargets: Array<{
+    href: string;
+    anchorText: string;
+    reason: string;
+  }>;
+  govUkSourcesUsed: string[];
+}
+
+export interface GuideSectionDraft {
+  id: string;
+  heading: string;
+  paragraphs: string[];
+  bullets?: string[];
+  calloutTitle?: string;
+  calloutBody?: string;
+}
+
+export interface GuideFaqItem {
+  q: string;
+  a: string;
+}
+
+export interface GuideInternalLinkItem {
+  href: string;
+  label: string;
+  context: string;
+}
+
+export interface GuideDraftDocument {
+  slug: string;
+  primaryQuery: string;
+  archetype: GuideArchetype;
+  eyebrow: string;
+  breadcrumbLabel: string;
+  title: string;
+  metaDescription: string;
+  h1: string;
+  readTime: string;
+  datePublished: string;
+  answerFirstSummary: string;
+  keyTakeaways: string[];
+  sections: GuideSectionDraft[];
+  faqs: GuideFaqItem[];
+  internalLinks: GuideInternalLinkItem[];
+  statutoryCitations: Array<{
+    label: string;
+    url: string;
+  }>;
+  embeddedTool: 'calculator' | 'redundancy' | 'tax' | 'unfair_dismissal' | 'none';
+}
+
+export interface GuidePatchInstruction {
+  fieldPath: string;
+  issue: string;
+  fixInstruction: string;
+}
+
+export interface LongFormGuideAuditResult {
+  passed: boolean;
+  wordCount: number;
+  authenticityScore: number;
+  burstinessScore: number;
+  answerFirstVerified: boolean;
+  violations: Array<{
+    severity: 'CRITICAL' | 'WARNING';
+    code: string;
+    fieldPath: string;
+    message: string;
+  }>;
+  patchInstructions: GuidePatchInstruction[];
+}
+
+export interface EditorialCriticVerdict {
+  decision: 'APPROVE' | 'PATCH_FIELDS' | 'REJECT_TOPIC';
+  overallScore: number;
+  rationale: string;
+  patchInstructions: GuidePatchInstruction[];
+  legalRiskNotes: string[];
+  providerUsed: string;
+}

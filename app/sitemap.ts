@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { SeoActuatorService } from '@/lib/agentic-engine/services/seo-actuator-service'
+import { loadPublishedGuideRegistryEntries } from '@/lib/guides-registry'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = 'https://settlementcheck.co.uk'
@@ -30,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const getLastMod = (url: string): Date => lastModByUrl.get(url) || baselineDate
 
-  return [
+  const staticEntries: MetadataRoute.Sitemap = [
     // Tier 1: Conversion pillars
     { url: `${base}/`,                                                lastModified: getLastMod(`${base}/`), changeFrequency: 'weekly',  priority: 1.0 },
     { url: `${base}/calculators/`,                                    lastModified: getLastMod(`${base}/calculators/`), changeFrequency: 'weekly',  priority: 0.9 },
@@ -111,4 +112,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/disclaimer/`,                                     lastModified: getLastMod(`${base}/disclaimer/`), changeFrequency: 'yearly',  priority: 0.2 },
     { url: `${base}/sitemap/`,                                        lastModified: getLastMod(`${base}/sitemap/`), changeFrequency: 'monthly', priority: 0.5 },
   ]
+
+  const existingUrls = new Set(staticEntries.map((e) => e.url))
+  const dynamicGuideEntries: MetadataRoute.Sitemap = loadPublishedGuideRegistryEntries()
+    .map((g) => {
+      const fullUrl = `${base}${g.href}`
+      const parsedDate = new Date(`${g.datePublished}T00:00:00.000Z`)
+      return {
+        url: fullUrl,
+        lastModified: !isNaN(parsedDate.getTime()) ? parsedDate : getLastMod(fullUrl),
+        changeFrequency: 'monthly' as const,
+        priority: 0.7,
+      }
+    })
+    .filter((entry) => !existingUrls.has(entry.url))
+
+  return [...staticEntries, ...dynamicGuideEntries]
 }

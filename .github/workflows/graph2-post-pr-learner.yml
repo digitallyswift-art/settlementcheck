@@ -1,0 +1,92 @@
+name: Graph 2 — Loop 2 Post-PR Diff Learner & Day 0 Cohort
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+jobs:
+  post-pr-learner:
+    if: contains(github.event.pull_request.labels.*.name, 'graph-2-new-guide')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout Main Repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Collect PR Changed Files
+        id: pr_files
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          FILES=$(gh pr view "${{ github.event.pull_request.number }}" --json files --jq '[.files[].path] | join(",")')
+          echo "changed_files=$FILES" >> "$GITHUB_OUTPUT"
+
+      - name: Execute Loop 2 Learner (Day 0 Cohort + IndexNow + Diff Digest)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          AGENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          CHANGED_FILES: ${{ steps.pr_files.outputs.changed_files }}
+        run: |
+          if [ "${{ github.event.pull_request.merged }}" = "true" ]; then
+            npx tsx scripts/sentinel/run-graph2-post-pr-learner.ts --merged --pr-url="$PR_URL" --base-sha="$AGENT_BASE_SHA" --merge-sha="$MERGE_SHA" --changed-files="$CHANGED_FILES"
+          else
+            npx tsx scripts/sentinel/run-graph2-post-pr-learner.ts --rejected --pr-url="$PR_URL" --changed-files="$CHANGED_FILES"
+          fi
+
+      - name: Open Lightweight Auto-Digest PR (Memory Governance)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Hard governance invariant: never allow program.md to be modified
+          git checkout -- data/agent-memory/graph2/program.md || true
+
+          if git diff --quiet -- data/agent-memory/graph2/; then
+            echo "No .md memory updates proposed; skipping Auto-Digest PR."
+            exit 0
+          fi
+
+          BRANCH_NAME="graph2/memory-digest-pr-${{ github.event.pull_request.number }}"
+          git config --global user.name "SettlementCheck Graph 2 Learner"
+          git config --global user.email "sentinel@settlementcheck.co.uk"
+
+          git checkout -B "$BRANCH_NAME"
+          git add data/agent-memory/graph2/
+          git commit -m "chore(memory): Loop 2 Auto-Digest from PR #${{ github.event.pull_request.number }}"
+          git push --force-with-lease origin "$BRANCH_NAME"
+
+          gh label create "graph-2-memory-digest" --color "0B1F3A" --description "Lightweight Karpathy .md memory update awaiting human approval" --force || true
+
+          BODY_FILE="data/serp-actions/graph2/latest-memory-digest-pr.md"
+          if [ ! -f "$BODY_FILE" ]; then
+            echo "Graph 2 Loop 2 memory digest proposal. \`program.md\` untouched." > "$BODY_FILE"
+          fi
+
+          gh pr create \
+            --base main \
+            --head "$BRANCH_NAME" \
+            --title "chore(memory): Graph 2 Loop 2 Auto-Digest (PR #${{ github.event.pull_request.number }})" \
+            --body-file "$BODY_FILE" \
+            --label "graph-2-memory-digest" || true

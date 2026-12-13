@@ -3,6 +3,7 @@ import Link from 'next/link'
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 import { safeJsonLdStringify } from '@/lib/seo/safe-json-ld'
+import { loadPublishedGuideRegistryEntries } from '@/lib/guides-registry'
 
 export const metadata: Metadata = {
   title: 'Employment Settlement Agreement Guides | SettlementCheck',
@@ -336,6 +337,12 @@ const guidesHubSchema = {
 }
 
 export default function GuidesPage() {
+  const dynamicGuides = loadPublishedGuideRegistryEntries()
+  const existingHrefs = new Set(GUIDES.map((g) => g.href))
+  const allGuides = [
+    ...dynamicGuides.filter((g) => !existingHrefs.has(g.href)),
+    ...GUIDES,
+  ]
   return (
     <>
       <script
@@ -364,7 +371,7 @@ export default function GuidesPage() {
         <section className="py-section bg-paper">
           <div className="sc-container">
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-2 max-w-[900px]">
-              {GUIDES.map((g) => (
+              {allGuides.map((g) => (
                 <Link
                   key={g.href}
                   href={g.href}

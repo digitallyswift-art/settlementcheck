@@ -1,0 +1,334 @@
+/**
+ * Graph 2 — AI Agent #2: Guide Drafter Agent
+ *
+ * Drafts a strict, schema-validated `GuideDraftDocument` JSON from a `GuideResearchBrief`
+ * and supports **targeted field-level patching** (`patchGuideDraftFields`) so compliance
+ * retries fix only failing fields without regenerating passing sections.
+ */
+
+import { callAI } from '@/lib/ai/gateway';
+import { STATUTORY_RATES_2026_27, VENTO_BANDS_2026_27 } from '@/lib/statutory-rates';
+import {
+  Graph2MemoryService,
+  type Graph2MemorySnapshot,
+} from '../services/graph2-memory-service';
+import type {
+  GuideDraftDocument,
+  GuidePatchInstruction,
+  GuideResearchBrief,
+} from '../types';
+
+export interface GuideDraftOutput {
+  draft: GuideDraftDocument;
+  providerUsed: string;
+}
+
+function stripEmDashes(value: string): string {
+  return value.replace(/\s*—\s*/g, ', ').replace(/—/g, '-').trim();
+}
+
+function ensureTrailingSlash(href: string): string {
+  const clean = href.trim();
+  if (!clean.startsWith('/')) return '/calculator/';
+  if (clean === '/') return '/';
+  return clean.endsWith('/') ? clean : `${clean}/`;
+}
+
+function slugifyId(text: string, idx: number): string {
+  const clean = text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .slice(0, 48);
+  return clean || `section-${idx + 1}`;
+}
+
+function estimateReadTime(draft: Pick<GuideDraftDocument, 'answerFirstSummary' | 'sections' | 'faqs'>): string {
+  const words = [
+    draft.answerFirstSummary,
+    ...draft.sections.flatMap((s) => [s.heading, ...s.paragraphs, ...(s.bullets || []), s.calloutBody || '']),
+    ...draft.faqs.flatMap((f) => [f.q, f.a]),
+  ]
+    .join(' ')
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const mins = Math.max(4, Math.min(14, Math.ceil(words / 210)));
+  return `${mins} min read`;
+}
+
+function sanitizeDraft(raw: GuideDraftDocument): GuideDraftDocument {
+  return {
+    ...raw,
+    eyebrow: stripEmDashes(raw.eyebrow),
+    breadcrumbLabel: stripEmDashes(raw.breadcrumbLabel),
+    title: stripEmDashes(raw.title),
+    metaDescription: stripEmDashes(raw.metaDescription),
+    h1: stripEmDashes(raw.h1),
+    answerFirstSummary: stripEmDashes(raw.answerFirstSummary),
+    keyTakeaways: raw.keyTakeaways.map(stripEmDashes).filter(Boolean),
+    sections: raw.sections.map((s, idx) => ({
+      id: s.id ? slugifyId(s.id, idx) : slugifyId(s.heading, idx),
+      heading: stripEmDashes(s.heading),
+      paragraphs: (s.paragraphs || []).map(stripEmDashes).filter(Boolean),
+      bullets: s.bullets ? s.bullets.map(stripEmDashes).filter(Boolean) : undefined,
+      calloutTitle: s.calloutTitle ? stripEmDashes(s.calloutTitle) : undefined,
+      calloutBody: s.calloutBody ? stripEmDashes(s.calloutBody) : undefined,
+    })),
+    faqs: raw.faqs.map((f) => ({
+      q: stripEmDashes(f.q),
+      a: stripEmDashes(f.a),
+    })),
+    internalLinks: raw.internalLinks.map((l) => ({
+      href: ensureTrailingSlash(l.href),
+      label: stripEmDashes(l.label),
+      context: stripEmDashes(l.context),
+    })),
+    statutoryCitations: raw.statutoryCitations.map((c) => ({
+      label: stripEmDashes(c.label),
+      url: c.url.trim(),
+    })),
+  };
+}
+
+function buildDeterministicFallbackDraft(brief: GuideResearchBrief): GuideDraftDocument {
+  const today = new Date().toISOString().slice(0, 10);
+  const sections = brief.outline.map((item, idx) => ({
+    id: slugifyId(item.heading, idx),
+    heading: item.heading,
+    paragraphs: [
+      `Under UK employment law (${item.statutoryAnchor || 'Employment Rights Act 1996'}), employees considering ${brief.primaryQuery} must separate contractual pay from ex-gratia termination compensation. From 6 April 2026, the statutory weekly pay cap in Great Britain is £${STATUTORY_RATES_2026_27.weeklyCapGB} (£${STATUTORY_RATES_2026_27.weeklyCapNI} in Northern Ireland), and the maximum statutory basic award is £${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}.`,
+      `Before signing any settlement agreement, check how your employer has treated contractual notice pay, accrued untaken holiday, and any post-employment restrictions. Under Section 203(3) ERA 1996, a settlement agreement is only legally binding once an independent relevant adviser (such as an SRA-regulated employment solicitor) signs the statutory adviser certificate.`,
+    ],
+    bullets: item.keyPoints.length > 0 ? item.keyPoints : undefined,
+    calloutTitle: idx === 1 ? 'April 2026 Statutory Benchmark' : undefined,
+    calloutBody:
+      idx === 1
+        ? `Weekly cap (GB): £${STATUTORY_RATES_2026_27.weeklyCapGB}. Tax-free termination exemption under s.403 ITEPA 2003: £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')}. Compensatory award cap (GB): £${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}.`
+        : undefined,
+  }));
+
+  const faqs = [
+    {
+      q: `How does ${brief.primaryQuery} affect my UK settlement payout in 2026?`,
+      a: `Genuine non-contractual termination payments are tax-free up to £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')} under Section 403 ITEPA 2003, while contractual notice and Post-Employment Notice Pay (PENP) under s.402D ITEPA 2003 remain taxable as earnings. Statutory calculations in Great Britain use the April 2026 weekly cap of £${STATUTORY_RATES_2026_27.weeklyCapGB}.`,
+    },
+    {
+      q: 'Do I have to accept the first settlement agreement offer?',
+      a: 'No. A settlement agreement is a voluntary contract under Section 203 ERA 1996. ACAS guidance recommends a minimum 10 calendar day consideration period so you can review the terms with an independent solicitor and negotiate where appropriate.',
+    },
+    {
+      q: 'Who pays my solicitor fees for reviewing a settlement agreement?',
+      a: 'Employers routinely offer a capped contribution (typically £350 to £500+ plus VAT) paid directly to your solicitor upon completion. While Section 203(3) ERA 1996 mandates independent legal advice, there is no statutory obligation on an employer to fund it, so confirm the fee cap before instructing.',
+    },
+    {
+      q: 'Do settlement negotiations pause my Employment Tribunal time limit?',
+      a: 'No. Ordinary settlement discussions do not pause the strict 3-month minus 1 day Employment Tribunal time limit. Only formal ACAS Early Conciliation stops the statutory clock.',
+    },
+  ];
+
+  const draft: GuideDraftDocument = {
+    slug: brief.slug,
+    primaryQuery: brief.primaryQuery,
+    archetype: brief.archetype,
+    eyebrow: brief.eyebrow,
+    breadcrumbLabel: brief.breadcrumbLabel,
+    title: brief.recommendedTitle,
+    metaDescription: brief.targetMetaDescription,
+    h1: brief.recommendedH1,
+    readTime: '7 min read',
+    datePublished: today,
+    answerFirstSummary: brief.answerFirstAngle,
+    keyTakeaways: [
+      `Benchmark any offer against the April 2026 statutory weekly cap of £${STATUTORY_RATES_2026_27.weeklyCapGB} (GB) and £${STATUTORY_RATES_2026_27.weeklyCapNI} (NI).`,
+      `Genuine ex-gratia termination pay is tax-free up to £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')} under s.403 ITEPA 2003; contractual notice and PENP (s.402D) are taxable.`,
+      'Section 203(3) ERA 1996 requires independent legal advice for the agreement to be legally binding.',
+      'Settlement talks do not pause the 3-month minus 1 day tribunal time limit without ACAS Early Conciliation.',
+    ],
+    sections,
+    faqs,
+    internalLinks: brief.internalLinkTargets.map((l) => ({
+      href: ensureTrailingSlash(l.href),
+      label: l.anchorText,
+      context: l.reason,
+    })),
+    statutoryCitations: brief.statutoryReferences.map((r) => ({
+      label: r.statute,
+      url: r.url,
+    })),
+    embeddedTool: brief.embeddedTool,
+  };
+
+  draft.readTime = estimateReadTime(draft);
+  return sanitizeDraft(draft);
+}
+
+export class GuideDrafterAgent {
+  /**
+   * Drafts a full long-form UK guide in strict JSON from a `GuideResearchBrief`.
+   */
+  public static async draftGuide(
+    brief: GuideResearchBrief,
+    memory?: Graph2MemorySnapshot
+  ): Promise<GuideDraftOutput> {
+    const snap = memory ?? Graph2MemoryService.loadMemory();
+    const memoryPrompt = Graph2MemoryService.formatPromptContext(snap, 'drafter');
+
+    const systemPrompt = `You are the Senior UK Employment Law Editorial Writer for SettlementCheck.co.uk.
+Write clear, empathetic, authoritative UK employee guidance grounded in statute (ERA 1996, ITEPA 2003, Equality Act 2010, ACAS Code 1).
+
+NON-NEGOTIABLE RULES:
+1. UK English only ("solicitor", "redundancy", "tribunal", "holiday pay"). Never use US terms ("severance", "attorney", "layoff", "401k").
+2. ZERO em dashes (—) anywhere in the JSON. Use commas, colons, or full stops.
+3. ZERO AI clichés ("delve", "tapestry", "furthermore", "moreover", "crucially", "navigating the complexities", "game-changer", "paramount", "seamlessly").
+4. ZERO fabricated stats or unverified claims (no "98% of employees", no "guaranteed win", no "free legal advice" — state clearly that employers typically contribute £350 to £500+ plus VAT upon completion, and no statutory duty exists).
+5. Answer-First opening: \`answerFirstSummary\` MUST give the direct UK statutory answer with hard 2026 numbers in sentence 1.
+6. April 2026 statutory rates (exact): Weekly cap GB £${STATUTORY_RATES_2026_27.weeklyCapGB}, NI £${STATUTORY_RATES_2026_27.weeklyCapNI}, Max basic award £${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}, Compensatory cap £${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}, Tax-free limit £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')}, Employer Class 1A NIC ${(STATUTORY_RATES_2026_27.employerClass1ANICRate * 100).toFixed(1)}%, Vento bands £${VENTO_BANDS_2026_27.lowerMin.toLocaleString('en-GB')} to £${VENTO_BANDS_2026_27.upperMax.toLocaleString('en-GB')}+.
+7. Vary sentence length naturally (short punchy sentences mixed with detailed statutory explanations).
+8. Every internal link href MUST come verbatim from the brief's \`internalLinkTargets\` and end with a trailing slash.
+9. Return ONLY valid JSON matching the requested schema.
+
+${memoryPrompt}`;
+
+    const userPrompt = `Draft a complete UK employee guide from this Research Brief:
+${JSON.stringify(brief, null, 2)}
+
+Target length: 900 to 1,400 words across 4 to 6 structured sections plus 4 to 6 Answer-First FAQs.
+Return JSON with keys:
+{
+  "title": "SEO title <= 60 chars",
+  "metaDescription": "130-155 chars",
+  "h1": "H1 heading",
+  "eyebrow": "short eyebrow",
+  "breadcrumbLabel": "short breadcrumb",
+  "answerFirstSummary": "2-3 sentences starting with the direct statutory answer and April 2026 numbers",
+  "keyTakeaways": ["4 concise bullet takeaways"],
+  "sections": [
+    {
+      "id": "kebab-case-id",
+      "heading": "H2 heading",
+      "paragraphs": ["paragraph 1", "paragraph 2"],
+      "bullets": ["optional concise bullets"],
+      "calloutTitle": "optional short box title",
+      "calloutBody": "optional short statutory callout"
+    }
+  ],
+  "faqs": [{ "q": "question", "a": "direct statutory answer (2-4 sentences)" }],
+  "internalLinks": [{ "href": "/.../", "label": "anchor text", "context": "1 sentence why it helps" }],
+  "statutoryCitations": [{ "label": "Act & Section", "url": "https://www.legislation.gov.uk/..." }]
+}`;
+
+    const fallback = buildDeterministicFallbackDraft(brief);
+
+    try {
+      const response = await callAI({
+        tier: 'reasoning',
+        systemPrompt,
+        messages: [{ role: 'user', content: userPrompt }],
+        temperature: 0.3,
+        maxTokens: 8192,
+        jsonMode: true,
+      });
+
+      if (response.provider === 'mock' || !response.content) {
+        return { draft: fallback, providerUsed: response.provider || 'mock' };
+      }
+
+      const parsed = JSON.parse(response.content) as Partial<GuideDraftDocument>;
+      const merged: GuideDraftDocument = {
+        ...fallback,
+        title: parsed.title || fallback.title,
+        metaDescription: parsed.metaDescription || fallback.metaDescription,
+        h1: parsed.h1 || fallback.h1,
+        eyebrow: parsed.eyebrow || fallback.eyebrow,
+        breadcrumbLabel: parsed.breadcrumbLabel || fallback.breadcrumbLabel,
+        answerFirstSummary: parsed.answerFirstSummary || fallback.answerFirstSummary,
+        keyTakeaways:
+          Array.isArray(parsed.keyTakeaways) && parsed.keyTakeaways.length >= 3
+            ? parsed.keyTakeaways
+            : fallback.keyTakeaways,
+        sections:
+          Array.isArray(parsed.sections) && parsed.sections.length >= 3
+            ? parsed.sections
+            : fallback.sections,
+        faqs: Array.isArray(parsed.faqs) && parsed.faqs.length >= 3 ? parsed.faqs : fallback.faqs,
+        internalLinks:
+          Array.isArray(parsed.internalLinks) && parsed.internalLinks.length >= 2
+            ? parsed.internalLinks
+            : fallback.internalLinks,
+        statutoryCitations:
+          Array.isArray(parsed.statutoryCitations) && parsed.statutoryCitations.length >= 2
+            ? parsed.statutoryCitations
+            : fallback.statutoryCitations,
+      };
+
+      merged.readTime = estimateReadTime(merged);
+      return { draft: sanitizeDraft(merged), providerUsed: response.provider };
+    } catch (err) {
+      console.warn('[GuideDrafterAgent] Falling back to deterministic draft:', err);
+      return { draft: fallback, providerUsed: 'fallback' };
+    }
+  }
+
+  /**
+   * Targeted field-level patcher (Loop 1 compliance retry).
+   * Patches ONLY the fields flagged by the Deterministic Guard or Adversarial Critic
+   * so passing sections are never rewritten or destabilised.
+   */
+  public static async patchGuideDraftFields(
+    draft: GuideDraftDocument,
+    instructions: GuidePatchInstruction[],
+    memory?: Graph2MemorySnapshot
+  ): Promise<GuideDraftOutput> {
+    if (instructions.length === 0) {
+      return { draft: sanitizeDraft(draft), providerUsed: 'noop' };
+    }
+
+    const snap = memory ?? Graph2MemoryService.loadMemory();
+    const memoryPrompt = Graph2MemoryService.formatPromptContext(snap, 'drafter');
+
+    const systemPrompt = `You are performing a SURGICAL JSON PATCH on an existing UK employment law guide draft for SettlementCheck.co.uk.
+DO NOT rewrite unaffected sections. Fix ONLY the specific fields listed in PATCH_INSTRUCTIONS.
+Enforce: UK English only, zero em dashes (—), zero AI clichés, zero fabricated statistics, exact April 2026 statutory rates (£${STATUTORY_RATES_2026_27.weeklyCapGB}/wk GB cap, £30,000 s.403 ITEPA exemption).
+Return ONLY the complete patched GuideDraftDocument JSON.
+
+${memoryPrompt}`;
+
+    const userPrompt = `PATCH_INSTRUCTIONS:
+${JSON.stringify(instructions, null, 2)}
+
+CURRENT_DRAFT_JSON:
+${JSON.stringify(draft, null, 2)}
+
+Return the complete patched GuideDraftDocument JSON with ONLY the targeted issues fixed.`;
+
+    try {
+      const response = await callAI({
+        tier: 'reasoning',
+        systemPrompt,
+        messages: [{ role: 'user', content: userPrompt }],
+        temperature: 0.15,
+        maxTokens: 8192,
+        jsonMode: true,
+      });
+
+      if (response.provider === 'mock' || !response.content) {
+        return { draft: sanitizeDraft(draft), providerUsed: response.provider || 'mock' };
+      }
+
+      const parsed = JSON.parse(response.content) as Partial<GuideDraftDocument>;
+      const patched: GuideDraftDocument = {
+        ...draft,
+        ...parsed,
+        slug: draft.slug,
+        primaryQuery: draft.primaryQuery,
+        datePublished: draft.datePublished,
+      };
+      patched.readTime = estimateReadTime(patched);
+      return { draft: sanitizeDraft(patched), providerUsed: response.provider };
+    } catch (err) {
+      console.warn('[GuideDrafterAgent] Patch fallback (keeping sanitized draft):', err);
+      return { draft: sanitizeDraft(draft), providerUsed: 'fallback' };
+    }
+  }
+}

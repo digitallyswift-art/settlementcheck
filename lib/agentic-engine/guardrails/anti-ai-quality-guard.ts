@@ -8,7 +8,13 @@
  * - Strips corporate filler and passive constructions
  */
 
-import { AntiAiQualityVerdict, ConversionCopyPackage } from '../types';
+import {
+  AntiAiQualityVerdict,
+  ConversionCopyPackage,
+  GuideDraftDocument,
+  GuidePatchInstruction,
+  LongFormGuideAuditResult,
+} from '../types';
 
 export class AntiAiQualityGuard {
   private static readonly ROBOTIC_CLICHE_MARKERS = [
@@ -143,6 +149,211 @@ export class AntiAiQualityGuard {
       answerFirstVerified: answerFirst,
       roboticMarkersFound,
       humanTouchImprovements: improvements,
+    };
+  }
+
+  private static readonly BANNED_US_TERMS: RegExp[] = [
+    /\bseverance\b/i,
+    /\battorney\b/i,
+    /\blawsuit\b/i,
+    /\b401\s*\(?k\)?\b/i,
+    /\bat-will employment\b/i,
+    /\blayoffs?\b/i,
+  ];
+
+  private static readonly UNVERIFIED_CLAIM_MARKERS: Array<{ pattern: RegExp; reason: string }> = [
+    {
+      pattern: /\bguaranteed\s+(payout|settlement|win|increase|uplift)\b/i,
+      reason: 'Prohibited guaranteed outcome claim (SRA/CMA CAP Code violation).',
+    },
+    {
+      pattern: /\bemployer\s+must\s+(pay|cover|fund)\s+(your|all)\s+legal\s+fees\b/i,
+      reason: 'Inaccurate UK law: employers have no statutory duty to pay legal fees under s.203 ERA 1996 (contributions are a commercial standard, typically £350-£500+ plus VAT).',
+    },
+    {
+      pattern: /\b100%\s+free\s+legal\s+advice\b/i,
+      reason: 'Misleading fee claim: describe employer fee contribution accurately as capped upon completion.',
+    },
+    {
+      pattern: /\b(9[0-9]|100)%\s+of\s+(employees|uk\s+workers|settlements)\b/i,
+      reason: 'Unverified vanity percentage statistic (EBIAP zero-fabrication rule).',
+    },
+  ];
+
+  /**
+   * Deterministic long-form guide compliance & editorial quality gate for Graph 2.
+   * Produces field-scoped `patchInstructions` so Loop 1 retries patch ONLY failing fields.
+   */
+  public static auditLongFormGuideDraft(draft: GuideDraftDocument): LongFormGuideAuditResult {
+    const violations: LongFormGuideAuditResult['violations'] = [];
+    const patchInstructions: GuidePatchInstruction[] = [];
+
+    const fieldsToScan: Array<{ path: string; text: string }> = [
+      { path: 'title', text: draft.title },
+      { path: 'metaDescription', text: draft.metaDescription },
+      { path: 'h1', text: draft.h1 },
+      { path: 'answerFirstSummary', text: draft.answerFirstSummary },
+      ...draft.keyTakeaways.map((t, i) => ({ path: `keyTakeaways[${i}]`, text: t })),
+      ...draft.sections.flatMap((s, si) => [
+        { path: `sections[${si}].heading`, text: s.heading },
+        ...s.paragraphs.map((p, pi) => ({ path: `sections[${si}].paragraphs[${pi}]`, text: p })),
+        ...(s.bullets || []).map((b, bi) => ({ path: `sections[${si}].bullets[${bi}]`, text: b })),
+        ...(s.calloutBody ? [{ path: `sections[${si}].calloutBody`, text: s.calloutBody }] : []),
+      ]),
+      ...draft.faqs.flatMap((f, fi) => [
+        { path: `faqs[${fi}].q`, text: f.q },
+        { path: `faqs[${fi}].a`, text: f.a },
+      ]),
+    ];
+
+    for (const field of fieldsToScan) {
+      if (field.text.includes('—')) {
+        violations.push({
+          severity: 'CRITICAL',
+          code: 'EM_DASH_FORBIDDEN',
+          fieldPath: field.path,
+          message: `Em dash (—) detected in ${field.path}.`,
+        });
+        patchInstructions.push({
+          fieldPath: field.path,
+          issue: 'Contains forbidden em dash (—)',
+          fixInstruction: 'Replace em dashes with commas, colons, or full stops.',
+        });
+      }
+
+      for (const usPattern of this.BANNED_US_TERMS) {
+        if (usPattern.test(field.text)) {
+          violations.push({
+            severity: 'CRITICAL',
+            code: 'US_TERMINOLOGY',
+            fieldPath: field.path,
+            message: `US employment term (${usPattern.source}) detected in ${field.path}.`,
+          });
+          patchInstructions.push({
+            fieldPath: field.path,
+            issue: `Contains US term matching ${usPattern.source}`,
+            fixInstruction: 'Replace with UK employment terminology (settlement agreement, solicitor, redundancy, tribunal).',
+          });
+        }
+      }
+
+      for (const claim of this.UNVERIFIED_CLAIM_MARKERS) {
+        if (claim.pattern.test(field.text)) {
+          violations.push({
+            severity: 'CRITICAL',
+            code: 'UNVERIFIED_OR_INACCURATE_CLAIM',
+            fieldPath: field.path,
+            message: `${claim.reason} (${field.path})`,
+          });
+          patchInstructions.push({
+            fieldPath: field.path,
+            issue: claim.reason,
+            fixInstruction: 'Rewrite to ground strictly in UK statute (ERA 1996 / ITEPA 2003) without unverified stats or guarantees.',
+          });
+        }
+      }
+
+      for (const cliche of this.ROBOTIC_CLICHE_MARKERS) {
+        if (cliche.test(field.text)) {
+          violations.push({
+            severity: 'WARNING',
+            code: 'AI_CLICHE',
+            fieldPath: field.path,
+            message: `Robotic AI cliché (${cliche.source}) detected in ${field.path}.`,
+          });
+          patchInstructions.push({
+            fieldPath: field.path,
+            issue: `Contains robotic AI cliché ${cliche.source}`,
+            fixInstruction: 'Replace with direct, plain-English UK prose.',
+          });
+        }
+      }
+
+      if (/\b£(700|719)\b/.test(field.text) && !/2024|2025|previous|prior|before\s+6\s+april\s+2026/i.test(field.text)) {
+        violations.push({
+          severity: 'CRITICAL',
+          code: 'STALE_STATUTORY_CAP',
+          fieldPath: field.path,
+          message: `Pre-April 2026 weekly cap (£700/£719) referenced without historical context in ${field.path}. Use £751 (GB) / £783 (NI).`,
+        });
+        patchInstructions.push({
+          fieldPath: field.path,
+          issue: 'Outdated weekly pay cap without historical qualifier',
+          fixInstruction: 'Update to the April 2026 GB weekly cap of £751 (£783 in Northern Ireland).',
+        });
+      }
+    }
+
+    // Internal link trailing slash verification
+    draft.internalLinks.forEach((link, idx) => {
+      if (link.href.startsWith('/') && link.href !== '/' && !link.href.endsWith('/')) {
+        violations.push({
+          severity: 'CRITICAL',
+          code: 'MISSING_TRAILING_SLASH',
+          fieldPath: `internalLinks[${idx}].href`,
+          message: `Internal link "${link.href}" is missing a trailing slash.`,
+        });
+        patchInstructions.push({
+          fieldPath: `internalLinks[${idx}].href`,
+          issue: 'Missing trailing slash on internal link',
+          fixInstruction: `Append trailing slash: "${link.href}/"`,
+        });
+      }
+    });
+
+    // Structure & Answer-First verification
+    const answerFirstVerified = this.verifyAnswerFirst(draft.answerFirstSummary);
+    if (!answerFirstVerified) {
+      violations.push({
+        severity: 'WARNING',
+        code: 'ANSWER_FIRST_WEAK',
+        fieldPath: 'answerFirstSummary',
+        message: 'answerFirstSummary sentence 1 should state a direct UK statutory rule or April 2026 figure.',
+      });
+      patchInstructions.push({
+        fieldPath: 'answerFirstSummary',
+        issue: 'Weak Answer-First opening',
+        fixInstruction: 'Open sentence 1 with the direct UK statutory rule and April 2026 figure (£751/wk cap or £30,000 s.403 exemption).',
+      });
+    }
+
+    if (draft.sections.length < 3) {
+      violations.push({
+        severity: 'CRITICAL',
+        code: 'INSUFFICIENT_SECTIONS',
+        fieldPath: 'sections',
+        message: `Draft has only ${draft.sections.length} sections; minimum is 3.`,
+      });
+    }
+
+    if (draft.faqs.length < 3) {
+      violations.push({
+        severity: 'CRITICAL',
+        code: 'INSUFFICIENT_FAQS',
+        fieldPath: 'faqs',
+        message: `Draft has only ${draft.faqs.length} FAQs; minimum is 3.`,
+      });
+    }
+
+    const fullProse = fieldsToScan.map((f) => f.text).join(' ');
+    const wordCount = fullProse.split(/\s+/).filter(Boolean).length;
+    const burstiness = this.calculateBurstiness(fullProse);
+
+    const criticalCount = violations.filter((v) => v.severity === 'CRITICAL').length;
+    const warningCount = violations.filter((v) => v.severity === 'WARNING').length;
+
+    let authenticityScore = 96 - criticalCount * 15 - warningCount * 5;
+    if (burstiness.score < 55) authenticityScore -= 10;
+    authenticityScore = Math.max(0, Math.min(100, authenticityScore));
+
+    return {
+      passed: criticalCount === 0 && authenticityScore >= 75,
+      wordCount,
+      authenticityScore,
+      burstinessScore: burstiness.score,
+      answerFirstVerified,
+      violations,
+      patchInstructions,
     };
   }
 }
