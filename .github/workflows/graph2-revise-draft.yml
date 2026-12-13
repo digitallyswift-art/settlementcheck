@@ -1,0 +1,80 @@
+name: Graph 2 — Revise Draft Guide (Cockpit Feedback)
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'PR branch name to revise (e.g. graph2/new-guide-2026-12-13-...)'
+        required: true
+        type: string
+      slug:
+        description: 'Guide slug (e.g. workplace-harassment-settlement-amounts-uk)'
+        required: true
+        type: string
+      feedback:
+        description: 'Plain-English editorial revision instructions from the Cockpit'
+        required: true
+        type: string
+      remember_in_playbook:
+        description: 'Save this preference to data/agent-memory/graph2/editorial-playbook.md'
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  revise-guide-draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout PR Branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Apply Founder Editorial Revision + Loop 1 Guardrails
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          REVISION_FEEDBACK: ${{ inputs.feedback }}
+          REMEMBER_IN_PLAYBOOK: ${{ inputs.remember_in_playbook }}
+        run: |
+          # Ensure the latest revision runner from main is available even on older PR branches
+          git fetch origin main --depth=1
+          git checkout origin/main -- scripts/sentinel/run-graph2-revise.ts
+          npx tsx scripts/sentinel/run-graph2-revise.ts --slug="${{ inputs.slug }}"
+
+      - name: Run Full Deterministic Quality Gates (Verify)
+        run: npm run verify
+
+      - name: Push Revised Guide to PR Branch (Auto-Rebuilds Vercel Preview)
+        run: |
+          # Hard invariant: never allow program.md to be modified
+          git checkout -- data/agent-memory/graph2/program.md || true
+
+          if git diff --quiet -- app/guides/ data/guides/ data/agent-memory/graph2/; then
+            echo "No changes produced by revision; exiting cleanly."
+            exit 0
+          fi
+
+          git config --global user.name "SettlementCheck Graph 2 Co-Editor"
+          git config --global user.email "sentinel@settlementcheck.co.uk"
+
+          git add app/guides/ data/guides/ data/agent-memory/graph2/editorial-playbook.md
+          git commit -m "chore(guides): apply Cockpit editorial revision for ${{ inputs.slug }}"
+          git push origin HEAD:"${{ inputs.branch }}"

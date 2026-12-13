@@ -82,7 +82,36 @@ interface WorkflowMapTabProps {
     slug: string,
     prUrl: string
   ) => Promise<{ success: boolean; message: string }>;
+  onRequestGuideRevision: (
+    branchName: string,
+    slug: string,
+    feedback: string,
+    rememberInPlaybook: boolean
+  ) => Promise<{ success: boolean; message: string }>;
 }
+
+const REVISION_PRESETS: Array<{ label: string; instruction: string }> = [
+  {
+    label: 'Warmer UK tone',
+    instruction: 'Make the opening and headings warmer, calmer, and more reassuring for a stressed UK employee.',
+  },
+  {
+    label: 'Add worked £ example',
+    instruction: 'Add a clear worked UK £ example showing how tax-free compensation, notice pay, and statutory figures fit together.',
+  },
+  {
+    label: 'Shorten intro',
+    instruction: 'Tighten the introduction and Answer-First summary so busy readers get the key UK rule in 2 crisp sentences.',
+  },
+  {
+    label: 'Stronger FAQs',
+    instruction: 'Add 2 practical, real-world employee FAQs covering common worries people search for on this topic.',
+  },
+  {
+    label: 'Clearer solicitor CTA',
+    instruction: 'Make the explanation of the employer fee contribution under s.203(3) ERA 1996 and the calculator next step clearer.',
+  },
+];
 
 const QUEUE_STATUS_LABELS: Record<string, { label: string; style: string }> = {
   QUEUED: {
@@ -167,6 +196,7 @@ export default function WorkflowMapTab({
   onTriggerGraph2Draft,
   onApprovePublishGuide,
   onRejectGuide,
+  onRequestGuideRevision,
 }: WorkflowMapTabProps) {
   const [selectedNode, setSelectedNode] = useState<SelectedNodeId>('graph2');
   // Explicit Walkthrough toggle (OFF by default so idle graphs never fake live execution)
@@ -186,6 +216,10 @@ export default function WorkflowMapTab({
   const [confirmPublishPr, setConfirmPublishPr] = useState<number | null>(null);
   const [publishingPr, setPublishingPr] = useState<number | null>(null);
   const [rejectingPr, setRejectingPr] = useState<number | null>(null);
+  const [revisingPr, setRevisingPr] = useState<number | null>(null);
+  const [revisionText, setRevisionText] = useState('');
+  const [rememberInPlaybook, setRememberInPlaybook] = useState(false);
+  const [isSubmittingRevision, setIsSubmittingRevision] = useState(false);
   const [editorialFeedback, setEditorialFeedback] = useState<{
     ok: boolean;
     text: string;
@@ -706,7 +740,7 @@ export default function WorkflowMapTab({
                     </div>
                   </div>
 
-                  {/* Primary Action Row: Preview -> Approve & Publish -> Reject */}
+                  {/* Primary Action Row: Preview -> Request Edits -> Approve & Publish -> Reject */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-[#E5DFD3]">
                     <div className="flex flex-wrap items-center gap-2">
                       {review.previewUrl ? (
@@ -729,6 +763,28 @@ export default function WorkflowMapTab({
                           </span>
                         </span>
                       )}
+
+                      <button
+                        type="button"
+                        disabled={isPublishing || isRejecting || Boolean(activeGraph2Run)}
+                        onClick={() => {
+                          if (revisingPr === review.prNumber) {
+                            setRevisingPr(null);
+                          } else {
+                            setRevisingPr(review.prNumber);
+                            setConfirmPublishPr(null);
+                          }
+                        }}
+                        className={`min-h-[42px] px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors border disabled:opacity-50 ${
+                          revisingPr === review.prNumber
+                            ? 'bg-[#FDF2EE] border-[#D9603B] text-[#0B1F3A]'
+                            : 'bg-white border-[#CBD5E1] text-[#0B1F3A] hover:border-[#0B1F3A]'
+                        }`}
+                      >
+                        <span>
+                          {revisingPr === review.prNumber ? 'Hide Edit Box' : 'Suggest Improvements'}
+                        </span>
+                      </button>
 
                       {isConfirming ? (
                         <div className="inline-flex items-center gap-1.5">
@@ -770,8 +826,11 @@ export default function WorkflowMapTab({
                       ) : (
                         <button
                           type="button"
-                          disabled={isPublishing || isRejecting}
-                          onClick={() => setConfirmPublishPr(review.prNumber)}
+                          disabled={isPublishing || isRejecting || Boolean(activeGraph2Run)}
+                          onClick={() => {
+                            setConfirmPublishPr(review.prNumber);
+                            setRevisingPr(null);
+                          }}
                           className="min-h-[42px] px-4 py-2 rounded-lg bg-[#0B1F3A] hover:bg-[#16325B] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                         >
                           <span>Approve &amp; Publish Live</span>
@@ -801,6 +860,94 @@ export default function WorkflowMapTab({
                       {isRejecting ? 'Rejecting…' : 'Reject (Pause 90d)'}
                     </button>
                   </div>
+
+                  {/* Inline AI Co-Editor Revision Panel */}
+                  {revisingPr === review.prNumber && (
+                    <div className="p-4 rounded-xl bg-white border border-[#D9603B]/40 space-y-3">
+                      <div className="space-y-1">
+                        <p className="text-xs font-bold text-[#0B1F3A]">
+                          Tell the AI Co-Editor what to improve
+                        </p>
+                        <p className="text-[11px] text-[#475569]">
+                          Tap a quick suggestion below or type your own notes in plain English. The guide will be revised, re-checked against all 7 legal &amp; brand gates, and your Vercel preview link will update automatically.
+                        </p>
+                      </div>
+
+                      {/* Quick 1-tap editorial presets */}
+                      <div className="flex flex-wrap gap-1.5">
+                        {REVISION_PRESETS.map((preset) => (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() =>
+                              setRevisionText((prev) =>
+                                prev.trim()
+                                  ? `${prev.trim()} ${preset.instruction}`
+                                  : preset.instruction
+                              )
+                            }
+                            className="px-2.5 py-1 rounded-full bg-[#F7F4EE] hover:bg-[#FDF2EE] border border-[#E5DFD3] hover:border-[#D9603B] text-[11px] font-semibold text-[#0B1F3A] transition-colors"
+                          >
+                            + {preset.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <textarea
+                        rows={3}
+                        value={revisionText}
+                        onChange={(e) => setRevisionText(e.target.value)}
+                        placeholder="e.g. Add a worked £ example of Vento bands, make the intro calmer, and add an FAQ about recording workplace conversations."
+                        className="w-full px-3 py-2.5 rounded-lg bg-[#F7F4EE] border border-[#E5DFD3] text-xs text-[#0B1F3A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#D9603B]"
+                      />
+
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <label className="inline-flex items-center gap-2 text-xs text-[#475569] cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={rememberInPlaybook}
+                            onChange={(e) => setRememberInPlaybook(e.target.checked)}
+                            className="rounded border-[#CBD5E1] text-[#D9603B] focus:ring-[#D9603B]"
+                          />
+                          <span>
+                            Remember this preference for future guides (saves to Editorial Playbook)
+                          </span>
+                        </label>
+
+                        <button
+                          type="button"
+                          disabled={isSubmittingRevision || revisionText.trim().length < 5}
+                          onClick={async () => {
+                            setIsSubmittingRevision(true);
+                            setEditorialFeedback(null);
+                            try {
+                              const res = await onRequestGuideRevision(
+                                review.branchName,
+                                review.slug,
+                                revisionText.trim(),
+                                rememberInPlaybook
+                              );
+                              setEditorialFeedback({ ok: res.success, text: res.message });
+                              if (res.success) {
+                                setRevisionText('');
+                                setRememberInPlaybook(false);
+                                setRevisingPr(null);
+                              }
+                            } finally {
+                              setIsSubmittingRevision(false);
+                            }
+                          }}
+                          className="min-h-[40px] px-4 py-2 rounded-lg bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors disabled:opacity-40"
+                        >
+                          <span>
+                            {isSubmittingRevision
+                              ? 'Sending Revision…'
+                              : 'Apply Edits & Update Preview'}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}

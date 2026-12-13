@@ -817,6 +817,43 @@ export default function CockpitClient() {
     }
   };
 
+  const handleRequestGuideRevision = async (
+    branchName: string,
+    slug: string,
+    feedback: string,
+    rememberInPlaybook: boolean
+  ): Promise<{ success: boolean; message: string }> => {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/cockpit/workflow-map/editorial/', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          action: 'request_revision',
+          branchName,
+          slug,
+          feedback,
+          rememberInPlaybook,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const msg =
+          data.message || `Applying your edits to "/guides/${slug}/". Preview will refresh automatically.`;
+        showToast(msg);
+        await fetchWorkflowMapData(false);
+        return { success: true, message: msg };
+      }
+      const errMsg = data.error || `Could not start AI revision (HTTP ${res.status}).`;
+      showToast(errMsg);
+      return { success: false, message: errMsg };
+    } catch (e: any) {
+      const errMsg = e?.message || 'Network error while requesting AI revision.';
+      showToast(errMsg);
+      return { success: false, message: errMsg };
+    }
+  };
+
   // Smart auto-refresh every 15s ONLY while a Graph 2 draft is running or a Vercel preview is building
   useEffect(() => {
     if (activeTab !== 'workflow') return;
@@ -894,6 +931,7 @@ export default function CockpitClient() {
             onTriggerGraph2Draft={handleTriggerGraph2Draft}
             onApprovePublishGuide={handleApprovePublishGuide}
             onRejectGuide={handleRejectGuide}
+            onRequestGuideRevision={handleRequestGuideRevision}
           />
         )}
 

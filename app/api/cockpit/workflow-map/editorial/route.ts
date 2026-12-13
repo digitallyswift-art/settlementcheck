@@ -16,9 +16,12 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = (await req.json().catch(() => ({}))) as {
-      action?: 'trigger_draft' | 'approve_publish' | 'reject_pr';
+      action?: 'trigger_draft' | 'request_revision' | 'approve_publish' | 'reject_pr';
       slug?: string;
       query?: string;
+      branchName?: string;
+      feedback?: string;
+      rememberInPlaybook?: boolean;
       prNumber?: number;
       prUrl?: string;
     };
@@ -46,6 +49,47 @@ export async function POST(req: NextRequest) {
           message: body.slug
             ? `Drafting "/guides/${body.slug}/" now. Usually takes 1 to 2 minutes. This dashboard refreshes automatically.`
             : 'Drafting the highest-priority queued UK guide now. Usually takes 1 to 2 minutes. This dashboard refreshes automatically.',
+        },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    if (action === 'request_revision') {
+      const branchName = (body.branchName || '').trim();
+      const slug = (body.slug || '').trim().toLowerCase();
+      const feedback = (body.feedback || '').trim();
+      if (!branchName || !slug || feedback.length < 5) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Please enter at least a short instruction describing what to improve.',
+          },
+          { status: 400, headers: NO_STORE_HEADERS }
+        );
+      }
+
+      const rev = await GithubEditorialService.dispatchGuideRevision({
+        branchName,
+        slug,
+        feedback,
+        rememberInPlaybook: Boolean(body.rememberInPlaybook),
+      });
+
+      if (!rev.ok) {
+        return NextResponse.json(
+          { success: false, error: rev.error || 'Could not start AI revision.' },
+          { status: rev.statusCode || 502, headers: NO_STORE_HEADERS }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          success: true,
+          action: 'request_revision',
+          slug,
+          message: body.rememberInPlaybook
+            ? `Applying your edits to "/guides/${slug}/" and saving this preference for future guides. Your preview link will refresh automatically in ~1 minute.`
+            : `Applying your edits to "/guides/${slug}/". Your live preview link will refresh automatically in ~1 minute.`,
         },
         { headers: NO_STORE_HEADERS }
       );

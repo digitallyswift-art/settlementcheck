@@ -39,6 +39,7 @@ export interface ActiveGraph2RunInfo {
 
 const DEFAULT_REPO = 'digitallyswift-art/settlementcheck';
 const GRAPH2_WORKFLOW_FILE = 'graph2-research-publisher.yml';
+const GRAPH2_REVISE_WORKFLOW_FILE = 'graph2-revise-draft.yml';
 
 function cleanEnv(val?: string | null): string {
   return (val || '').trim();
@@ -84,16 +85,41 @@ function extractSlugFromBranchOrTitle(branchName: string, prTitle: string): stri
     .toLowerCase();
 }
 
+const ACRONYM_MAP: Record<string, string> = {
+  uk: 'UK',
+  acas: 'ACAS',
+  hmrc: 'HMRC',
+  pilon: 'PILON',
+  penp: 'PENP',
+  tupe: 'TUPE',
+  nhs: 'NHS',
+  pip: 'PIP',
+  sra: 'SRA',
+  era: 'ERA',
+};
+
 function formatReadableTitle(prTitle: string, slug: string): string {
   const cleaned = prTitle
     .replace(/^feat\(guides\):\s*/i, '')
     .replace(/^content\(guides\):\s*/i, '')
     .replace(/^graph\s*2:\s*/i, '')
+    .replace(/\[Graph\s*2[^\]]*\]/gi, '')
     .trim();
-  if (cleaned && cleaned.length >= 6) return cleaned;
+
+  // If the PR title is just `publish "<slug>"`, turn the slug into clean editorial Title Case
+  const isRawPublishTitle = /^publish\s+["'`]?[a-z0-9-]+["'`]?$/i.test(cleaned);
+  if (cleaned && cleaned.length >= 6 && !isRawPublishTitle) {
+    return cleaned;
+  }
+
   return slug
     .split('-')
-    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+    .filter(Boolean)
+    .map((w) => {
+      const lower = w.toLowerCase();
+      if (ACRONYM_MAP[lower]) return ACRONYM_MAP[lower];
+      return lower[0].toUpperCase() + lower.slice(1);
+    })
     .join(' ');
 }
 
@@ -296,43 +322,99 @@ export class GithubEditorialService {
   }
 
   /**
-   * Returns the latest Graph 2 workflow run if it is currently queued or in progress.
+   * Returns the latest active Graph 2 publisher OR revision run if queued or in progress.
    */
   public static async getActiveGraph2Run(): Promise<ActiveGraph2RunInfo | null> {
     const { token, repo, canControl } = getGithubEditorialConfig();
     if (!canControl) return null;
 
+    const workflows = [GRAPH2_REVISE_WORKFLOW_FILE, GRAPH2_WORKFLOW_FILE];
+    for (const wf of workflows) {
+      try {
+        const res = await fetch(
+          `https://api.github.com/repos/${repo}/actions/workflows/${wf}/runs?per_page=1`,
+          { headers: githubHeaders(token), cache: 'no-store' }
+        );
+        if (!res.ok) continue;
+
+        const json = (await res.json()) as {
+          workflow_runs?: Array<{
+            id: number;
+            status: string;
+            conclusion: string | null;
+            created_at: string;
+            html_url: string;
+          }>;
+        };
+        const latest = json.workflow_runs?.[0];
+        if (latest && (latest.status === 'queued' || latest.status === 'in_progress')) {
+          return {
+            id: latest.id,
+            status: latest.status,
+            conclusion: latest.conclusion,
+            createdAt: latest.created_at,
+            htmlUrl: latest.html_url,
+          };
+        }
+      } catch {
+        // Continue checking next workflow
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Dispatches a human-in-the-loop AI revision on an existing Graph 2 PR branch.
+   */
+  public static async dispatchGuideRevision(options: {
+    branchName: string;
+    slug: string;
+    feedback: string;
+    rememberInPlaybook?: boolean;
+  }): Promise<{ ok: boolean; error?: string; statusCode?: number }> {
+    const { token, repo, canControl } = getGithubEditorialConfig();
+    if (!canControl) {
+      return {
+        ok: false,
+        statusCode: 503,
+        error: 'GitHub token (GITHUB_DISPATCH_TOKEN) is not configured on Vercel.',
+      };
+    }
+
     try {
       const res = await fetch(
-        `https://api.github.com/repos/${repo}/actions/workflows/${GRAPH2_WORKFLOW_FILE}/runs?per_page=1`,
-        { headers: githubHeaders(token), cache: 'no-store' }
+        `https://api.github.com/repos/${repo}/actions/workflows/${GRAPH2_REVISE_WORKFLOW_FILE}/dispatches`,
+        {
+          method: 'POST',
+          headers: githubHeaders(token),
+          body: JSON.stringify({
+            ref: 'main',
+            inputs: {
+              branch: options.branchName,
+              slug: options.slug,
+              feedback: options.feedback.trim().slice(0, 900),
+              remember_in_playbook: options.rememberInPlaybook ? 'true' : 'false',
+            },
+          }),
+          cache: 'no-store',
+        }
       );
-      if (!res.ok) return null;
 
-      const json = (await res.json()) as {
-        workflow_runs?: Array<{
-          id: number;
-          status: string;
-          conclusion: string | null;
-          created_at: string;
-          html_url: string;
-        }>;
-      };
-      const latest = json.workflow_runs?.[0];
-      if (!latest) return null;
-
-      if (latest.status === 'queued' || latest.status === 'in_progress') {
+      if (!res.ok) {
+        const text = await res.text().catch(() => '');
         return {
-          id: latest.id,
-          status: latest.status,
-          conclusion: latest.conclusion,
-          createdAt: latest.created_at,
-          htmlUrl: latest.html_url,
+          ok: false,
+          statusCode: res.status,
+          error: `Could not start AI revision (GitHub HTTP ${res.status}): ${text.slice(0, 140)}`,
         };
       }
-      return null;
-    } catch {
-      return null;
+      return { ok: true };
+    } catch (err: any) {
+      return {
+        ok: false,
+        statusCode: 502,
+        error: err?.message || 'Network error while starting AI revision.',
+      };
     }
   }
 
