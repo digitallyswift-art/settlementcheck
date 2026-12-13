@@ -1,0 +1,16 @@
+{
+  "branchName": "graph2/new-guide-2026-12-13-workplace-harassment-settlement-amounts-uk",
+  "prTitle": "feat(guides): publish \"workplace-harassment-settlement-amounts-uk\" [Graph 2 · Human Sign-Off Required]",
+  "prBodyMarkdown": "## Graph 2 — Research & New Page Publisher (Human Sign-Off Required)\n\n- **Run ID**: `graph2_1797171315039`\n- **Governance**: Review-required PR (`needs-human-signoff`). **Never auto-merged.**\n- **Post-Merge Automation**: Merging this PR triggers Loop 2 (Post-PR Diff Learner + Day 0 `seo_launch_cohorts` baseline + IndexNow ping).\n\n### Generated Guide(s)\n\n#### `/guides/workplace-harassment-settlement-amounts-uk/`\n- **Primary Query**: workplace harassment settlement amounts uk\n- **Archetype**: `DISPUTE_SCENARIO`\n- **Word Count**: 1070 | **Anti-AI Score**: 96/100 | **Critic**: APPROVE (98/100)\n- **Loop 1 Surgical Patch Attempts**: 1\n- **Files**: `app/guides/workplace-harassment-settlement-amounts-uk/page.tsx`, `data/guides/workplace-harassment-settlement-amounts-uk.json`\n- **Legal Review Notes**:\n  - Vento bands are correctly attributed to the Ninth Addendum figures (£1,300 to £62,900+).\n  - Section 403 ITEPA 2003 tax exemption is applied correctly to non-contractual compensation up to £30,000.\n  - Section 203 independent legal advice requirement is accurately framed alongside customary employer contributions.\n\n### Human Reviewer Checklist (SRA / CMA / UK Statute)\n- [ ] Verify statutory figures match April 2026 caps (£751/wk GB, £772/wk NI, £30,000 s.403 ITEPA 2003).\n- [ ] Confirm no implied legal advice, no guaranteed payout claims, and accurate s.203(3) ERA 1996 framing.\n- [ ] Check UK English tone, zero em dashes, and internal trailing-slash links.\n- [ ] Edit copy directly on this branch if needed (Loop 2 will learn from your diff after merge).",
+  "labels": [
+    "graph-2-new-guide",
+    "needs-human-signoff"
+  ],
+  "filesWritten": [
+    "app/guides/workplace-harassment-settlement-amounts-uk/page.tsx",
+    "data/guides/workplace-harassment-settlement-amounts-uk.json"
+  ],
+  "readySlugs": [
+    "workplace-harassment-settlement-amounts-uk"
+  ]
+}
