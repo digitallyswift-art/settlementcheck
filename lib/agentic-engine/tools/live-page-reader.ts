@@ -9,6 +9,7 @@
 import fs from 'fs';
 import path from 'path';
 import { AIToolDefinition } from '@/lib/ai/types';
+import { loadPublishedGuideRegistryEntries } from '@/lib/guides-registry';
 import { normalizeCanonicalPath } from '../guardrails/seo-blast-radius-guard';
 import { LivePageSnapshot, SiteTopicIndexEntry } from '../types';
 
@@ -291,12 +292,95 @@ export const livePageReaderTool: AIToolDefinition = {
 const IGNORED_APP_SEGMENTS = new Set(['api', 'admin', 'partner', 'preview', 'test']);
 
 /**
+ * Bundled canonical route fallback for Vercel serverless functions where `app/`
+ * TSX source files are compiled into `.next/` and not readable via `fs.readdirSync`.
+ */
+const SERVERLESS_ROUTE_FALLBACK: string[] = [
+  '/',
+  '/calculators/',
+  '/calculator/',
+  '/settlement-agreement-review/',
+  '/redundancy/',
+  '/redundancy-calculator/',
+  '/unfair-dismissal-calculator/',
+  '/constructive-dismissal-calculator/',
+  '/settlement-agreement-tax-calculator/',
+  '/protective-award-calculator/',
+  '/pip-settlement-calculator/',
+  '/penp-calculator/',
+  '/nhs-mars-calculator/',
+  '/tupe-redundancy-calculator/',
+  '/ill-health-dismissal-calculator/',
+  '/executive-settlement-calculator/',
+  '/harassment-discrimination-calculator/',
+  '/negotiate-settlement-calculator/',
+  '/statutory-rates-history/',
+  '/tribunal-backlog-tracker/',
+  '/how-it-works/',
+  '/guides/',
+  '/guides/acas-statutory-timeline/',
+  '/guides/home-insurance-legal-cover-settlement-agreement/',
+  '/guides/settlement-agreement-after-grievance/',
+  '/guides/settlement-agreement-time-limits/',
+  '/guides/how-long-does-a-settlement-agreement-take/',
+  '/guides/settlement-agreement-reference/',
+  '/guides/settlement-agreement-restrictive-covenants/',
+  '/guides/settlement-agreement-how-much/',
+  '/guides/compromise-agreement-calculator-uk/',
+  '/guides/protected-conversations-without-prejudice/',
+  '/guides/settlement-agreement-sick-leave/',
+  '/guides/settlement-agreement-instead-of-pip/',
+  '/guides/unfair-dismissal-settlement-agreements/',
+  '/guides/whistleblowing-settlement-agreements/',
+  '/guides/maternity-redundancy-settlement-agreement/',
+  '/guides/discrimination-settlement-agreements/',
+  '/guides/constructive-dismissal-settlement-agreements/',
+  '/guides/nhs-settlement-agreements/',
+  '/guides/settlement-agreement-vs-tribunal-claim/',
+  '/guides/average-settlement-agreement-payout-uk/',
+  '/guides/how-to-negotiate-a-settlement-agreement/',
+  '/guides/employer-recommended-solicitor/',
+  '/guides/pressured-to-sign/',
+  '/guides/what-happens-if-you-do-not-sign/',
+  '/guides/can-an-employer-withdraw-a-settlement-agreement/',
+  '/guides/tax-free-settlement-30000/',
+  '/guides/redundancy-pay-cap-2026/',
+  '/guides/pilon-tax-treatment-2026/',
+  '/guides/settlement-agreement-acas-calculations/',
+  '/guides/fair-work-agency/',
+  '/guides/executive-settlement-agreements/',
+  '/guides/hmrc-tax-return-declaration/',
+  '/guides/redundancy-vs-settlement-agreement/',
+  '/guides/acas-early-conciliation-timeline/',
+  '/guides/is-my-settlement-offer-fair/',
+  '/guides/what-is-a-fair-settlement-agreement/',
+  '/guides/protective-award/',
+  '/guides/employment-tribunal-average-awards-uk/',
+  '/reports/uk-settlement-index-2026/',
+  '/for-solicitors/',
+  '/for-employers/',
+  '/regulatory-framework/',
+  '/privacy/',
+  '/terms/',
+  '/disclaimer/',
+  '/sitemap/',
+];
+
+function getServerlessFallbackRoutes(): string[] {
+  const dynamicRoutes = loadPublishedGuideRegistryEntries().map((g) => normalizeCanonicalPath(g.href));
+  return Array.from(new Set([...SERVERLESS_ROUTE_FALLBACK, ...dynamicRoutes])).sort();
+}
+
+/**
  * Recursively discovers all public Next.js App Router routes under `app/`
  * (excluding API routes, dynamic `[param]` segments, and private/admin folders).
+ * Falls back to bundled canonical routes on serverless runtimes where `app/` is compiled.
  */
 export function listAllLiveRoutes(options?: { appRoot?: string }): string[] {
   const appRoot = path.resolve(options?.appRoot || path.resolve(process.cwd(), 'app'));
-  if (!fs.existsSync(appRoot)) return [];
+  if (!fs.existsSync(appRoot)) {
+    return options?.appRoot ? [] : getServerlessFallbackRoutes();
+  }
 
   const routes: string[] = [];
 
@@ -322,6 +406,9 @@ export function listAllLiveRoutes(options?: { appRoot?: string }): string[] {
   };
 
   walk(appRoot, []);
+  if (routes.length === 0 && !options?.appRoot) {
+    return getServerlessFallbackRoutes();
+  }
   return routes.sort();
 }
 
@@ -341,23 +428,46 @@ function classifyRouteCategory(route: string): SiteTopicIndexEntry['category'] {
 export function buildSiteTopicIndex(options?: { appRoot?: string }): SiteTopicIndexEntry[] {
   const routes = listAllLiveRoutes(options);
   const index: SiteTopicIndexEntry[] = [];
+  const dynamicByRoute = new Map(
+    loadPublishedGuideRegistryEntries().map((g) => [normalizeCanonicalPath(g.href), g])
+  );
 
   for (const route of routes) {
     const snap = readLivePage(route, options);
-    if (!snap.exists) continue;
     const segments = route.split('/').filter(Boolean);
     const slug = segments[segments.length - 1] || 'home';
 
-    index.push({
-      canonicalRoute: snap.canonicalRoute,
-      slug,
-      category: classifyRouteCategory(snap.canonicalRoute),
-      title: snap.title,
-      h1: snap.h1,
-      h2Headings: snap.h2Headings,
-      existingFaqQuestions: snap.existingFaqQuestions,
-      isNoIndex: snap.isNoIndex,
-    });
+    if (snap.exists) {
+      index.push({
+        canonicalRoute: snap.canonicalRoute,
+        slug,
+        category: classifyRouteCategory(snap.canonicalRoute),
+        title: snap.title,
+        h1: snap.h1,
+        h2Headings: snap.h2Headings,
+        existingFaqQuestions: snap.existingFaqQuestions,
+        isNoIndex: snap.isNoIndex,
+      });
+    } else if (!options?.appRoot) {
+      // Serverless fallback: synthesise lightweight metadata from slug + dynamic registry
+      const reg = dynamicByRoute.get(route);
+      const readableTitle =
+        reg?.title ||
+        slug
+          .split('-')
+          .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+          .join(' ');
+      index.push({
+        canonicalRoute: route,
+        slug,
+        category: classifyRouteCategory(route),
+        title: readableTitle,
+        h1: readableTitle,
+        h2Headings: [],
+        existingFaqQuestions: [],
+        isNoIndex: false,
+      });
+    }
   }
 
   return index;

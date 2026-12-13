@@ -17,6 +17,9 @@ function getClient(): SupabaseClient {
     if (!key) throw new Error('SUPABASE_SERVICE_ROLE_KEY env var is not set')
     _client = createClient(url, key, {
       auth: { autoRefreshToken: false, persistSession: false },
+      global: {
+        fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
+      },
     })
   }
   return _client

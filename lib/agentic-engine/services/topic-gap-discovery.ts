@@ -74,14 +74,11 @@ export function computeRouteFitScore(
   const queryTokens = tokenizeTopic(query);
 
   // Broad generic queries (e.g. "settlement agreement") or explicit calculator queries
-  // mapped to existing calculator routes are already well-served — never queue as new guides.
+  // are already served by our calculator suite — never queue them as new editorial guides.
   if (queryTokens.size === 0) {
     return 1.0;
   }
-  if (
-    /\b(calculator|calculate|estimator)\b/i.test(query) &&
-    (normRoute === '/calculator/' || normRoute.startsWith('/calculators/'))
-  ) {
+  if (/\b(calculator|calculate|estimator)\b/i.test(query)) {
     return 1.0;
   }
 
