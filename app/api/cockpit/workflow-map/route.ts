@@ -6,6 +6,10 @@ import {
   Graph2MemoryService,
   type Graph2MemoryFileKey,
 } from '@/lib/agentic-engine/services/graph2-memory-service';
+import {
+  getGithubEditorialConfig,
+  GithubEditorialService,
+} from '@/lib/agentic-engine/services/github-editorial-service';
 import { SeoStorageService } from '@/lib/agentic-engine/services/seo-storage-service';
 import { listAllLiveRoutes } from '@/lib/agentic-engine/tools/live-page-reader';
 import type {
@@ -97,10 +101,13 @@ export async function GET(req: NextRequest) {
   if (authError) return authError;
 
   try {
-    const [queueItems, cohorts] = await Promise.all([
+    const [queueItems, cohorts, pendingGuideReviews, activeGraph2Run] = await Promise.all([
       SeoStorageService.fetchTopicQueue({ statuses: ALL_QUEUE_STATUSES, limit: 100 }),
       SeoStorageService.fetchLaunchCohorts(50),
+      GithubEditorialService.listPendingGuideReviews(),
+      GithubEditorialService.getActiveGraph2Run(),
     ]);
+    const { canControl: canControlGithub } = getGithubEditorialConfig();
 
     const memorySnapshot = Graph2MemoryService.loadMemory();
     const graph2LatestRun = readLatestGraph2Telemetry();
@@ -197,6 +204,11 @@ export async function GET(req: NextRequest) {
           files: memoryFiles,
         },
         graph2LatestRun,
+        editorial: {
+          canControlGithub,
+          activeGraph2Run,
+          pendingGuideReviews,
+        },
       },
       {
         headers: {

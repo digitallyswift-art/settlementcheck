@@ -731,6 +731,107 @@ export default function CockpitClient() {
     }
   };
 
+  const handleTriggerGraph2Draft = async (
+    slug?: string,
+    query?: string
+  ): Promise<{ success: boolean; message: string }> => {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/cockpit/workflow-map/editorial/', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ action: 'trigger_draft', slug, query }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const msg = data.message || 'Drafting started. This page refreshes automatically.';
+        showToast(msg);
+        await fetchWorkflowMapData(false);
+        return { success: true, message: msg };
+      }
+      const errMsg = data.error || `Could not start guide drafting (HTTP ${res.status}).`;
+      showToast(errMsg);
+      return { success: false, message: errMsg };
+    } catch (e: any) {
+      const errMsg = e?.message || 'Network error while starting guide draft.';
+      showToast(errMsg);
+      return { success: false, message: errMsg };
+    }
+  };
+
+  const handleApprovePublishGuide = async (
+    prNumber: number,
+    slug: string,
+    prUrl: string
+  ): Promise<{ success: boolean; message: string; liveUrl?: string }> => {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/cockpit/workflow-map/editorial/', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ action: 'approve_publish', prNumber, slug, prUrl }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const msg = data.message || `Published "/guides/${slug}/" live!`;
+        showToast(msg);
+        await fetchWorkflowMapData(false);
+        return { success: true, message: msg, liveUrl: data.liveUrl };
+      }
+      const errMsg = data.error || `Could not publish guide (HTTP ${res.status}).`;
+      showToast(errMsg);
+      return { success: false, message: errMsg };
+    } catch (e: any) {
+      const errMsg = e?.message || 'Network error while publishing guide.';
+      showToast(errMsg);
+      return { success: false, message: errMsg };
+    }
+  };
+
+  const handleRejectGuide = async (
+    prNumber: number,
+    slug: string,
+    prUrl: string
+  ): Promise<{ success: boolean; message: string }> => {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/cockpit/workflow-map/editorial/', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ action: 'reject_pr', prNumber, slug, prUrl }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const msg = data.message || `Rejected draft "/guides/${slug}/" (90-day pause).`;
+        showToast(msg);
+        await fetchWorkflowMapData(false);
+        return { success: true, message: msg };
+      }
+      const errMsg = data.error || `Could not reject draft (HTTP ${res.status}).`;
+      showToast(errMsg);
+      return { success: false, message: errMsg };
+    } catch (e: any) {
+      const errMsg = e?.message || 'Network error while rejecting draft.';
+      showToast(errMsg);
+      return { success: false, message: errMsg };
+    }
+  };
+
+  // Smart auto-refresh every 15s ONLY while a Graph 2 draft is running or a Vercel preview is building
+  useEffect(() => {
+    if (activeTab !== 'workflow') return;
+    const isDraftRunning = Boolean(workflowMapData?.editorial?.activeGraph2Run);
+    const isPreviewBuilding = Boolean(
+      workflowMapData?.editorial?.pendingGuideReviews?.some((r) => r.previewStatus === 'building')
+    );
+    if (!isDraftRunning && !isPreviewBuilding) return;
+
+    const timer = window.setInterval(() => {
+      fetchWorkflowMapData(false);
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [activeTab, workflowMapData?.editorial, fetchWorkflowMapData]);
+
   const pendingDecisionsCount = seoPackages.filter(
     p => p.status === 'VALIDATED' || p.status === 'STAGED'
   ).length;
@@ -790,6 +891,9 @@ export default function CockpitClient() {
             onDiscoverGsc={handleDiscoverGscTopics}
             onAddManualTopic={handleAddManualTopic}
             onDismissTopic={handleDismissTopic}
+            onTriggerGraph2Draft={handleTriggerGraph2Draft}
+            onApprovePublishGuide={handleApprovePublishGuide}
+            onRejectGuide={handleRejectGuide}
           />
         )}
 

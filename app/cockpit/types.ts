@@ -20,6 +20,10 @@ import type {
   SeoTradeOffSummary,
 } from '@/lib/agentic-engine/types';
 import type { GscDailyTimeseries } from '@/lib/agentic-engine/services/gsc-client';
+import type {
+  ActiveGraph2RunInfo,
+  PendingGuideReview,
+} from '@/lib/agentic-engine/services/github-editorial-service';
 
 export type CockpitTab = 'workflow' | 'pipeline' | 'decisions' | 'outcomes' | 'performance';
 
@@ -73,6 +77,11 @@ export interface WorkflowMapApiResponse {
     files: WorkflowMapMemoryFile[];
   };
   graph2LatestRun: WorkflowMapGraph2RunTelemetry | null;
+  editorial?: {
+    canControlGithub: boolean;
+    activeGraph2Run: ActiveGraph2RunInfo | null;
+    pendingGuideReviews: PendingGuideReview[];
+  };
 }
 
 export type DecisionQueueFilter =

@@ -71,6 +71,17 @@ interface WorkflowMapTabProps {
   onDiscoverGsc: () => Promise<{ success: boolean; message: string }>;
   onAddManualTopic: (query: string) => Promise<{ success: boolean; message: string }>;
   onDismissTopic: (slug: string) => Promise<{ success: boolean; message: string }>;
+  onTriggerGraph2Draft: (slug?: string, query?: string) => Promise<{ success: boolean; message: string }>;
+  onApprovePublishGuide: (
+    prNumber: number,
+    slug: string,
+    prUrl: string
+  ) => Promise<{ success: boolean; message: string; liveUrl?: string }>;
+  onRejectGuide: (
+    prNumber: number,
+    slug: string,
+    prUrl: string
+  ) => Promise<{ success: boolean; message: string }>;
 }
 
 const QUEUE_STATUS_LABELS: Record<string, { label: string; style: string }> = {
@@ -79,23 +90,23 @@ const QUEUE_STATUS_LABELS: Record<string, { label: string; style: string }> = {
     style: 'bg-[#FDF2EE] text-[#D9603B] border-[#F3C4B5]',
   },
   IN_PROGRESS: {
-    label: 'In Progress',
+    label: 'Writing Draft',
     style: 'bg-[#0B1F3A] text-white border-[#0B1F3A]',
   },
   AWAITING_SIGN_OFF: {
-    label: 'Awaiting PR Sign-Off',
+    label: 'Ready to Review',
     style: 'bg-[#FDF2EE] text-[#0B1F3A] border-[#D9603B]',
   },
   DUPLICATE_REDIRECT_G1: {
-    label: 'Redirected to G1',
+    label: 'Covered by Existing Guide',
     style: 'bg-[#F7F4EE] text-[#475569] border-[#E5DFD3]',
   },
   PUBLISHED: {
-    label: 'Published',
+    label: 'Published Live',
     style: 'bg-[#0B1F3A]/10 text-[#0B1F3A] border-[#0B1F3A]/20',
   },
   HUMAN_REJECTED: {
-    label: 'Dismissed (90d)',
+    label: 'Paused (90d)',
     style: 'bg-[#F4E1DC] text-[#A8341F] border-[#A8341F]/30',
   },
 };
@@ -153,6 +164,9 @@ export default function WorkflowMapTab({
   onDiscoverGsc,
   onAddManualTopic,
   onDismissTopic,
+  onTriggerGraph2Draft,
+  onApprovePublishGuide,
+  onRejectGuide,
 }: WorkflowMapTabProps) {
   const [selectedNode, setSelectedNode] = useState<SelectedNodeId>('graph2');
   // Explicit Walkthrough toggle (OFF by default so idle graphs never fake live execution)
@@ -165,6 +179,18 @@ export default function WorkflowMapTab({
   const [isAddingTopic, setIsAddingTopic] = useState(false);
   const [dismissingSlug, setDismissingSlug] = useState<string | null>(null);
   const [queueFeedback, setQueueFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Executive Editorial Review Desk state (zero-GitHub 1-click flow)
+  const [isTriggeringDraft, setIsTriggeringDraft] = useState(false);
+  const [draftingSlug, setDraftingSlug] = useState<string | null>(null);
+  const [confirmPublishPr, setConfirmPublishPr] = useState<number | null>(null);
+  const [publishingPr, setPublishingPr] = useState<number | null>(null);
+  const [rejectingPr, setRejectingPr] = useState<number | null>(null);
+  const [editorialFeedback, setEditorialFeedback] = useState<{
+    ok: boolean;
+    text: string;
+    liveUrl?: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!isWalkthroughPlaying) return;
@@ -186,6 +212,9 @@ export default function WorkflowMapTab({
 
   const totalLiveRoutes = workflowData?.siteIndex.totalLiveRoutes ?? 0;
   const totalGuideRoutes = workflowData?.siteIndex.totalGuideRoutes ?? 0;
+  const canControlGithub = workflowData?.editorial?.canControlGithub ?? false;
+  const activeGraph2Run = workflowData?.editorial?.activeGraph2Run ?? null;
+  const pendingGuideReviews = workflowData?.editorial?.pendingGuideReviews ?? [];
 
   const qCounts = workflowData?.topicQueue.byStatus ?? {
     QUEUED: 0,
@@ -518,8 +547,9 @@ export default function WorkflowMapTab({
         className="flex lg:hidden items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1"
       >
         {[
-          { href: '#wf-canvas', label: 'Flow Map' },
+          { href: '#wf-review-desk', label: `Review (${pendingGuideReviews.length})` },
           { href: '#wf-queue', label: `Queue (${qCounts.QUEUED})` },
+          { href: '#wf-canvas', label: 'Flow Map' },
           { href: '#wf-cohorts', label: `Cohorts (${cohorts.length})` },
           { href: '#wf-memory', label: 'Memory (.md)' },
         ].map((item) => (
@@ -532,6 +562,264 @@ export default function WorkflowMapTab({
           </a>
         ))}
       </nav>
+
+      {/* Executive Editorial Review Desk: Review, Preview & Publish directly inside Cockpit */}
+      <section
+        id="wf-review-desk"
+        className="rounded-2xl bg-white border-2 border-[#0B1F3A]/15 shadow-sm p-4 sm:p-6 space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EFEAE0] pb-3.5">
+          <div>
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#D9603B]">
+              New Guides · Review &amp; Publish Desk
+            </span>
+            <h2 className="font-serif text-lg sm:text-xl font-bold text-[#0B1F3A]">
+              {pendingGuideReviews.length > 0
+                ? `${pendingGuideReviews.length} New UK Guide${pendingGuideReviews.length === 1 ? '' : 's'} Ready for Your Review`
+                : 'New Guide Review Desk'}
+            </h2>
+            <p className="text-xs text-[#475569] mt-0.5">
+              Preview newly drafted UK guides on their live Vercel link and publish or pause in one click. No GitHub needed.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {qCounts.QUEUED > 0 && canControlGithub && (
+              <button
+                type="button"
+                disabled={isTriggeringDraft || Boolean(activeGraph2Run)}
+                onClick={async () => {
+                  setIsTriggeringDraft(true);
+                  setEditorialFeedback(null);
+                  try {
+                    const res = await onTriggerGraph2Draft();
+                    setEditorialFeedback({ ok: res.success, text: res.message });
+                  } finally {
+                    setIsTriggeringDraft(false);
+                  }
+                }}
+                className="min-h-[40px] px-4 py-2 rounded-lg bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+              >
+                <PlayIcon className="w-3.5 h-3.5" />
+                <span>
+                  {isTriggeringDraft || activeGraph2Run ? 'Drafting Guide…' : 'Draft Next Guide'}
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Live drafting progress banner */}
+        {activeGraph2Run && (
+          <div className="p-4 rounded-xl bg-[#0B1F3A] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <RefreshIcon className="w-4 h-4 text-[#D9603B] animate-spin shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="text-xs font-semibold">
+                  Writing your new UK guide and running all 7 legal &amp; brand checks…
+                </p>
+                <p className="text-[11px] text-[#CBD5E1]">
+                  Usually takes 1 to 2 minutes. This page refreshes automatically every 15 seconds until your live preview is ready.
+                </p>
+              </div>
+            </div>
+            <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-white/10 text-[#F7F4EE] self-start sm:self-center shrink-0">
+              {activeGraph2Run.status === 'queued' ? 'Starting' : 'Drafting'}
+            </span>
+          </div>
+        )}
+
+        {/* Action feedback banner */}
+        {editorialFeedback && (
+          <div
+            role="status"
+            className={`px-4 py-3 rounded-xl text-xs border flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+              editorialFeedback.ok
+                ? 'bg-[#FDF2EE] border-[#F3C4B5] text-[#0B1F3A]'
+                : 'bg-[#F4E1DC] border-[#A8341F]/30 text-[#A8341F]'
+            }`}
+          >
+            <p className="font-semibold">{editorialFeedback.text}</p>
+            {editorialFeedback.liveUrl && (
+              <a
+                href={editorialFeedback.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#D9603B] hover:underline font-semibold inline-flex items-center gap-1 shrink-0"
+              >
+                <span>Open Live Guide</span>
+                <ExternalLinkIcon className="w-3.5 h-3.5" />
+              </a>
+            )}
+          </div>
+        )}
+
+        {/* Pending Guide Review Cards */}
+        {pendingGuideReviews.length > 0 ? (
+          <div className="space-y-3">
+            {pendingGuideReviews.map((review) => {
+              const isPublishing = publishingPr === review.prNumber;
+              const isRejecting = rejectingPr === review.prNumber;
+              const isConfirming = confirmPublishPr === review.prNumber;
+              return (
+                <div
+                  key={review.prNumber}
+                  className="p-4 sm:p-5 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] space-y-3.5"
+                >
+                  <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#FDF2EE] text-[#D9603B] border border-[#F3C4B5]">
+                          Ready for Your Sign-Off
+                        </span>
+                        <span className="font-mono text-[10px] text-[#64748B]">
+                          Drafted {formatAgeShort(review.updatedAt)}
+                        </span>
+                      </div>
+                      <h3 className="font-serif text-base sm:text-lg font-bold text-[#0B1F3A]">
+                        {review.title}
+                      </h3>
+                      <p className="font-mono text-[11px] text-[#475569] break-all">
+                        settlementcheck.co.uk{review.targetPath}
+                      </p>
+                    </div>
+
+                    {/* Quality verification chips */}
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <span className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded-md bg-white border border-[#E5DFD3] text-[#0B1F3A]">
+                        7/7 Legal &amp; Brand Gates Passed
+                      </span>
+                      {review.authenticityScore !== null && (
+                        <span className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded-md bg-white border border-[#E5DFD3] text-[#0B1F3A]">
+                          Quality {review.authenticityScore}/100
+                        </span>
+                      )}
+                      {review.criticScore !== null && (
+                        <span className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded-md bg-white border border-[#E5DFD3] text-[#0B1F3A]">
+                          Legal Review {review.criticScore}/100
+                        </span>
+                      )}
+                      {review.wordCount !== null && (
+                        <span className="font-mono text-[10px] px-2.5 py-1 rounded-md bg-white border border-[#E5DFD3] text-[#475569]">
+                          {review.wordCount.toLocaleString()} words
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Primary Action Row: Preview -> Approve & Publish -> Reject */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-[#E5DFD3]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {review.previewUrl ? (
+                        <a
+                          href={review.previewUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[42px] px-4 py-2 rounded-lg bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                        >
+                          <span>Preview Live Guide</span>
+                          <ExternalLinkIcon className="w-3.5 h-3.5" />
+                        </a>
+                      ) : (
+                        <span className="min-h-[42px] px-4 py-2 rounded-lg bg-white border border-[#E5DFD3] text-[#475569] text-xs font-semibold inline-flex items-center gap-2">
+                          <RefreshIcon className="w-3.5 h-3.5 animate-spin text-[#D9603B]" />
+                          <span>
+                            {review.previewStatus === 'building'
+                              ? 'Building Vercel preview (auto-refreshing)…'
+                              : 'Preview link loading…'}
+                          </span>
+                        </span>
+                      )}
+
+                      {isConfirming ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={isPublishing}
+                            onClick={async () => {
+                              setPublishingPr(review.prNumber);
+                              setEditorialFeedback(null);
+                              try {
+                                const res = await onApprovePublishGuide(
+                                  review.prNumber,
+                                  review.slug,
+                                  review.prUrl
+                                );
+                                setEditorialFeedback({
+                                  ok: res.success,
+                                  text: res.message,
+                                  liveUrl: res.liveUrl,
+                                });
+                                setConfirmPublishPr(null);
+                              } finally {
+                                setPublishingPr(null);
+                              }
+                            }}
+                            className="min-h-[42px] px-4 py-2 rounded-lg bg-[#0B1F3A] hover:bg-[#16325B] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                          >
+                            <span>{isPublishing ? 'Publishing…' : 'Yes, Publish Live Now'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isPublishing}
+                            onClick={() => setConfirmPublishPr(null)}
+                            className="min-h-[42px] px-3 py-2 rounded-lg bg-white border border-[#E5DFD3] text-[#475569] text-xs font-semibold hover:text-[#0B1F3A]"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={isPublishing || isRejecting}
+                          onClick={() => setConfirmPublishPr(review.prNumber)}
+                          className="min-h-[42px] px-4 py-2 rounded-lg bg-[#0B1F3A] hover:bg-[#16325B] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                        >
+                          <span>Approve &amp; Publish Live</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={isPublishing || isRejecting}
+                      onClick={async () => {
+                        setRejectingPr(review.prNumber);
+                        setEditorialFeedback(null);
+                        try {
+                          const res = await onRejectGuide(
+                            review.prNumber,
+                            review.slug,
+                            review.prUrl
+                          );
+                          setEditorialFeedback({ ok: res.success, text: res.message });
+                        } finally {
+                          setRejectingPr(null);
+                        }
+                      }}
+                      className="min-h-[38px] px-3 py-1.5 rounded-lg bg-white border border-[#E5DFD3] text-[#64748B] hover:text-[#A8341F] hover:border-[#A8341F]/40 text-xs font-semibold transition-colors self-start sm:self-center disabled:opacity-50"
+                    >
+                      {isRejecting ? 'Rejecting…' : 'Reject (Pause 90d)'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : !activeGraph2Run ? (
+          <div className="p-4 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-xs text-[#475569]">
+              {qCounts.QUEUED > 0
+                ? `No guides waiting for review right now. You have ${qCounts.QUEUED} topic${qCounts.QUEUED === 1 ? '' : 's'} queued below. Click Draft Next Guide to generate your next UK guide with a live preview link.`
+                : 'No guides waiting for review right now. Use Scan GSC Gaps or add a UK topic below to queue your next guide.'}
+            </p>
+            {!canControlGithub && (
+              <span className="font-mono text-[10px] text-[#A8341F] shrink-0">
+                Add GITHUB_DISPATCH_TOKEN in Vercel for 1-click cockpit publishing
+              </span>
+            )}
+          </div>
+        ) : null}
+      </section>
 
       {/* Error Banner */}
       {error && (
@@ -1113,22 +1401,43 @@ export default function WorkflowMapTab({
             <div className="p-3.5 rounded-xl bg-[#0B1F3A] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5">
                 <p className="text-xs font-semibold">
-                  {qCounts.QUEUED} topic{qCounts.QUEUED === 1 ? '' : 's'} ready for Graph 2 drafting
+                  {qCounts.QUEUED} topic{qCounts.QUEUED === 1 ? '' : 's'} ready to be drafted
                 </p>
                 <p className="text-[11px] text-[#CBD5E1]">
-                  Auto-runs Mon &amp; Thu 07:00 UTC (review-required PR), or trigger now:
+                  Auto-drafts Mon &amp; Thu 07:00 UTC, or draft the top topic right here:
                 </p>
               </div>
-              <a
-                href="https://github.com/digitallyswift-art/settlementcheck/actions/workflows/graph2-research-publisher.yml"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[38px] px-3.5 py-2 rounded-lg bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
-              >
-                <PlayIcon className="w-3 h-3" />
-                <span>Run Graph 2 Now</span>
-                <ExternalLinkIcon className="w-3 h-3" />
-              </a>
+              {canControlGithub ? (
+                <button
+                  type="button"
+                  disabled={isTriggeringDraft || Boolean(activeGraph2Run)}
+                  onClick={async () => {
+                    setIsTriggeringDraft(true);
+                    setQueueFeedback(null);
+                    try {
+                      const res = await onTriggerGraph2Draft();
+                      setQueueFeedback({ ok: res.success, text: res.message });
+                    } finally {
+                      setIsTriggeringDraft(false);
+                    }
+                  }}
+                  className="min-h-[38px] px-3.5 py-2 rounded-lg bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors disabled:opacity-50"
+                >
+                  <PlayIcon className="w-3 h-3" />
+                  <span>{isTriggeringDraft || activeGraph2Run ? 'Drafting…' : 'Draft Guide Now'}</span>
+                </button>
+              ) : (
+                <a
+                  href="https://github.com/digitallyswift-art/settlementcheck/actions/workflows/graph2-research-publisher.yml"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[38px] px-3.5 py-2 rounded-lg bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
+                >
+                  <PlayIcon className="w-3 h-3" />
+                  <span>Run Graph 2 Now</span>
+                  <ExternalLinkIcon className="w-3 h-3" />
+                </a>
+              )}
             </div>
           )}
 
@@ -1180,6 +1489,25 @@ export default function WorkflowMapTab({
                             <span>View PR</span>
                             <ExternalLinkIcon className="w-3 h-3" />
                           </a>
+                        )}
+                        {item.status === 'QUEUED' && canControlGithub && (
+                          <button
+                            type="button"
+                            disabled={draftingSlug === item.slug || Boolean(activeGraph2Run)}
+                            onClick={async () => {
+                              setDraftingSlug(item.slug);
+                              setQueueFeedback(null);
+                              try {
+                                const res = await onTriggerGraph2Draft(item.slug, item.primary_query);
+                                setQueueFeedback({ ok: res.success, text: res.message });
+                              } finally {
+                                setDraftingSlug(null);
+                              }
+                            }}
+                            className="px-2 py-0.5 rounded bg-[#D9603B] text-white font-semibold hover:bg-[#C24D29] transition-colors disabled:opacity-40"
+                          >
+                            {draftingSlug === item.slug ? 'Starting…' : 'Draft Now'}
+                          </button>
                         )}
                         {item.status === 'QUEUED' && (
                           <button
