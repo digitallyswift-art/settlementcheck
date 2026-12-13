@@ -184,15 +184,16 @@ export class GuideDrafterAgent {
 Write clear, empathetic, authoritative UK employee guidance grounded in statute (ERA 1996, ITEPA 2003, Equality Act 2010, ACAS Code 1).
 
 NON-NEGOTIABLE RULES:
-1. UK English only ("solicitor", "redundancy", "tribunal", "holiday pay"). Never use US terms ("severance", "attorney", "layoff", "401k").
+1. Strict British UK English only ("solicitor", "redundancy", "tribunal", "holiday pay", and UK "-ise/-ising/-ised" spellings such as "formalising", "categorised", "recognised", "organising"). Never use US terms ("severance", "attorney", "layoff", "401k") or US "-ize" spellings.
 2. ZERO em dashes (—) anywhere in the JSON. Use commas, colons, or full stops.
-3. ZERO AI clichés ("delve", "tapestry", "furthermore", "moreover", "crucially", "navigating the complexities", "game-changer", "paramount", "seamlessly").
+3. ZERO AI clichés ("delve", "tapestry", "furthermore", "moreover", "crucially", "navigating the complexities", "game-changer", "paramount", "seamlessly") and ZERO banned corporate buzzwords ("leverage", "don't worry", "reach out", "touch base").
 4. ZERO fabricated stats or unverified claims (no "98% of employees", no "guaranteed win", no "free legal advice" — state clearly that employers typically contribute £350 to £500+ plus VAT upon completion, and no statutory duty exists).
 5. Answer-First opening: \`answerFirstSummary\` MUST give the direct UK statutory answer with hard 2026 numbers in sentence 1.
 6. April 2026 statutory rates (exact): Weekly cap GB £${STATUTORY_RATES_2026_27.weeklyCapGB}, NI £${STATUTORY_RATES_2026_27.weeklyCapNI}, Max basic award £${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}, Compensatory cap £${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}, Tax-free limit £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')}, Employer Class 1A NIC ${(STATUTORY_RATES_2026_27.employerClass1ANICRate * 100).toFixed(1)}%, Vento bands £${VENTO_BANDS_2026_27.lowerMin.toLocaleString('en-GB')} to £${VENTO_BANDS_2026_27.upperMax.toLocaleString('en-GB')}+.
 7. Vary sentence length naturally (short punchy sentences mixed with detailed statutory explanations).
-8. Every internal link href MUST come verbatim from the brief's \`internalLinkTargets\` and end with a trailing slash.
-9. Return ONLY valid JSON matching the requested schema.
+8. Inline internal links: When referencing another SettlementCheck page inside prose, ALWAYS format it as a natural Markdown link like \`[settlement agreement calculator](/calculator/)\` or \`[discrimination settlement agreements guide](/guides/discrimination-settlement-agreements/)\`. NEVER write bare raw paths like \`/calculator/\` or \`/guides/.../\` in prose. Every internal link href MUST come verbatim from the brief's \`internalLinkTargets\` and end with a trailing slash.
+9. Keep \`title\` to 32-38 characters max (do NOT include "| SettlementCheck", as the site layout appends it automatically).
+10. Return ONLY valid JSON matching the requested schema.
 
 ${memoryPrompt}`;
 

@@ -188,8 +188,8 @@ export class AntiAiQualityGuard {
       reason: 'Banned corporate/patronising buzzword (scan-copy-brand P2). Use plain UK phrasing.',
     },
     {
-      pattern: /\b(modeling|optimizer|finalize|finalizing|honor|honored)\b/i,
-      reason: 'US English spelling detected (scan-copy-brand P1). Use British English ("modelling", "optimiser", "finalise", "honour").',
+      pattern: /\b(modeling|optimizer|finalize|finalizing|formalize|formalizing|formalized|categorize|categorizing|categorized|organize|organizing|organized|prioritize|prioritizing|recognize|recognizing|recognized|summarize|summarizing|minimize|minimizing|maximize|maximizing|honor|honored)\b/i,
+      reason: 'US English spelling detected (scan-copy-brand P1). Use British English ("modelling", "optimiser", "finalise", "formalising", "categorised", "recognised", "honour").',
     },
     {
       pattern: /\b(what to say to your employer|you should ask for|do not accept this offer|without prejudice proposal)\b/i,

@@ -68,9 +68,9 @@ jobs:
           COCKPIT_JOB_ID: ${{ inputs.job_id }}
           COCKPIT_PROVIDER: ${{ inputs.provider }}
         run: |
-          # Ensure the latest revision runner & job helper from main are available even on older PR branches
+          # Ensure the latest revision runner, renderer, guardrails & job helper from main are available even on older PR branches
           git fetch origin main --depth=1
-          git checkout origin/main -- scripts/sentinel/run-graph2-revise.ts scripts/sentinel/update-cockpit-job.ts
+          git checkout origin/main -- scripts/sentinel/run-graph2-revise.ts scripts/sentinel/update-cockpit-job.ts lib/agentic-engine/services/guide-tsx-renderer.ts lib/agentic-engine/guardrails/anti-ai-quality-guard.ts
           if [ -n "${{ inputs.job_id }}" ]; then
             npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --step=dispatch --status=done --github-run-id="${{ github.run_id }}" --github-run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" --branch="${{ inputs.branch }}"
           fi

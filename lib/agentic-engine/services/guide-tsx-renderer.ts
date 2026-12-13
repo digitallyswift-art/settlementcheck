@@ -172,6 +172,54 @@ const articleSchema = {
   },
 }
 
+function labelFromInternalPath(href: string): string {
+  const clean = href.replace(/^\\/+|\\/+$/g, '')
+  if (!clean) return 'SettlementCheck'
+  if (clean === 'calculator') return 'settlement agreement calculator'
+  if (clean === 'calculators') return 'UK settlement calculators'
+  const slug = clean.split('/').pop() || clean
+  const words = slug.replace(/-/g, ' ')
+  return clean.startsWith('guides/') ? words + ' guide' : words
+}
+
+function renderProseWithLinks(text: string) {
+  const tokenRegex = /\\[([^\\]]+)\\]\\((\\/[a-z0-9\\-/]+\\/?)\\)|(?<![a-zA-Z0-9])(\\/(?:guides\\/[a-z0-9-]+|calculators?|[a-z0-9-]+-calculator|settlement-agreement-review|redundancy|how-it-works)\\/)/g
+  const parts: Array<string | { label: string; href: string }> = []
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index))
+    }
+    if (match[1] && match[2]) {
+      const href = match[2].endsWith('/') ? match[2] : match[2] + '/'
+      parts.push({ label: match[1], href })
+    } else if (match[3]) {
+      const href = match[3].endsWith('/') ? match[3] : match[3] + '/'
+      parts.push({ label: labelFromInternalPath(href), href })
+    }
+    lastIndex = tokenRegex.lastIndex
+  }
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex))
+  }
+
+  return parts.map((part, idx) =>
+    typeof part === 'string' ? (
+      part
+    ) : (
+      <Link
+        key={idx}
+        href={part.href}
+        className="text-coral hover:underline underline-offset-2 font-medium"
+      >
+        {part.label}
+      </Link>
+    )
+  )
+}
+
 export default function ${componentName}() {
   return (
     <>
@@ -221,7 +269,7 @@ export default function ${componentName}() {
               <h2 className="font-serif text-lg font-medium text-ink">Key UK Legal Takeaways</h2>
               <ul className="space-y-2.5 text-[15px] text-ink/90 leading-relaxed list-disc pl-5">
                 {KEY_TAKEAWAYS.map((point, idx) => (
-                  <li key={idx}>{point}</li>
+                  <li key={idx}>{renderProseWithLinks(point)}</li>
                 ))}
               </ul>
             </div>
@@ -232,13 +280,13 @@ export default function ${componentName}() {
                 <h2 className="sc-section-h2">{section.heading}</h2>
                 {section.paragraphs.map((para, pIdx) => (
                   <p key={pIdx} className="sc-body leading-relaxed">
-                    {para}
+                    {renderProseWithLinks(para)}
                   </p>
                 ))}
                 {section.bullets && section.bullets.length > 0 && (
                   <ul className="space-y-2 text-[15px] text-ink/90 leading-relaxed list-disc pl-5">
                     {section.bullets.map((bullet, bIdx) => (
-                      <li key={bIdx}>{bullet}</li>
+                      <li key={bIdx}>{renderProseWithLinks(bullet)}</li>
                     ))}
                   </ul>
                 )}
@@ -247,7 +295,9 @@ export default function ${componentName}() {
                     <p className="font-serif text-[16px] font-medium text-ink">
                       {section.calloutTitle}
                     </p>
-                    <p className="text-[14px] text-muted leading-relaxed">{section.calloutBody}</p>
+                    <p className="text-[14px] text-muted leading-relaxed">
+                      {renderProseWithLinks(section.calloutBody)}
+                    </p>
                   </div>
                 )}
               </section>
