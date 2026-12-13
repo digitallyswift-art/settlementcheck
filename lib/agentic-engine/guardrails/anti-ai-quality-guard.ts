@@ -15,6 +15,7 @@ import {
   GuidePatchInstruction,
   LongFormGuideAuditResult,
 } from '../types';
+import { calculateSerpPixelWidth } from '../tools/serp-pixel-calculator';
 
 export class AntiAiQualityGuard {
   private static readonly ROBOTIC_CLICHE_MARKERS = [
@@ -178,6 +179,26 @@ export class AntiAiQualityGuard {
       pattern: /\b(9[0-9]|100)%\s+of\s+(employees|uk\s+workers|settlements)\b/i,
       reason: 'Unverified vanity percentage statistic (EBIAP zero-fabrication rule).',
     },
+    {
+      pattern: /\bleverage\b/i,
+      reason: 'Banned corporate buzzword "leverage" (scan-copy-brand P2). Use "negotiating position", "advantage", or "strength".',
+    },
+    {
+      pattern: /\b(don't\s+worry|reach\s+out|touch\s+base)\b/i,
+      reason: 'Banned corporate/patronising buzzword (scan-copy-brand P2). Use plain UK phrasing.',
+    },
+    {
+      pattern: /\b(modeling|optimizer|finalize|finalizing|honor|honored)\b/i,
+      reason: 'US English spelling detected (scan-copy-brand P1). Use British English ("modelling", "optimiser", "finalise", "honour").',
+    },
+    {
+      pattern: /\b(what to say to your employer|you should ask for|do not accept this offer|without prejudice proposal)\b/i,
+      reason: 'Prescriptive legal phrasing violates SRA boundary standards (scan-copy-brand P1). Use descriptive phrasing.',
+    },
+    {
+      pattern: /\b(legal right to 10 days|cannot withdraw the offer (?:for|within) 10 days)\b/i,
+      reason: 'Unqualified 10-day right claim (scan-copy-brand P1): ACAS 10 calendar days is guidance, not a binding right.',
+    },
   ];
 
   /**
@@ -282,6 +303,26 @@ export class AntiAiQualityGuard {
           fixInstruction: 'Update to the April 2026 GB weekly cap of £751 (£783 in Northern Ireland).',
         });
       }
+    }
+
+    // Rendered Title SSR Pixel Guard (matches scripts/audit/scan-rendered-titles.ts: "%s | SettlementCheck" <= 580px)
+    const effectiveTitle = draft.title.includes('SettlementCheck')
+      ? draft.title
+      : `${draft.title} | SettlementCheck`;
+    const titlePixelWidth = calculateSerpPixelWidth(effectiveTitle);
+    if (titlePixelWidth > 570 || effectiveTitle.length > 60) {
+      violations.push({
+        severity: 'CRITICAL',
+        code: 'TITLE_PIXEL_OVERFLOW',
+        fieldPath: 'title',
+        message: `Rendered title "${effectiveTitle}" is ${effectiveTitle.length} chars / ${titlePixelWidth}px (limit: 60 chars, 570px).`,
+      });
+      patchInstructions.push({
+        fieldPath: 'title',
+        issue: `Title renders at ${titlePixelWidth}px (${effectiveTitle.length} chars) with " | SettlementCheck" suffix, exceeding the 580px SERP guard.`,
+        fixInstruction:
+          'Shorten `title` (without "| SettlementCheck") to 34-39 characters max so the full rendered title fits comfortably under 570px.',
+      });
     }
 
     // Internal link trailing slash verification
