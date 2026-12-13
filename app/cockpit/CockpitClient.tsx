@@ -638,6 +638,61 @@ export default function CockpitClient() {
     }
   };
 
+  const handleDiscoverGscTopics = async (): Promise<{ success: boolean; message: string }> => {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/cockpit/workflow-map/discover/', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ mode: 'discover_gsc' }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const msg =
+          data.enqueued > 0
+            ? `Queued ${data.enqueued} missing UK topic(s) from ${data.evaluatedRows} GSC rows (${data.gscSource}).`
+            : `Scanned ${data.evaluatedRows} GSC rows (${data.gscSource}): ${data.skippedWellMapped} already mapped, ${data.skippedDuplicates} duplicates.`;
+        showToast(msg);
+        await fetchWorkflowMapData(false);
+        return { success: true, message: msg };
+      }
+      const errMsg = data.error || `GSC discovery failed (HTTP ${res.status})`;
+      showToast(errMsg);
+      return { success: false, message: errMsg };
+    } catch (e: any) {
+      const errMsg = e?.message || 'Network error during GSC discovery.';
+      showToast(errMsg);
+      return { success: false, message: errMsg };
+    }
+  };
+
+  const handleAddManualTopic = async (
+    query: string
+  ): Promise<{ success: boolean; message: string }> => {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/cockpit/workflow-map/discover/', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ mode: 'add_manual', query }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const msg = `Queued "/guides/${data.topic.slug}/" for Graph 2 (${data.backend}).`;
+        showToast(msg);
+        await fetchWorkflowMapData(false);
+        return { success: true, message: msg };
+      }
+      const errMsg = data.error || `Could not queue topic (HTTP ${res.status})`;
+      showToast(errMsg);
+      return { success: false, message: errMsg };
+    } catch (e: any) {
+      const errMsg = e?.message || 'Network error while queuing topic.';
+      showToast(errMsg);
+      return { success: false, message: errMsg };
+    }
+  };
+
   const pendingDecisionsCount = seoPackages.filter(
     p => p.status === 'VALIDATED' || p.status === 'STAGED'
   ).length;
@@ -694,6 +749,8 @@ export default function CockpitClient() {
             onRetry={() => fetchWorkflowMapData(true)}
             onNavigateTab={handleTabChange}
             onOpenPolicies={() => setShowPolicyDrawer(true)}
+            onDiscoverGsc={handleDiscoverGscTopics}
+            onAddManualTopic={handleAddManualTopic}
           />
         )}
 

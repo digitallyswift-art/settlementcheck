@@ -307,8 +307,11 @@ export default function CockpitHeader({
           </div>
         )}
 
-        {/* 5-Tab Segmented Navigation (Zero horizontal overflow / clipping at 375px) */}
-        <nav aria-label="Cockpit sections" className="grid grid-cols-5 gap-1 p-1 rounded-xl bg-[#EFEAE0] border border-[#E5DFD3]">
+        {/* 5-Tab Segmented Navigation (Scrollable pill bar on mobile, 5-col grid on sm+) */}
+        <nav
+          aria-label="Cockpit sections"
+          className="flex sm:grid sm:grid-cols-5 gap-1 p-1 rounded-xl bg-[#EFEAE0] border border-[#E5DFD3] overflow-x-auto"
+        >
           {tabs.map(tab => {
             const isActive = activeTab === tab.id;
             return (
@@ -317,20 +320,13 @@ export default function CockpitHeader({
                 type="button"
                 onClick={() => onTabChange(tab.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`min-h-[40px] px-1 sm:px-3 py-2 rounded-lg text-[10px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1 sm:gap-1.5 min-w-0 ${
+                className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 sm:min-w-0 ${
                   isActive
                     ? 'bg-[#0B1F3A] text-white shadow-sm'
                     : 'text-[#475569] hover:text-[#0B1F3A] hover:bg-white/60'
                 }`}
               >
-                {tab.shortLabel ? (
-                  <>
-                    <span className="sm:hidden truncate">{tab.shortLabel}</span>
-                    <span className="hidden sm:inline truncate">{tab.label}</span>
-                  </>
-                ) : (
-                  <span className="truncate">{tab.label}</span>
-                )}
+                <span className="truncate">{tab.label}</span>
                 {typeof tab.count === 'number' && (
                   <span
                     className={`font-mono tabular-nums text-[10px] px-1.5 py-0.2 rounded-full shrink-0 ${
