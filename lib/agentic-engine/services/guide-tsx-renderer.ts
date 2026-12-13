@@ -271,7 +271,7 @@ export default function ${componentName}() {
             {/* FAQ Section */}
             <section id="faqs" className="space-y-4 pt-4">
               <h2 className="sc-section-h2">Frequently Asked Questions</h2>
-              <FaqAccordion items={FAQS} />
+              <FaqAccordion faqs={FAQS} />
             </section>
 
             {/* Statutory Citations */}
