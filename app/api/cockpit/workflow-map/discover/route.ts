@@ -12,6 +12,7 @@ import { checkTopicDuplicate } from '@/lib/agentic-engine/tools/topic-dedupe-che
 import type { SeoTopicQueueRecord, SeoTopicQueueStatus } from '@/lib/agentic-engine/types';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 const ALL_QUEUE_STATUSES: SeoTopicQueueStatus[] = [
   'QUEUED',

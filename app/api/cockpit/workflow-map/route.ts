@@ -17,6 +17,7 @@ import type {
 import type { WorkflowMapGraph2RunTelemetry } from '@/app/cockpit/types';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 const ALL_QUEUE_STATUSES: SeoTopicQueueStatus[] = [
   'QUEUED',

@@ -15,11 +15,16 @@ function getClient(): SupabaseClient {
     const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()
     if (!url) throw new Error('SUPABASE_URL env var is not set')
     if (!key) throw new Error('SUPABASE_SERVICE_ROLE_KEY env var is not set')
+    const isBuildPhase = process.env.NEXT_PHASE === 'phase-production-build'
     _client = createClient(url, key, {
       auth: { autoRefreshToken: false, persistSession: false },
-      global: {
-        fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
-      },
+      ...(isBuildPhase
+        ? {}
+        : {
+            global: {
+              fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
+            },
+          }),
     })
   }
   return _client
