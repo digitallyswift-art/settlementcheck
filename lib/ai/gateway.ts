@@ -16,6 +16,10 @@ export interface AiGatewayStats {
   retries: number;
   providerFailures: number;
   mockFallbacks: number;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  lastModelUsed?: string;
   providerSuccesses: Record<AIProvider, number>;
 }
 
@@ -24,6 +28,9 @@ const gatewayStats: AiGatewayStats = {
   retries: 0,
   providerFailures: 0,
   mockFallbacks: 0,
+  promptTokens: 0,
+  completionTokens: 0,
+  totalTokens: 0,
   providerSuccesses: {
     gemini: 0,
     anthropic: 0,
@@ -44,6 +51,10 @@ export function resetAiGatewayStats(): void {
   gatewayStats.retries = 0;
   gatewayStats.providerFailures = 0;
   gatewayStats.mockFallbacks = 0;
+  gatewayStats.promptTokens = 0;
+  gatewayStats.completionTokens = 0;
+  gatewayStats.totalTokens = 0;
+  gatewayStats.lastModelUsed = undefined;
   gatewayStats.providerSuccesses = {
     gemini: 0,
     anthropic: 0,
@@ -182,6 +193,12 @@ export async function callAI(request: AIServiceRequest): Promise<AIServiceRespon
       const response = await withConcurrencyLimit(() => callWithRetry(candidate, sanitizedRequest));
       gatewayStats.liveCalls++;
       gatewayStats.providerSuccesses[candidate]++;
+      gatewayStats.promptTokens += response.usage?.promptTokens || 0;
+      gatewayStats.completionTokens += response.usage?.completionTokens || 0;
+      gatewayStats.totalTokens +=
+        response.usage?.totalTokens ||
+        (response.usage?.promptTokens || 0) + (response.usage?.completionTokens || 0);
+      gatewayStats.lastModelUsed = response.modelUsed;
       return response;
     } catch (err: any) {
       gatewayStats.providerFailures++;
@@ -189,6 +206,17 @@ export async function callAI(request: AIServiceRequest): Promise<AIServiceRespon
       errors.push(`${candidate}: ${msg}`);
       console.error(`AI provider (${candidate}) failed:`, msg);
     }
+  }
+
+  const shouldFailLoud =
+    request.allowMockFallback === false ||
+    (request.allowMockFallback === undefined &&
+      (process.env.CI === 'true' || process.env.NODE_ENV === 'production'));
+
+  if (shouldFailLoud) {
+    throw new Error(
+      `All live AI providers failed (${errors.join(' | ') || 'no API keys configured'}).`
+    );
   }
 
   console.warn(

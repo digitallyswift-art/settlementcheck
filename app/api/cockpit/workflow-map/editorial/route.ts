@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/security/admin-auth';
+import { CockpitJobsService } from '@/lib/agentic-engine/services/cockpit-jobs-service';
 import { GithubEditorialService } from '@/lib/agentic-engine/services/github-editorial-service';
 import { SeoStorageService } from '@/lib/agentic-engine/services/seo-storage-service';
 
@@ -19,6 +20,7 @@ export async function POST(req: NextRequest) {
       action?: 'trigger_draft' | 'request_revision' | 'approve_publish' | 'reject_pr';
       slug?: string;
       query?: string;
+      provider?: string;
       branchName?: string;
       feedback?: string;
       rememberInPlaybook?: boolean;
@@ -29,26 +31,51 @@ export async function POST(req: NextRequest) {
     const action = body.action;
 
     if (action === 'trigger_draft') {
+      const targetSlug = (body.slug || '').trim().toLowerCase() || undefined;
+      const job = await CockpitJobsService.createJob({
+        jobType: 'GRAPH2_DRAFT',
+        title: targetSlug
+          ? `Draft UK guide: /guides/${targetSlug}/`
+          : 'Draft next queued UK guide',
+        slug: targetSlug || null,
+        providerRequested: body.provider || 'auto',
+        metadata: {
+          query: body.query || null,
+        },
+      });
+
       const dispatch = await GithubEditorialService.dispatchGraph2Draft({
-        slug: body.slug,
+        slug: targetSlug,
         query: body.query,
         maxTopics: 1,
+        jobId: job.id,
+        provider: body.provider || 'auto',
       });
 
       if (!dispatch.ok) {
+        const errMsg = dispatch.error || 'Could not start guide drafting.';
+        await CockpitJobsService.failJob(job.id, errMsg, 'dispatch');
         return NextResponse.json(
-          { success: false, error: dispatch.error || 'Could not start guide drafting.' },
+          { success: false, jobId: job.id, error: errMsg },
           { status: dispatch.statusCode || 502, headers: NO_STORE_HEADERS }
         );
       }
+
+      await CockpitJobsService.updateStep(job.id, 'dispatch', {
+        status: 'running',
+        detail: 'Dispatched to GitHub Actions runner; waiting for runner pickup',
+      });
 
       return NextResponse.json(
         {
           success: true,
           action: 'trigger_draft',
-          message: body.slug
-            ? `Drafting "/guides/${body.slug}/" now. Usually takes 1 to 2 minutes. This dashboard refreshes automatically.`
-            : 'Drafting the highest-priority queued UK guide now. Usually takes 1 to 2 minutes. This dashboard refreshes automatically.',
+          jobId: job.id,
+          slug: targetSlug || null,
+          workspaceUrl: targetSlug ? `/cockpit/guides/draft/${targetSlug}/?job=${job.id}` : `/cockpit/jobs/${job.id}/`,
+          message: targetSlug
+            ? `Started drafting "/guides/${targetSlug}/". Live step progress is streaming below.`
+            : 'Started drafting the highest-priority queued UK guide. Live step progress is streaming below.',
         },
         { headers: NO_STORE_HEADERS }
       );
@@ -68,28 +95,51 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const job = await CockpitJobsService.createJob({
+        jobType: 'GRAPH2_REVISE',
+        title: `Revise /guides/${slug}/`,
+        slug,
+        branchName,
+        providerRequested: body.provider || 'auto',
+        metadata: {
+          feedback: feedback.slice(0, 400),
+          rememberInPlaybook: Boolean(body.rememberInPlaybook),
+        },
+      });
+
       const rev = await GithubEditorialService.dispatchGuideRevision({
         branchName,
         slug,
         feedback,
         rememberInPlaybook: Boolean(body.rememberInPlaybook),
+        jobId: job.id,
+        provider: body.provider || 'auto',
       });
 
       if (!rev.ok) {
+        const errMsg = rev.error || 'Could not start AI revision.';
+        await CockpitJobsService.failJob(job.id, errMsg, 'dispatch');
         return NextResponse.json(
-          { success: false, error: rev.error || 'Could not start AI revision.' },
+          { success: false, jobId: job.id, error: errMsg },
           { status: rev.statusCode || 502, headers: NO_STORE_HEADERS }
         );
       }
+
+      await CockpitJobsService.updateStep(job.id, 'dispatch', {
+        status: 'running',
+        detail: `Dispatched revision on ${branchName}; waiting for runner pickup`,
+      });
 
       return NextResponse.json(
         {
           success: true,
           action: 'request_revision',
+          jobId: job.id,
           slug,
+          workspaceUrl: `/cockpit/guides/draft/${slug}/?job=${job.id}`,
           message: body.rememberInPlaybook
-            ? `Applying your edits to "/guides/${slug}/" and saving this preference for future guides. Your preview link will refresh automatically in ~1 minute.`
-            : `Applying your edits to "/guides/${slug}/". Your live preview link will refresh automatically in ~1 minute.`,
+            ? `Applying your edits to "/guides/${slug}/" and saving this preference to Editorial Playbook. Live progress is streaming below.`
+            : `Applying your edits to "/guides/${slug}/". Live progress is streaming below.`,
         },
         { headers: NO_STORE_HEADERS }
       );

@@ -23,6 +23,16 @@ on:
         type: boolean
         required: false
         default: false
+      job_id:
+        description: 'Cockpit live job UUID for real-time step tracking'
+        required: false
+        type: string
+        default: ''
+      provider:
+        description: 'Optional AI provider override (auto, gemini, anthropic)'
+        required: false
+        type: string
+        default: 'auto'
 
 jobs:
   publish-new-guide-pr:
@@ -71,8 +81,13 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          COCKPIT_JOB_ID: ${{ inputs.job_id }}
+          COCKPIT_PROVIDER: ${{ inputs.provider }}
           AI_MAX_CONCURRENCY: '2'
         run: |
+          if [ -n "${{ inputs.job_id }}" ]; then
+            npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --step=dispatch --status=done --github-run-id="${{ github.run_id }}" --github-run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi
           FLAGS="--max-topics=${{ inputs.max_topics || '1' }}"
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             FLAGS="$FLAGS --dry-run"
@@ -90,21 +105,43 @@ jobs:
 
       - name: Run Full Deterministic Quality Gates (Verify)
         if: ${{ inputs.dry_run != true }}
-        run: npm run verify
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -n "${{ inputs.job_id }}" ]; then
+            npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --step=verify --status=running --detail="Running TypeScript, link check, and statutory guardrails"
+          fi
+          npm run verify
+          if [ -n "${{ inputs.job_id }}" ]; then
+            npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --step=verify --status=done --detail="All build & legal checks passed"
+          fi
 
       - name: Open Review-Required PR (NEVER Auto-Merged)
         if: ${{ inputs.dry_run != true }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           if [ ! -f "data/serp-actions/graph2/latest-pr-metadata.json" ]; then
             echo "No new guides staged for PR; exiting cleanly."
+            if [ -n "${{ inputs.job_id }}" ]; then
+              npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --complete --detail="Completed (no new guide PR required)" --github-run-id="${{ github.run_id }}" --github-run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            fi
             exit 0
           fi
 
           if git diff --quiet -- app/guides/ data/guides/ && [ -z "$(git ls-files --others --exclude-standard -- app/guides/ data/guides/)" ]; then
             echo "No new guide files created under app/guides/ or data/guides/."
+            if [ -n "${{ inputs.job_id }}" ]; then
+              npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --complete --detail="Completed (no guide files changed)" --github-run-id="${{ github.run_id }}" --github-run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            fi
             exit 0
+          fi
+
+          if [ -n "${{ inputs.job_id }}" ]; then
+            npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --step=push_pr --status=running --detail="Opening review-required PR & starting Vercel preview"
           fi
 
           BRANCH_NAME=$(node -e "const m = require('./data/serp-actions/graph2/latest-pr-metadata.json'); console.log(m.branchName);")
@@ -126,8 +163,22 @@ jobs:
           EXISTING_PR=$(gh pr list --head "$BRANCH_NAME" --base main --state open --json url --jq '.[0].url')
           if [ -n "$EXISTING_PR" ]; then
             gh pr edit "$EXISTING_PR" --title "$PR_TITLE" --body-file /tmp/graph2-pr-body.md
+            PR_URL="$EXISTING_PR"
             echo "Updated review-required PR: $EXISTING_PR"
           else
             PR_URL=$(gh pr create --base main --head "$BRANCH_NAME" --title "$PR_TITLE" --body-file /tmp/graph2-pr-body.md --label "graph-2-new-guide" --label "needs-human-signoff")
             echo "Opened review-required PR (never auto-merged): $PR_URL"
           fi
+
+          PR_NUM=$(echo "$PR_URL" | grep -oE '[0-9]+$' || true)
+          if [ -n "${{ inputs.job_id }}" ]; then
+            npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --complete --branch="$BRANCH_NAME" --pr-number="$PR_NUM" --github-run-id="${{ github.run_id }}" --github-run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" --detail="Review PR ready (#${PR_NUM})"
+          fi
+
+      - name: Mark Cockpit Job Failed on Error
+        if: failure() && inputs.job_id != ''
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --fail --error="Graph 2 publisher workflow failed in GitHub Actions. Open the GitHub run link for full logs." --github-run-id="${{ github.run_id }}" --github-run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/security/admin-auth';
+import { CockpitJobsService } from '@/lib/agentic-engine/services/cockpit-jobs-service';
 import {
   Graph2MemoryService,
   type Graph2MemoryFileKey,
@@ -101,11 +102,22 @@ export async function GET(req: NextRequest) {
   if (authError) return authError;
 
   try {
-    const [queueItems, cohorts, pendingGuideReviews, activeGraph2Run] = await Promise.all([
+    const [
+      queueItems,
+      cohorts,
+      pendingGuideReviews,
+      activeGraph2Run,
+      recentGraph2Runs,
+      recentJobs,
+      tokenSummary,
+    ] = await Promise.all([
       SeoStorageService.fetchTopicQueue({ statuses: ALL_QUEUE_STATUSES, limit: 100 }),
       SeoStorageService.fetchLaunchCohorts(50),
       GithubEditorialService.listPendingGuideReviews(),
       GithubEditorialService.getActiveGraph2Run(),
+      GithubEditorialService.listRecentGraph2Runs(8),
+      CockpitJobsService.listJobs({ limit: 15 }),
+      CockpitJobsService.getTokenSummary(30),
     ]);
     const { canControl: canControlGithub } = getGithubEditorialConfig();
 
@@ -114,14 +126,34 @@ export async function GET(req: NextRequest) {
 
     let totalLiveRoutes = 0;
     let totalGuideRoutes = 0;
+    let guideRoutesList: string[] = [];
     try {
       const routes = listAllLiveRoutes();
       totalLiveRoutes = routes.length;
-      totalGuideRoutes = routes.filter((r) => r.startsWith('/guides/') && r !== '/guides/').length;
+      guideRoutesList = routes.filter((r) => r.startsWith('/guides/') && r !== '/guides/');
+      totalGuideRoutes = guideRoutesList.length;
     } catch {
       totalLiveRoutes = 0;
       totalGuideRoutes = 0;
+      guideRoutesList = [];
     }
+
+    const cohortBySlug = new Map(cohorts.map((c) => [c.slug, c]));
+    const queueBySlug = new Map(queueItems.map((q) => [q.slug, q]));
+    const publishedGuides = guideRoutesList.map((route) => {
+      const slug = route.replace(/^\/guides\/|\/$/g, '');
+      const cohort = cohortBySlug.get(slug);
+      const q = queueBySlug.get(slug);
+      return {
+        slug,
+        route,
+        primaryQuery: cohort?.primary_query || q?.primary_query || slug.replace(/-/g, ' '),
+        publishedAt: cohort?.published_at || null,
+        cohortStatus: cohort?.cohort_status || 'ESTABLISHED',
+        wordCount: cohort?.word_count || null,
+        day28Impressions: cohort?.day28_impressions ?? cohort?.day14_impressions ?? cohort?.day7_impressions ?? null,
+      };
+    });
 
     const queueByStatus: Record<SeoTopicQueueStatus, number> = {
       QUEUED: 0,
@@ -207,8 +239,12 @@ export async function GET(req: NextRequest) {
         editorial: {
           canControlGithub,
           activeGraph2Run,
+          recentGraph2Runs,
           pendingGuideReviews,
         },
+        recentJobs,
+        tokenSummary,
+        publishedGuides,
       },
       {
         headers: {

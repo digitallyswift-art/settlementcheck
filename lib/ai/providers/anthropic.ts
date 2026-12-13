@@ -13,8 +13,8 @@ export async function callAnthropic(request: AIServiceRequest): Promise<AIServic
   }
 
   const model = request.tier === 'fast'
-    ? (process.env.ANTHROPIC_FAST_MODEL || 'claude-3-5-haiku-20241022')
-    : (process.env.ANTHROPIC_FRONTIER_MODEL || 'claude-3-7-sonnet-20250219');
+    ? (process.env.ANTHROPIC_FAST_MODEL || 'claude-haiku-4-5-20251001')
+    : (process.env.ANTHROPIC_FRONTIER_MODEL || 'claude-sonnet-4-5-20250929');
 
   const messages = request.messages
     .filter(m => m.role !== 'system')
@@ -31,7 +31,16 @@ export async function callAnthropic(request: AIServiceRequest): Promise<AIServic
   };
 
   if (request.systemPrompt) {
-    payload.system = request.systemPrompt;
+    payload.system =
+      request.systemPrompt.length > 1000
+        ? [
+            {
+              type: 'text',
+              text: request.systemPrompt,
+              cache_control: { type: 'ephemeral' },
+            },
+          ]
+        : request.systemPrompt;
   }
 
   const res = await fetch('https://api.anthropic.com/v1/messages', {

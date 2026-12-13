@@ -31,10 +31,22 @@ export interface PendingGuideReview {
 
 export interface ActiveGraph2RunInfo {
   id: number;
+  workflowName: string;
   status: 'queued' | 'in_progress' | 'completed';
   conclusion: string | null;
   createdAt: string;
+  updatedAt?: string;
   htmlUrl: string;
+}
+
+export interface MemoryDigestPr {
+  prNumber: number;
+  prUrl: string;
+  title: string;
+  body: string;
+  branchName: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 const DEFAULT_REPO = 'digitallyswift-art/settlementcheck';
@@ -350,6 +362,7 @@ export class GithubEditorialService {
         if (latest && (latest.status === 'queued' || latest.status === 'in_progress')) {
           return {
             id: latest.id,
+            workflowName: wf === GRAPH2_REVISE_WORKFLOW_FILE ? 'Revise Draft' : 'New Guide Publisher',
             status: latest.status,
             conclusion: latest.conclusion,
             createdAt: latest.created_at,
@@ -364,6 +377,105 @@ export class GithubEditorialService {
   }
 
   /**
+   * Lists the latest Graph 2 workflow runs (including completed & failed runs)
+   * so failures are never hidden from the Cockpit.
+   */
+  public static async listRecentGraph2Runs(limit = 8): Promise<ActiveGraph2RunInfo[]> {
+    const { token, repo, canControl } = getGithubEditorialConfig();
+    if (!canControl) return [];
+
+    const workflows = [
+      { file: GRAPH2_WORKFLOW_FILE, label: 'New Guide Publisher' },
+      { file: GRAPH2_REVISE_WORKFLOW_FILE, label: 'Revise Draft' },
+    ];
+    const allRuns: ActiveGraph2RunInfo[] = [];
+
+    for (const wf of workflows) {
+      try {
+        const res = await fetch(
+          `https://api.github.com/repos/${repo}/actions/workflows/${wf.file}/runs?per_page=${Math.min(limit, 10)}`,
+          { headers: githubHeaders(token), cache: 'no-store' }
+        );
+        if (!res.ok) continue;
+
+        const json = (await res.json()) as {
+          workflow_runs?: Array<{
+            id: number;
+            status: 'queued' | 'in_progress' | 'completed';
+            conclusion: string | null;
+            created_at: string;
+            updated_at?: string;
+            html_url: string;
+          }>;
+        };
+        for (const r of json.workflow_runs || []) {
+          allRuns.push({
+            id: r.id,
+            workflowName: wf.label,
+            status: r.status,
+            conclusion: r.conclusion,
+            createdAt: r.created_at,
+            updatedAt: r.updated_at,
+            htmlUrl: r.html_url,
+          });
+        }
+      } catch {
+        // Continue
+      }
+    }
+
+    return allRuns
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, limit);
+  }
+
+  /**
+   * Lists open Karpathy `.md` Auto-Digest PRs (`graph-2-memory-digest`).
+   */
+  public static async listMemoryDigestPrs(): Promise<MemoryDigestPr[]> {
+    const { token, repo, canControl } = getGithubEditorialConfig();
+    if (!canControl) return [];
+
+    try {
+      const res = await fetch(
+        `https://api.github.com/repos/${repo}/pulls?state=open&per_page=15`,
+        { headers: githubHeaders(token), cache: 'no-store' }
+      );
+      if (!res.ok) return [];
+      const prs = (await res.json()) as Array<{
+        number: number;
+        html_url: string;
+        title: string;
+        body?: string | null;
+        created_at: string;
+        updated_at: string;
+        head: { ref: string };
+        labels?: Array<{ name?: string }>;
+      }>;
+
+      return prs
+        .filter((pr) => {
+          const labels = (pr.labels || []).map((l) => (l.name || '').toLowerCase());
+          return (
+            labels.includes('graph-2-memory-digest') ||
+            pr.head.ref.startsWith('graph2/memory-digest-')
+          );
+        })
+        .map((pr) => ({
+          prNumber: pr.number,
+          prUrl: pr.html_url,
+          title: pr.title,
+          body: pr.body || '',
+          branchName: pr.head.ref,
+          createdAt: pr.created_at,
+          updatedAt: pr.updated_at,
+        }));
+    } catch {
+      return [];
+    }
+  }
+
+  /**
    * Dispatches a human-in-the-loop AI revision on an existing Graph 2 PR branch.
    */
   public static async dispatchGuideRevision(options: {
@@ -371,6 +483,8 @@ export class GithubEditorialService {
     slug: string;
     feedback: string;
     rememberInPlaybook?: boolean;
+    jobId?: string;
+    provider?: string;
   }): Promise<{ ok: boolean; error?: string; statusCode?: number }> {
     const { token, repo, canControl } = getGithubEditorialConfig();
     if (!canControl) {
@@ -394,6 +508,8 @@ export class GithubEditorialService {
               slug: options.slug,
               feedback: options.feedback.trim().slice(0, 900),
               remember_in_playbook: options.rememberInPlaybook ? 'true' : 'false',
+              ...(options.jobId ? { job_id: options.jobId } : {}),
+              ...(options.provider ? { provider: options.provider } : {}),
             },
           }),
           cache: 'no-store',
@@ -425,6 +541,8 @@ export class GithubEditorialService {
     slug?: string;
     query?: string;
     maxTopics?: number;
+    jobId?: string;
+    provider?: string;
   }): Promise<{ ok: boolean; error?: string; statusCode?: number }> {
     const { token, repo, canControl } = getGithubEditorialConfig();
     if (!canControl) {
@@ -441,6 +559,8 @@ export class GithubEditorialService {
     };
     if (options?.slug?.trim()) inputs.slug = options.slug.trim();
     if (options?.query?.trim()) inputs.query = options.query.trim();
+    if (options?.jobId?.trim()) inputs.job_id = options.jobId.trim();
+    if (options?.provider?.trim()) inputs.provider = options.provider.trim();
 
     try {
       const res = await fetch(

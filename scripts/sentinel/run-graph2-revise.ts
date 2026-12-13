@@ -16,9 +16,12 @@ import fs from 'fs';
 import path from 'path';
 import { GuideDrafterAgent } from '../../lib/agentic-engine/agents/guide-drafter-agent';
 import { AntiAiQualityGuard } from '../../lib/agentic-engine/guardrails/anti-ai-quality-guard';
+import { CockpitJobsService } from '../../lib/agentic-engine/services/cockpit-jobs-service';
 import { Graph2MemoryService } from '../../lib/agentic-engine/services/graph2-memory-service';
 import { GuideTsxRenderer } from '../../lib/agentic-engine/services/guide-tsx-renderer';
 import type { GuideDraftDocument, GuidePatchInstruction } from '../../lib/agentic-engine/types';
+import { getAiGatewayStats, resetAiGatewayStats } from '../../lib/ai/gateway';
+import type { AIProvider } from '../../lib/ai/types';
 
 function loadLocalEnv(): void {
   const envPath = path.resolve('.env.local');
@@ -155,8 +158,15 @@ function reconstructDraftFromBranch(slug: string): GuideDraftDocument {
 
 async function main(): Promise<void> {
   loadLocalEnv();
+  resetAiGatewayStats();
   const argv = process.argv.slice(2);
   const slug = getFlag(argv, 'slug');
+  const jobId = getFlag(argv, 'job-id') || process.env.COCKPIT_JOB_ID || null;
+  const providerFlag = (getFlag(argv, 'provider') || process.env.COCKPIT_PROVIDER || '').toLowerCase();
+  const providerOverride: AIProvider | undefined =
+    providerFlag === 'gemini' || providerFlag === 'anthropic' || providerFlag === 'openai'
+      ? providerFlag
+      : undefined;
   const feedback = getFlag(argv, 'feedback') || process.env.REVISION_FEEDBACK || '';
   const rememberInPlaybook =
     argv.includes('--remember') || process.env.REMEMBER_IN_PLAYBOOK === 'true';
@@ -172,11 +182,38 @@ async function main(): Promise<void> {
   console.log(` SettlementCheck · Graph 2 AI Revision (${slug})`);
   console.log('================================================================');
   console.log(` Feedback: ${feedback.trim()}`);
+  console.log(` Provider: ${providerOverride || 'auto'}`);
   console.log(` Remember in Playbook: ${rememberInPlaybook ? 'YES' : 'NO'}`);
   console.log('----------------------------------------------------------------');
 
+  if (jobId) {
+    await CockpitJobsService.updateStep(jobId, 'reconstruct', {
+      status: 'running',
+      detail: `Loading /guides/${slug}/ from PR branch`,
+    });
+  }
+
   const memory = Graph2MemoryService.loadMemory();
   const currentDraft = reconstructDraftFromBranch(slug);
+  const beforeSignature = JSON.stringify({
+    title: currentDraft.title,
+    metaDescription: currentDraft.metaDescription,
+    answerFirstSummary: currentDraft.answerFirstSummary,
+    keyTakeaways: currentDraft.keyTakeaways,
+    sections: currentDraft.sections,
+    faqs: currentDraft.faqs,
+  });
+
+  if (jobId) {
+    await CockpitJobsService.updateStep(jobId, 'reconstruct', {
+      status: 'done',
+      detail: `Loaded ${currentDraft.sections.length} sections and ${currentDraft.faqs.length} FAQs`,
+    });
+    await CockpitJobsService.updateStep(jobId, 'revise', {
+      status: 'running',
+      detail: `Applying editorial instructions via ${providerOverride || 'AI Gateway'}`,
+    });
+  }
 
   const humanInstruction: GuidePatchInstruction[] = [
     {
@@ -186,12 +223,57 @@ async function main(): Promise<void> {
     },
   ];
 
-  let { draft: revisedDraft, providerUsed } = await GuideDrafterAgent.patchGuideDraftFields(
-    currentDraft,
-    humanInstruction,
-    memory
-  );
+  let revisedDraft: GuideDraftDocument;
+  let providerUsed: string;
+  try {
+    const res = await GuideDrafterAgent.patchGuideDraftFields(
+      currentDraft,
+      humanInstruction,
+      memory,
+      { strict: true, provider: providerOverride }
+    );
+    revisedDraft = res.draft;
+    providerUsed = res.providerUsed;
+  } catch (err: any) {
+    const msg = err?.message || String(err);
+    if (jobId) {
+      await CockpitJobsService.failJob(jobId, msg, 'revise');
+    }
+    throw err;
+  }
+
+  const afterSignature = JSON.stringify({
+    title: revisedDraft.title,
+    metaDescription: revisedDraft.metaDescription,
+    answerFirstSummary: revisedDraft.answerFirstSummary,
+    keyTakeaways: revisedDraft.keyTakeaways,
+    sections: revisedDraft.sections,
+    faqs: revisedDraft.faqs,
+  });
+
+  if (beforeSignature === afterSignature) {
+    const errMsg = `AI revision (${providerUsed}) produced zero changes to /guides/${slug}/. Failing instead of silently exiting.`;
+    if (jobId) {
+      await CockpitJobsService.failJob(jobId, errMsg, 'revise');
+    }
+    throw new Error(errMsg);
+  }
+
   console.log(`Applied human revision via ${providerUsed}.`);
+  const statsAfterRevise = getAiGatewayStats();
+  if (jobId) {
+    await CockpitJobsService.updateStep(jobId, 'revise', {
+      status: 'done',
+      detail: `Applied edits via ${providerUsed}`,
+      provider: providerUsed,
+      tokensIn: statsAfterRevise.promptTokens,
+      tokensOut: statsAfterRevise.completionTokens,
+    });
+    await CockpitJobsService.updateStep(jobId, 'legal_gates', {
+      status: 'running',
+      detail: 'Running 7 UK legal, statutory & anti-AI checks',
+    });
+  }
 
   // Run deterministic compliance + 580px title + brand buzzword guard (with 1 automatic Loop 1 self-patch)
   let audit = AntiAiQualityGuard.auditLongFormGuideDraft(revisedDraft);
@@ -202,7 +284,8 @@ async function main(): Promise<void> {
     const patched = await GuideDrafterAgent.patchGuideDraftFields(
       revisedDraft,
       audit.patchInstructions,
-      memory
+      memory,
+      { strict: true, provider: providerOverride }
     );
     revisedDraft = patched.draft;
     audit = AntiAiQualityGuard.auditLongFormGuideDraft(revisedDraft);
@@ -211,6 +294,17 @@ async function main(): Promise<void> {
   console.log(
     `Post-revision audit: passed=${audit.passed} authenticity=${audit.authenticityScore}/100 words=${audit.wordCount} violations=${audit.violations.length}`
   );
+
+  const finalStats = getAiGatewayStats();
+  if (jobId) {
+    await CockpitJobsService.updateStep(jobId, 'legal_gates', {
+      status: 'done',
+      detail: `Authenticity ${audit.authenticityScore}/100 · ${audit.wordCount} words · ${audit.violations.length} warning(s)`,
+      provider: providerUsed,
+      tokensIn: finalStats.promptTokens,
+      tokensOut: finalStats.completionTokens,
+    });
+  }
 
   const bundle = GuideTsxRenderer.renderBundle(revisedDraft);
   GuideTsxRenderer.writeBundleToDisk(bundle);

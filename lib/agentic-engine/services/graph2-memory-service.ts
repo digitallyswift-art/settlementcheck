@@ -42,14 +42,105 @@ export interface MemoryDigestEntry {
   evidenceSummary: string;
 }
 
-const FILE_MAP: Record<Graph2MemoryFileKey, { filename: string; maxTokens: number }> = {
-  program: { filename: 'program.md', maxTokens: 800 },
-  editorialPlaybook: { filename: 'editorial-playbook.md', maxTokens: 1500 },
-  legalLessons: { filename: 'legal-and-compliance-lessons.md', maxTokens: 1200 },
-  winningPatterns: { filename: 'winning-and-losing-patterns.md', maxTokens: 1200 },
-  topicDecisions: { filename: 'topic-decisions-log.md', maxTokens: 1600 },
-  workflowPostmortems: { filename: 'workflow-postmortems.md', maxTokens: 1600 },
+export type Graph2MemoryInjectionMode = 'filtered' | 'minimal' | 'full';
+
+export interface Graph2MemoryFileDetail {
+  key: Graph2MemoryFileKey;
+  filename: string;
+  title: string;
+  governance: 'HUMAN_ONLY' | 'AUTO_DIGEST_PR';
+  injectionPolicy: 'ACTIVE_FILTERED' | 'ARCHIVE_ONLY';
+  tokens: number;
+  maxTokens: number;
+  utilizationPct: number;
+  lastModifiedAt: string | null;
+  content: string;
+}
+
+const FILE_MAP: Record<
+  Graph2MemoryFileKey,
+  {
+    filename: string;
+    title: string;
+    maxTokens: number;
+    governance: 'HUMAN_ONLY' | 'AUTO_DIGEST_PR';
+    injectionPolicy: 'ACTIVE_FILTERED' | 'ARCHIVE_ONLY';
+  }
+> = {
+  program: {
+    filename: 'program.md',
+    title: 'Editorial Constitution',
+    maxTokens: 800,
+    governance: 'HUMAN_ONLY',
+    injectionPolicy: 'ACTIVE_FILTERED',
+  },
+  editorialPlaybook: {
+    filename: 'editorial-playbook.md',
+    title: 'Editorial Playbook',
+    maxTokens: 1500,
+    governance: 'AUTO_DIGEST_PR',
+    injectionPolicy: 'ACTIVE_FILTERED',
+  },
+  legalLessons: {
+    filename: 'legal-and-compliance-lessons.md',
+    title: 'Legal & Compliance Lessons',
+    maxTokens: 1200,
+    governance: 'AUTO_DIGEST_PR',
+    injectionPolicy: 'ACTIVE_FILTERED',
+  },
+  winningPatterns: {
+    filename: 'winning-and-losing-patterns.md',
+    title: 'Winning & Losing Patterns',
+    maxTokens: 1200,
+    governance: 'AUTO_DIGEST_PR',
+    injectionPolicy: 'ARCHIVE_ONLY',
+  },
+  topicDecisions: {
+    filename: 'topic-decisions-log.md',
+    title: 'Topic Decisions Log',
+    maxTokens: 1600,
+    governance: 'AUTO_DIGEST_PR',
+    injectionPolicy: 'ARCHIVE_ONLY',
+  },
+  workflowPostmortems: {
+    filename: 'workflow-postmortems.md',
+    title: 'Workflow Postmortems',
+    maxTokens: 1600,
+    governance: 'AUTO_DIGEST_PR',
+    injectionPolicy: 'ARCHIVE_ONLY',
+  },
 };
+
+function extractRelevantBullets(markdown: string, keywords: string[], maxTokens: number): string {
+  if (!markdown.trim()) return '';
+  const lines = markdown.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const bullets = lines.filter((l) => l.startsWith('- ') || l.startsWith('* ') || /^\d+\./.test(l));
+  const pool = bullets.length > 0 ? bullets : lines.filter((l) => !l.startsWith('#'));
+
+  const cleanKeywords = keywords
+    .map((k) => k.toLowerCase().trim())
+    .filter((k) => k.length >= 3);
+
+  const scored = pool.map((line, idx) => {
+    const lower = line.toLowerCase();
+    const hits = cleanKeywords.reduce((acc, kw) => (lower.includes(kw) ? acc + 1 : acc), 0);
+    return { line, hits, idx };
+  });
+
+  scored.sort((a, b) => (b.hits !== a.hits ? b.hits - a.hits : a.idx - b.idx));
+
+  const selected: string[] = [];
+  let runningTokens = 0;
+  for (const item of scored) {
+    const t = estimateTokens(item.line);
+    if (runningTokens + t > maxTokens && selected.length > 0) break;
+    selected.push(item.line);
+    runningTokens += t;
+    if (selected.length >= 5) break;
+  }
+
+  return selected.join('\n');
+}
 
 function estimateTokens(text: string): number {
   if (!text) return 0;
@@ -112,13 +203,52 @@ export class Graph2MemoryService {
 
   /**
    * Formats a compact prompt context block tailored to a specific Graph 2 node role.
+   * Defaults to `'filtered'` mode (<= 400 tokens) to avoid burning credits on redundant prose.
    */
   public static formatPromptContext(
     memory: Graph2MemorySnapshot,
-    role: 'discovery' | 'researcher' | 'drafter' | 'critic'
+    role: 'discovery' | 'researcher' | 'drafter' | 'critic',
+    options?: {
+      mode?: Graph2MemoryInjectionMode;
+      topicKeywords?: string[];
+    }
   ): string {
+    const mode: Graph2MemoryInjectionMode = options?.mode ?? 'filtered';
+    const keywords = options?.topicKeywords ?? [];
     const sections: string[] = [];
 
+    if (mode === 'minimal') {
+      if (memory.program) {
+        sections.push(`=== CORE CHARTER (program.md) ===\n${truncateToTokenBudget(memory.program, 150)}`);
+      }
+      return sections.join('\n\n');
+    }
+
+    if (mode === 'filtered') {
+      if (memory.program) {
+        const charter = extractRelevantBullets(memory.program, keywords, 150);
+        if (charter) sections.push(`=== CORE CHARTER (program.md) ===\n${charter}`);
+      }
+
+      if (role === 'discovery' && memory.winningPatterns) {
+        const patterns = extractRelevantBullets(memory.winningPatterns, keywords, 140);
+        if (patterns) sections.push(`=== EMPIRICAL PATTERNS ===\n${patterns}`);
+      }
+
+      if ((role === 'researcher' || role === 'drafter' || role === 'critic') && memory.legalLessons) {
+        const legal = extractRelevantBullets(memory.legalLessons, keywords, 125);
+        if (legal) sections.push(`=== LEGAL LESSONS (filtered) ===\n${legal}`);
+      }
+
+      if ((role === 'drafter' || role === 'critic') && memory.editorialPlaybook) {
+        const playbook = extractRelevantBullets(memory.editorialPlaybook, keywords, 125);
+        if (playbook) sections.push(`=== EDITORIAL PLAYBOOK (filtered) ===\n${playbook}`);
+      }
+
+      return truncateToTokenBudget(sections.join('\n\n'), 400);
+    }
+
+    // Full mode (explicitly requested only)
     if (memory.program) {
       sections.push(`=== PROGRAM CHARTER (program.md) ===\n${memory.program}`);
     }
@@ -154,6 +284,58 @@ export class Graph2MemoryService {
     }
 
     return sections.join('\n\n');
+  }
+
+  /**
+   * Returns full readable details of all 6 Karpathy memory files for `/cockpit/memory/`.
+   */
+  public static readMemoryFileDetails(
+    memoryDir: string = this.DEFAULT_MEMORY_DIR
+  ): {
+    memoryDir: string;
+    latestModifiedAt: string | null;
+    totalTokens: number;
+    activePromptMaxTokens: number;
+    files: Graph2MemoryFileDetail[];
+  } {
+    const resolvedDir = path.resolve(memoryDir);
+    const fsModule = require('fs') as typeof import('fs');
+    let latestMs = 0;
+
+    const files: Graph2MemoryFileDetail[] = (Object.keys(FILE_MAP) as Graph2MemoryFileKey[]).map((key) => {
+      const spec = FILE_MAP[key];
+      const fullPath = path.join(resolvedDir, spec.filename);
+      const raw = SafeFs.readFileSyncSafe(fullPath, 'utf-8') || '';
+      const tokens = estimateTokens(raw);
+      let lastModifiedAt: string | null = null;
+      try {
+        const stat = fsModule.statSync(fullPath);
+        lastModifiedAt = stat.mtime.toISOString();
+        if (stat.mtimeMs > latestMs) latestMs = stat.mtimeMs;
+      } catch {
+        lastModifiedAt = null;
+      }
+      return {
+        key,
+        filename: spec.filename,
+        title: spec.title,
+        governance: spec.governance,
+        injectionPolicy: spec.injectionPolicy,
+        tokens,
+        maxTokens: spec.maxTokens,
+        utilizationPct: Math.min(100, Math.round((tokens / spec.maxTokens) * 100)),
+        lastModifiedAt,
+        content: raw,
+      };
+    });
+
+    return {
+      memoryDir: resolvedDir,
+      latestModifiedAt: latestMs > 0 ? new Date(latestMs).toISOString() : null,
+      totalTokens: files.reduce((acc, f) => acc + f.tokens, 0),
+      activePromptMaxTokens: 400,
+      files,
+    };
   }
 
   /**

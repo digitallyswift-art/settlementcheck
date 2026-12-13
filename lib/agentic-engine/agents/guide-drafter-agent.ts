@@ -7,6 +7,7 @@
  */
 
 import { callAI } from '@/lib/ai/gateway';
+import type { AIProvider } from '@/lib/ai/types';
 import { STATUTORY_RATES_2026_27, VENTO_BANDS_2026_27 } from '@/lib/statutory-rates';
 import {
   Graph2MemoryService,
@@ -169,10 +170,15 @@ export class GuideDrafterAgent {
    */
   public static async draftGuide(
     brief: GuideResearchBrief,
-    memory?: Graph2MemorySnapshot
+    memory?: Graph2MemorySnapshot,
+    options?: { provider?: AIProvider }
   ): Promise<GuideDraftOutput> {
     const snap = memory ?? Graph2MemoryService.loadMemory();
-    const memoryPrompt = Graph2MemoryService.formatPromptContext(snap, 'drafter');
+    const topicKeywords = brief.primaryQuery.split(/\s+/).filter((w) => w.length >= 3);
+    const memoryPrompt = Graph2MemoryService.formatPromptContext(snap, 'drafter', {
+      mode: 'filtered',
+      topicKeywords,
+    });
 
     const systemPrompt = `You are the Senior UK Employment Law Editorial Writer for SettlementCheck.co.uk.
 Write clear, empathetic, authoritative UK employee guidance grounded in statute (ERA 1996, ITEPA 2003, Equality Act 2010, ACAS Code 1).
@@ -223,6 +229,7 @@ Return JSON with keys:
     try {
       const response = await callAI({
         tier: 'reasoning',
+        provider: options?.provider,
         systemPrompt,
         messages: [{ role: 'user', content: userPrompt }],
         temperature: 0.3,
@@ -278,14 +285,19 @@ Return JSON with keys:
   public static async patchGuideDraftFields(
     draft: GuideDraftDocument,
     instructions: GuidePatchInstruction[],
-    memory?: Graph2MemorySnapshot
+    memory?: Graph2MemorySnapshot,
+    options?: { strict?: boolean; provider?: AIProvider }
   ): Promise<GuideDraftOutput> {
     if (instructions.length === 0) {
       return { draft: sanitizeDraft(draft), providerUsed: 'noop' };
     }
 
     const snap = memory ?? Graph2MemoryService.loadMemory();
-    const memoryPrompt = Graph2MemoryService.formatPromptContext(snap, 'drafter');
+    const topicKeywords = (draft.primaryQuery || draft.slug).split(/[\s-]+/).filter((w) => w.length >= 3);
+    const memoryPrompt = Graph2MemoryService.formatPromptContext(snap, 'drafter', {
+      mode: 'filtered',
+      topicKeywords,
+    });
 
     const systemPrompt = `You are performing a SURGICAL JSON PATCH on an existing UK employment law guide draft for SettlementCheck.co.uk.
 DO NOT rewrite unaffected sections. Fix ONLY the specific fields listed in PATCH_INSTRUCTIONS.
@@ -305,6 +317,8 @@ Return the complete patched GuideDraftDocument JSON with ONLY the targeted issue
     try {
       const response = await callAI({
         tier: 'reasoning',
+        provider: options?.provider,
+        allowMockFallback: options?.strict ? false : undefined,
         systemPrompt,
         messages: [{ role: 'user', content: userPrompt }],
         temperature: 0.15,
@@ -313,6 +327,9 @@ Return the complete patched GuideDraftDocument JSON with ONLY the targeted issue
       });
 
       if (response.provider === 'mock' || !response.content) {
+        if (options?.strict) {
+          throw new Error('AI revision failed: provider returned mock or empty content.');
+        }
         return { draft: sanitizeDraft(draft), providerUsed: response.provider || 'mock' };
       }
 
@@ -327,6 +344,9 @@ Return the complete patched GuideDraftDocument JSON with ONLY the targeted issue
       patched.readTime = estimateReadTime(patched);
       return { draft: sanitizeDraft(patched), providerUsed: response.provider };
     } catch (err) {
+      if (options?.strict) {
+        throw err instanceof Error ? err : new Error(String(err));
+      }
       console.warn('[GuideDrafterAgent] Patch fallback (keeping sanitized draft):', err);
       return { draft: sanitizeDraft(draft), providerUsed: 'fallback' };
     }

@@ -1,0 +1,568 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useAuth } from '@/lib/firebase/auth-context';
+import type { CockpitJobRecord } from '@/lib/agentic-engine/services/cockpit-jobs-service';
+import type { PendingGuideReview } from '@/lib/agentic-engine/services/github-editorial-service';
+import type { SeoTopicQueueRecord } from '@/lib/agentic-engine/types';
+import type { WorkflowMapApiResponse } from '../types';
+import LiveJobTracePanel from './LiveJobTracePanel';
+import VisualWorkflowDiagram, { type VisualWorkflowStage } from './VisualWorkflowDiagram';
+import { ExternalLinkIcon, PlayIcon, RefreshIcon } from './CockpitIcons';
+
+const REVISION_PRESETS: Array<{ label: string; instruction: string }> = [
+  {
+    label: 'Warmer UK tone',
+    instruction: 'Make the opening and headings warmer, calmer, and more reassuring for a stressed UK employee.',
+  },
+  {
+    label: 'Add worked £ example',
+    instruction: 'Add a clear worked UK £ example showing how tax-free compensation, notice pay, and statutory figures fit together.',
+  },
+  {
+    label: 'Shorten intro',
+    instruction: 'Tighten the introduction and Answer-First summary so busy readers get the key UK rule in 2 crisp sentences.',
+  },
+  {
+    label: 'Stronger FAQs',
+    instruction: 'Add 2 practical, real-world employee FAQs covering common worries people search for on this topic.',
+  },
+];
+
+export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
+  const { getIdToken } = useAuth();
+  const searchParams = useSearchParams();
+  const initialJobId = searchParams?.get('job') || null;
+
+  const [workflowData, setWorkflowData] = useState<WorkflowMapApiResponse | null>(null);
+  const [activeJobId, setActiveJobId] = useState<string | null>(initialJobId);
+  const [latestJob, setLatestJob] = useState<CockpitJobRecord | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [provider, setProvider] = useState<'auto' | 'gemini' | 'anthropic'>('auto');
+
+  const [isStartingDraft, setIsStartingDraft] = useState(false);
+  const [revisionText, setRevisionText] = useState('');
+  const [rememberInPlaybook, setRememberInPlaybook] = useState(false);
+  const [isSendingRevision, setIsSendingRevision] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [isRejecting, setIsRejecting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<{ text: string; liveUrl?: string } | null>(null);
+
+  const loadWorkspace = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const token = await getIdToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const [wfRes, jobsRes] = await Promise.all([
+        fetch(`/api/cockpit/workflow-map/?_t=${Date.now()}`, { headers, cache: 'no-store' }),
+        fetch(`/api/cockpit/jobs/?slug=${encodeURIComponent(slug)}&limit=5`, {
+          headers,
+          cache: 'no-store',
+        }),
+      ]);
+
+      const wfJson = (await wfRes.json()) as WorkflowMapApiResponse;
+      if (wfRes.ok && wfJson.success) {
+        setWorkflowData(wfJson);
+      }
+
+      if (jobsRes.ok) {
+        const jobsJson = await jobsRes.json();
+        const jobs = (jobsJson.jobs || []) as CockpitJobRecord[];
+        if (jobs.length > 0) {
+          setLatestJob(jobs[0]);
+          if (!activeJobId) {
+            setActiveJobId(jobs[0].id);
+          }
+        }
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [getIdToken, slug, activeJobId]);
+
+  useEffect(() => {
+    loadWorkspace();
+  }, [loadWorkspace]);
+
+  const queueItem: SeoTopicQueueRecord | null =
+    workflowData?.topicQueue.items.find((i) => i.slug === slug) || null;
+  const prReview: PendingGuideReview | null =
+    workflowData?.editorial?.pendingGuideReviews.find((r) => r.slug === slug) || null;
+  const canControlGithub = workflowData?.editorial?.canControlGithub ?? false;
+
+  const primaryQuery = queueItem?.primary_query || prReview?.title || slug.replace(/-/g, ' ');
+
+  const handleStartDraft = async () => {
+    setIsStartingDraft(true);
+    setActionError(null);
+    setActionSuccess(null);
+    try {
+      const token = await getIdToken();
+      const res = await fetch('/api/cockpit/workflow-map/editorial/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          action: 'trigger_draft',
+          slug,
+          query: primaryQuery,
+          provider,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setActionError(json.error || `Failed to start drafting (HTTP ${res.status}).`);
+        return;
+      }
+      if (json.jobId) {
+        setActiveJobId(json.jobId);
+      }
+      setActionSuccess({ text: json.message });
+    } catch (err: any) {
+      setActionError(err?.message || 'Network error starting draft.');
+    } finally {
+      setIsStartingDraft(false);
+    }
+  };
+
+  const handleSubmitRevision = async () => {
+    if (!prReview || revisionText.trim().length < 5) return;
+    setIsSendingRevision(true);
+    setActionError(null);
+    setActionSuccess(null);
+    try {
+      const token = await getIdToken();
+      const res = await fetch('/api/cockpit/workflow-map/editorial/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          action: 'request_revision',
+          branchName: prReview.branchName,
+          slug: prReview.slug,
+          feedback: revisionText.trim(),
+          rememberInPlaybook,
+          provider,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setActionError(json.error || `Revision dispatch failed (HTTP ${res.status}).`);
+        return;
+      }
+      if (json.jobId) {
+        setActiveJobId(json.jobId);
+      }
+      setRevisionText('');
+      setRememberInPlaybook(false);
+      setActionSuccess({ text: json.message });
+    } catch (err: any) {
+      setActionError(err?.message || 'Network error requesting revision.');
+    } finally {
+      setIsSendingRevision(false);
+    }
+  };
+
+  const handlePublish = async () => {
+    if (!prReview) return;
+    setIsPublishing(true);
+    setActionError(null);
+    try {
+      const token = await getIdToken();
+      const res = await fetch('/api/cockpit/workflow-map/editorial/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          action: 'approve_publish',
+          prNumber: prReview.prNumber,
+          slug: prReview.slug,
+          prUrl: prReview.prUrl,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setActionError(json.error || 'Could not publish guide.');
+        return;
+      }
+      setActionSuccess({ text: json.message, liveUrl: json.liveUrl });
+      await loadWorkspace();
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const handleReject = async () => {
+    if (!prReview) return;
+    setIsRejecting(true);
+    setActionError(null);
+    try {
+      const token = await getIdToken();
+      const res = await fetch('/api/cockpit/workflow-map/editorial/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          action: 'reject_pr',
+          prNumber: prReview.prNumber,
+          slug: prReview.slug,
+          prUrl: prReview.prUrl,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setActionError(json.error || 'Could not reject guide.');
+        return;
+      }
+      setActionSuccess({ text: json.message });
+      await loadWorkspace();
+    } finally {
+      setIsRejecting(false);
+    }
+  };
+
+  const currentStepKey =
+    latestJob && (latestJob.status === 'QUEUED' || latestJob.status === 'RUNNING')
+      ? latestJob.current_step
+      : null;
+
+  const stages: VisualWorkflowStage[] = [
+    {
+      id: 'dedupe',
+      stepNumber: '1/5',
+      title: 'Duplicate Check',
+      subtitle: 'Zero cannibalisation',
+      kind: 'code',
+      reads: 'Live /guides/ + queue',
+      writes: 'Overlap score',
+      handsOffTo: 'Researcher',
+      plainEnglish: 'Verifies /guides/' + slug + '/ does not duplicate an existing article.',
+    },
+    {
+      id: 'research',
+      stepNumber: '2/5',
+      title: 'GOV.UK Grounding',
+      subtitle: 'Statutory citations',
+      kind: 'llm',
+      reads: 'GOV.UK API + HMRC EIM',
+      writes: 'Research brief',
+      handsOffTo: 'Drafter',
+      plainEnglish: 'Builds a UK statutory outline with April 2026 caps.',
+    },
+    {
+      id: 'draft',
+      stepNumber: '3/5',
+      title: 'Draft Guide',
+      subtitle: '900–1,400 words + FAQs',
+      kind: 'llm',
+      reads: 'Brief + <=400 tok Playbook',
+      writes: 'Guide JSON',
+      handsOffTo: '7 Legal Gates',
+      plainEnglish: 'Writes Answer-First UK guidance with zero em dashes or AI clichés.',
+    },
+    {
+      id: 'legal_gates',
+      stepNumber: '4/5',
+      title: '7 Legal & Verify Gates',
+      subtitle: 'Compliance + npm verify',
+      kind: 'code',
+      reads: 'Generated TSX + links',
+      writes: 'Pass/Patch verdict',
+      handsOffTo: 'Vercel Preview PR',
+      plainEnglish: 'Runs AntiAiQualityGuard, SRA/CMA traps, and full Next.js build verification.',
+    },
+    {
+      id: 'push_pr',
+      stepNumber: '5/5',
+      title: 'Preview & Sign-Off',
+      subtitle: 'Your final approval',
+      kind: 'human',
+      reads: 'Live Vercel Preview URL',
+      writes: 'Live publish + Day 0 cohort',
+      handsOffTo: '28-Day Launch Cohort',
+      plainEnglish: 'Review the live preview, request edits if needed, or publish in 1 click.',
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Breadcrumb & Header */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
+          <Link href="/cockpit/guides/" className="hover:text-[#D9603B] font-semibold">
+            ← Back to Guides
+          </Link>
+          <span>/</span>
+          <span className="font-mono text-[#0B1F3A]">/guides/{slug}/</span>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 className="font-serif text-2xl font-bold text-[#0B1F3A]">{primaryQuery}</h1>
+            <p className="font-mono text-xs text-[#475569] mt-0.5">
+              Target URL: settlementcheck.co.uk/guides/{slug}/
+              {queueItem ? ` · Priority ${queueItem.priority_score} · ${queueItem.impressions_28d} GSC impr` : ''}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={loadWorkspace}
+            disabled={isLoading}
+            className="min-h-[40px] px-3 py-2 rounded-xl bg-white border border-[#E5DFD3] text-xs font-semibold text-[#0B1F3A] inline-flex items-center gap-1.5 self-start"
+          >
+            <RefreshIcon className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Visual Pipeline Diagram */}
+      <VisualWorkflowDiagram
+        heading="Guide Execution Pipeline"
+        subheading="Active steps light up in coral while the agent is running."
+        stages={stages}
+        activeStageId={currentStepKey}
+      />
+
+      {actionError && (
+        <div className="p-4 rounded-xl bg-[#F4E1DC] border border-[#A8341F]/30 text-xs text-[#A8341F] font-semibold">
+          {actionError}
+        </div>
+      )}
+
+      {actionSuccess && (
+        <div className="p-4 rounded-xl bg-[#FDF2EE] border border-[#F3C4B5] text-xs text-[#0B1F3A] flex flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold">{actionSuccess.text}</span>
+          {actionSuccess.liveUrl && (
+            <a
+              href={actionSuccess.liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#D9603B] font-bold hover:underline inline-flex items-center gap-1"
+            >
+              <span>Open Live Guide</span>
+              <ExternalLinkIcon className="w-3.5 h-3.5" />
+            </a>
+          )}
+        </div>
+      )}
+
+      {/* Live Job Trace (Antigravity-style) */}
+      {activeJobId && (
+        <LiveJobTracePanel
+          jobId={activeJobId}
+          initialJob={latestJob}
+          onJobUpdated={(job) => {
+            setLatestJob(job);
+            if (job.status === 'COMPLETED' && !prReview) {
+              loadWorkspace();
+            }
+          }}
+        />
+      )}
+
+      {/* Pre-Flight Brief (when no PR is open yet) */}
+      {!prReview && (
+        <section className="rounded-2xl bg-white border border-[#E5DFD3] p-4 sm:p-5 space-y-4">
+          <div className="border-b border-[#EFEAE0] pb-3">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#D9603B]">
+              Pre-Flight Brief
+            </span>
+            <h2 className="font-serif text-lg font-bold text-[#0B1F3A]">
+              What the Agent Will Do for This Guide
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="p-3 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3]">
+              <span className="block font-mono text-[10px] uppercase text-[#64748B]">Target Route</span>
+              <span className="font-mono font-bold text-[#0B1F3A] block mt-1">/guides/{slug}/</span>
+            </div>
+            <div className="p-3 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3]">
+              <span className="block font-mono text-[10px] uppercase text-[#64748B]">Memory Budget</span>
+              <span className="font-bold text-[#0B1F3A] block mt-1">
+                Filtered Mode (≤ 400 tokens)
+              </span>
+            </div>
+            <div className="p-3 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3]">
+              <span className="block font-mono text-[10px] uppercase text-[#64748B]">AI Provider</span>
+              <select
+                value={provider}
+                onChange={(e) => setProvider(e.target.value as 'auto' | 'gemini' | 'anthropic')}
+                className="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-white border border-[#E5DFD3] text-xs font-semibold text-[#0B1F3A]"
+              >
+                <option value="auto">Auto (Gemini 2.5 Pro)</option>
+                <option value="gemini">Gemini 2.5 Pro</option>
+                <option value="anthropic">Claude Sonnet</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <p className="text-xs text-[#475569]">
+              Generates a review-required PR with a live Vercel preview link. Never auto-publishes.
+            </p>
+            <button
+              type="button"
+              disabled={!canControlGithub || isStartingDraft || latestJob?.status === 'RUNNING' || latestJob?.status === 'QUEUED'}
+              onClick={handleStartDraft}
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center gap-2 disabled:opacity-40 shadow-sm"
+            >
+              <PlayIcon className="w-3.5 h-3.5" />
+              <span>{isStartingDraft ? 'Starting…' : 'Start Drafting Guide'}</span>
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Review & Revision Desk (when PR is open) */}
+      {prReview && (
+        <section className="rounded-2xl bg-white border-2 border-[#0B1F3A]/15 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EFEAE0] pb-3.5">
+            <div>
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#D9603B]">
+                PR #{prReview.prNumber} · Ready for Review
+              </span>
+              <h2 className="font-serif text-xl font-bold text-[#0B1F3A]">{prReview.title}</h2>
+              <div className="flex flex-wrap items-center gap-2 mt-1.5 font-mono text-[10px] text-[#475569]">
+                {prReview.authenticityScore !== null && (
+                  <span className="px-2 py-0.5 rounded bg-[#F7F4EE] border border-[#E5DFD3]">
+                    Quality {prReview.authenticityScore}/100
+                  </span>
+                )}
+                {prReview.criticScore !== null && (
+                  <span className="px-2 py-0.5 rounded bg-[#F7F4EE] border border-[#E5DFD3]">
+                    Legal Review {prReview.criticScore}/100
+                  </span>
+                )}
+                {prReview.wordCount !== null && (
+                  <span className="px-2 py-0.5 rounded bg-[#F7F4EE] border border-[#E5DFD3]">
+                    {prReview.wordCount.toLocaleString()} words
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {prReview.previewUrl ? (
+                <a
+                  href={prReview.previewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <span>Preview Live Guide</span>
+                  <ExternalLinkIcon className="w-3.5 h-3.5" />
+                </a>
+              ) : (
+                <span className="min-h-[42px] px-4 py-2 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] text-xs text-[#475569] inline-flex items-center gap-2">
+                  <RefreshIcon className="w-3.5 h-3.5 animate-spin text-[#D9603B]" />
+                  <span>Building preview…</span>
+                </span>
+              )}
+
+              <button
+                type="button"
+                disabled={isPublishing || isRejecting}
+                onClick={handlePublish}
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0B1F3A] hover:bg-[#16325B] text-white text-xs font-semibold disabled:opacity-40"
+              >
+                {isPublishing ? 'Publishing…' : 'Approve & Publish Live'}
+              </button>
+
+              <button
+                type="button"
+                disabled={isPublishing || isRejecting}
+                onClick={handleReject}
+                className="min-h-[42px] px-3 py-2 rounded-xl bg-white border border-[#E5DFD3] text-[#64748B] hover:text-[#A8341F] text-xs font-semibold disabled:opacity-40"
+              >
+                {isRejecting ? 'Pausing…' : 'Pause 90d'}
+              </button>
+            </div>
+          </div>
+
+          {/* Suggest Improvements Box */}
+          <div className="p-4 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-bold text-[#0B1F3A]">Suggest Improvements</h3>
+                <p className="text-[11px] text-[#475569]">
+                  Creates a tracked revision job with live step-by-step progress. Fails loudly if anything goes wrong.
+                </p>
+              </div>
+              <select
+                value={provider}
+                onChange={(e) => setProvider(e.target.value as 'auto' | 'gemini' | 'anthropic')}
+                className="px-2.5 py-1.5 rounded-lg bg-white border border-[#E5DFD3] text-xs font-semibold text-[#0B1F3A]"
+              >
+                <option value="auto">Model: Auto (Gemini 2.5 Pro)</option>
+                <option value="gemini">Model: Gemini 2.5 Pro</option>
+                <option value="anthropic">Model: Claude Sonnet</option>
+              </select>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {REVISION_PRESETS.map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() =>
+                    setRevisionText((prev) =>
+                      prev.trim() ? `${prev.trim()} ${p.instruction}` : p.instruction
+                    )
+                  }
+                  className="px-2.5 py-1 rounded-full bg-white hover:bg-[#FDF2EE] border border-[#E5DFD3] hover:border-[#D9603B] text-[11px] font-semibold text-[#0B1F3A]"
+                >
+                  + {p.label}
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              rows={3}
+              value={revisionText}
+              onChange={(e) => setRevisionText(e.target.value)}
+              placeholder="Describe the exact improvements you want…"
+              className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#E5DFD3] text-xs text-[#0B1F3A] focus:outline-none focus:border-[#D9603B]"
+            />
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <label className="inline-flex items-center gap-2 text-xs text-[#475569] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={rememberInPlaybook}
+                  onChange={(e) => setRememberInPlaybook(e.target.checked)}
+                  className="rounded border-[#CBD5E1] text-[#D9603B]"
+                />
+                <span>Save preference to Editorial Playbook</span>
+              </label>
+
+              <button
+                type="button"
+                disabled={isSendingRevision || revisionText.trim().length < 5}
+                onClick={handleSubmitRevision}
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold disabled:opacity-40"
+              >
+                {isSendingRevision ? 'Dispatching…' : 'Apply Edits & Track Live'}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

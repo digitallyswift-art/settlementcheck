@@ -20,6 +20,16 @@ on:
         required: false
         type: boolean
         default: false
+      job_id:
+        description: 'Cockpit live job UUID for real-time step tracking'
+        required: false
+        type: string
+        default: ''
+      provider:
+        description: 'Optional AI provider override (auto, gemini, anthropic)'
+        required: false
+        type: string
+        default: 'auto'
 
 jobs:
   revise-guide-draft:
@@ -51,25 +61,52 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           REVISION_FEEDBACK: ${{ inputs.feedback }}
           REMEMBER_IN_PLAYBOOK: ${{ inputs.remember_in_playbook }}
+          COCKPIT_JOB_ID: ${{ inputs.job_id }}
+          COCKPIT_PROVIDER: ${{ inputs.provider }}
         run: |
-          # Ensure the latest revision runner from main is available even on older PR branches
+          # Ensure the latest revision runner & job helper from main are available even on older PR branches
           git fetch origin main --depth=1
-          git checkout origin/main -- scripts/sentinel/run-graph2-revise.ts
+          git checkout origin/main -- scripts/sentinel/run-graph2-revise.ts scripts/sentinel/update-cockpit-job.ts
+          if [ -n "${{ inputs.job_id }}" ]; then
+            npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --step=dispatch --status=done --github-run-id="${{ github.run_id }}" --github-run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" --branch="${{ inputs.branch }}"
+          fi
           npx tsx scripts/sentinel/run-graph2-revise.ts --slug="${{ inputs.slug }}"
 
       - name: Run Full Deterministic Quality Gates (Verify)
-        run: npm run verify
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -n "${{ inputs.job_id }}" ]; then
+            npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --step=verify --status=running --detail="Running TypeScript, link check, and legal guardrails"
+          fi
+          npm run verify
+          if [ -n "${{ inputs.job_id }}" ]; then
+            npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --step=verify --status=done --detail="All build & legal checks passed"
+          fi
 
       - name: Push Revised Guide to PR Branch (Auto-Rebuilds Vercel Preview)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           # Hard invariant: never allow program.md to be modified
           git checkout -- data/agent-memory/graph2/program.md || true
 
           if git diff --quiet -- app/guides/ data/guides/ data/agent-memory/graph2/; then
-            echo "No changes produced by revision; exiting cleanly."
-            exit 0
+            echo "ERROR: No file changes produced by revision."
+            if [ -n "${{ inputs.job_id }}" ]; then
+              npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --fail --step=push_pr --error="Revision produced no file diff on branch." --github-run-id="${{ github.run_id }}" --github-run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            fi
+            exit 1
+          fi
+
+          if [ -n "${{ inputs.job_id }}" ]; then
+            npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --step=push_pr --status=running --detail="Pushing commit to PR branch & triggering Vercel preview"
           fi
 
           git config --global user.name "SettlementCheck Graph 2 Co-Editor"
@@ -78,3 +115,15 @@ jobs:
           git add app/guides/ data/guides/ data/agent-memory/graph2/editorial-playbook.md
           git commit -m "chore(guides): apply Cockpit editorial revision for ${{ inputs.slug }}"
           git push origin HEAD:"${{ inputs.branch }}"
+
+          if [ -n "${{ inputs.job_id }}" ]; then
+            npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --complete --branch="${{ inputs.branch }}" --github-run-id="${{ github.run_id }}" --github-run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" --detail="Revised guide pushed; Vercel preview rebuilding"
+          fi
+
+      - name: Mark Cockpit Job Failed on Error
+        if: failure() && inputs.job_id != ''
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          npx tsx scripts/sentinel/update-cockpit-job.ts --job-id="${{ inputs.job_id }}" --fail --error="Revision workflow failed in GitHub Actions. Open the GitHub run link for full logs." --github-run-id="${{ github.run_id }}" --github-run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

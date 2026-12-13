@@ -1,0 +1,282 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { useAuth } from '@/lib/firebase/auth-context';
+import type { CockpitJobRecord } from '@/lib/agentic-engine/services/cockpit-jobs-service';
+import type { PendingGuideReview } from '@/lib/agentic-engine/services/github-editorial-service';
+import {
+  AlertTriangleIcon,
+  CheckCircleIcon,
+  ExternalLinkIcon,
+  RefreshIcon,
+} from './CockpitIcons';
+
+interface LiveJobTracePanelProps {
+  jobId: string;
+  initialJob?: CockpitJobRecord | null;
+  onJobUpdated?: (job: CockpitJobRecord, prReview: PendingGuideReview | null) => void;
+  compact?: boolean;
+}
+
+function formatDuration(startIso?: string, endIso?: string): string {
+  if (!startIso) return '';
+  const start = new Date(startIso).getTime();
+  const end = endIso ? new Date(endIso).getTime() : Date.now();
+  const secs = Math.max(0, Math.floor((end - start) / 1000));
+  if (secs < 60) return `${secs}s`;
+  const mins = Math.floor(secs / 60);
+  const rem = secs % 60;
+  return `${mins}m ${rem}s`;
+}
+
+const KIND_BADGE: Record<string, { label: string; style: string }> = {
+  code: { label: 'Pure Code · 0 tok', style: 'bg-[#F7F4EE] text-[#475569] border-[#E5DFD3]' },
+  llm: { label: 'AI Model', style: 'bg-[#FDF2EE] text-[#D9603B] border-[#F3C4B5]' },
+  git: { label: 'Git Runner', style: 'bg-[#0B1F3A]/10 text-[#0B1F3A] border-[#0B1F3A]/20' },
+  deploy: { label: 'Vercel Preview', style: 'bg-[#0B1F3A] text-white border-[#0B1F3A]' },
+};
+
+export default function LiveJobTracePanel({
+  jobId,
+  initialJob = null,
+  onJobUpdated,
+  compact = false,
+}: LiveJobTracePanelProps) {
+  const { getIdToken } = useAuth();
+  const [job, setJob] = useState<CockpitJobRecord | null>(initialJob);
+  const [prReview, setPrReview] = useState<PendingGuideReview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [, setTick] = useState(0);
+
+  const isRunning = !job || job.status === 'QUEUED' || job.status === 'RUNNING';
+
+  useEffect(() => {
+    let mounted = true;
+    const fetchStatus = async () => {
+      try {
+        const token = await getIdToken();
+        const headers: Record<string, string> = {};
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+        const res = await fetch(`/api/cockpit/jobs/${encodeURIComponent(jobId)}/?_t=${Date.now()}`, {
+          headers,
+          cache: 'no-store',
+        });
+        const data = await res.json();
+        if (!mounted) return;
+        if (!res.ok || !data.success) {
+          setError(data.error || `Failed to fetch job trace (HTTP ${res.status})`);
+          return;
+        }
+        setError(null);
+        setJob(data.job);
+        setPrReview(data.prReview || null);
+        if (onJobUpdated && data.job) {
+          onJobUpdated(data.job, data.prReview || null);
+        }
+      } catch (err: any) {
+        if (mounted) setError(err?.message || 'Network error polling job status');
+      }
+    };
+
+    fetchStatus();
+    if (!isRunning) return;
+
+    const pollTimer = window.setInterval(fetchStatus, 4000);
+    const clockTimer = window.setInterval(() => setTick((t) => t + 1), 1000);
+    return () => {
+      mounted = false;
+      window.clearInterval(pollTimer);
+      window.clearInterval(clockTimer);
+    };
+  }, [jobId, isRunning, getIdToken, onJobUpdated]);
+
+  if (error && !job) {
+    return (
+      <div className="p-4 rounded-xl bg-[#F4E1DC] border border-[#A8341F]/30 text-xs text-[#A8341F]">
+        {error}
+      </div>
+    );
+  }
+
+  if (!job) {
+    return (
+      <div className="p-5 rounded-2xl bg-white border border-[#E5DFD3] animate-pulse space-y-3">
+        <div className="h-5 w-48 bg-[#EFEAE0] rounded" />
+        <div className="h-24 bg-[#F7F4EE] rounded-xl" />
+      </div>
+    );
+  }
+
+  const statusStyles: Record<string, string> = {
+    QUEUED: 'bg-[#FDF2EE] text-[#D9603B] border-[#F3C4B5]',
+    RUNNING: 'bg-[#0B1F3A] text-white border-[#0B1F3A]',
+    COMPLETED: 'bg-[#0B1F3A]/10 text-[#0B1F3A] border-[#0B1F3A]/20',
+    FAILED: 'bg-[#F4E1DC] text-[#A8341F] border-[#A8341F]/40',
+    TIMED_OUT: 'bg-[#F4E1DC] text-[#A8341F] border-[#A8341F]/40',
+  };
+
+  return (
+    <div className="rounded-2xl bg-white border border-[#E5DFD3] shadow-sm overflow-hidden">
+      {/* Header */}
+      <div className="px-4 sm:px-5 py-3.5 bg-[#0B1F3A] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {isRunning ? (
+            <RefreshIcon className="w-4 h-4 text-[#D9603B] animate-spin shrink-0" />
+          ) : job.status === 'COMPLETED' ? (
+            <CheckCircleIcon className="w-4 h-4 text-[#F08A68] shrink-0" />
+          ) : (
+            <AlertTriangleIcon className="w-4 h-4 text-[#F08A68] shrink-0" />
+          )}
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold truncate">{job.title}</h3>
+            <p className="font-mono text-[10px] text-[#CBD5E1]">
+              Elapsed: {formatDuration(job.created_at, job.completed_at || undefined)} ·{' '}
+              {job.provider_used || job.provider_requested || 'auto'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            className={`font-mono text-[10px] font-bold uppercase px-2.5 py-1 rounded-full border ${
+              statusStyles[job.status] || statusStyles.QUEUED
+            }`}
+          >
+            {job.status}
+          </span>
+          {job.github_run_url && (
+            <a
+              href={job.github_run_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold inline-flex items-center gap-1"
+            >
+              <span>Logs</span>
+              <ExternalLinkIcon className="w-3 h-3" />
+            </a>
+          )}
+        </div>
+      </div>
+
+      {/* Explicit Failure Banner */}
+      {(job.status === 'FAILED' || job.status === 'TIMED_OUT') && job.error_message && (
+        <div className="mx-4 sm:mx-5 mt-4 p-3.5 rounded-xl bg-[#F4E1DC] border border-[#A8341F]/30 text-xs text-[#A8341F] space-y-1">
+          <p className="font-bold">Execution Stopped ({job.status})</p>
+          <p className="text-[#1E293B] break-words">{job.error_message}</p>
+        </div>
+      )}
+
+      {/* Vertical Step-by-Step Timeline */}
+      <div className={compact ? 'p-4 space-y-2.5' : 'p-4 sm:p-5 space-y-3'}>
+        {job.steps_log.map((step, idx) => {
+          const isStepRunning = step.status === 'running';
+          const isStepDone = step.status === 'done';
+          const isStepFailed = step.status === 'failed';
+          const isStepSkipped = step.status === 'skipped';
+          const badge = KIND_BADGE[step.kind] || KIND_BADGE.code;
+
+          return (
+            <div key={step.key} className="flex items-start gap-3">
+              {/* Status Dot / Spine */}
+              <div className="flex flex-col items-center pt-0.5">
+                <div
+                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-mono font-bold border transition-all ${
+                    isStepRunning
+                      ? 'bg-[#D9603B] text-white border-[#D9603B] ring-4 ring-[#D9603B]/20'
+                      : isStepDone
+                      ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]'
+                      : isStepFailed
+                      ? 'bg-[#A8341F] text-white border-[#A8341F]'
+                      : 'bg-[#F7F4EE] text-[#64748B] border-[#CBD5E1]'
+                  }`}
+                >
+                  {isStepRunning ? (
+                    <RefreshIcon className="w-3 h-3 animate-spin" />
+                  ) : isStepDone ? (
+                    '✓'
+                  ) : isStepFailed ? (
+                    '!'
+                  ) : (
+                    idx + 1
+                  )}
+                </div>
+                {idx < job.steps_log.length - 1 && (
+                  <div
+                    className={`w-0.5 h-5 mt-1 ${
+                      isStepDone ? 'bg-[#0B1F3A]/40' : 'bg-[#E5DFD3]'
+                    }`}
+                  />
+                )}
+              </div>
+
+              {/* Step Detail */}
+              <div className="flex-1 min-w-0 pb-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span
+                      className={`text-xs font-bold ${
+                        isStepRunning
+                          ? 'text-[#D9603B]'
+                          : isStepFailed
+                          ? 'text-[#A8341F]'
+                          : isStepSkipped
+                          ? 'text-[#94A3B8] line-through'
+                          : 'text-[#0B1F3A]'
+                      }`}
+                    >
+                      {step.label}
+                    </span>
+                    <span
+                      className={`font-mono text-[9px] font-semibold px-1.5 py-0.5 rounded border ${badge.style}`}
+                    >
+                      {badge.label}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 font-mono text-[10px] text-[#64748B]">
+                    {typeof step.tokensIn === 'number' && step.tokensIn > 0 && (
+                      <span>{(step.tokensIn + (step.tokensOut || 0)).toLocaleString()} tok</span>
+                    )}
+                    {step.startedAt && (
+                      <span>{formatDuration(step.startedAt, step.completedAt)}</span>
+                    )}
+                  </div>
+                </div>
+
+                {step.detail && (
+                  <p className="text-[11px] text-[#475569] mt-0.5 leading-relaxed">
+                    {step.detail}
+                  </p>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Footer: Tokens & Preview Link */}
+      <div className="px-4 sm:px-5 py-3 bg-[#F7F4EE] border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="font-mono text-[#475569]">
+          Tokens:{' '}
+          <strong className="text-[#0B1F3A]">
+            {(job.tokens_in + job.tokens_out).toLocaleString()}
+          </strong>{' '}
+          ({job.tokens_in.toLocaleString()} in / {job.tokens_out.toLocaleString()} out) · Est. $
+          {Number(job.estimated_cost_usd || 0).toFixed(4)}
+        </div>
+
+        {(job.preview_url || prReview?.previewUrl) && (
+          <a
+            href={job.preview_url || prReview?.previewUrl || '#'}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 rounded-lg bg-[#D9603B] hover:bg-[#C24D29] text-white font-semibold inline-flex items-center gap-1.5"
+          >
+            <span>Open Live Preview</span>
+            <ExternalLinkIcon className="w-3.5 h-3.5" />
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}

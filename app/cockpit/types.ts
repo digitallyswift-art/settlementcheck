@@ -24,6 +24,10 @@ import type {
   ActiveGraph2RunInfo,
   PendingGuideReview,
 } from '@/lib/agentic-engine/services/github-editorial-service';
+import type {
+  CockpitJobRecord,
+  TokenUsageSummary,
+} from '@/lib/agentic-engine/services/cockpit-jobs-service';
 
 export type CockpitTab = 'workflow' | 'pipeline' | 'decisions' | 'outcomes' | 'performance';
 
@@ -48,6 +52,16 @@ export interface WorkflowMapGraph2RunTelemetry {
   skippedDuplicateCount: number;
   rejectedComplianceCount: number;
   totalPatchRetries: number;
+}
+
+export interface PublishedGuideSummary {
+  slug: string;
+  route: string;
+  primaryQuery: string;
+  publishedAt: string | null;
+  cohortStatus: string;
+  wordCount: number | null;
+  day28Impressions: number | null;
 }
 
 export interface WorkflowMapApiResponse {
@@ -80,8 +94,12 @@ export interface WorkflowMapApiResponse {
   editorial?: {
     canControlGithub: boolean;
     activeGraph2Run: ActiveGraph2RunInfo | null;
+    recentGraph2Runs?: ActiveGraph2RunInfo[];
     pendingGuideReviews: PendingGuideReview[];
   };
+  recentJobs?: CockpitJobRecord[];
+  tokenSummary?: TokenUsageSummary;
+  publishedGuides?: PublishedGuideSummary[];
 }
 
 export type DecisionQueueFilter =

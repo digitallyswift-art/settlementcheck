@@ -18,6 +18,7 @@ import {
   getGraph2MermaidDiagram,
   runGraph2ResearchPublisher,
 } from '../../lib/agentic-engine/langgraph/research-publisher';
+import { CockpitJobsService } from '../../lib/agentic-engine/services/cockpit-jobs-service';
 import { getAiGatewayStats, resetAiGatewayStats } from '../../lib/ai/gateway';
 
 function loadLocalEnv(): void {
@@ -78,10 +79,22 @@ async function main(): Promise<void> {
 
   const targetSlug = getFlagValue(argv, 'slug');
   const targetQuery = getFlagValue(argv, 'query');
+  const jobId = getFlagValue(argv, 'job-id') || process.env.COCKPIT_JOB_ID || null;
+  const providerFlag = (getFlagValue(argv, 'provider') || process.env.COCKPIT_PROVIDER || '').toLowerCase();
+  if (providerFlag === 'gemini' || providerFlag === 'anthropic' || providerFlag === 'openai') {
+    process.env.DEFAULT_AI_PROVIDER = providerFlag;
+  }
   const maxTopicsRaw = getFlagValue(argv, 'max-topics');
   const maxTopics = maxTopicsRaw ? Math.min(Math.max(1, Number(maxTopicsRaw) || 1), 2) : 1;
 
   resetAiGatewayStats();
+
+  if (jobId) {
+    await CockpitJobsService.updateStep(jobId, 'dedupe', {
+      status: 'running',
+      detail: targetSlug ? `Checking /guides/${targetSlug}/ for overlap` : 'Selecting top queued topic & checking duplicates',
+    });
+  }
 
   if (!jsonOnly) {
     console.log('================================================================');
@@ -160,8 +173,51 @@ async function main(): Promise<void> {
     .map(([provider, count]) => `${provider}:${count}`)
     .join(', ');
   console.log(
-    `\nAI Gateway: ${aiStats.liveCalls} live call(s), ${aiStats.mockFallbacks} mock fallback(s) [${activeProviders || 'none'}]`
+    `\nAI Gateway: ${aiStats.liveCalls} live call(s), ${aiStats.mockFallbacks} mock fallback(s) [${activeProviders || 'none'}], tokens=${aiStats.totalTokens}`
   );
+
+  if (jobId) {
+    const primaryOutcome = summary.outcomes[0];
+    const providerLabel = Object.entries(aiStats.providerSuccesses)
+      .filter(([, count]) => count > 0)
+      .map(([p]) => p)
+      .join(', ') || aiStats.lastModelUsed || 'gemini';
+
+    await CockpitJobsService.updateStep(jobId, 'dedupe', {
+      status: 'done',
+      detail: primaryOutcome
+        ? `${primaryOutcome.status} for /guides/${primaryOutcome.slug}/`
+        : 'Checked topic queue',
+    });
+    await CockpitJobsService.updateStep(jobId, 'research', {
+      status: 'done',
+      detail: 'Grounded in GOV.UK & UK statute',
+    });
+    await CockpitJobsService.updateStep(jobId, 'draft', {
+      status: primaryOutcome?.status === 'READY_FOR_PR' ? 'done' : 'skipped',
+      detail: primaryOutcome?.wordCount ? `Drafted ${primaryOutcome.wordCount} words` : primaryOutcome?.reason,
+      provider: providerLabel,
+      tokensIn: aiStats.promptTokens,
+      tokensOut: aiStats.completionTokens,
+    });
+    await CockpitJobsService.updateStep(jobId, 'legal_gates', {
+      status: primaryOutcome?.status === 'READY_FOR_PR' ? 'done' : 'failed',
+      detail: primaryOutcome?.reason || 'Completed legal & anti-AI checks',
+    });
+
+    if (summary.rejectedComplianceCount > 0 && summary.readyForPrCount === 0) {
+      await CockpitJobsService.failJob(
+        jobId,
+        primaryOutcome?.reason || 'Guide rejected by legal/compliance gate.',
+        'legal_gates',
+        {
+          providerUsed: providerLabel,
+          tokensIn: aiStats.promptTokens,
+          tokensOut: aiStats.completionTokens,
+        }
+      );
+    }
+  }
   console.log('================================================================');
 }
 

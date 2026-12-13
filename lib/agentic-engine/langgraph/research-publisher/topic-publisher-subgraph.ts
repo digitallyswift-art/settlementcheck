@@ -133,11 +133,25 @@ async function complianceAndCriticGateNode(
   }
 
   const deterministicAudit = AntiAiQualityGuard.auditLongFormGuideDraft(state.draft);
-  const criticVerdict = await AdversarialEditorialCriticAgent.reviewDraft({
-    draft: state.draft,
-    deterministicAudit,
-    memory: state.memory,
-  });
+  const hasCriticalDeterministic = deterministicAudit.violations.some((v) => v.severity === 'CRITICAL');
+
+  // Token optimisation: if deterministic guard caught CRITICAL violations and retries remain,
+  // skip the expensive LLM Critic call on this pass and patch deterministic issues immediately.
+  const criticVerdict =
+    hasCriticalDeterministic && state.patchAttempts < state.maxPatchRetries
+      ? {
+          decision: 'PATCH_FIELDS' as const,
+          overallScore: deterministicAudit.authenticityScore,
+          rationale: `Skipped LLM Critic on pass ${state.patchAttempts} because deterministic guard caught CRITICAL violation(s). Patching first.`,
+          patchInstructions: deterministicAudit.patchInstructions,
+          legalRiskNotes: [],
+          providerUsed: 'deterministic_short_circuit',
+        }
+      : await AdversarialEditorialCriticAgent.reviewDraft({
+          draft: state.draft,
+          deterministicAudit,
+          memory: state.memory,
+        });
 
   const decisionSummary = `audit=${deterministicAudit.passed ? 'PASS' : 'FAIL'}(score=${deterministicAudit.authenticityScore}, violations=${deterministicAudit.violations.length}), critic=${criticVerdict.decision}(${criticVerdict.overallScore})`;
 

@@ -1,0 +1,233 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useAuth } from '@/lib/firebase/auth-context';
+import type { WorkflowMapApiResponse } from '../types';
+import { RefreshIcon } from './CockpitIcons';
+
+export default function TopicQueueClient() {
+  const { getIdToken } = useAuth();
+  const [data, setData] = useState<WorkflowMapApiResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isDiscovering, setIsDiscovering] = useState(false);
+  const [manualQuery, setManualQuery] = useState('');
+  const [isAdding, setIsAdding] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const loadQueue = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const token = await getIdToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(`/api/cockpit/workflow-map/?_t=${Date.now()}`, {
+        headers,
+        cache: 'no-store',
+      });
+      const json = (await res.json()) as WorkflowMapApiResponse;
+      if (res.ok && json.success) setData(json);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [getIdToken]);
+
+  useEffect(() => {
+    loadQueue();
+  }, [loadQueue]);
+
+  const handleDiscoverGsc = async () => {
+    setIsDiscovering(true);
+    setFeedback(null);
+    try {
+      const token = await getIdToken();
+      const res = await fetch('/api/cockpit/workflow-map/discover/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ mode: 'discover_gsc' }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        const msg =
+          json.enqueued > 0
+            ? `Queued ${json.enqueued} missing UK topic(s) from ${json.evaluatedRows} GSC rows.`
+            : `Scanned ${json.evaluatedRows} GSC rows: ${json.skippedWellMapped} already mapped, ${json.skippedDuplicates} duplicates.`;
+        setFeedback({ ok: true, text: msg });
+        await loadQueue();
+      } else {
+        setFeedback({ ok: false, text: json.error || `GSC discovery failed (HTTP ${res.status}).` });
+      }
+    } finally {
+      setIsDiscovering(false);
+    }
+  };
+
+  const handleAddManual = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!manualQuery.trim()) return;
+    setIsAdding(true);
+    setFeedback(null);
+    try {
+      const token = await getIdToken();
+      const res = await fetch('/api/cockpit/workflow-map/discover/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ mode: 'add_manual', query: manualQuery.trim() }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setFeedback({ ok: true, text: `Queued "/guides/${json.topic.slug}/" in Topic Queue.` });
+        setManualQuery('');
+        await loadQueue();
+      } else {
+        setFeedback({ ok: false, text: json.error || `Failed to queue topic (HTTP ${res.status}).` });
+      }
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  const handleDismiss = async (slug: string) => {
+    const token = await getIdToken();
+    const res = await fetch('/api/cockpit/workflow-map/discover/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ mode: 'dismiss', slug }),
+    });
+    const json = await res.json();
+    if (res.ok && json.success) {
+      setFeedback({ ok: true, text: `Paused "/guides/${slug}/" for 90 days.` });
+      await loadQueue();
+    }
+  };
+
+  const items = data?.topicQueue.items || [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#D9603B]">
+            Graph 1 → Graph 2 Handoff
+          </span>
+          <h1 className="font-serif text-2xl font-bold text-[#0B1F3A]">Topic Queue</h1>
+          <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
+            Discover missing UK queries from Google Search Console or seed a topic manually, then open its workspace to draft.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleDiscoverGsc}
+          disabled={isDiscovering}
+          className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0B1F3A] hover:bg-[#16325B] text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+        >
+          <RefreshIcon className={`w-3.5 h-3.5 ${isDiscovering ? 'animate-spin' : ''}`} />
+          <span>{isDiscovering ? 'Scanning GSC…' : 'Scan GSC Gaps'}</span>
+        </button>
+      </div>
+
+      {/* Add Manual Topic */}
+      <form
+        onSubmit={handleAddManual}
+        className="rounded-2xl bg-white border border-[#E5DFD3] p-4 sm:p-5 flex flex-col sm:flex-row gap-2.5"
+      >
+        <input
+          type="text"
+          value={manualQuery}
+          onChange={(e) => setManualQuery(e.target.value)}
+          placeholder="Add a UK search query (e.g. garden leave settlement agreement uk)"
+          className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] text-xs text-[#0B1F3A] focus:outline-none focus:border-[#D9603B]"
+        />
+        <button
+          type="submit"
+          disabled={isAdding || manualQuery.trim().length < 3}
+          className="min-h-[42px] px-4 py-2 rounded-xl bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold disabled:opacity-40"
+        >
+          {isAdding ? 'Adding…' : 'Add to Queue'}
+        </button>
+      </form>
+
+      {feedback && (
+        <div
+          className={`p-3.5 rounded-xl border text-xs font-semibold ${
+            feedback.ok
+              ? 'bg-[#FDF2EE] border-[#F3C4B5] text-[#0B1F3A]'
+              : 'bg-[#F4E1DC] border-[#A8341F]/30 text-[#A8341F]'
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
+
+      {/* Queue List */}
+      <section className="rounded-2xl bg-white border border-[#E5DFD3] p-4 sm:p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-serif text-lg font-bold text-[#0B1F3A]">
+            Prioritised Topics ({items.length})
+          </h2>
+          {isLoading && <span className="text-xs text-[#64748B]">Loading…</span>}
+        </div>
+
+        <div className="space-y-2.5">
+          {items.map((item) => (
+            <div
+              key={item.slug}
+              className="p-3.5 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-[#0B1F3A]">
+                    {item.status}
+                  </span>
+                  <span className="font-mono text-[10px] text-[#475569]">
+                    Score {item.priority_score} · {item.impressions_28d} impr · {item.source}
+                  </span>
+                </div>
+                <p className="text-sm font-bold text-[#0B1F3A]">{item.primary_query}</p>
+                <p className="font-mono text-[11px] text-[#64748B]">/guides/{item.slug}/</p>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {item.status === 'QUEUED' && (
+                  <>
+                    <Link
+                      href={`/cockpit/guides/draft/${item.slug}/`}
+                      className="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center"
+                    >
+                      Prepare Draft →
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => handleDismiss(item.slug)}
+                      className="min-h-[40px] px-3 py-2 rounded-lg bg-white border border-[#E5DFD3] text-[#64748B] hover:text-[#A8341F] text-xs font-semibold"
+                    >
+                      Dismiss
+                    </button>
+                  </>
+                )}
+                {item.status === 'AWAITING_SIGN_OFF' && (
+                  <Link
+                    href={`/cockpit/guides/draft/${item.slug}/`}
+                    className="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#0B1F3A] text-white text-xs font-semibold inline-flex items-center"
+                  >
+                    Review Draft →
+                  </Link>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

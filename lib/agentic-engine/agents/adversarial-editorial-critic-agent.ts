@@ -36,7 +36,13 @@ export class AdversarialEditorialCriticAgent {
   public static async reviewDraft(input: EditorialCriticInput): Promise<EditorialCriticVerdict> {
     const audit = input.deterministicAudit ?? AntiAiQualityGuard.auditLongFormGuideDraft(input.draft);
     const memory = input.memory ?? Graph2MemoryService.loadMemory();
-    const memoryPrompt = Graph2MemoryService.formatPromptContext(memory, 'critic');
+    const topicKeywords = (input.draft.primaryQuery || input.draft.slug)
+      .split(/[\s-]+/)
+      .filter((w) => w.length >= 3);
+    const memoryPrompt = Graph2MemoryService.formatPromptContext(memory, 'critic', {
+      mode: 'filtered',
+      topicKeywords,
+    });
 
     const criticalViolations = audit.violations.filter((v) => v.severity === 'CRITICAL');
 
