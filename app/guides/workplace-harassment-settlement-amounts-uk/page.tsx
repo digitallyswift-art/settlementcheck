@@ -9,13 +9,13 @@ import { safeJsonLdStringify } from '@/lib/seo/safe-json-ld'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
-  title: "Harassment Settlement Amounts UK",
+  title: "Harassment Settlement Guide",
   description: "Discover typical UK workplace harassment settlement amounts under the Equality Act 2010. Learn Vento bands, tax rules, and how to negotiate your exit.",
   alternates: {
     canonical: "https://settlementcheck.co.uk/guides/workplace-harassment-settlement-amounts-uk/",
   },
   openGraph: {
-    title: "Harassment Settlement Amounts UK",
+    title: "Harassment Settlement Guide",
     description: "Discover typical UK workplace harassment settlement amounts under the Equality Act 2010. Learn Vento bands, tax rules, and how to negotiate your exit.",
     url: "https://settlementcheck.co.uk/guides/workplace-harassment-settlement-amounts-uk/",
     type: 'article',
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: "Harassment Settlement Amounts UK",
+    title: "Harassment Settlement Guide",
     description: "Discover typical UK workplace harassment settlement amounts under the Equality Act 2010. Learn Vento bands, tax rules, and how to negotiate your exit.",
   },
 }
@@ -49,7 +49,8 @@ const SECTIONS: Array<{
     "heading": "How Workplace Harassment Settlement Amounts Are Calculated",
     "paragraphs": [
       "Calculating a fair settlement amount for workplace harassment requires assessing both injury to feelings and any direct financial losses. Under the Equality Act 2010, harassment related to a protected characteristic such as sex, race, disability, or age is unlawful. Employment tribunals assess injury to feelings using the Vento bands, which are regularly updated for inflation.",
-      "For cases arising in 2026, the updated Ninth Addendum Vento bands apply. The lower band covers minor or isolated incidents, the middle band covers more serious conduct that does not merit an upper bracket award, and the upper band handles the most severe, persistent campaigns of harassment."
+      "For cases arising in 2026, the updated Ninth Addendum Vento bands apply. The lower band covers minor or isolated incidents, the middle band covers more serious conduct that does not merit an upper bracket award, and the upper band handles the most severe, persistent campaigns of harassment. To evaluate your wider financial entitlements alongside these figures, you can review our main settlement calculator page at our /calculator/ section.",
+      "When formalizing your exit terms, checking how different elements are categorized is vital. Guidance on compensation thresholds is explored further in our /guides/discrimination-settlement-agreements/ resource, which breaks down statutory protections in greater detail."
     ],
     "bullets": [
       "Lower Vento band (£1,300 to £12,600) for less serious or isolated incidents.",
@@ -64,7 +65,7 @@ const SECTIONS: Array<{
     "heading": "Financial Losses and Aggravated Damages",
     "paragraphs": [
       "Beyond injury to feelings, your settlement figure should account for past and future financial losses. If the harassment forced you to resign or led to your dismissal, you can claim for lost wages, pension contributions, and job-hunting expenses until you secure comparable employment.",
-      "In cases where the employer acted in a particularly high-handed, malicious, or insulting manner, tribunals may award aggravated damages. Raising a formal grievance before discussing an exit package often strengthens your bargaining position by establishing a clear paper trail of employer liability."
+      "In cases where the employer acted in a particularly high-handed, malicious, or insulting manner, tribunals may award aggravated damages. Raising a formal grievance before discussing an exit package often strengthens your bargaining position by establishing a clear paper trail of employer liability, a process detailed within our /guides/settlement-agreement-after-grievance/ overview."
     ],
     "bullets": [
       "Claim past loss of earnings from the date of termination to the settlement date.",
@@ -79,7 +80,7 @@ const SECTIONS: Array<{
     "heading": "Tax Treatment of Harassment Settlements Under Section 403",
     "paragraphs": [
       "The tax treatment of your settlement package is governed by Section 403 of ITEPA 2003. Genuine compensation for injury to feelings and non-contractual termination losses can benefit from the £30,000 tax-free exemption. Any amount exceeding this threshold is subject to Income Tax.",
-      "Contractual notice pay, accrued holiday pay, and payments in lieu of notice remain fully taxable as earnings regardless of the £30,000 limit. Your independent solicitor will structure the settlement breakdown in the agreement to ensure correct tax compliance."
+      "Contractual notice pay, accrued holiday pay, and payments in lieu of notice remain fully taxable as earnings regardless of the £30,000 limit. Your independent solicitor will structure the settlement breakdown in the agreement to ensure correct tax compliance, coordinating with your overall exit financial plan as outlined in our /calculator/ utility."
     ],
     "bullets": [
       "First £30,000 of qualifying compensation is tax-free under s.403 ITEPA 2003.",
@@ -94,7 +95,7 @@ const SECTIONS: Array<{
     "heading": "Independent Legal Advice and Employer Fee Contributions",
     "paragraphs": [
       "A workplace harassment settlement agreement is only legally binding if you receive independent legal advice from a relevant qualified adviser, such as an SRA-regulated solicitor, pursuant to Section 203 of the Employment Rights Act 1996.",
-      "Employers customarily contribute towards your legal fees, with standard contributions typically ranging from £350 to £500 plus VAT. While there is no strict statutory duty forcing employers to pay legal costs, this practice is nearly universal to ensure the agreement is valid."
+      "Employers customarily contribute towards your legal fees, with standard contributions typically ranging from £350 to £500 plus VAT. While there is no strict statutory duty forcing employers to pay legal costs, this practice is nearly universal to ensure the agreement is valid. You can learn more about managing your exit terms by visiting our /guides/discrimination-settlement-agreements/ library."
     ],
     "bullets": [
       "Mandatory solicitor certification confirms you understood the terms and waiver of claims.",
@@ -231,13 +232,13 @@ export default function WorkplaceHarassmentSettlementAmountsUkGuidePage() {
                 Guides
               </Link>
               <span className="text-muted text-xs">/</span>
-              <span className="text-xs text-ink truncate">Harassment Settlement</span>
+              <span className="text-xs text-ink truncate">Harassment Settlement Amounts UK</span>
             </div>
             <p className="sc-eyebrow mb-4" style={{ letterSpacing: '0.10em' }}>
               WORKPLACE HARASSMENT SETTLEMENTS UK
             </p>
             <h1 className="sc-h1 mb-4">Workplace Harassment Settlement Amounts UK: What Is a Fair Payout?</h1>
-            <p className="sc-lead mb-6">Workplace harassment settlement amounts vary widely based on the severity of the conduct, financial losses, and Vento injury to feelings bands ranging from £1,300 to £62,900. Because harassment claims under the Equality Act 2010 are uncapped at tribunal, employers often negotiate higher settlement packages to avoid public reputational damage.</p>
+            <p className="sc-lead mb-6">Discover typical UK workplace harassment settlement amounts under the Equality Act 2010. Learn Vento bands, tax rules, and how to negotiate your exit.</p>
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
               <span>5 min read</span>
               <span>·</span>
