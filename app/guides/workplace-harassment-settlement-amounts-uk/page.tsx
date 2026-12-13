@@ -49,8 +49,8 @@ const SECTIONS: Array<{
     "heading": "How Workplace Harassment Settlement Amounts Are Calculated",
     "paragraphs": [
       "Calculating a fair settlement amount for workplace harassment requires assessing both injury to feelings and any direct financial losses. Under the Equality Act 2010, harassment related to a protected characteristic such as sex, race, disability, or age is unlawful. Employment tribunals assess injury to feelings using the Vento bands, which are regularly updated for inflation.",
-      "For cases arising in 2026, the updated Ninth Addendum Vento bands apply. The lower band covers minor or isolated incidents, the middle band covers more serious conduct that does not merit an upper bracket award, and the upper band handles the most severe, persistent campaigns of harassment. To evaluate your wider financial entitlements alongside these figures, you can review our main settlement calculator page at our /calculator/ section.",
-      "When formalizing your exit terms, checking how different elements are categorized is vital. Guidance on compensation thresholds is explored further in our /guides/discrimination-settlement-agreements/ resource, which breaks down statutory protections in greater detail."
+      "For cases arising in 2026, the updated Ninth Addendum Vento bands apply. The lower band covers minor or isolated incidents, the middle band covers more serious conduct that does not merit an upper bracket award, and the upper band handles the most severe, persistent campaigns of harassment. To evaluate your wider financial entitlements alongside these figures, you can estimate your package with our [settlement agreement calculator](/calculator/).",
+      "When formalising your exit terms, checking how different elements are categorised is vital. Guidance on compensation thresholds is explored further in our [discrimination settlement agreements guide](/guides/discrimination-settlement-agreements/), which breaks down statutory protections in greater detail."
     ],
     "bullets": [
       "Lower Vento band (£1,300 to £12,600) for less serious or isolated incidents.",
@@ -65,7 +65,7 @@ const SECTIONS: Array<{
     "heading": "Financial Losses and Aggravated Damages",
     "paragraphs": [
       "Beyond injury to feelings, your settlement figure should account for past and future financial losses. If the harassment forced you to resign or led to your dismissal, you can claim for lost wages, pension contributions, and job-hunting expenses until you secure comparable employment.",
-      "In cases where the employer acted in a particularly high-handed, malicious, or insulting manner, tribunals may award aggravated damages. Raising a formal grievance before discussing an exit package often strengthens your bargaining position by establishing a clear paper trail of employer liability, a process detailed within our /guides/settlement-agreement-after-grievance/ overview."
+      "In cases where the employer acted in a particularly high-handed, malicious, or insulting manner, tribunals may award aggravated damages. Raising a formal grievance before discussing an exit package often strengthens your bargaining position by establishing a clear paper trail of employer liability, a process detailed in our [settlement agreement after a grievance guide](/guides/settlement-agreement-after-grievance/)."
     ],
     "bullets": [
       "Claim past loss of earnings from the date of termination to the settlement date.",
@@ -80,7 +80,7 @@ const SECTIONS: Array<{
     "heading": "Tax Treatment of Harassment Settlements Under Section 403",
     "paragraphs": [
       "The tax treatment of your settlement package is governed by Section 403 of ITEPA 2003. Genuine compensation for injury to feelings and non-contractual termination losses can benefit from the £30,000 tax-free exemption. Any amount exceeding this threshold is subject to Income Tax.",
-      "Contractual notice pay, accrued holiday pay, and payments in lieu of notice remain fully taxable as earnings regardless of the £30,000 limit. Your independent solicitor will structure the settlement breakdown in the agreement to ensure correct tax compliance, coordinating with your overall exit financial plan as outlined in our /calculator/ utility."
+      "Contractual notice pay, accrued holiday pay, and payments in lieu of notice remain fully taxable as earnings regardless of the £30,000 limit. Your independent solicitor will structure the settlement breakdown in the agreement to ensure correct tax compliance, alongside your overall exit estimate from our [settlement agreement calculator](/calculator/)."
     ],
     "bullets": [
       "First £30,000 of qualifying compensation is tax-free under s.403 ITEPA 2003.",
@@ -95,7 +95,7 @@ const SECTIONS: Array<{
     "heading": "Independent Legal Advice and Employer Fee Contributions",
     "paragraphs": [
       "A workplace harassment settlement agreement is only legally binding if you receive independent legal advice from a relevant qualified adviser, such as an SRA-regulated solicitor, pursuant to Section 203 of the Employment Rights Act 1996.",
-      "Employers customarily contribute towards your legal fees, with standard contributions typically ranging from £350 to £500 plus VAT. While there is no strict statutory duty forcing employers to pay legal costs, this practice is nearly universal to ensure the agreement is valid. You can learn more about managing your exit terms by visiting our /guides/discrimination-settlement-agreements/ library."
+      "Employers customarily contribute towards your legal fees, with standard contributions typically ranging from £350 to £500 plus VAT. While there is no strict statutory duty forcing employers to pay legal costs, this practice is nearly universal to ensure the agreement is valid. You can learn more about managing your exit terms in our [discrimination settlement agreements guide](/guides/discrimination-settlement-agreements/)."
     ],
     "bullets": [
       "Mandatory solicitor certification confirms you understood the terms and waiver of claims.",
@@ -114,7 +114,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     "q": "Can my employer withdraw the settlement offer if I raise concerns about the amount being too low?",
-    "a": "Yes, settlement offers are generally voluntary negotiations and can be withdrawn before acceptance. However, withdrawing an offer abruptly after an employee raises legitimate discrimination concerns can sometimes be used as evidence of retaliatory behavior in subsequent tribunal proceedings."
+    "a": "Yes, settlement offers are generally voluntary negotiations and can be withdrawn before acceptance. However, withdrawing an offer abruptly after an employee raises legitimate discrimination concerns can sometimes be used as evidence of retaliatory behaviour in subsequent tribunal proceedings."
   },
   {
     "q": "Will signing a settlement agreement stop me from reporting criminal harassment to the police?",
@@ -208,6 +208,54 @@ const articleSchema = {
   },
 }
 
+function labelFromInternalPath(href: string): string {
+  const clean = href.replace(/^\/+|\/+$/g, '')
+  if (!clean) return 'SettlementCheck'
+  if (clean === 'calculator') return 'settlement agreement calculator'
+  if (clean === 'calculators') return 'UK settlement calculators'
+  const slug = clean.split('/').pop() || clean
+  const words = slug.replace(/-/g, ' ')
+  return clean.startsWith('guides/') ? words + ' guide' : words
+}
+
+function renderProseWithLinks(text: string) {
+  const tokenRegex = /\[([^\]]+)\]\((\/[a-z0-9\-/]+\/?)\)|(?<![a-zA-Z0-9])(\/(?:guides\/[a-z0-9-]+|calculators?|[a-z0-9-]+-calculator|settlement-agreement-review|redundancy|how-it-works)\/)/g
+  const parts: Array<string | { label: string; href: string }> = []
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index))
+    }
+    if (match[1] && match[2]) {
+      const href = match[2].endsWith('/') ? match[2] : match[2] + '/'
+      parts.push({ label: match[1], href })
+    } else if (match[3]) {
+      const href = match[3].endsWith('/') ? match[3] : match[3] + '/'
+      parts.push({ label: labelFromInternalPath(href), href })
+    }
+    lastIndex = tokenRegex.lastIndex
+  }
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex))
+  }
+
+  return parts.map((part, idx) =>
+    typeof part === 'string' ? (
+      part
+    ) : (
+      <Link
+        key={idx}
+        href={part.href}
+        className="text-coral hover:underline underline-offset-2 font-medium"
+      >
+        {part.label}
+      </Link>
+    )
+  )
+}
+
 export default function WorkplaceHarassmentSettlementAmountsUkGuidePage() {
   return (
     <>
@@ -257,7 +305,7 @@ export default function WorkplaceHarassmentSettlementAmountsUkGuidePage() {
               <h2 className="font-serif text-lg font-medium text-ink">Key UK Legal Takeaways</h2>
               <ul className="space-y-2.5 text-[15px] text-ink/90 leading-relaxed list-disc pl-5">
                 {KEY_TAKEAWAYS.map((point, idx) => (
-                  <li key={idx}>{point}</li>
+                  <li key={idx}>{renderProseWithLinks(point)}</li>
                 ))}
               </ul>
             </div>
@@ -268,13 +316,13 @@ export default function WorkplaceHarassmentSettlementAmountsUkGuidePage() {
                 <h2 className="sc-section-h2">{section.heading}</h2>
                 {section.paragraphs.map((para, pIdx) => (
                   <p key={pIdx} className="sc-body leading-relaxed">
-                    {para}
+                    {renderProseWithLinks(para)}
                   </p>
                 ))}
                 {section.bullets && section.bullets.length > 0 && (
                   <ul className="space-y-2 text-[15px] text-ink/90 leading-relaxed list-disc pl-5">
                     {section.bullets.map((bullet, bIdx) => (
-                      <li key={bIdx}>{bullet}</li>
+                      <li key={bIdx}>{renderProseWithLinks(bullet)}</li>
                     ))}
                   </ul>
                 )}
@@ -283,7 +331,9 @@ export default function WorkplaceHarassmentSettlementAmountsUkGuidePage() {
                     <p className="font-serif text-[16px] font-medium text-ink">
                       {section.calloutTitle}
                     </p>
-                    <p className="text-[14px] text-muted leading-relaxed">{section.calloutBody}</p>
+                    <p className="text-[14px] text-muted leading-relaxed">
+                      {renderProseWithLinks(section.calloutBody)}
+                    </p>
                   </div>
                 )}
               </section>
