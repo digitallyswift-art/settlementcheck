@@ -17,7 +17,8 @@
    - Exactly **6 Answer-First FAQs** structured for `FAQPage` JSON-LD (40–75 words per answer, starting with a direct "Yes.", "No.", or concrete rule).
 5. **Internal Linking**:
    - All internal links MUST use trailing slashes (e.g., `/calculator/`, `/guides/tax-free-settlement-30000/`).
+   - Always format inline links as natural Markdown anchors (e.g., `[settlement agreement calculator](/calculator/)`, `[discrimination settlement agreements guide](/guides/discrimination-settlement-agreements/)`). NEVER write bare raw URL paths like `our /calculator/ section` in prose.
    - Link naturally to 2–3 sibling guides and 1 relevant calculator page.
 
 ## Learned Candidate Rules (From Human PR Diffs)
-*(Auto-populated via Loop 2 Auto-Digest PRs once the first Graph 2 PRs are reviewed and merged.)*
+- **[2026-12-13 · Founder Preview Audit]**: Always render inline internal links as Markdown `[anchor text](/path/)` (never bare `/guides/.../` strings), enforce strict British `-ise/-ising/-ised` spellings (`formalising`, `categorised`, `recognised`), avoid banned buzzwords (`leverage`, `reach out`), and keep raw `title` to 32–38 chars so `title | SettlementCheck` renders under the 580px SERP guard.
