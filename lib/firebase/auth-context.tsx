@@ -25,7 +25,7 @@ interface AuthContextType {
   signInWithEmail: (email: string, pass: string) => Promise<{ success: boolean; error?: string }>;
   signInWithGoogle: () => Promise<{ success: boolean; error?: string }>;
   signInWithDevPasskey: (passkey: string) => Promise<{ success: boolean; error?: string }>;
-  getIdToken: () => Promise<string | null>;
+  getIdToken: (forceRefresh?: boolean) => Promise<string | null>;
   signOut: () => Promise<void>;
 }
 
@@ -48,9 +48,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const fbUserRef = useRef<User | null>(null);
   const cachedTokenRef = useRef<string | null>(null);
 
-  const syncFirebaseTokenCookie = async (fbUser: User): Promise<string | null> => {
+  const syncFirebaseTokenCookie = async (fbUser: User, forceRefresh = false): Promise<string | null> => {
     try {
-      const token = await fbUser.getIdToken();
+      const token = await fbUser.getIdToken(forceRefresh);
       cachedTokenRef.current = token;
       if (typeof document !== 'undefined' && token) {
         const isHttps = typeof window !== 'undefined' && window.location.protocol === 'https:';
@@ -173,10 +173,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: false, error: 'Invalid administrator passkey.' };
   };
 
-  const getIdToken = async (): Promise<string | null> => {
+  const getIdToken = async (forceRefresh = false): Promise<string | null> => {
     const activeFbUser = auth?.currentUser || fbUserRef.current;
     if (activeFbUser) {
-      const token = await syncFirebaseTokenCookie(activeFbUser);
+      const token = await syncFirebaseTokenCookie(activeFbUser, forceRefresh);
       if (token) return token;
     }
     if (cachedTokenRef.current) {
