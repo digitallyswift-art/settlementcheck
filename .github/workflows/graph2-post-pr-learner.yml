@@ -41,7 +41,7 @@ jobs:
 
       - name: Execute Loop 2 Learner (Day 0 Cohort + IndexNow + Diff Digest)
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
           PR_MERGED: ${{ github.event.pull_request.merged }}

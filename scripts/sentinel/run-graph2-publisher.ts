@@ -90,7 +90,12 @@ async function main(): Promise<void> {
     console.log(` Mode:       ${dryRun ? 'DRY-RUN (no files written)' : 'WRITE (staging files for review-required PR)'}`);
     console.log(` Max Topics: ${maxTopics} (hard-capped at 2)`);
     console.log(` Target:     ${targetSlug ? `slug="${targetSlug}"${targetQuery ? ` query="${targetQuery}"` : ''}` : 'Top QUEUED from seo_topic_queue'}`);
+    const hasSupabase = Boolean(
+      (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim() &&
+        (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()
+    );
     console.log(` Grounding:  ${skipLiveGovUkFetch ? 'Offline/Fallback' : 'Live GOV.UK Search API + April 2026 Statute'}`);
+    console.log(` Supabase:   ${hasSupabase ? 'Live (configured)' : 'NOT CONFIGURED (local fallback)'}`);
     console.log('----------------------------------------------------------------\n');
   }
 

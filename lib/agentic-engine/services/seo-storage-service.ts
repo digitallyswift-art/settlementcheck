@@ -366,6 +366,10 @@ ${packageEntries}
       } catch (err) {
         console.error('[SeoStorageService] fetchTopicQueue fallback to local:', err);
       }
+    } else if (process.env.GITHUB_ACTIONS === 'true') {
+      console.warn(
+        '[SeoStorageService] fetchTopicQueue: SUPABASE_URL / NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing in CI; falling back to local disk.'
+      );
     }
 
     const statusSet = new Set(statuses);
@@ -468,6 +472,11 @@ ${packageEntries}
           .limit(limit);
         if (!error && Array.isArray(data)) {
           return data as SeoLaunchCohortRecord[];
+        }
+        if (error) {
+          console.error(
+            `[SeoStorageService] fetchLaunchCohorts Supabase error (${error.code || 'UNKNOWN'}): ${error.message}`
+          );
         }
       } catch (err) {
         console.error('[SeoStorageService] fetchLaunchCohorts fallback to local:', err);
