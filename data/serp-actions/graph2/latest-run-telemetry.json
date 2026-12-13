@@ -1,0 +1,125 @@
+{
+  "runId": "graph2_1797171315039",
+  "timestamp": "2026-12-13T14:15:15.039Z",
+  "dryRun": false,
+  "selectedTopicCount": 1,
+  "readyForPrCount": 1,
+  "redirectedToG1Count": 0,
+  "skippedDuplicateCount": 0,
+  "rejectedComplianceCount": 0,
+  "totalPatchRetries": 1,
+  "memoryBudgetWarnings": [],
+  "outcomes": [
+    {
+      "slug": "workplace-harassment-settlement-amounts-uk",
+      "primaryQuery": "workplace harassment settlement amounts uk",
+      "status": "READY_FOR_PR",
+      "reason": "Rendered to disk and staged for review-required PR (app/guides/workplace-harassment-settlement-amounts-uk/page.tsx).",
+      "canonicalUrl": "https://settlementcheck.co.uk/guides/workplace-harassment-settlement-amounts-uk/",
+      "pageRelativePath": "app/guides/workplace-harassment-settlement-amounts-uk/page.tsx",
+      "registryRelativePath": "data/guides/workplace-harassment-settlement-amounts-uk.json",
+      "archetype": "DISPUTE_SCENARIO",
+      "authenticityScore": 96,
+      "wordCount": 1070,
+      "criticScore": 98,
+      "criticDecision": "APPROVE",
+      "patchAttempts": 1,
+      "legalRiskNotes": [
+        "Vento bands are correctly attributed to the Ninth Addendum figures (£1,300 to £62,900+).",
+        "Section 403 ITEPA 2003 tax exemption is applied correctly to non-contractual compensation up to £30,000.",
+        "Section 203 independent legal advice requirement is accurately framed alongside customary employer contributions."
+      ]
+    }
+  ],
+  "prMetadata": {
+    "branchName": "graph2/new-guide-2026-12-13-workplace-harassment-settlement-amounts-uk",
+    "prTitle": "feat(guides): publish \"workplace-harassment-settlement-amounts-uk\" [Graph 2 · Human Sign-Off Required]",
+    "prBodyMarkdown": "## Graph 2 — Research & New Page Publisher (Human Sign-Off Required)\n\n- **Run ID**: `graph2_1797171315039`\n- **Governance**: Review-required PR (`needs-human-signoff`). **Never auto-merged.**\n- **Post-Merge Automation**: Merging this PR triggers Loop 2 (Post-PR Diff Learner + Day 0 `seo_launch_cohorts` baseline + IndexNow ping).\n\n### Generated Guide(s)\n\n#### `/guides/workplace-harassment-settlement-amounts-uk/`\n- **Primary Query**: workplace harassment settlement amounts uk\n- **Archetype**: `DISPUTE_SCENARIO`\n- **Word Count**: 1070 | **Anti-AI Score**: 96/100 | **Critic**: APPROVE (98/100)\n- **Loop 1 Surgical Patch Attempts**: 1\n- **Files**: `app/guides/workplace-harassment-settlement-amounts-uk/page.tsx`, `data/guides/workplace-harassment-settlement-amounts-uk.json`\n- **Legal Review Notes**:\n  - Vento bands are correctly attributed to the Ninth Addendum figures (£1,300 to £62,900+).\n  - Section 403 ITEPA 2003 tax exemption is applied correctly to non-contractual compensation up to £30,000.\n  - Section 203 independent legal advice requirement is accurately framed alongside customary employer contributions.\n\n### Human Reviewer Checklist (SRA / CMA / UK Statute)\n- [ ] Verify statutory figures match April 2026 caps (£751/wk GB, £772/wk NI, £30,000 s.403 ITEPA 2003).\n- [ ] Confirm no implied legal advice, no guaranteed payout claims, and accurate s.203(3) ERA 1996 framing.\n- [ ] Check UK English tone, zero em dashes, and internal trailing-slash links.\n- [ ] Edit copy directly on this branch if needed (Loop 2 will learn from your diff after merge).",
+    "labels": [
+      "graph-2-new-guide",
+      "needs-human-signoff"
+    ],
+    "filesWritten": [
+      "app/guides/workplace-harassment-settlement-amounts-uk/page.tsx",
+      "data/guides/workplace-harassment-settlement-amounts-uk.json"
+    ],
+    "readySlugs": [
+      "workplace-harassment-settlement-amounts-uk"
+    ]
+  },
+  "stagedTelemetryPath": "/home/runner/work/settlementcheck/settlementcheck/data/serp-actions/graph2/latest-run-telemetry.json",
+  "stagedPrMetadataPath": "/home/runner/work/settlementcheck/settlementcheck/data/serp-actions/graph2/latest-pr-metadata.json",
+  "traceEvents": [
+    {
+      "node": "load_memory_and_queue",
+      "durationMs": 624,
+      "routingDecision": "loaded 72 live routes, 9 queue rows (6 QUEUED), 0 memory warnings",
+      "timestamp": "2026-12-13T14:15:15.676Z"
+    },
+    {
+      "node": "select_topics",
+      "durationMs": 0,
+      "routingDecision": "selected 1 QUEUED topic(s) (cap=1)",
+      "timestamp": "2026-12-13T14:15:15.679Z"
+    },
+    {
+      "node": "dedupe_check",
+      "slug": "workplace-harassment-settlement-amounts-uk",
+      "durationMs": 538,
+      "routingDecision": "PROCEED_NEW_GUIDE (overlap=0.26)",
+      "timestamp": "2026-12-13T14:15:16.225Z"
+    },
+    {
+      "node": "research_topic",
+      "slug": "workplace-harassment-settlement-amounts-uk",
+      "durationMs": 4967,
+      "routingDecision": "archetype=DISPUTE_SCENARIO, govuk=gov_uk_live(5), provider=gemini",
+      "timestamp": "2026-12-13T14:15:21.195Z"
+    },
+    {
+      "node": "draft_guide",
+      "slug": "workplace-harassment-settlement-amounts-uk",
+      "durationMs": 6155,
+      "routingDecision": "sections=4, faqs=6, provider=gemini",
+      "timestamp": "2026-12-13T14:15:27.351Z"
+    },
+    {
+      "node": "compliance_and_critic_gate",
+      "slug": "workplace-harassment-settlement-amounts-uk",
+      "durationMs": 1298,
+      "routingDecision": "audit=FAIL(score=81, violations=1), critic=PATCH_FIELDS(92)",
+      "patchAttempt": 0,
+      "timestamp": "2026-12-13T14:15:28.652Z"
+    },
+    {
+      "node": "patch_draft_fields",
+      "slug": "workplace-harassment-settlement-amounts-uk",
+      "durationMs": 4561,
+      "routingDecision": "Loop 1 surgical patch #1 (2 instruction(s), provider=gemini)",
+      "patchAttempt": 1,
+      "timestamp": "2026-12-13T14:15:33.215Z"
+    },
+    {
+      "node": "compliance_and_critic_gate",
+      "slug": "workplace-harassment-settlement-amounts-uk",
+      "durationMs": 2431,
+      "routingDecision": "audit=PASS(score=96, violations=0), critic=APPROVE(98)",
+      "patchAttempt": 1,
+      "timestamp": "2026-12-13T14:15:35.648Z"
+    },
+    {
+      "node": "render_bundle",
+      "slug": "workplace-harassment-settlement-amounts-uk",
+      "durationMs": 523,
+      "routingDecision": "WRITTEN_TO_DISK (app/guides/workplace-harassment-settlement-amounts-uk/page.tsx)",
+      "patchAttempt": 1,
+      "timestamp": "2026-12-13T14:15:36.174Z"
+    },
+    {
+      "node": "stage_pr_metadata_and_telemetry",
+      "durationMs": 0,
+      "routingDecision": "ready=1, redirectG1=0, skipped=0, rejected=0",
+      "timestamp": "2026-12-13T14:15:36.182Z"
+    }
+  ]
+}
