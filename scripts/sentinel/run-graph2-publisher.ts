@@ -124,7 +124,8 @@ async function main(): Promise<void> {
       cacheCreationTokens: snap.cacheCreationTokens,
       cacheHitRatePct: snap.cacheHitRatePct,
     };
-    return { deltaIn, deltaOut, deltaCacheRead, deltaCacheCreate, activeModel, promptCache };
+    const providerAlerts = snap.providerAlerts;
+    return { deltaIn, deltaOut, deltaCacheRead, deltaCacheCreate, activeModel, promptCache, providerAlerts };
   };
 
   if (jobId) {
@@ -166,8 +167,10 @@ async function main(): Promise<void> {
           const latestTrace = traces[traces.length - 1];
           const slug = latestTrace?.slug || targetSlug || undefined;
           const detail = latestTrace?.routingDecision;
-          const { deltaIn, deltaOut, deltaCacheRead, deltaCacheCreate, activeModel, promptCache } =
+          const { deltaIn, deltaOut, deltaCacheRead, deltaCacheCreate, activeModel, promptCache, providerAlerts } =
             consumeTokenDelta();
+          const stepMeta: Record<string, unknown> =
+            providerAlerts.length > 0 ? { promptCache, providerAlerts } : { promptCache };
 
           if (node === 'dedupe_check') {
             await CockpitJobsService.updateStep(jobId, 'dedupe', {
@@ -195,7 +198,7 @@ async function main(): Promise<void> {
               cacheReadTokens: deltaCacheRead || undefined,
               cacheCreationTokens: deltaCacheCreate || undefined,
               provider: activeModel,
-              metadata: { promptCache },
+              metadata: stepMeta,
             });
             if (!hasErr) {
               lastRunningStep = 'draft';
@@ -216,7 +219,7 @@ async function main(): Promise<void> {
               cacheReadTokens: deltaCacheRead || undefined,
               cacheCreationTokens: deltaCacheCreate || undefined,
               provider: activeModel,
-              metadata: { promptCache },
+              metadata: stepMeta,
             });
             if (!hasErr) {
               lastRunningStep = 'legal_gates';
@@ -239,7 +242,7 @@ async function main(): Promise<void> {
               cacheReadTokens: deltaCacheRead || undefined,
               cacheCreationTokens: deltaCacheCreate || undefined,
               provider: activeModel,
-              metadata: { promptCache },
+              metadata: stepMeta,
             });
           } else if (node === 'patch_draft_fields') {
             lastRunningStep = 'legal_gates';
@@ -252,7 +255,7 @@ async function main(): Promise<void> {
               cacheReadTokens: deltaCacheRead || undefined,
               cacheCreationTokens: deltaCacheCreate || undefined,
               provider: activeModel,
-              metadata: { promptCache },
+              metadata: stepMeta,
             });
           } else if (node === 'render_bundle') {
             await CockpitJobsService.updateStep(jobId, 'legal_gates', {
@@ -338,10 +341,11 @@ async function main(): Promise<void> {
       cacheCreationTokens: aiStats.cacheCreationTokens,
       cacheHitRatePct: aiStats.cacheHitRatePct,
     };
-    const finalTelemetryMeta = {
+    const finalTelemetryMeta: Record<string, unknown> = {
       langgraphThreadId: threadId,
       checkpointerMode,
       promptCache: finalPromptCache,
+      ...(aiStats.providerAlerts.length > 0 ? { providerAlerts: aiStats.providerAlerts } : {}),
     };
     const primaryOutcome = summary.outcomes[0];
     const resolvedSlug = primaryOutcome?.slug || targetSlug || undefined;

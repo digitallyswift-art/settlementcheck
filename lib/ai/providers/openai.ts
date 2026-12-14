@@ -1,4 +1,5 @@
 import { AIServiceRequest, AIServiceResponse } from '../types';
+import { resolveProviderModel } from '../model-registry';
 
 /**
  * OpenAI Provider Adapter
@@ -12,9 +13,7 @@ export async function callOpenAI(request: AIServiceRequest): Promise<AIServiceRe
     throw new Error('OPENAI_API_KEY environment variable is not set');
   }
 
-  const model = request.tier === 'fast'
-    ? (process.env.OPENAI_FAST_MODEL || 'gpt-4o-mini')
-    : (process.env.OPENAI_FRONTIER_MODEL || 'gpt-4o');
+  const { model } = resolveProviderModel('openai', request.tier);
 
   const messages: Array<{ role: string; content: string }> = [];
 

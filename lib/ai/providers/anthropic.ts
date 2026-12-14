@@ -1,4 +1,5 @@
 import { AIServiceRequest, AIServiceResponse } from '../types';
+import { resolveProviderModel } from '../model-registry';
 
 /**
  * Anthropic Claude Provider Adapter
@@ -58,9 +59,7 @@ export async function callAnthropic(request: AIServiceRequest): Promise<AIServic
     throw new Error('ANTHROPIC_API_KEY environment variable is not set');
   }
 
-  const model = request.tier === 'fast'
-    ? (process.env.ANTHROPIC_FAST_MODEL || 'claude-haiku-4-5-20251001')
-    : (process.env.ANTHROPIC_FRONTIER_MODEL || 'claude-sonnet-4-5-20250929');
+  const { model } = resolveProviderModel('anthropic', request.tier);
 
   const messages = request.messages
     .filter(m => m.role !== 'system')

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/firebase/auth-context';
 import type { CockpitJobRecord } from '@/lib/agentic-engine/services/cockpit-jobs-service';
+import type { AiProviderAlert, AiProviderHealthReport } from '@/lib/ai/model-registry';
 import type { SeoActionsApiResponse, WorkflowMapApiResponse } from '../types';
 import LiveJobTracePanel from './LiveJobTracePanel';
 import VisualWorkflowDiagram, { type VisualWorkflowStage } from './VisualWorkflowDiagram';
@@ -29,8 +30,31 @@ export default function OverviewClient() {
   const { getIdToken } = useAuth();
   const [workflowData, setWorkflowData] = useState<WorkflowMapApiResponse | null>(null);
   const [seoData, setSeoData] = useState<SeoActionsApiResponse | null>(null);
+  const [aiHealth, setAiHealth] = useState<AiProviderHealthReport | null>(null);
+  const [isCheckingAiHealth, setIsCheckingAiHealth] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const checkAiHealth = useCallback(async () => {
+    setIsCheckingAiHealth(true);
+    try {
+      const token = await getIdToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(`/api/cockpit/ai-health/?_t=${Date.now()}`, {
+        headers,
+        cache: 'no-store',
+      });
+      const json = await res.json();
+      if (res.ok && json.success && json.report) {
+        setAiHealth(json.report as AiProviderHealthReport);
+      }
+    } catch {
+      // Non-fatal health probe
+    } finally {
+      setIsCheckingAiHealth(false);
+    }
+  }, [getIdToken]);
 
   const loadAll = useCallback(async () => {
     setIsLoading(true);
@@ -66,9 +90,25 @@ export default function OverviewClient() {
 
   useEffect(() => {
     loadAll();
-  }, [loadAll]);
+    checkAiHealth();
+  }, [loadAll, checkAiHealth]);
 
   const recentJobs: CockpitJobRecord[] = workflowData?.recentJobs || [];
+  const recentProviderAlerts: Array<{ jobId: string; alert: AiProviderAlert }> = [];
+  for (const j of recentJobs.slice(0, 5)) {
+    const alerts = Array.isArray(j.metadata?.providerAlerts)
+      ? (j.metadata.providerAlerts as AiProviderAlert[])
+      : [];
+    for (const alert of alerts) {
+      if (
+        !recentProviderAlerts.some(
+          (x) => x.alert.provider === alert.provider && x.alert.model === alert.model
+        )
+      ) {
+        recentProviderAlerts.push({ jobId: j.id, alert });
+      }
+    }
+  }
   const activeJobs = recentJobs.filter((j) => j.status === 'QUEUED' || j.status === 'RUNNING');
   const pendingReviews = workflowData?.editorial?.pendingGuideReviews || [];
   const queuedTopics = (workflowData?.topicQueue.items || []).filter((q) => q.status === 'QUEUED');
@@ -171,6 +211,103 @@ export default function OverviewClient() {
           <span>{error}</span>
         </div>
       )}
+
+      {/* 0. AI Provider Health & Retired-Model Watchdog (0 Tokens) */}
+      <section className="rounded-2xl bg-white border border-[#E5DFD3] p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#D9603B]">
+              AI Gateway Watchdog · 0 Tokens
+            </span>
+            <h2 className="font-serif text-base font-bold text-[#0B1F3A]">
+              Live AI Provider Health
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={checkAiHealth}
+            disabled={isCheckingAiHealth}
+            className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#F7F4EE] hover:bg-[#EFEAE0] border border-[#E5DFD3] text-[#0B1F3A] text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <RefreshIcon className={`w-3.5 h-3.5 ${isCheckingAiHealth ? 'animate-spin' : ''}`} />
+            <span>{isCheckingAiHealth ? 'Checking…' : 'Check Providers (0 tok)'}</span>
+          </button>
+        </div>
+
+        {aiHealth ? (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {aiHealth.providers.map((p) => {
+              const isHealthy = p.status === 'HEALTHY';
+              const isUnconfigured = p.status === 'UNCONFIGURED';
+              return (
+                <div
+                  key={p.provider}
+                  className={`rounded-xl border p-3 space-y-1 ${
+                    isHealthy
+                      ? 'bg-[#F7F4EE] border-[#E5DFD3]'
+                      : isUnconfigured
+                        ? 'bg-[#F7F4EE]/60 border-[#E5DFD3]'
+                        : 'bg-[#F4E1DC] border-[#A8341F]/40'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold uppercase text-[#0B1F3A]">
+                      {p.provider}
+                    </span>
+                    <span
+                      className={`font-mono text-[9px] font-bold uppercase px-2 py-0.5 rounded border ${
+                        isHealthy
+                          ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]'
+                          : isUnconfigured
+                            ? 'bg-white text-[#64748B] border-[#E5DFD3]'
+                            : 'bg-[#A8341F] text-white border-[#A8341F]'
+                      }`}
+                    >
+                      {p.status}
+                    </span>
+                  </div>
+                  <div className="font-mono text-[11px] font-semibold text-[#0B1F3A] truncate">
+                    {p.frontierModel}
+                  </div>
+                  <p
+                    className={`text-[10px] leading-snug ${
+                      isHealthy || isUnconfigured ? 'text-[#475569]' : 'text-[#A8341F] font-semibold'
+                    }`}
+                  >
+                    {p.message}
+                  </p>
+                  {!isHealthy && !isUnconfigured && (
+                    <p className="font-mono text-[10px] text-[#0B1F3A]">
+                      Env var: <strong>{p.envVar}</strong>
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-xs text-[#64748B]">
+            Checking Gemini, Anthropic, and OpenAI model endpoints (0 tokens)…
+          </p>
+        )}
+
+        {recentProviderAlerts.length > 0 && (
+          <div className="rounded-xl bg-[#FDF2EE] border border-[#D9603B]/40 p-3 text-xs space-y-1">
+            <p className="font-bold text-[#A8341F]">
+              Recent Background Job Failover Warning ({recentProviderAlerts.length})
+            </p>
+            {recentProviderAlerts.map(({ jobId, alert }) => (
+              <p key={`${jobId}-${alert.provider}-${alert.model}`} className="text-[11px] text-[#1E293B]">
+                <span className="font-mono font-bold text-[#A8341F]">[{alert.kind}]</span>{' '}
+                {alert.provider} ({alert.model}): {alert.message}{' '}
+                <Link href={`/cockpit/jobs/${jobId}/`} className="font-semibold text-[#D9603B] hover:underline">
+                  Inspect Job →
+                </Link>
+              </p>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* 1. Live Running Jobs (Antigravity-style Trace) */}
       {activeJobs.length > 0 && (

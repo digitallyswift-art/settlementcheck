@@ -1,0 +1,41 @@
+name: AI Provider Model Health Sentinel
+
+on:
+  schedule:
+    # Every Monday at 07:00 UTC (free 0-token check before weekly guide runs)
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-ai-providers:
+    name: Verify Live AI Models (0 Tokens)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Run 0-Token AI Provider Health Check
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_FRONTIER_MODEL: ${{ vars.GEMINI_FRONTIER_MODEL }}
+          GEMINI_FAST_MODEL: ${{ vars.GEMINI_FAST_MODEL }}
+          ANTHROPIC_FRONTIER_MODEL: ${{ vars.ANTHROPIC_FRONTIER_MODEL }}
+          ANTHROPIC_FAST_MODEL: ${{ vars.ANTHROPIC_FAST_MODEL }}
+          OPENAI_FRONTIER_MODEL: ${{ vars.OPENAI_FRONTIER_MODEL }}
+          OPENAI_FAST_MODEL: ${{ vars.OPENAI_FAST_MODEL }}
+        run: npx tsx scripts/sentinel/check-ai-providers.ts

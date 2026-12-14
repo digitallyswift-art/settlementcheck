@@ -474,8 +474,8 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
                 onChange={(e) => setProvider(e.target.value as 'auto' | 'gemini' | 'anthropic')}
                 className="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-white border border-[#E5DFD3] text-xs font-semibold text-[#0B1F3A]"
               >
-                <option value="auto">Auto (Gemini 2.5 Pro)</option>
-                <option value="gemini">Gemini 2.5 Pro</option>
+                <option value="auto">Auto (Gemini 3.8 Flash)</option>
+                <option value="gemini">Gemini 3.8 Flash</option>
                 <option value="anthropic">Claude Sonnet</option>
               </select>
             </div>
@@ -647,8 +647,8 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
                 onChange={(e) => setProvider(e.target.value as 'auto' | 'gemini' | 'anthropic')}
                 className="px-2.5 py-1.5 rounded-lg bg-white border border-[#E5DFD3] text-xs font-semibold text-[#0B1F3A]"
               >
-                <option value="auto">Model: Auto (Gemini 2.5 Pro)</option>
-                <option value="gemini">Model: Gemini 2.5 Pro</option>
+                <option value="auto">Model: Auto (Gemini 3.8 Flash)</option>
+                <option value="gemini">Model: Gemini 3.8 Flash</option>
                 <option value="anthropic">Model: Claude Sonnet</option>
               </select>
             </div>
