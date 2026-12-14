@@ -23,4 +23,4 @@
 ## Learned Candidate Rules (From Human PR Diffs)
 - **[2026-12-13 · Founder Preview Audit]**: Always render inline internal links as Markdown `[anchor text](/path/)` (never bare `/guides/.../` strings), enforce strict British `-ise/-ising/-ised` spellings (`formalising`, `categorised`, `recognised`), avoid banned buzzwords (`leverage`, `reach out`), and keep raw `title` to 32–38 chars so `title | SettlementCheck` renders under the 580px SERP guard.
 
-- [2026-12-14 · Founder Preference (work-out-my-redundancy-pay)]: The guide content is extremely thin. There are no internal links to other relevant redundancy resources that may be genuinely useful for a user with a redundancy intent. The calculator used in the guide has a headline "C
+- [2026-12-14 · Founder Preference (work-out-my-redundancy-pay)]: Avoid thin guides; include substantive worked UK examples and relevant inline internal links for the user's exact intent. Align embedded calculator headlines and CTAs to redundancy pay on redundancy guides, and never add filler "Refer to Act X, Section Y" callouts without substance.
