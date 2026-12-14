@@ -265,6 +265,23 @@ export default function InlineSolicitorIntakeCard({
               sessionStorage.getItem('sc_canary_mode') === '1'))
       )
 
+      let firstLandingPath: string | null = null
+      let firstGuidePath: string | null = null
+      if (typeof window !== 'undefined') {
+        try {
+          firstLandingPath = sessionStorage.getItem('sc_first_landing_path')
+          firstGuidePath = sessionStorage.getItem('sc_first_guide_path')
+          if (!firstGuidePath && document.referrer) {
+            const refUrl = new URL(document.referrer)
+            if (refUrl.origin === window.location.origin && refUrl.pathname.startsWith('/guides/') && refUrl.pathname !== '/guides/') {
+              firstGuidePath = refUrl.pathname.endsWith('/') ? refUrl.pathname : `${refUrl.pathname}/`
+            }
+          }
+        } catch {
+          // Non-fatal: sessionStorage or referrer unavailable
+        }
+      }
+
       const payload: Record<string, unknown> = {
         firstName: name.trim(),
         email: email.trim().toLowerCase(),
@@ -278,6 +295,14 @@ export default function InlineSolicitorIntakeCard({
         consent: true,
         gdpr_consent: true,
         sourceUrl: effectiveSourceUrl,
+        ...(firstLandingPath || firstGuidePath
+          ? {
+              benchmarkData: {
+                ...(firstLandingPath ? { firstLandingPath } : {}),
+                ...(firstGuidePath ? { firstGuidePath } : {}),
+              },
+            }
+          : {}),
         ...(isCanarySubmission ? { isTest: true } : {}),
       }
 

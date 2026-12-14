@@ -694,6 +694,200 @@ assert(
   'Shadow-mode comparison returns both legacy and portfolio picks alongside own-data CTR curve'
 );
 
+// 10. Phase 2 Agentic Learning Loop, Commercial Attribution & Compaction Invariants
+console.log('\n--- 10. Phase 2 Commercial Learning Loop & Memory Compaction Invariants ---');
+
+const {
+  aggregateVerifiedLeadsByGuide,
+  classifyLaunchCohortOutcome,
+  extractAttributedGuidePath,
+  isVerifiedCommercialLead,
+} = await import('../../lib/agentic-engine/services/cohort-commercial-classifier.ts');
+const { Graph2MemoryService } = await import('../../lib/agentic-engine/services/graph2-memory-service.ts');
+const { compareGuideDrafts } = await import('../../lib/agentic-engine/services/draft-semantic-diff.ts');
+const { verifyRenderedGuideBundle } = await import('../../lib/agentic-engine/services/guide-bundle-verifier.ts');
+
+// Test 10A: First-touch guide attribution & verified non-test lead filtering
+const leadRows = [
+  {
+    email: 'employee1@gmail.com',
+    email_verified: true,
+    source_url: '/results/?salary=50000',
+    benchmark_data: { firstGuidePath: '/guides/garden-leave-uk/', firstLandingPath: '/guides/garden-leave-uk/' },
+  },
+  {
+    email: 'employee2@outlook.com',
+    email_verified: false, // unverified -> must exclude
+    source_url: '/guides/garden-leave-uk/',
+    benchmark_data: null,
+  },
+  {
+    email: 'canary+test@gmail.com',
+    email_verified: true,
+    source_url: '/guides/garden-leave-uk/',
+    benchmark_data: { isTest: true }, // test/canary -> must exclude
+  },
+];
+const leadCounts = aggregateVerifiedLeadsByGuide(leadRows);
+assert(
+  isVerifiedCommercialLead(leadRows[0]) &&
+    !isVerifiedCommercialLead(leadRows[1]) &&
+    !isVerifiedCommercialLead(leadRows[2]) &&
+    extractAttributedGuidePath(leadRows[0]) === '/guides/garden-leave-uk/' &&
+    leadCounts.get('/guides/garden-leave-uk/') === 1,
+  'First-touch guide attribution prioritises firstGuidePath and excludes unverified/test leads'
+);
+
+// Test 10B: Loop 3 3-tier commercial classifier (prevents small-sample poisoning & null vs 0 GA4 confusion)
+const winnerVerdict = classifyLaunchCohortOutcome({
+  ageDays: 28,
+  impressions: 90,
+  clicks: 4,
+  calcStarts: 1,
+  verifiedLeads: 1,
+});
+const incubatingVerdict = classifyLaunchCohortOutcome({
+  ageDays: 28,
+  impressions: 40,
+  clicks: 2,
+  calcStarts: 0,
+  verifiedLeads: 0,
+});
+const nullGa4Day60Verdict = classifyLaunchCohortOutcome({
+  ageDays: 60,
+  impressions: 300,
+  clicks: 15,
+  calcStarts: null, // GA4 unavailable -> must NOT falsely mark underperformer
+  verifiedLeads: 0,
+});
+const confirmedUnderperformerVerdict = classifyLaunchCohortOutcome({
+  ageDays: 60,
+  impressions: 240,
+  clicks: 12,
+  calcStarts: 0,
+  verifiedLeads: 0,
+});
+assert(
+  winnerVerdict.tier === 'CONFIRMED_WINNER' &&
+    winnerVerdict.shouldDistillMemory === true &&
+    incubatingVerdict.tier === 'INCUBATING' &&
+    incubatingVerdict.shouldDistillMemory === false &&
+    nullGa4Day60Verdict.tier === 'CONFIRMED_WINNER' &&
+    confirmedUnderperformerVerdict.tier === 'CONFIRMED_UNDERPERFORMER' &&
+    confirmedUnderperformerVerdict.shouldDistillMemory === true,
+  'Loop 3 3-tier classifier promotes verified commercial winners, defers small-sample incubating cohorts, and distinguishes null vs 0 GA4 data'
+);
+
+// Test 10C: winningPatterns is ACTIVE_FILTERED and injected into discovery, researcher & drafter prompts
+const memDetails = Graph2MemoryService.readMemoryFileDetails();
+const wpDetail = memDetails.files.find((f) => f.key === 'winningPatterns');
+const mockMemory = {
+  loadedAt: new Date().toISOString(),
+  memoryDir: '',
+  program: '- Primary metric: verified leads and calculator starts.',
+  editorialPlaybook: '- Keep opening calm and UK-specific.',
+  legalLessons: '- Cite ERA 1996 s.203 accurately.',
+  winningPatterns: '- [archetype=SCENARIO_GUIDE] Garden leave worked tables drove high calculator starts.',
+  topicDecisions: '',
+  workflowPostmortems: '',
+  estimatedTokens: { program: 10, editorialPlaybook: 10, legalLessons: 10, winningPatterns: 15, topicDecisions: 0, workflowPostmortems: 0 },
+  budgetWarnings: [],
+};
+const discoveryCtx = Graph2MemoryService.formatPromptContext(mockMemory, 'discovery', { topicKeywords: ['garden', 'leave'] });
+const researcherCtx = Graph2MemoryService.formatPromptContext(mockMemory, 'researcher', { topicKeywords: ['garden', 'leave'] });
+const drafterCtx = Graph2MemoryService.formatPromptContext(mockMemory, 'drafter', { topicKeywords: ['garden', 'leave'] });
+assert(
+  wpDetail?.injectionPolicy === 'ACTIVE_FILTERED' &&
+    discoveryCtx.includes('EMPIRICAL PATTERNS') &&
+    researcherCtx.includes('EMPIRICAL PATTERNS') &&
+    drafterCtx.includes('EMPIRICAL PATTERNS'),
+  'winningPatterns is ACTIVE_FILTERED and injected into discovery, researcher, and drafter prompts'
+);
+
+// Test 10D: Memory compaction orders newest dated sections FIRST, deduplicates, and stays within budget
+const bloatedMemory = [
+  '# Winning & Losing Patterns',
+  '> Governance: Auto-Digest PR only.',
+  '',
+  '## 2026-01-01 · Oldest Lesson',
+  '- Old lesson bullet that should be dropped when budget is tight. ' + 'x'.repeat(1000),
+  '',
+  '## 2026-06-15 · Duplicate Heading',
+  '- Duplicate bullet line.',
+  '- Duplicate bullet line.',
+  '',
+  '## 2026-12-10 · Duplicate Heading',
+  '- Newer duplicate heading wins.',
+  '',
+  '## 2026-12-14 · Brand New Lesson',
+  '- Fresh commercial winner insight must appear first.',
+].join('\n');
+const compacted = Graph2MemoryService.compactMarkdownToBudget(bloatedMemory, 240);
+assert(
+  compacted.content.includes('Brand New Lesson') &&
+    compacted.content.includes('Newer duplicate heading wins') &&
+    compacted.content.indexOf('Brand New Lesson') < compacted.content.indexOf('Newer duplicate heading wins') &&
+    !compacted.content.includes('Oldest Lesson') &&
+    compacted.duplicatesRemoved >= 1 &&
+    compacted.sectionsDropped >= 1,
+  'Memory compaction preserves newest lessons at top, deduplicates repeated headings/bullets, and drops oldest entries over budget'
+);
+
+// Test 10E: Semantic draft.json differ returns 0 when untouched and extracts field-level lessons on edit
+const sampleDraft = {
+  title: 'Garden Leave Settlement Agreement UK',
+  metaDescription: 'Check your garden leave rights and statutory baseline.',
+  h1: 'Garden Leave in a UK Settlement Agreement',
+  answerFirstSummary: 'Long original summary explaining garden leave notice pay and contractual terms in full detail for UK employees.',
+  keyTakeaways: ['Takeaway 1', 'Takeaway 2'],
+  sections: [{ id: 's1', heading: 'What is garden leave?', paragraphs: ['Para 1'] }],
+  faqs: [{ q: 'Do I get paid?', a: 'Yes, full contractual pay.' }],
+  internalLinks: [{ href: '/calculator/', label: 'Calculator', context: 'Check your baseline' }],
+};
+const untouchedDiff = compareGuideDrafts(sampleDraft, sampleDraft, 'SCENARIO_GUIDE');
+const editedDraft = {
+  ...sampleDraft,
+  answerFirstSummary: 'Tighter summary.',
+  faqs: [{ q: 'Do I get paid?', a: 'Yes, you receive full pay and benefits during garden leave.' }],
+};
+const editedDiff = compareGuideDrafts(sampleDraft, editedDraft, 'SCENARIO_GUIDE');
+assert(
+  untouchedDiff.distance === 0 &&
+    untouchedDiff.changedFields.length === 0 &&
+    editedDiff.distance > 0 &&
+    editedDiff.changedFields.includes('answerFirstSummary') &&
+    editedDiff.changedFields.includes('faqs') &&
+    editedDiff.editorialLessons.some((l) => l.includes('answerFirstSummary')),
+  'Semantic draft.json differ scores 0 on untouched drafts and extracts field-level lessons on human edits'
+);
+
+// Test 10F: In-graph verifyRenderedGuideBundle catches missing trailing slashes & unknown routes
+const mockSiteIndex = [{ canonicalRoute: '/guides/garden-leave-uk/', slug: 'garden-leave-uk', category: 'guide', title: 'Garden Leave', h1: 'Garden Leave', h2Headings: [], existingFaqQuestions: [], isNoIndex: false }];
+const badBundle = {
+  slug: 'test-guide-uk',
+  canonicalUrl: 'https://settlementcheck.co.uk/guides/test-guide-uk/',
+  pageRelativePath: 'app/guides/test-guide-uk/page.tsx',
+  registryRelativePath: 'data/guides/test-guide-uk.json',
+  draftRelativePath: 'data/guides/test-guide-uk.draft.json',
+  pageTsx: `export default function TestGuidePage() { return <main><a href="/calculator">No slash</a><a href="/guides/non-existent-route/">Broken</a><span>https://settlementcheck.co.uk/guides/test-guide-uk/</span></main>; }`,
+  registryJson: '{}',
+  draftJson: '{}',
+};
+const goodBundle = {
+  ...badBundle,
+  pageTsx: `export default function TestGuidePage() { return <main><a href="/calculator/">OK</a><a href="/guides/garden-leave-uk/">OK2</a><span>https://settlementcheck.co.uk/guides/test-guide-uk/</span></main>; }`,
+};
+const badVerify = verifyRenderedGuideBundle(badBundle, mockSiteIndex);
+const goodVerify = verifyRenderedGuideBundle(goodBundle, mockSiteIndex);
+assert(
+  !badVerify.passed &&
+    badVerify.errors.length >= 2 &&
+    badVerify.patchInstructions.length >= 2 &&
+    goodVerify.passed &&
+    goodVerify.errors.length === 0,
+  'In-graph verifyRenderedGuideBundle rejects missing trailing slashes / broken routes with patch instructions and passes valid bundles'
+);
+
 // Summary Report
 console.log('\n====================================================');
 console.log(` Eval Results: ${passedTests}/${totalTests} Passed (${Math.round((passedTests / totalTests) * 100)}%)`);

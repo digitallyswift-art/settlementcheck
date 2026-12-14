@@ -641,4 +641,113 @@ export class GoogleAnalytics4Client {
       events,
     };
   }
+
+  /**
+   * Fetches landing-page-attributed calculator starts & key lead events for `/guides/*`
+   * pages over the specified lookback window.
+   *
+   * Returns `null` (never an empty Map of fake zeros) if GA4 is unconfigured or unreachable,
+   * so callers can distinguish missing telemetry (`null`) from verified zero conversions (`0`).
+   */
+  public static async getGuideCommercialFunnelByLandingPage(
+    days: number = 60
+  ): Promise<Map<string, { calcStarts: number; keyEvents: number }> | null> {
+    if (!this.isConfigured()) {
+      return null;
+    }
+
+    const propId = this.getPropertyId();
+    if (!propId) return null;
+
+    try {
+      const token = await this.getAccessToken();
+      const endpoint = `https://analyticsdata.googleapis.com/v1beta/properties/${propId}:runReport`;
+      const startDate = `${days}daysAgo`;
+      const endDate = 'yesterday';
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          dateRanges: [{ startDate, endDate }],
+          dimensions: [
+            { name: 'landingPagePlusQueryString' },
+            { name: 'eventName' },
+          ],
+          metrics: [{ name: 'totalUsers' }, { name: 'eventCount' }],
+          dimensionFilter: {
+            andGroup: {
+              expressions: [
+                {
+                  filter: {
+                    fieldName: 'landingPagePlusQueryString',
+                    stringFilter: {
+                      matchType: 'BEGINS_WITH',
+                      value: '/guides/',
+                      caseSensitive: false,
+                    },
+                  },
+                },
+                {
+                  filter: {
+                    fieldName: 'eventName',
+                    inListFilter: {
+                      values: [
+                        'calc_step_viewed',
+                        'calc_completed',
+                        'calculator_start',
+                        'generate_lead',
+                        'qualify_lead',
+                        'lead_completed',
+                      ],
+                    },
+                  },
+                },
+              ],
+            },
+          },
+          limit: 500,
+        }),
+      });
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        console.warn(`[GA4] getGuideCommercialFunnelByLandingPage failed (${res.status}): ${errText}`);
+        return null;
+      }
+
+      const data = await res.json();
+      const map = new Map<string, { calcStarts: number; keyEvents: number }>();
+
+      const calcEvents = new Set(['calc_step_viewed', 'calc_completed', 'calculator_start']);
+      const leadEvents = new Set(['generate_lead', 'qualify_lead', 'lead_completed']);
+
+      for (const row of data?.rows || []) {
+        const rawLanding = String(row.dimensionValues?.[0]?.value || '');
+        const eventName = String(row.dimensionValues?.[1]?.value || '');
+        const totalUsers = parseInt(row.metricValues?.[0]?.value || '0', 10) || 0;
+
+        const cleanPath = rawLanding.split('?')[0].split('#')[0].toLowerCase();
+        const normPath = cleanPath.endsWith('/') ? cleanPath : `${cleanPath}/`;
+        if (!/^\/guides\/[a-z0-9-]+\/$/.test(normPath)) continue;
+
+        const cur = map.get(normPath) || { calcStarts: 0, keyEvents: 0 };
+        if (calcEvents.has(eventName)) {
+          // Use max unique users across calc events so multi-step progression isn't double-counted
+          cur.calcStarts = Math.max(cur.calcStarts, totalUsers);
+        } else if (leadEvents.has(eventName)) {
+          cur.keyEvents = Math.max(cur.keyEvents, totalUsers);
+        }
+        map.set(normPath, cur);
+      }
+
+      return map;
+    } catch (err) {
+      console.warn('[GA4] getGuideCommercialFunnelByLandingPage exception:', err);
+      return null;
+    }
+  }
 }

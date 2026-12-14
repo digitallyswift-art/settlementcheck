@@ -31,29 +31,41 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      - name: Collect PR Changed Files
-        id: pr_files
+      - name: Collect PR Metadata (Changed Files, First Agent Commit SHA & Rejection Reason)
+        id: pr_meta
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          FILES=$(gh pr view "${{ github.event.pull_request.number }}" --json files --jq '[.files[].path] | join(",")')
-          echo "changed_files=$FILES" >> "$GITHUB_OUTPUT"
+          PR_NUM="${{ github.event.pull_request.number }}"
+          FILES=$(gh pr view "$PR_NUM" --json files --jq '[.files[].path] | join(",")')
+          FIRST_COMMIT=$(gh pr view "$PR_NUM" --json commits --jq '.commits[0].oid // ""')
+          # Pull latest non-empty human review or PR comment for rejection learning
+          REJECT_COMMENT=$(gh pr view "$PR_NUM" --json reviews,comments --jq '[(.reviews[]? | select(.body != "" and (.author.login | test("bot$") | not)) | .body), (.comments[]? | select(.body != "" and (.author.login | test("bot$") | not)) | .body)] | last // ""' | tr '\n\r' ' ' | cut -c1-300)
 
-      - name: Execute Loop 2 Learner (Day 0 Cohort + IndexNow + Diff Digest)
+          echo "changed_files=$FILES" >> "$GITHUB_OUTPUT"
+          echo "agent_first_sha=$FIRST_COMMIT" >> "$GITHUB_OUTPUT"
+          echo "reject_reason=$REJECT_COMMENT" >> "$GITHUB_OUTPUT"
+
+      - name: Execute Loop 2 Learner (Day 0 Cohort + IndexNow + Semantic Diff Digest)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
           PR_MERGED: ${{ github.event.pull_request.merged }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-          AGENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          AGENT_BASE_SHA: ${{ steps.pr_meta.outputs.agent_first_sha }}
           MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
-          CHANGED_FILES: ${{ steps.pr_files.outputs.changed_files }}
+          CHANGED_FILES: ${{ steps.pr_meta.outputs.changed_files }}
+          REJECT_REASON: ${{ steps.pr_meta.outputs.reject_reason }}
         run: |
           if [ "${{ github.event.pull_request.merged }}" = "true" ]; then
             npx tsx scripts/sentinel/run-graph2-post-pr-learner.ts --merged --pr-url="$PR_URL" --base-sha="$AGENT_BASE_SHA" --merge-sha="$MERGE_SHA" --changed-files="$CHANGED_FILES"
           else
-            npx tsx scripts/sentinel/run-graph2-post-pr-learner.ts --rejected --pr-url="$PR_URL" --changed-files="$CHANGED_FILES"
+            if [ -n "$REJECT_REASON" ]; then
+              npx tsx scripts/sentinel/run-graph2-post-pr-learner.ts --rejected --pr-url="$PR_URL" --changed-files="$CHANGED_FILES" --reason="$REJECT_REASON"
+            else
+              npx tsx scripts/sentinel/run-graph2-post-pr-learner.ts --rejected --pr-url="$PR_URL" --changed-files="$CHANGED_FILES"
+            fi
           fi
 
       - name: Open Lightweight Auto-Digest PR (Memory Governance)

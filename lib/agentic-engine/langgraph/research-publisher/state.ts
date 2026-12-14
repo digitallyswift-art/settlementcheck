@@ -17,6 +17,7 @@ import type {
   EditorialCriticVerdict,
   GuideArchetype,
   GuideDraftDocument,
+  GuidePatchInstruction,
   GuideResearchBrief,
   LongFormGuideAuditResult,
   SeoTopicQueueRecord,
@@ -108,6 +109,10 @@ export const TopicPublisherSubgraphState = Annotation.Root({
     reducer: (_, right) => right,
     default: () => 1,
   }),
+  maxVerifyRetries: Annotation<number>({
+    reducer: (_, right) => right,
+    default: () => 1,
+  }),
   dryRun: Annotation<boolean>({
     reducer: (_, right) => right,
     default: () => true,
@@ -150,9 +155,21 @@ export const TopicPublisherSubgraphState = Annotation.Root({
     reducer: (_, right) => right,
     default: () => 0,
   }),
-  lastPatchSource: Annotation<'deterministic' | 'critic' | null>({
+  verifyPatchAttempts: Annotation<number>({
+    reducer: (_, right) => right,
+    default: () => 0,
+  }),
+  lastPatchSource: Annotation<'deterministic' | 'critic' | 'verify' | null>({
     reducer: (_, right) => right,
     default: () => null,
+  }),
+  verifyErrors: Annotation<string[]>({
+    reducer: (_, right) => right,
+    default: () => [],
+  }),
+  verifyPatchInstructions: Annotation<GuidePatchInstruction[]>({
+    reducer: (_, right) => right,
+    default: () => [],
   }),
   branchError: Annotation<string | null>({
     reducer: (_, right) => right,
@@ -199,6 +216,10 @@ export const ResearchPublisherParentState = Annotation.Root({
     default: () => 2,
   }),
   maxCriticRetries: Annotation<number>({
+    reducer: (_, right) => right,
+    default: () => 1,
+  }),
+  maxVerifyRetries: Annotation<number>({
     reducer: (_, right) => right,
     default: () => 1,
   }),
