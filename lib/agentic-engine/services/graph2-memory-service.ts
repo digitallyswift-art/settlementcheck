@@ -11,6 +11,7 @@
  */
 
 import path from 'path';
+import type { SeoTopicQueueRecord } from '../types';
 import { SafeFs } from './safe-fs';
 
 export type Graph2MemoryFileKey =
@@ -30,6 +31,8 @@ export interface Graph2MemorySnapshot {
   winningPatterns: string;
   topicDecisions: string;
   workflowPostmortems: string;
+  /** Auto-learned Loop 1 compliance/critic failure traps fetched from Supabase seo_topic_queue (read-only guidance, never overrides program.md) */
+  recentComplianceFailures?: string;
   estimatedTokens: Record<Graph2MemoryFileKey, number>;
   budgetWarnings: string[];
 }
@@ -196,9 +199,53 @@ export class Graph2MemoryService {
       winningPatterns: contents.winningPatterns,
       topicDecisions: contents.topicDecisions,
       workflowPostmortems: contents.workflowPostmortems,
+      recentComplianceFailures: '',
       estimatedTokens,
       budgetWarnings,
     };
+  }
+
+  /**
+   * Builds bounded, deduplicated markdown bullets from recent `FAILED_COMPLIANCE`
+   * rows in `seo_topic_queue` so Loop 1 failures automatically inform future drafts
+   * across ephemeral GitHub Actions runners without manual `.md` editing.
+   */
+  public static buildComplianceFailureBullets(
+    queueRecords: SeoTopicQueueRecord[],
+    maxLessons = 8
+  ): string {
+    if (!Array.isArray(queueRecords) || queueRecords.length === 0) return '';
+
+    const failed = queueRecords
+      .filter(
+        (r) =>
+          r.status === 'FAILED_COMPLIANCE' &&
+          typeof r.decision_reason === 'string' &&
+          r.decision_reason.trim().length >= 16
+      )
+      .sort((a, b) => {
+        const aMs = new Date(a.updated_at || a.created_at || 0).getTime();
+        const bMs = new Date(b.updated_at || b.created_at || 0).getTime();
+        return bMs - aMs;
+      });
+
+    const seen = new Set<string>();
+    const bullets: string[] = [];
+
+    for (const row of failed) {
+      const cleaned = (row.decision_reason || '')
+        .replace(/[\r\n]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 220);
+      const normKey = cleaned.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (!normKey || seen.has(normKey)) continue;
+      seen.add(normKey);
+      bullets.push(`- [Compliance Trap · ${row.slug}]: ${cleaned}`);
+      if (bullets.length >= maxLessons) break;
+    }
+
+    return bullets.join('\n');
   }
 
   /**
@@ -245,7 +292,19 @@ export class Graph2MemoryService {
         if (playbook) sections.push(`=== EDITORIAL PLAYBOOK (filtered) ===\n${playbook}`);
       }
 
-      return truncateToTokenBudget(sections.join('\n\n'), 500);
+      if (
+        (role === 'researcher' || role === 'drafter' || role === 'critic') &&
+        memory.recentComplianceFailures
+      ) {
+        const traps = extractRelevantBullets(memory.recentComplianceFailures, keywords, 120);
+        if (traps) {
+          sections.push(
+            `=== RECENT COMPLIANCE & CRITIC TRAPS (AUTO-LEARNED — DO NOT OVERRIDE program.md) ===\n${traps}`
+          );
+        }
+      }
+
+      return truncateToTokenBudget(sections.join('\n\n'), 600);
     }
 
     // Full mode (explicitly requested only)
@@ -281,6 +340,15 @@ export class Graph2MemoryService {
       if (memory.editorialPlaybook) {
         sections.push(`=== EDITORIAL PLAYBOOK (editorial-playbook.md) ===\n${memory.editorialPlaybook}`);
       }
+    }
+
+    if (
+      (role === 'researcher' || role === 'drafter' || role === 'critic') &&
+      memory.recentComplianceFailures
+    ) {
+      sections.push(
+        `=== RECENT COMPLIANCE & CRITIC TRAPS (AUTO-LEARNED — DO NOT OVERRIDE program.md) ===\n${truncateToTokenBudget(memory.recentComplianceFailures, 200)}`
+      );
     }
 
     return sections.join('\n\n');
