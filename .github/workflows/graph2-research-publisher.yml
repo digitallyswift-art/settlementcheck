@@ -33,6 +33,16 @@ on:
         required: false
         type: string
         default: 'auto'
+      resume_thread_id:
+        description: 'Optional failed Graph 2 thread_id to resume from its saved Supabase checkpoint (skips completed steps)'
+        required: false
+        type: string
+        default: ''
+      guidance:
+        description: 'Optional editorial/statutory guidance injected into the resumed Step 5 patch'
+        required: false
+        type: string
+        default: ''
 
 jobs:
   publish-new-guide-pr:
@@ -83,6 +93,8 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           COCKPIT_JOB_ID: ${{ inputs.job_id }}
           COCKPIT_PROVIDER: ${{ inputs.provider }}
+          COCKPIT_RESUME_THREAD_ID: ${{ inputs.resume_thread_id }}
+          COCKPIT_RESUME_GUIDANCE: ${{ inputs.guidance }}
           AI_MAX_CONCURRENCY: '2'
         run: |
           if [ -n "${{ inputs.job_id }}" ]; then

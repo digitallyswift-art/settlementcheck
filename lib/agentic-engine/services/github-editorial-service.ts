@@ -543,6 +543,8 @@ export class GithubEditorialService {
     maxTopics?: number;
     jobId?: string;
     provider?: string;
+    resumeThreadId?: string;
+    guidance?: string;
   }): Promise<{ ok: boolean; error?: string; statusCode?: number }> {
     const { token, repo, canControl } = getGithubEditorialConfig();
     if (!canControl) {
@@ -561,6 +563,8 @@ export class GithubEditorialService {
     if (options?.query?.trim()) inputs.query = options.query.trim();
     if (options?.jobId?.trim()) inputs.job_id = options.jobId.trim();
     if (options?.provider?.trim()) inputs.provider = options.provider.trim();
+    if (options?.resumeThreadId?.trim()) inputs.resume_thread_id = options.resumeThreadId.trim();
+    if (options?.guidance?.trim()) inputs.guidance = options.guidance.trim().slice(0, 500);
 
     try {
       const res = await fetch(

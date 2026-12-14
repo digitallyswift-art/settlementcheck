@@ -894,8 +894,12 @@ console.log('\n[11] Phase 3 Durability, Graph 4, Prompt Caching & Trajectory Eva
 const { Annotation, Command, END, interrupt, START, StateGraph } = await import('@langchain/langgraph');
 const {
   InMemoryCheckpointTableAdapter,
+  loadGraph2SubgraphResumeState,
   SupabaseCheckpointSaver,
 } = await import('../../lib/agentic-engine/langgraph/checkpointers/supabase-checkpointer.ts');
+const { runGraph2ResearchPublisher } = await import(
+  '../../lib/agentic-engine/langgraph/research-publisher/research-publisher-graph.ts'
+);
 const { executeCaseDossierGraph } = await import(
   '../../lib/agentic-engine/langgraph/case-dossier/case-dossier-graph.ts'
 );
@@ -1107,6 +1111,119 @@ const { estimateAiCostUsd } = await import('../../lib/ai/gateway.ts');
       Math.abs(geminiCachedCost - 0.075) < 0.001,
     'estimateAiCostUsd accurately bills Anthropic cache reads (0.10x), cache writes (1.25x), and Gemini cached reads (0.25x)'
   );
+}
+
+// Test 11G: Graph 2 Step-5 Checkpoint Resume skips Dedupe/Research/Draft (0 calls) and recovers cleanly
+{
+  const prevProvider = process.env.DEFAULT_AI_PROVIDER;
+  process.env.DEFAULT_AI_PROVIDER = 'mock';
+  try {
+    const resumeTable = new InMemoryCheckpointTableAdapter();
+    const resumeSaver = new SupabaseCheckpointSaver(resumeTable);
+    const failedThreadId = 'graph2_eval_failed_step5';
+    const evalSlug = 'pilon-resume-eval-uk';
+
+    // Run a dry-run seed once to get a realistic mock draft & researchBrief structure, then store
+    // a simulated Step-5 REJECT_TOPIC checkpoint with lastPatchSource=null & criticPatchAttempts=2
+    const seedRun = await runGraph2ResearchPublisher({
+      targetSlug: evalSlug,
+      targetQuery: 'pilon settlement agreement tax uk',
+      dryRun: true,
+      skipLiveGovUkFetch: true,
+      checkpointer: resumeSaver,
+      threadId: failedThreadId,
+    });
+    const seedBefore = await loadGraph2SubgraphResumeState(resumeSaver, failedThreadId, evalSlug);
+    assert(
+      Boolean(seedBefore && seedBefore.draft && seedBefore.researchBrief),
+      'Test 11G setup captured real subgraph checkpoint with draft & researchBrief'
+    );
+
+    // Overwrite latest subgraph checkpoint with simulated Step-5 failure (lastPatchSource=null, criticPatchAttempts=2)
+    await resumeSaver.put(
+      {
+        configurable: {
+          thread_id: failedThreadId,
+          checkpoint_ns: seedBefore.sourceCheckpointNs,
+          checkpoint_id: seedBefore.sourceCheckpointId,
+        },
+      },
+      {
+        v: 4,
+        id: 'ffffffff-ffff-6fff-8fff-ffffffffffff',
+        ts: new Date().toISOString(),
+        channel_values: {
+          topic: seedBefore.topic,
+          researchBrief: seedBefore.researchBrief,
+          draft: seedBefore.draft,
+          deterministicAudit: {
+            passed: true,
+            authenticityScore: 96,
+            wordCount: 1200,
+            violations: [],
+            patchInstructions: [],
+          },
+          criticVerdict: {
+            decision: 'REJECT_TOPIC',
+            overallScore: 72,
+            rationale: 'PILON tax treatment wording needs correction under s.402D ITEPA 2003.',
+            patchInstructions: [],
+            legalRiskNotes: ['Clarify contractual and non-contractual PILON under s.402D ITEPA 2003.'],
+            providerUsed: 'mock',
+          },
+          lastPatchSource: null,
+          criticPatchAttempts: 2,
+          patchAttempts: 2,
+          verifyErrors: [],
+          verifyPatchInstructions: [],
+        },
+        channel_versions: {},
+        versions_seen: {},
+      },
+      { source: 'loop', step: 9, parents: {} }
+    );
+
+    const extracted = await loadGraph2SubgraphResumeState(resumeSaver, failedThreadId, evalSlug);
+    const executedNodes = [];
+    const resumedSummary = await runGraph2ResearchPublisher({
+      targetSlug: evalSlug,
+      dryRun: true,
+      skipLiveGovUkFetch: true,
+      checkpointer: resumeSaver,
+      resumeFromThreadId: failedThreadId,
+      humanGuidance: 'Ensure PILON tax treatment cites s.402D ITEPA 2003 accurately.',
+      onNodeUpdate: ({ node }) => {
+        executedNodes.push(node);
+      },
+    });
+
+    const dedupeCalls = executedNodes.filter((n) => n === 'dedupe_check').length;
+    const researchCalls = executedNodes.filter((n) => n === 'research_topic').length;
+    const draftCalls = executedNodes.filter((n) => n === 'draft_guide').length;
+    const patchCalls = executedNodes.filter((n) => n === 'patch_draft_fields').length;
+    const gateCalls = executedNodes.filter((n) => n === 'compliance_and_critic_gate').length;
+
+    assert(
+      Boolean(seedRun) &&
+        extracted?.resumeStage === 'step5_patch' &&
+        extracted?.inferredPatchSource === 'critic' &&
+        dedupeCalls === 0 &&
+        researchCalls === 0 &&
+        draftCalls === 0 &&
+        patchCalls >= 1 &&
+        gateCalls >= 1 &&
+        resumedSummary.resumedFromThreadId === failedThreadId &&
+        resumedSummary.resumeStage === 'step5_patch' &&
+        resumedSummary.runId !== failedThreadId,
+      `Graph 2 Step-5 checkpoint resume skips Dedupe/Research/Draft (0/0/0), infers critic patch source on REJECT_TOPIC, resets retry budget, and writes to a fresh linked thread (nodes=${executedNodes.join('->')})`
+    );
+  } finally {
+    if (prevProvider === undefined) {
+      delete process.env.DEFAULT_AI_PROVIDER;
+    } else {
+      process.env.DEFAULT_AI_PROVIDER = prevProvider;
+    }
+  }
 }
 
 // Summary Report

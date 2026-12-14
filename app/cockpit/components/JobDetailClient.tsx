@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/firebase/auth-context';
 import type {
   CockpitCheckpointSummary,
   CockpitJobRecord,
@@ -23,9 +25,15 @@ function formatShortTime(iso: string): string {
 }
 
 export default function JobDetailClient({ jobId }: { jobId: string }) {
+  const router = useRouter();
+  const { getIdToken } = useAuth();
   const [job, setJob] = useState<CockpitJobRecord | null>(null);
   const [checkpoints, setCheckpoints] = useState<CockpitCheckpointSummary | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [resumeGuidance, setResumeGuidance] = useState('');
+  const [resumeProvider, setResumeProvider] = useState<'auto' | 'gemini' | 'anthropic' | 'openai'>('auto');
+  const [isResuming, setIsResuming] = useState(false);
+  const [resumeError, setResumeError] = useState<string | null>(null);
 
   const handleCopy = (value: string) => {
     if (!value || typeof navigator === 'undefined' || !navigator.clipboard) return;
@@ -33,6 +41,40 @@ export default function JobDetailClient({ jobId }: { jobId: string }) {
       setCopiedId(value);
       window.setTimeout(() => setCopiedId((prev) => (prev === value ? null : prev)), 1800);
     }).catch(() => {});
+  };
+
+  const handleResumeFromCheckpoint = async () => {
+    if (!job || isResuming) return;
+    setIsResuming(true);
+    setResumeError(null);
+    try {
+      const token = await getIdToken();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch(`/api/cockpit/jobs/${encodeURIComponent(job.id)}/resume/`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          guidance: resumeGuidance.trim() || undefined,
+          provider: resumeProvider,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data?.activeJobId) {
+        router.push(`/cockpit/jobs/${data.activeJobId}/`);
+        return;
+      }
+      if (!res.ok || !data?.success || !data?.job?.id) {
+        setResumeError(data?.error || `Resume failed (HTTP ${res.status}).`);
+        return;
+      }
+      router.push(`/cockpit/jobs/${data.job.id}/`);
+    } catch (err: any) {
+      setResumeError(err?.message || 'Network error while resuming from checkpoint.');
+    } finally {
+      setIsResuming(false);
+    }
   };
 
   const promptCache = (job?.metadata?.promptCache ?? null) as Partial<CockpitPromptCacheSummary> | null;
@@ -45,6 +87,20 @@ export default function JobDetailClient({ jobId }: { jobId: string }) {
   const checkpointerMode =
     checkpoints?.mode ||
     (job?.metadata?.checkpointerMode === 'memory' ? 'memory' : threadId ? 'supabase' : null);
+  const resumedFromJobId =
+    typeof job?.metadata?.resumedFromJobId === 'string' ? job.metadata.resumedFromJobId : null;
+  const resumedFromThreadId =
+    typeof job?.metadata?.resumedFromThreadId === 'string' ? job.metadata.resumedFromThreadId : null;
+  const step5History = Array.isArray(job?.metadata?.step5History)
+    ? (job.metadata.step5History as string[])
+    : [];
+  const canResumeFromCheckpoint = Boolean(
+    job &&
+      job.job_type === 'GRAPH2_DRAFT' &&
+      (job.status === 'FAILED' || job.status === 'TIMED_OUT') &&
+      threadId &&
+      checkpointerMode === 'supabase'
+  );
 
   return (
     <div className="space-y-5">
@@ -53,7 +109,17 @@ export default function JobDetailClient({ jobId }: { jobId: string }) {
           <Link href="/cockpit/" className="text-xs font-semibold text-[#D9603B] hover:underline">
             ← Back to Overview
           </Link>
-          <h1 className="font-serif text-2xl font-bold text-[#0B1F3A]">Live Job Inspector</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-serif text-2xl font-bold text-[#0B1F3A]">Live Job Inspector</h1>
+            {resumedFromJobId && (
+              <Link
+                href={`/cockpit/jobs/${resumedFromJobId}/`}
+                className="font-mono text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-[#FDF2EE] text-[#D9603B] border border-[#F3C4B5] hover:underline"
+              >
+                Resumed from {resumedFromThreadId || resumedFromJobId.slice(0, 8)} →
+              </Link>
+            )}
+          </div>
         </div>
 
         {job?.slug && (
@@ -75,6 +141,90 @@ export default function JobDetailClient({ jobId }: { jobId: string }) {
           }
         }}
       />
+
+      {canResumeFromCheckpoint && (
+        <section className="rounded-2xl bg-white border-2 border-[#D9603B]/40 p-4 sm:p-5 space-y-4 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded bg-[#FDF2EE] text-[#D9603B] border border-[#F3C4B5]">
+                  Checkpoint Resume Ready
+                </span>
+                <span className="font-mono text-[10px] text-[#64748B]">
+                  Thread {threadId}
+                </span>
+              </div>
+              <h2 className="font-serif text-base font-bold text-[#0B1F3A]">
+                Resume &amp; Fix from Step 5 (Skip Research &amp; Drafting)
+              </h2>
+              <p className="text-xs text-[#475569] leading-relaxed max-w-2xl">
+                Steps 2–4 (Dedupe, GOV.UK Research &amp; Guide Draft) are already saved in Supabase Postgres.
+                Resuming loads the saved draft directly into Step 5 to fix only the blocking compliance issue — 0 tokens re-spent on earlier steps.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_220px] gap-3">
+            <div className="space-y-1">
+              <label
+                htmlFor="resume-guidance-input"
+                className="block font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[#0B1F3A]"
+              >
+                Optional Founder / Statutory Guidance
+              </label>
+              <input
+                id="resume-guidance-input"
+                type="text"
+                maxLength={500}
+                value={resumeGuidance}
+                onChange={(e) => setResumeGuidance(e.target.value)}
+                placeholder="e.g. Clarify that both contractual and non-contractual PILON are taxable as earnings under s.402D ITEPA 2003"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] text-xs text-[#0B1F3A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0B1F3A]"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label
+                htmlFor="resume-provider-select"
+                className="block font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[#0B1F3A]"
+              >
+                AI Provider
+              </label>
+              <select
+                id="resume-provider-select"
+                value={resumeProvider}
+                onChange={(e) => setResumeProvider(e.target.value as 'auto' | 'gemini' | 'anthropic' | 'openai')}
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] text-xs font-semibold text-[#0B1F3A] focus:outline-none focus:border-[#0B1F3A]"
+              >
+                <option value="auto">Auto (Gemini 3.8 / Claude 4.6)</option>
+                <option value="gemini">Gemini 3.8 Flash</option>
+                <option value="anthropic">Claude Sonnet 4.6</option>
+                <option value="openai">OpenAI GPT-4o</option>
+              </select>
+            </div>
+          </div>
+
+          {resumeError && (
+            <div className="rounded-xl bg-[#FDF2EE] border border-[#F3C4B5] px-3 py-2 text-xs text-[#B91C1C]">
+              {resumeError}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-[11px] text-[#64748B]">
+              Creates a linked child run so this job&apos;s audit trail stays untouched.
+            </span>
+            <button
+              type="button"
+              onClick={handleResumeFromCheckpoint}
+              disabled={isResuming}
+              className="min-h-[42px] px-5 py-2.5 rounded-xl bg-[#D9603B] hover:bg-[#C24F2D] disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              {isResuming ? 'Resuming from Step 5 Checkpoint…' : 'Resume from Step 5 (Skip Research & Draft) →'}
+            </button>
+          </div>
+        </section>
+      )}
 
       {job && (
         <section className="rounded-2xl bg-white border border-[#E5DFD3] p-4 sm:p-5 space-y-4">
@@ -214,6 +364,20 @@ export default function JobDetailClient({ jobId }: { jobId: string }) {
               )}
             </div>
           </div>
+          {step5History.length > 0 && (
+            <div className="rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] p-3.5 space-y-2">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#0B1F3A]">
+                Step 5 Compliance &amp; Patch Pass History
+              </div>
+              <ol className="space-y-1 text-[11px] font-mono text-[#475569] list-decimal list-inside">
+                {step5History.map((entry, idx) => (
+                  <li key={`${idx}-${entry.slice(0, 24)}`} className="leading-relaxed">
+                    {entry}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </section>
       )}
 
@@ -238,6 +402,20 @@ export default function JobDetailClient({ jobId }: { jobId: string }) {
               2
             )}
           </pre>
+          {step5History.length > 0 && (
+            <div className="rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] p-3.5 space-y-2">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#0B1F3A]">
+                Step 5 Compliance &amp; Patch Pass History
+              </div>
+              <ol className="space-y-1 text-[11px] font-mono text-[#475569] list-decimal list-inside">
+                {step5History.map((entry, idx) => (
+                  <li key={`${idx}-${entry.slice(0, 24)}`} className="leading-relaxed">
+                    {entry}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </section>
       )}
     </div>

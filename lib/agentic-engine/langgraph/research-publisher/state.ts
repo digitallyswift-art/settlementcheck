@@ -84,6 +84,9 @@ export interface Graph2RunSummary {
   stagedTelemetryPath: string;
   stagedPrMetadataPath: string;
   traceEvents: Graph2TraceEvent[];
+  resumedFromThreadId?: string | null;
+  resumedFromCheckpointId?: string | null;
+  resumeStage?: 'none' | 'step4_draft' | 'step5_patch';
 }
 
 /**
@@ -120,6 +123,14 @@ export const TopicPublisherSubgraphState = Annotation.Root({
   skipLiveGovUkFetch: Annotation<boolean>({
     reducer: (_, right) => right,
     default: () => false,
+  }),
+  resumeStage: Annotation<'none' | 'step4_draft' | 'step5_patch'>({
+    reducer: (_, right) => right,
+    default: () => 'none',
+  }),
+  humanGuidance: Annotation<string | null>({
+    reducer: (_, right) => right,
+    default: () => null,
   }),
 
   // Working state inside subgraph
@@ -240,6 +251,14 @@ export const ResearchPublisherParentState = Annotation.Root({
     default: () => 'SKIPPED',
   }),
   humanSignoffNote: Annotation<string | null>({
+    reducer: (_, right) => right,
+    default: () => null,
+  }),
+  humanGuidance: Annotation<string | null>({
+    reducer: (_, right) => right,
+    default: () => null,
+  }),
+  resumeSeed: Annotation<Record<string, unknown> | null>({
     reducer: (_, right) => right,
     default: () => null,
   }),

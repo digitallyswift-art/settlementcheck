@@ -568,3 +568,130 @@ export function createDurableCheckpointer(options?: {
 
   return { checkpointer: new SupabaseCheckpointSaver(), backend: 'supabase' };
 }
+
+export type Graph2ResumeStage = 'step4_draft' | 'step5_patch';
+
+export interface Graph2SubgraphResumeSeed {
+  resumeStage: Graph2ResumeStage;
+  sourceThreadId: string;
+  sourceCheckpointId: string;
+  sourceCheckpointNs: string;
+  topic: Record<string, unknown>;
+  researchBrief: Record<string, unknown> | null;
+  draft: Record<string, unknown> | null;
+  deterministicAudit: Record<string, unknown> | null;
+  criticVerdict: Record<string, unknown> | null;
+  verifyErrors: string[];
+  verifyPatchInstructions: Array<Record<string, unknown>>;
+  inferredPatchSource: 'deterministic' | 'critic' | 'verify';
+}
+
+/**
+ * Inspects saved `topic_publisher_subgraph:*` checkpoints for `threadId` (newest-first)
+ * and extracts the furthest valid resumable state for `targetSlug` (if provided).
+ *
+ * - Prefers `step5_patch` when a non-null `draft` exists (skips Dedupe, Research & Draft).
+ * - Falls back to `step4_draft` when `researchBrief` exists but `draft` is null (skips Dedupe & Research).
+ * - Infers the true `inferredPatchSource` even when `lastPatchSource` was cleared to `null` on `REJECT_TOPIC`.
+ */
+export async function loadGraph2SubgraphResumeState(
+  checkpointer: BaseCheckpointSaver,
+  threadId: string,
+  targetSlug?: string | null
+): Promise<Graph2SubgraphResumeSeed | null> {
+  const cleanThreadId = (threadId || '').trim();
+  if (!cleanThreadId) return null;
+
+  const cleanSlug = targetSlug
+    ? targetSlug.trim().toLowerCase().replace(/^\/+|\/+$/g, '')
+    : null;
+
+  let bestStep4Fallback: Graph2SubgraphResumeSeed | null = null;
+
+  for await (const tuple of checkpointer.list(
+    { configurable: { thread_id: cleanThreadId } },
+    { limit: 60 }
+  )) {
+    const checkpointNs = String(tuple.config.configurable?.checkpoint_ns ?? '');
+    if (!checkpointNs.startsWith('topic_publisher_subgraph')) {
+      continue;
+    }
+
+    const values = (tuple.checkpoint?.channel_values ?? {}) as Record<string, unknown>;
+    const topic = values.topic as Record<string, unknown> | null | undefined;
+    if (!topic || typeof topic !== 'object' || typeof topic.slug !== 'string') {
+      continue;
+    }
+
+    if (cleanSlug && topic.slug.toLowerCase() !== cleanSlug) {
+      continue;
+    }
+
+    const checkpointId = String(tuple.config.configurable?.checkpoint_id ?? tuple.checkpoint?.id ?? '');
+    const researchBrief =
+      values.researchBrief && typeof values.researchBrief === 'object'
+        ? (values.researchBrief as Record<string, unknown>)
+        : null;
+    const draft =
+      values.draft && typeof values.draft === 'object'
+        ? (values.draft as Record<string, unknown>)
+        : null;
+    const deterministicAudit =
+      values.deterministicAudit && typeof values.deterministicAudit === 'object'
+        ? (values.deterministicAudit as Record<string, unknown>)
+        : null;
+    const criticVerdict =
+      values.criticVerdict && typeof values.criticVerdict === 'object'
+        ? (values.criticVerdict as Record<string, unknown>)
+        : null;
+    const verifyErrors = Array.isArray(values.verifyErrors)
+      ? values.verifyErrors.map((e) => String(e))
+      : [];
+    const verifyPatchInstructions = Array.isArray(values.verifyPatchInstructions)
+      ? (values.verifyPatchInstructions as Array<Record<string, unknown>>)
+      : [];
+
+    if (draft) {
+      let inferredPatchSource: 'deterministic' | 'critic' | 'verify' = 'critic';
+      if (verifyErrors.length > 0 || verifyPatchInstructions.length > 0) {
+        inferredPatchSource = 'verify';
+      } else if (deterministicAudit && deterministicAudit.passed === false) {
+        inferredPatchSource = 'deterministic';
+      }
+
+      return {
+        resumeStage: 'step5_patch',
+        sourceThreadId: cleanThreadId,
+        sourceCheckpointId: checkpointId,
+        sourceCheckpointNs: checkpointNs,
+        topic,
+        researchBrief,
+        draft,
+        deterministicAudit,
+        criticVerdict,
+        verifyErrors,
+        verifyPatchInstructions,
+        inferredPatchSource,
+      };
+    }
+
+    if (researchBrief && !bestStep4Fallback) {
+      bestStep4Fallback = {
+        resumeStage: 'step4_draft',
+        sourceThreadId: cleanThreadId,
+        sourceCheckpointId: checkpointId,
+        sourceCheckpointNs: checkpointNs,
+        topic,
+        researchBrief,
+        draft: null,
+        deterministicAudit: null,
+        criticVerdict: null,
+        verifyErrors: [],
+        verifyPatchInstructions: [],
+        inferredPatchSource: 'critic',
+      };
+    }
+  }
+
+  return bestStep4Fallback;
+}
