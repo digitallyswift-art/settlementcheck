@@ -89,6 +89,16 @@ function sanitizeDraft(raw: GuideDraftDocument): GuideDraftDocument {
       label: stripEmDashes(c.label),
       url: c.url.trim(),
     })),
+    ...(raw.calculatorCopy
+      ? {
+          calculatorCopy: {
+            ...(raw.calculatorCopy.badge ? { badge: stripEmDashes(raw.calculatorCopy.badge) } : {}),
+            title: stripEmDashes(raw.calculatorCopy.title),
+            subtitle: stripEmDashes(raw.calculatorCopy.subtitle),
+            ctaText: stripEmDashes(raw.calculatorCopy.ctaText),
+          },
+        }
+      : {}),
   };
 }
 
@@ -348,6 +358,103 @@ Return the complete patched GuideDraftDocument JSON with ONLY the targeted issue
         throw err instanceof Error ? err : new Error(String(err));
       }
       console.warn('[GuideDrafterAgent] Patch fallback (keeping sanitized draft):', err);
+      return { draft: sanitizeDraft(draft), providerUsed: 'fallback' };
+    }
+  }
+
+  /**
+   * Substantive Editorial Co-Editor revision for human feedback from the Cockpit.
+   * Unlike `patchGuideDraftFields()` (tiny compliance fixes), this mode is empowered to
+   * expand thin sections, add worked £ examples, weave in verified inline internal links,
+   * remove filler callouts, and align `calculatorCopy` to the page's exact search intent.
+   */
+  public static async reviseGuideDraft(
+    draft: GuideDraftDocument,
+    feedback: string,
+    memory?: Graph2MemorySnapshot,
+    options?: {
+      strict?: boolean;
+      provider?: AIProvider;
+      availableInternalRoutes?: Array<{ href: string; title: string; category: string }>;
+    }
+  ): Promise<GuideDraftOutput> {
+    const snap = memory ?? Graph2MemoryService.loadMemory();
+    const topicKeywords = (draft.primaryQuery || draft.slug).split(/[\s-]+/).filter((w) => w.length >= 3);
+    const memoryPrompt = Graph2MemoryService.formatPromptContext(snap, 'drafter', {
+      mode: 'filtered',
+      topicKeywords,
+    });
+
+    const routeListText =
+      options?.availableInternalRoutes && options.availableInternalRoutes.length > 0
+        ? options.availableInternalRoutes
+            .map((r) => `- ${r.href} — ${r.title} (${r.category})`)
+            .join('\n')
+        : '- /calculator/ — Settlement & Redundancy Calculator (calculator)\n- /guides/ — UK Employment Guides (core)';
+
+    const staticSystemPrompt = `You are the Senior UK Employment Law SEO Copywriter & Editorial Co-Editor for SettlementCheck.co.uk.
+You are revising an existing guide draft based on direct founder editorial feedback.
+
+YOU ARE EMPOWERED TO MAKE SUBSTANTIVE, HIGH-IMPACT EDITORIAL IMPROVEMENTS:
+1. If the founder flags thin content or shallow coverage, expand the article substantially (target 1,000 to 1,500 words across 4 to 6 rich sections with concrete UK worked £ examples, edge cases, and practical employee guidance).
+2. Inline Internal Links: Weave natural contextual Markdown links \`[descriptive anchor text](/path/)\` directly into body paragraphs and key takeaways (at least 3 to 5 relevant inline links across the article). ONLY use routes from VERIFIED_LIVE_ROUTES below (never invent URLs, and always include trailing slashes). Also update \`internalLinks\` (the bottom Related Guides cards) to feature the most intent-relevant live resources.
+3. Callout Boxes (\`calloutTitle\` / \`calloutBody\`): NEVER leave lazy filler callouts like "Refer to the Employment Rights Act 1996, Section 162..." (the bottom Sources box already links to legislation.gov.uk). Either turn callouts into genuinely useful worked £ examples, critical traps, or practical checklists — OR omit \`calloutTitle\` and \`calloutBody\` completely.
+4. Calculator Alignment (\`calculatorCopy\`): You MAY set \`calculatorCopy: { badge, title, subtitle, ctaText }\` so the embedded calculator headline and CTA match the exact intent of this page (for example, redundancy pay calculation on a redundancy page rather than generic settlement offer wording).
+5. NON-NEGOTIABLE UK COMPLIANCE & BRAND RULES:
+   - Strict British UK English only ("solicitor", "redundancy", "tribunal", "-ise/-ising/-ised"). Never US terms ("severance", "attorney", "layoff").
+   - ZERO em dashes (—) anywhere in the JSON.
+   - ZERO AI clichés ("delve", "tapestry", "furthermore", "moreover", "crucially", "navigating the complexities", "game-changer", "paramount", "seamlessly") and ZERO banned buzzwords ("leverage", "don't worry", "reach out", "touch base").
+   - Exact April 2026 statutory rates: Weekly cap GB £${STATUTORY_RATES_2026_27.weeklyCapGB}, NI £${STATUTORY_RATES_2026_27.weeklyCapNI}, Max basic award £${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}, Tax-free limit £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')} (s.403 ITEPA 2003), PILON / PENP fully taxable (s.402D ITEPA 2003), Employer Class 1A NIC ${(STATUTORY_RATES_2026_27.employerClass1ANICRate * 100).toFixed(1)}%.
+   - Keep \`title\` to 32-38 characters max (do NOT include "| SettlementCheck").
+   - Preserve \`slug\`, \`primaryQuery\`, and \`datePublished\`.
+   - Return ONLY valid JSON matching the full \`GuideDraftDocument\` schema.`;
+
+    const userPrompt = `FOUNDER_EDITORIAL_FEEDBACK:
+${feedback.trim()}
+
+VERIFIED_LIVE_ROUTES (ONLY link to routes from this exact list, using Markdown [anchor text](/route/)):
+${routeListText}
+
+CURRENT_DRAFT_JSON:
+${JSON.stringify(draft, null, 2)}
+
+Address EVERY point in FOUNDER_EDITORIAL_FEEDBACK thoroughly and return the complete revised GuideDraftDocument JSON.`;
+
+    try {
+      const response = await callAI({
+        tier: 'reasoning',
+        provider: options?.provider,
+        allowMockFallback: options?.strict ? false : undefined,
+        staticSystemPrompt,
+        dynamicSystemContext: memoryPrompt,
+        messages: [{ role: 'user', content: userPrompt }],
+        temperature: 0.35,
+        maxTokens: 8192,
+        jsonMode: true,
+      });
+
+      if (response.provider === 'mock' || !response.content) {
+        if (options?.strict) {
+          throw new Error('AI editorial revision failed: provider returned mock or empty content.');
+        }
+        return { draft: sanitizeDraft(draft), providerUsed: response.provider || 'mock' };
+      }
+
+      const parsed = JSON.parse(response.content) as Partial<GuideDraftDocument>;
+      const revised: GuideDraftDocument = {
+        ...draft,
+        ...parsed,
+        slug: draft.slug,
+        primaryQuery: draft.primaryQuery,
+        datePublished: draft.datePublished,
+      };
+      revised.readTime = estimateReadTime(revised);
+      return { draft: sanitizeDraft(revised), providerUsed: response.provider };
+    } catch (err) {
+      if (options?.strict) {
+        throw err instanceof Error ? err : new Error(String(err));
+      }
+      console.warn('[GuideDrafterAgent] Editorial revision fallback (keeping sanitized draft):', err);
       return { draft: sanitizeDraft(draft), providerUsed: 'fallback' };
     }
   }

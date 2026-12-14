@@ -28,6 +28,12 @@ const DEFAULT_PILLS: StatutoryPill[] = [
   { label: 'Independent Legal Advice', value: 'Capped Fee Contribution', statute: 'Commercial Standard' },
 ]
 
+const REDUNDANCY_PILLS: StatutoryPill[] = [
+  { label: 'Weekly Cap (GB)', value: '£751/week', statute: 'SI 2026/310' },
+  { label: 'Max Statutory Pay', value: '£22,530 (30 wks)', statute: 'ERA 1996 s.162' },
+  { label: 'Tax-Free Shield', value: '£30,000', statute: 'ITEPA 2003 s.403' },
+]
+
 function mapDisputeTypeToCalcParams(disputeType?: string): { reason?: string; discrimination?: string } {
   switch (disputeType) {
     case 'redundancy':
@@ -55,12 +61,14 @@ export default function EmbeddedCalculatorCard({
   title = 'Check Your Settlement Offer Against April 2026 Statutory Limits',
   subtitle = 'Evaluate statutory redundancy, notice pay, and tax-free exit compensation before signing.',
   disputeType = 'general',
-  statutoryPills = DEFAULT_PILLS,
+  statutoryPills,
   initialSalary = 45000,
   initialYears = 4,
   initialAge = 38,
   ctaText = 'Calculate My Complete Settlement Package →',
 }: EmbeddedCalculatorCardProps) {
+  const effectivePills = statutoryPills ?? (disputeType === 'redundancy' ? REDUNDANCY_PILLS : DEFAULT_PILLS)
+  const isRedundancyMode = disputeType === 'redundancy'
   const [salary, setSalary] = useState<string>(String(initialSalary))
   const [years, setYears] = useState<string>(String(initialYears))
   const [age, setAge] = useState<string>(String(initialAge))
@@ -126,7 +134,7 @@ export default function EmbeddedCalculatorCard({
 
         {/* Statutory Invariant Pills */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          {statutoryPills.map((pill, idx) => (
+          {effectivePills.map((pill, idx) => (
             <div
               key={idx}
               className="bg-white rounded-lg p-2.5 border border-rule/80 flex flex-col gap-0.5"
@@ -212,12 +220,16 @@ export default function EmbeddedCalculatorCard({
 
             <div>
               <span className="block text-[11px] text-muted font-medium">
-                Illustrative Commercial Range
+                {isRedundancyMode ? 'If Offered a Settlement Package' : 'Illustrative Commercial Range'}
               </span>
               <span className="text-[15px] sm:text-[17px] font-bold text-coral-ink">
                 {formatCurrency(typicalLow)} to {formatCurrency(typicalHigh)}
               </span>
-              <span className="block text-[10px] text-muted">Statutory + 1 to 3 months illustrative range</span>
+              <span className="block text-[10px] text-muted">
+                {isRedundancyMode
+                  ? 'Statutory + 1 to 3 months enhanced range'
+                  : 'Statutory + 1 to 3 months illustrative range'}
+              </span>
             </div>
 
             <div className="col-span-2 sm:col-span-1">
