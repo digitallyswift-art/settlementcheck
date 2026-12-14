@@ -450,6 +450,15 @@ async function main(): Promise<void> {
       provider: providerUsed,
       tokensIn: statsAfterRevise.promptTokens,
       tokensOut: statsAfterRevise.completionTokens,
+      cacheReadTokens: statsAfterRevise.cacheReadTokens || undefined,
+      cacheCreationTokens: statsAfterRevise.cacheCreationTokens || undefined,
+      metadata: {
+        promptCache: {
+          cacheReadTokens: statsAfterRevise.cacheReadTokens,
+          cacheCreationTokens: statsAfterRevise.cacheCreationTokens,
+          cacheHitRatePct: statsAfterRevise.cacheHitRatePct,
+        },
+      },
     });
     await CockpitJobsService.updateStep(jobId, 'legal_gates', {
       status: 'running',
@@ -527,17 +536,28 @@ async function main(): Promise<void> {
   }
 
   if (jobId) {
+    const gateDeltaIn = Math.max(0, finalStats.promptTokens - statsAfterRevise.promptTokens);
+    const gateDeltaOut = Math.max(0, finalStats.completionTokens - statsAfterRevise.completionTokens);
+    const gateDeltaCacheRead = Math.max(0, finalStats.cacheReadTokens - statsAfterRevise.cacheReadTokens);
+    const gateDeltaCacheCreate = Math.max(0, finalStats.cacheCreationTokens - statsAfterRevise.cacheCreationTokens);
     await CockpitJobsService.updateStep(jobId, 'legal_gates', {
       status: 'done',
       detail: `Authenticity ${audit.authenticityScore}/100 · Critic ${criticDecision} · ${audit.wordCount} words · ${audit.violations.length} warning(s)`,
       provider: providerUsed,
-      tokensIn: finalStats.promptTokens,
-      tokensOut: finalStats.completionTokens,
+      tokensIn: gateDeltaIn || undefined,
+      tokensOut: gateDeltaOut || undefined,
+      cacheReadTokens: gateDeltaCacheRead || undefined,
+      cacheCreationTokens: gateDeltaCacheCreate || undefined,
       metadata: {
         revisionSummary,
         draftSource,
         criticDecision,
         criticScore,
+        promptCache: {
+          cacheReadTokens: finalStats.cacheReadTokens,
+          cacheCreationTokens: finalStats.cacheCreationTokens,
+          cacheHitRatePct: finalStats.cacheHitRatePct,
+        },
       },
     });
   }

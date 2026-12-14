@@ -2,7 +2,11 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/lib/firebase/auth-context';
-import type { CockpitJobRecord } from '@/lib/agentic-engine/services/cockpit-jobs-service';
+import type {
+  CockpitCheckpointSummary,
+  CockpitJobRecord,
+  CockpitPromptCacheSummary,
+} from '@/lib/agentic-engine/services/cockpit-jobs-service';
 import type { PendingGuideReview } from '@/lib/agentic-engine/services/github-editorial-service';
 import {
   AlertTriangleIcon,
@@ -15,7 +19,11 @@ import {
 interface LiveJobTracePanelProps {
   jobId: string;
   initialJob?: CockpitJobRecord | null;
-  onJobUpdated?: (job: CockpitJobRecord, prReview: PendingGuideReview | null) => void;
+  onJobUpdated?: (
+    job: CockpitJobRecord,
+    prReview: PendingGuideReview | null,
+    checkpoints?: CockpitCheckpointSummary | null
+  ) => void;
   onDismiss?: () => void;
   compact?: boolean;
 }
@@ -48,6 +56,7 @@ export default function LiveJobTracePanel({
   const { getIdToken } = useAuth();
   const [job, setJob] = useState<CockpitJobRecord | null>(initialJob);
   const [prReview, setPrReview] = useState<PendingGuideReview | null>(null);
+  const [checkpoints, setCheckpoints] = useState<CockpitCheckpointSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
   const [isDismissing, setIsDismissing] = useState(false);
@@ -78,8 +87,9 @@ export default function LiveJobTracePanel({
         setError(null);
         setJob(data.job);
         setPrReview(data.prReview || null);
+        setCheckpoints(data.checkpoints || null);
         if (onJobUpdatedRef.current && data.job) {
-          onJobUpdatedRef.current(data.job, data.prReview || null);
+          onJobUpdatedRef.current(data.job, data.prReview || null, data.checkpoints || null);
         }
       } catch (err: any) {
         if (mounted) setError(err?.message || 'Network error polling job status');
@@ -303,6 +313,14 @@ export default function LiveJobTracePanel({
                   </div>
 
                   <div className="flex items-center gap-2 font-mono text-[10px] text-[#64748B]">
+                    {typeof step.cacheReadTokens === 'number' && step.cacheReadTokens > 0 && (
+                      <span
+                        title={`${step.cacheReadTokens.toLocaleString()} prompt tokens served from provider cache`}
+                        className="px-1.5 py-0.5 rounded bg-[#FDF2EE] text-[#D9603B] border border-[#F3C4B5] font-semibold"
+                      >
+                        {step.cacheReadTokens.toLocaleString()} cached
+                      </span>
+                    )}
                     {typeof step.tokensIn === 'number' && step.tokensIn > 0 && (
                       <span>{(step.tokensIn + (step.tokensOut || 0)).toLocaleString()} tok</span>
                     )}
@@ -374,15 +392,58 @@ export default function LiveJobTracePanel({
         );
       })()}
 
-      {/* Footer: Tokens & Preview Link */}
+      {/* Footer: Tokens, Prompt Cache, Checkpoint Thread & Preview Link */}
       <div className="px-4 sm:px-5 py-3 bg-[#F7F4EE] border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <div className="font-mono text-[#475569]">
-          Tokens:{' '}
-          <strong className="text-[#0B1F3A]">
-            {(job.tokens_in + job.tokens_out).toLocaleString()}
-          </strong>{' '}
-          ({job.tokens_in.toLocaleString()} in / {job.tokens_out.toLocaleString()} out) · Est. $
-          {Number(job.estimated_cost_usd || 0).toFixed(4)}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[#475569]">
+          <span>
+            Tokens:{' '}
+            <strong className="text-[#0B1F3A]">
+              {(job.tokens_in + job.tokens_out).toLocaleString()}
+            </strong>{' '}
+            ({job.tokens_in.toLocaleString()} in / {job.tokens_out.toLocaleString()} out) · Est. $
+            {Number(job.estimated_cost_usd || 0).toFixed(4)}
+          </span>
+          {(() => {
+            const metaCache = job.metadata?.promptCache as Partial<CockpitPromptCacheSummary> | undefined;
+            const cacheRead = Number(metaCache?.cacheReadTokens ?? 0);
+            const cacheCreate = Number(metaCache?.cacheCreationTokens ?? 0);
+            const hitPct = Number(metaCache?.cacheHitRatePct ?? 0);
+            if (!metaCache && cacheRead === 0 && cacheCreate === 0) return null;
+            return (
+              <span
+                className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${
+                  cacheRead > 0
+                    ? 'bg-[#FDF2EE] text-[#D9603B] border-[#F3C4B5]'
+                    : 'bg-white text-[#475569] border-[#E5DFD3]'
+                }`}
+                title={`Prompt cache: ${cacheRead.toLocaleString()} read / ${cacheCreate.toLocaleString()} write`}
+              >
+                Cache: {hitPct}% hit ({cacheRead.toLocaleString()} read)
+              </span>
+            );
+          })()}
+          {(() => {
+            const threadId =
+              checkpoints?.threadId ||
+              (typeof job.metadata?.langgraphThreadId === 'string'
+                ? job.metadata.langgraphThreadId
+                : null);
+            if (!threadId) return null;
+            const countLabel =
+              checkpoints && checkpoints.mode === 'supabase'
+                ? `${checkpoints.count} snapshot${checkpoints.count === 1 ? '' : 's'}`
+                : job.metadata?.checkpointerMode === 'memory'
+                  ? 'in-memory'
+                  : 'supabase';
+            return (
+              <span
+                className="px-2 py-0.5 rounded bg-[#0B1F3A]/5 text-[#0B1F3A] border border-[#0B1F3A]/15 text-[10px] font-semibold"
+                title={`LangGraph Thread ID: ${threadId}`}
+              >
+                Thread: {threadId} · {countLabel}
+              </span>
+            );
+          })()}
         </div>
 
         {isRunning && job.job_type === 'GRAPH2_REVISE' ? (
