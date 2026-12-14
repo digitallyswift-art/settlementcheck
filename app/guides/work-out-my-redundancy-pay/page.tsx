@@ -33,7 +33,8 @@ const KEY_TAKEAWAYS: string[] = [
   "Redundancy pay is calculated using age, service, and weekly pay.",
   "The weekly pay cap for redundancy is £751 from April 2026.",
   "Genuine redundancy pay is tax-free up to £30,000 under Section 403 ITEPA 2003.",
-  "Both contractual and non-contractual PILON are fully taxable under Section 402D ITEPA 2003."
+  "Both contractual and non-contractual PILON are fully taxable under Section 402D ITEPA 2003.",
+  "Review your employment contract for any company-specific redundancy policies."
 ]
 
 const SECTIONS: Array<{
@@ -49,7 +50,8 @@ const SECTIONS: Array<{
     "heading": "Understanding Statutory Redundancy Pay",
     "paragraphs": [
       "Statutory redundancy pay is a legal entitlement for employees who have been made redundant after at least two years of continuous service. The calculation takes into account your age, length of service, and weekly pay, with specific multipliers applied based on age categories.",
-      "For each full year worked under the age of 22, you receive half a week's pay. Between ages 22 and 40, you are entitled to one week's pay per year. For years worked over the age of 41, the entitlement increases to one and a half weeks' pay. However, the weekly pay is capped at £751 from April 2026."
+      "For each full year worked under the age of 22, you receive half a week's pay. Between ages 22 and 40, you are entitled to one week's pay per year. For years worked over the age of 41, the entitlement increases to one and a half weeks' pay. However, the weekly pay is capped at £751 from April 2026.",
+      "It's important to check your employment contract or company handbook, as some employers offer enhanced redundancy packages beyond the statutory minimum."
     ],
     "bullets": [
       "Eligibility: Minimum 2 years of continuous service.",
@@ -114,15 +116,15 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     "q": "Can my employer offer more than the statutory redundancy pay?",
-    "a": "Yes, employers can offer more than the statutory amount, often through a [settlement agreement](/guides/redundancy-vs-settlement-agreement/)."
+    "a": "Yes, employers can offer more than the statutory amount, often through a [settlement agreement](/guides/redundancy-vs-settlement-agreement/). Check your contract or company handbook for any enhanced redundancy policies."
   }
 ]
 
 const RELATED_ITEMS = [
   {
     "href": "/calculator/",
-    "title": "Calculate Your Settlement Offer",
-    "description": "Use our tool to estimate potential settlement offers based on your circumstances.",
+    "title": "Calculate Your Redundancy Pay",
+    "description": "Use our tool to estimate your statutory redundancy pay based on your circumstances.",
     "tag": "Calculator"
   },
   {
@@ -276,7 +278,7 @@ export default function WorkOutMyRedundancyPayGuidePage() {
               REDUNDANCY PAY GUIDE
             </p>
             <h1 className="sc-h1 mb-4">How to Work Out Your Redundancy Pay</h1>
-            <p className="sc-lead mb-6">To calculate your redundancy pay, use the statutory formula based on age, length of service, and weekly pay, capped at £751. This ensures you receive the correct entitlement under the Employment Rights Act 1996.</p>
+            <p className="sc-lead mb-6">To calculate your redundancy pay, use the statutory formula based on age, length of service, and weekly pay, capped at £751. This ensures you receive the correct entitlement under the Employment Rights Act 1996. Check your employment contract or company handbook for any enhanced redundancy policies.</p>
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
               <span>4 min read</span>
               <span>·</span>
