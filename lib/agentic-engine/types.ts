@@ -1000,6 +1000,13 @@ export interface GuideInternalLinkItem {
   context: string;
 }
 
+export interface GuideCalculatorCopy {
+  badge?: string;
+  title: string;
+  subtitle: string;
+  ctaText: string;
+}
+
 export interface GuideDraftDocument {
   slug: string;
   primaryQuery: string;
@@ -1021,6 +1028,7 @@ export interface GuideDraftDocument {
     url: string;
   }>;
   embeddedTool: 'calculator' | 'redundancy' | 'tax' | 'unfair_dismissal' | 'none';
+  calculatorCopy?: GuideCalculatorCopy;
 }
 
 export interface GuidePatchInstruction {

@@ -14,7 +14,7 @@
  * via `patch_draft_fields` (bounded to max 1 verify retry) before ever opening a broken PR.
  */
 
-import type { GuidePatchInstruction, SiteTopicIndexEntry } from '../types';
+import type { GuideDraftDocument, GuidePatchInstruction, SiteTopicIndexEntry } from '../types';
 import type { RenderedGuideBundle } from './guide-tsx-renderer';
 
 export interface BundleVerificationResult {
@@ -62,6 +62,47 @@ function extractInternalHrefs(tsx: string): string[] {
   return hrefs;
 }
 
+function extractInlineMarkdownLinksFromText(text: string): string[] {
+  if (!text) return [];
+  const hrefs: string[] = [];
+  const regex = /\[[^\]]+\]\((\/[^)\s]+)\)/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(text)) !== null) {
+    const raw = (match[1] ?? '').trim();
+    if (!raw || raw.startsWith('//')) continue;
+    hrefs.push(raw);
+  }
+  return hrefs;
+}
+
+function extractInlineMarkdownLinksFromDraft(draft: GuideDraftDocument): Array<{ fieldPath: string; href: string }> {
+  const found: Array<{ fieldPath: string; href: string }> = [];
+  const scan = (fieldPath: string, text?: string) => {
+    if (!text) return;
+    for (const href of extractInlineMarkdownLinksFromText(text)) {
+      found.push({ fieldPath, href });
+    }
+  };
+
+  scan('answerFirstSummary', draft.answerFirstSummary);
+  (draft.keyTakeaways || []).forEach((t, i) => scan(`keyTakeaways[${i}]`, t));
+  (draft.sections || []).forEach((sec, si) => {
+    (sec.paragraphs || []).forEach((p, pi) => scan(`sections[${si}].paragraphs[${pi}]`, p));
+    (sec.bullets || []).forEach((b, bi) => scan(`sections[${si}].bullets[${bi}]`, b));
+    scan(`sections[${si}].calloutBody`, sec.calloutBody);
+  });
+  (draft.faqs || []).forEach((faq, fi) => {
+    scan(`faqs[${fi}].a`, faq.a);
+  });
+  (draft.internalLinks || []).forEach((link, li) => {
+    if (link.href && link.href.startsWith('/') && !link.href.startsWith('//')) {
+      found.push({ fieldPath: `internalLinks[${li}].href`, href: link.href.trim() });
+    }
+  });
+
+  return found;
+}
+
 export function verifyRenderedGuideBundle(
   bundle: RenderedGuideBundle,
   siteIndex: SiteTopicIndexEntry[] = []
@@ -86,8 +127,9 @@ export function verifyRenderedGuideBundle(
     errors.push(`Invalid registryJson: ${err instanceof Error ? err.message : String(err)}`);
   }
 
+  let parsedDraft: GuideDraftDocument | null = null;
   try {
-    JSON.parse(bundle.draftJson);
+    parsedDraft = JSON.parse(bundle.draftJson) as GuideDraftDocument;
   } catch (err) {
     errors.push(`Invalid draftJson: ${err instanceof Error ? err.message : String(err)}`);
   }
@@ -101,25 +143,29 @@ export function verifyRenderedGuideBundle(
     errors.push(`Rendered page.tsx is missing canonical URL "${expectedCanonical}".`);
   }
 
-  // 2. Internal link trailing-slash & live-route validation
-  const internalHrefs = extractInternalHrefs(bundle.pageTsx);
+  // 2. Internal link trailing-slash & live-route validation (JSX hrefs + inline Markdown links in draftJson)
+  const jsxHrefs = extractInternalHrefs(bundle.pageTsx);
+  const draftLinks = parsedDraft ? extractInlineMarkdownLinksFromDraft(parsedDraft) : [];
+  const allLinkChecks: Array<{ fieldPath: string; href: string }> = [
+    ...jsxHrefs.map((href) => ({ fieldPath: 'internalLinks', href })),
+    ...draftLinks,
+  ];
   const badTrailingSlash: string[] = [];
-  const unknownRoutes: string[] = [];
+  const unknownRoutes: Array<{ fieldPath: string; href: string }> = [];
 
-  for (const href of internalHrefs) {
-    const cleanPath = href.split('#')[0].split('?')[0];
+  for (const item of allLinkChecks) {
+    const cleanPath = item.href.split('#')[0].split('?')[0];
     if (!cleanPath || cleanPath === '/') continue;
     if (STATIC_ASSET_EXT_RE.test(cleanPath)) continue;
 
     if (!cleanPath.endsWith('/')) {
-      badTrailingSlash.push(href);
+      badTrailingSlash.push(item.href);
     }
 
     const normalised = (cleanPath.endsWith('/') ? cleanPath : `${cleanPath}/`).toLowerCase();
-    // Only enforce live-route existence against siteIndex when siteIndex is populated,
-    // or for `/guides/*` links (always checkable against siteIndex + selfRoute)
+    // Only enforce live-route existence against siteIndex when siteIndex is populated
     if (siteIndex.length > 0 && !knownRoutes.has(normalised)) {
-      unknownRoutes.push(href);
+      unknownRoutes.push(item);
     }
   }
 
@@ -130,26 +176,27 @@ export function verifyRenderedGuideBundle(
       fieldPath: 'internalLinks',
       issue: `Missing trailing slash on internal route(s): ${uniqueBad.join(', ')}`,
       fixInstruction:
-        'Ensure every internal link href in `internalLinks` ends with a trailing slash `/` (e.g., `/calculator/`, `/guides/<slug>/`).',
+        'Ensure every internal link href in `internalLinks` and inline Markdown links in `sections`/`faqs` ends with a trailing slash `/` (e.g., `/calculator/`, `/guides/<slug>/`).',
     });
   }
 
   if (unknownRoutes.length > 0) {
-    const uniqueUnknown = Array.from(new Set(unknownRoutes));
+    const uniqueUnknownHrefs = Array.from(new Set(unknownRoutes.map((u) => u.href)));
+    const affectedFields = Array.from(new Set(unknownRoutes.map((u) => u.fieldPath))).slice(0, 6);
     const sampleValid = Array.from(knownRoutes)
       .filter((r) => r.startsWith('/guides/') && r !== selfRoute)
-      .slice(0, 6);
-    errors.push(`Broken/unrecognised internal link(s): ${uniqueUnknown.join(', ')}`);
+      .slice(0, 8);
+    errors.push(`Broken/unrecognised internal link(s): ${uniqueUnknownHrefs.join(', ')}`);
     patchInstructions.push({
-      fieldPath: 'internalLinks',
-      issue: `Unrecognised internal route(s) not in live route index: ${uniqueUnknown.join(', ')}`,
-      fixInstruction: `Replace broken internal links with verified live routes such as /calculator/, /get-matched/, /guides/, ${sampleValid.join(', ')}.`,
+      fieldPath: affectedFields.join(', ') || 'internalLinks',
+      issue: `Unrecognised internal route(s) not in live route index: ${uniqueUnknownHrefs.join(', ')}`,
+      fixInstruction: `Replace broken internal links in ${affectedFields.join(', ')} with verified live routes such as /calculator/, /get-matched/, /guides/, ${sampleValid.join(', ')}.`,
     });
   }
 
   return {
     passed: errors.length === 0,
-    checkedInternalLinks: internalHrefs.length,
+    checkedInternalLinks: allLinkChecks.length,
     errors,
     patchInstructions,
   };
