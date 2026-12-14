@@ -639,7 +639,19 @@ async function main(): Promise<void> {
     const playbookPath = path.resolve('data/agent-memory/graph2/editorial-playbook.md');
     if (fs.existsSync(playbookPath)) {
       const dateTag = new Date().toISOString().slice(0, 10);
-      const cleanNote = feedback.trim().replace(/—/g, '-').replace(/\s+/g, ' ').slice(0, 220);
+      const normalized = feedback.trim().replace(/—/g, '-').replace(/\s+/g, ' ');
+      const maxLen = 380;
+      let cleanNote = normalized;
+      if (normalized.length > maxLen) {
+        const slice = normalized.slice(0, maxLen);
+        const sentenceCut = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('! '), slice.lastIndexOf('? '));
+        if (sentenceCut >= Math.floor(maxLen * 0.55)) {
+          cleanNote = slice.slice(0, sentenceCut + 1).trim();
+        } else {
+          const wordCut = slice.lastIndexOf(' ');
+          cleanNote = `${(wordCut > 0 ? slice.slice(0, wordCut) : slice).trim().replace(/["'([{]+$/, '')}...`;
+        }
+      }
       const entry = `\n- [${dateTag} · Founder Preference (${slug})]: ${cleanNote}\n`;
       fs.appendFileSync(playbookPath, entry, 'utf-8');
       console.log('Appended founder preference to data/agent-memory/graph2/editorial-playbook.md');

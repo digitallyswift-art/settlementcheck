@@ -358,12 +358,18 @@ export class AntiAiQualityGuard {
       });
     }
 
-    if (draft.sections.length < 3) {
+    if (draft.sections.length < 4) {
       violations.push({
         severity: 'CRITICAL',
         code: 'INSUFFICIENT_SECTIONS',
         fieldPath: 'sections',
-        message: `Draft has only ${draft.sections.length} sections; minimum is 3.`,
+        message: `Draft has only ${draft.sections.length} section(s); minimum is 4 structured sections.`,
+      });
+      patchInstructions.push({
+        fieldPath: 'sections',
+        issue: `Only ${draft.sections.length} section(s) present (minimum 4).`,
+        fixInstruction:
+          'Expand the guide to at least 4 distinct, substantive sections with concrete UK statutory rules, worked £ examples, and practical employee guidance.',
       });
     }
 
@@ -374,11 +380,92 @@ export class AntiAiQualityGuard {
         fieldPath: 'faqs',
         message: `Draft has only ${draft.faqs.length} FAQs; minimum is 3.`,
       });
+      patchInstructions.push({
+        fieldPath: 'faqs',
+        issue: `Only ${draft.faqs.length} FAQ(s) present (minimum 3).`,
+        fixInstruction: 'Provide at least 4 concise, Answer-First UK statutory FAQs.',
+      });
     }
 
-    const fullProse = fieldsToScan.map((f) => f.text).join(' ');
+    // Filler callout blocker: reject lazy "Refer to the Employment Rights Act 1996, Section X..." boxes with no substance
+    draft.sections.forEach((section, si) => {
+      const body = section.calloutBody?.trim();
+      if (!body) return;
+      const bodyWords = body.split(/\s+/).filter(Boolean).length;
+      const isLazyPointer =
+        /^\s*(refer to|see|consult|check|read)\s+(the\s+)?(employment rights act|itepa|equality act|acas|section\s+\d+|s\.\s*\d+)/i.test(
+          body
+        ) &&
+        bodyWords < 28 &&
+        !/£\d/.test(body);
+      if (isLazyPointer) {
+        violations.push({
+          severity: 'CRITICAL',
+          code: 'FILLER_CALLOUT',
+          fieldPath: `sections[${si}].calloutBody`,
+          message: `Lazy filler callout in sections[${si}] ("${body}") adds no value (the bottom Sources box already links to legislation.gov.uk).`,
+        });
+        patchInstructions.push({
+          fieldPath: `sections[${si}].calloutBody`,
+          issue: 'Lazy "Refer to Act/Section" filler callout with no worked example or actionable guidance.',
+          fixInstruction:
+            'Replace with a concrete UK worked £ example or practical statutory trap, OR omit calloutTitle and calloutBody on this section.',
+        });
+      }
+    });
+
+    // Inline contextual Markdown link density check (strip URLs before counting words)
+    const inlineLinkRegex = /\[([^\]]+)\]\((\/[a-z0-9\-\/]+\/?)\)/gi;
+    const inlineLinkTargets = new Set<string>();
+    const proseFieldsForLinks = [
+      draft.answerFirstSummary,
+      ...draft.keyTakeaways,
+      ...draft.sections.flatMap((s) => [...s.paragraphs, ...(s.bullets || []), s.calloutBody || '']),
+      ...draft.faqs.map((f) => f.a),
+    ];
+    for (const chunk of proseFieldsForLinks) {
+      let m: RegExpExecArray | null;
+      inlineLinkRegex.lastIndex = 0;
+      while ((m = inlineLinkRegex.exec(chunk)) !== null) {
+        inlineLinkTargets.add(m[2].toLowerCase());
+      }
+    }
+    const inlineBodyLinks = inlineLinkTargets.size;
+    if (inlineBodyLinks < 3) {
+      violations.push({
+        severity: 'CRITICAL',
+        code: 'INSUFFICIENT_INLINE_LINKS',
+        fieldPath: 'sections',
+        message: `Draft has only ${inlineBodyLinks} unique inline contextual internal link(s) in prose; minimum is 3 natural Markdown links [anchor text](/route/).`,
+      });
+      patchInstructions.push({
+        fieldPath: 'sections',
+        issue: `Only ${inlineBodyLinks} inline contextual internal link(s) found (minimum 3).`,
+        fixInstruction:
+          'Weave at least 3 natural contextual Markdown links [descriptive anchor text](/route/) into body paragraphs or key takeaways using verified routes from internalLinks (e.g. /calculator/ and relevant /guides/.../).',
+      });
+    }
+
+    const fullProse = fieldsToScan
+      .map((f) => f.text.replace(/\[([^\]]+)\]\(\/[a-z0-9\-\/]+\/?\)/gi, '$1'))
+      .join(' ');
     const wordCount = fullProse.split(/\s+/).filter(Boolean).length;
     const burstiness = this.calculateBurstiness(fullProse);
+
+    if (wordCount < 900) {
+      violations.push({
+        severity: 'CRITICAL',
+        code: 'THIN_CONTENT',
+        fieldPath: 'sections',
+        message: `Draft is too thin (${wordCount} words; minimum is 900 words). Expand sections with UK worked £ examples, edge cases, and practical employee guidance.`,
+      });
+      patchInstructions.push({
+        fieldPath: 'sections',
+        issue: `Thin content (${wordCount} words; minimum 900 words).`,
+        fixInstruction:
+          'Expand the guide sections to 1,000-1,400 words total by adding concrete April 2026 worked £ examples, statutory edge cases, and clear practical steps for UK employees.',
+      });
+    }
 
     const criticalCount = violations.filter((v) => v.severity === 'CRITICAL').length;
     const warningCount = violations.filter((v) => v.severity === 'WARNING').length;
