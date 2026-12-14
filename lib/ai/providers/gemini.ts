@@ -27,8 +27,16 @@ export async function callGemini(request: AIServiceRequest): Promise<AIServiceRe
       parts: [{ text: m.content }],
     }));
 
-  const systemInstruction = request.systemPrompt
-    ? { parts: [{ text: request.systemPrompt }] }
+  const combinedSystemPrompt = [
+    request.staticSystemPrompt ?? request.systemPrompt ?? '',
+    request.dynamicSystemContext ?? '',
+  ]
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .join('\n\n');
+
+  const systemInstruction = combinedSystemPrompt
+    ? { parts: [{ text: combinedSystemPrompt }] }
     : undefined;
 
   const generationConfig: Record<string, unknown> = {
@@ -82,6 +90,8 @@ export async function callGemini(request: AIServiceRequest): Promise<AIServiceRe
       promptTokens: data?.usageMetadata?.promptTokenCount || 0,
       completionTokens: data?.usageMetadata?.candidatesTokenCount || 0,
       totalTokens: data?.usageMetadata?.totalTokenCount || 0,
+      cacheReadTokens: data?.usageMetadata?.cachedContentTokenCount || 0,
+      cacheCreationTokens: 0,
     },
     durationMs: Date.now() - startTime,
   };

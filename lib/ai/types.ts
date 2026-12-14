@@ -40,6 +40,12 @@ export interface AIServiceRequest {
   tier?: AIModelTier;
   provider?: AIProvider;
   systemPrompt?: string;
+  /** Immutable static prefix (legal/brand rubric) eligible for provider prompt caching */
+  staticSystemPrompt?: string;
+  /** Per-call dynamic context (topic memory, GSC snapshot) appended AFTER the cached prefix */
+  dynamicSystemContext?: string;
+  /** Explicitly opt in/out of Anthropic ephemeral prompt caching (default: auto when above model token floor) */
+  enablePromptCache?: boolean;
   messages: AIMessage[];
   tools?: AIToolDefinition[];
   temperature?: number;
@@ -63,6 +69,8 @@ export interface AIServiceResponse<T = unknown> {
     promptTokens: number;
     completionTokens: number;
     totalTokens: number;
+    cacheReadTokens?: number;
+    cacheCreationTokens?: number;
   };
   durationMs: number;
 }

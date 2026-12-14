@@ -23,3 +23,21 @@ export {
   SeoWorkflowState,
   type SeoWorkflowStateType,
 } from './state';
+export {
+  createDurableCheckpointer,
+  InMemoryCheckpointTableAdapter,
+  SupabaseCheckpointSaver,
+  SupabasePostgrestCheckpointAdapter,
+  type CheckpointStorageAdapter,
+} from './checkpointers/supabase-checkpointer';
+export {
+  buildCaseDossierGraph,
+  executeCaseDossierGraph,
+  type CaseDossierExecutionOutput,
+  type CaseDossierWorkerOverrides,
+} from './case-dossier/case-dossier-graph';
+export {
+  CaseDossierGraphState,
+  type CaseDossierGraphStateType,
+  type CaseDossierTraceEvent,
+} from './case-dossier/state';

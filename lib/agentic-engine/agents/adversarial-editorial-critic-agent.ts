@@ -46,7 +46,7 @@ export class AdversarialEditorialCriticAgent {
 
     const criticalViolations = audit.violations.filter((v) => v.severity === 'CRITICAL');
 
-    const systemPrompt = `You are the Adversarial UK Employment Law & Editorial Critic for SettlementCheck.co.uk.
+    const staticSystemPrompt = `You are the Adversarial UK Employment Law & Editorial Critic for SettlementCheck.co.uk.
 Your job is to catch subtle legal traps, SRA/CMA compliance issues, thin/generic writing, or statutory errors BEFORE a human PR review is opened.
 
 CHECK THESE 5 ADVERSARIAL TRAPS:
@@ -63,9 +63,7 @@ Return ONLY valid JSON:
   "rationale": "concise 1-2 sentence verdict",
   "patchInstructions": [{ "fieldPath": "e.g. sections[1].paragraphs[0]", "issue": "string", "fixInstruction": "string" }],
   "legalRiskNotes": ["optional short legal review notes for the human PR reviewer"]
-}
-
-${memoryPrompt}`;
+}`;
 
     const userPrompt = `DETERMINISTIC_AUDIT_RESULT:
 ${JSON.stringify(audit, null, 2)}
@@ -91,7 +89,8 @@ Critique this draft. If deterministic CRITICAL violations exist, you MUST return
     try {
       const response = await callAI({
         tier: 'reasoning',
-        systemPrompt,
+        staticSystemPrompt,
+        dynamicSystemContext: memoryPrompt,
         messages: [{ role: 'user', content: userPrompt }],
         temperature: 0.1,
         jsonMode: true,

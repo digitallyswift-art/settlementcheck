@@ -180,7 +180,7 @@ export class GuideDrafterAgent {
       topicKeywords,
     });
 
-    const systemPrompt = `You are the Senior UK Employment Law Editorial Writer for SettlementCheck.co.uk.
+    const staticSystemPrompt = `You are the Senior UK Employment Law Editorial Writer for SettlementCheck.co.uk.
 Write clear, empathetic, authoritative UK employee guidance grounded in statute (ERA 1996, ITEPA 2003, Equality Act 2010, ACAS Code 1).
 
 NON-NEGOTIABLE RULES:
@@ -193,9 +193,7 @@ NON-NEGOTIABLE RULES:
 7. Vary sentence length naturally (short punchy sentences mixed with detailed statutory explanations).
 8. Inline internal links: When referencing another SettlementCheck page inside prose, ALWAYS format it as a natural Markdown link like \`[settlement agreement calculator](/calculator/)\` or \`[discrimination settlement agreements guide](/guides/discrimination-settlement-agreements/)\`. NEVER write bare raw paths like \`/calculator/\` or \`/guides/.../\` in prose. Every internal link href MUST come verbatim from the brief's \`internalLinkTargets\` and end with a trailing slash.
 9. Keep \`title\` to 32-38 characters max (do NOT include "| SettlementCheck", as the site layout appends it automatically).
-10. Return ONLY valid JSON matching the requested schema.
-
-${memoryPrompt}`;
+10. Return ONLY valid JSON matching the requested schema.`;
 
     const userPrompt = `Draft a complete UK employee guide from this Research Brief:
 ${JSON.stringify(brief, null, 2)}
@@ -231,7 +229,8 @@ Return JSON with keys:
       const response = await callAI({
         tier: 'reasoning',
         provider: options?.provider,
-        systemPrompt,
+        staticSystemPrompt,
+        dynamicSystemContext: memoryPrompt,
         messages: [{ role: 'user', content: userPrompt }],
         temperature: 0.3,
         maxTokens: 8192,

@@ -10,7 +10,8 @@
  */
 
 import path from 'path';
-import { END, MemorySaver, Send, START, StateGraph } from '@langchain/langgraph';
+import { BaseCheckpointSaver, END, MemorySaver, Send, START, StateGraph } from '@langchain/langgraph';
+import { createDurableCheckpointer } from './checkpointers/supabase-checkpointer';
 import { getAiGatewayStats } from '../../ai/gateway';
 import { normalizeCanonicalPath } from '../guardrails/seo-blast-radius-guard';
 import {
@@ -373,7 +374,7 @@ async function aggregateAndStageNode(
  * To persist checkpoints across processes in Supabase/Postgres later, swap `MemorySaver`
  * for `PostgresSaver` from `@langchain/langgraph-checkpoint-postgres`.
  */
-export function buildSeoWorkflowGraph(checkpointer: MemorySaver = new MemorySaver()) {
+export function buildSeoWorkflowGraph(checkpointer: BaseCheckpointSaver = new MemorySaver()) {
   const opportunitySubgraph = buildConsolidatedOpportunitySubgraph();
 
   return new StateGraph(SeoWorkflowState)
@@ -398,6 +399,7 @@ export interface LangGraphSeoWorkflowOptions {
   threadId?: string;
   simulateInvalidFirstPass?: boolean;
   usePortfolioSelector?: boolean;
+  checkpointer?: BaseCheckpointSaver;
 }
 
 export interface LangGraphSeoExecutionOutput {
@@ -415,7 +417,8 @@ export async function executeLangGraphSeoWorkflow(
   gscData: GscFetchResult,
   options?: LangGraphSeoWorkflowOptions
 ): Promise<LangGraphSeoExecutionOutput> {
-  const checkpointer = new MemorySaver();
+  const checkpointer =
+    options?.checkpointer ?? createDurableCheckpointer({ dryRun: options?.dryRun }).checkpointer;
   const graph = buildSeoWorkflowGraph(checkpointer);
   const runId = `langgraph_${Date.now()}`;
   const timestamp = new Date().toISOString();
