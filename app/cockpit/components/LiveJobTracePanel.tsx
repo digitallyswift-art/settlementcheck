@@ -7,6 +7,7 @@ import type {
   CockpitJobRecord,
   CockpitPromptCacheSummary,
 } from '@/lib/agentic-engine/services/cockpit-jobs-service';
+import type { AiProviderAlert } from '@/lib/ai/model-registry';
 import type { PendingGuideReview } from '@/lib/agentic-engine/services/github-editorial-service';
 import {
   AlertTriangleIcon,
@@ -236,6 +237,48 @@ export default function LiveJobTracePanel({
           )}
         </div>
       </div>
+
+      {/* Provider Failover / Retired Model Warning Banner */}
+      {(() => {
+        const alerts = Array.isArray(job.metadata?.providerAlerts)
+          ? (job.metadata.providerAlerts as AiProviderAlert[])
+          : [];
+        if (alerts.length === 0) return null;
+        return (
+          <div className="mx-4 sm:mx-5 mt-4 p-3.5 rounded-xl bg-[#FDF2EE] border border-[#D9603B]/40 text-xs space-y-2">
+            <div className="flex items-center gap-2 text-[#A8341F] font-bold">
+              <AlertTriangleIcon className="w-4 h-4 shrink-0" />
+              <span>AI Provider Failover Detected ({alerts.length})</span>
+            </div>
+            <p className="text-[11px] text-[#475569]">
+              A primary AI provider failed with a permanent configuration or model-retirement error and fell back to{' '}
+              <strong className="font-mono text-[#0B1F3A]">{job.provider_used || 'backup provider'}</strong>:
+            </p>
+            <ul className="space-y-1.5">
+              {alerts.map((alert, idx) => (
+                <li
+                  key={`${alert.provider}-${alert.model}-${idx}`}
+                  className="rounded-lg bg-white border border-[#F3C4B5] px-3 py-2 text-[11px] space-y-0.5"
+                >
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+                    <span className="font-bold uppercase px-1.5 py-0.5 rounded bg-[#F4E1DC] text-[#A8341F]">
+                      {alert.kind}
+                    </span>
+                    <span className="font-bold text-[#0B1F3A]">
+                      {alert.provider} · {alert.model}
+                    </span>
+                    {alert.httpStatus && <span className="text-[#64748B]">HTTP {alert.httpStatus}</span>}
+                  </div>
+                  <p className="text-[#1E293B] break-words">{alert.message}</p>
+                  <p className="font-mono text-[10px] text-[#64748B]">
+                    Fix: update <strong className="text-[#0B1F3A]">{alert.recommendedEnvVar}</strong> in Vercel &amp; GitHub Secrets.
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })()}
 
       {/* Explicit Failure Banner */}
       {(job.status === 'FAILED' || job.status === 'TIMED_OUT') && job.error_message && (

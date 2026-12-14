@@ -458,6 +458,9 @@ async function main(): Promise<void> {
           cacheCreationTokens: statsAfterRevise.cacheCreationTokens,
           cacheHitRatePct: statsAfterRevise.cacheHitRatePct,
         },
+        ...(statsAfterRevise.providerAlerts.length > 0
+          ? { providerAlerts: statsAfterRevise.providerAlerts }
+          : {}),
       },
     });
     await CockpitJobsService.updateStep(jobId, 'legal_gates', {
@@ -558,6 +561,9 @@ async function main(): Promise<void> {
           cacheCreationTokens: finalStats.cacheCreationTokens,
           cacheHitRatePct: finalStats.cacheHitRatePct,
         },
+        ...(finalStats.providerAlerts.length > 0
+          ? { providerAlerts: finalStats.providerAlerts }
+          : {}),
       },
     });
   }

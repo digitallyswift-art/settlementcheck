@@ -1,4 +1,9 @@
 import { AIServiceRequest, AIServiceResponse, AIProvider } from './types';
+import {
+  type AiProviderAlert,
+  classifyProviderError,
+  resolveProviderModel,
+} from './model-registry';
 import { callGemini } from './providers/gemini';
 import { callAnthropic } from './providers/anthropic';
 import { callOpenAI } from './providers/openai';
@@ -27,6 +32,7 @@ export interface AiGatewayStats {
   estimatedCostUsd: number;
   lastModelUsed?: string;
   providerSuccesses: Record<AIProvider, number>;
+  providerAlerts: AiProviderAlert[];
 }
 
 const gatewayStats: AiGatewayStats = {
@@ -48,12 +54,14 @@ const gatewayStats: AiGatewayStats = {
     openai: 0,
     mock: 0,
   },
+  providerAlerts: [],
 };
 
 export function getAiGatewayStats(): AiGatewayStats {
   return {
     ...gatewayStats,
     providerSuccesses: { ...gatewayStats.providerSuccesses },
+    providerAlerts: [...gatewayStats.providerAlerts],
   };
 }
 
@@ -77,6 +85,7 @@ export function resetAiGatewayStats(): void {
     openai: 0,
     mock: 0,
   };
+  gatewayStats.providerAlerts = [];
 }
 
 /**
@@ -196,14 +205,32 @@ function recordProviderSuccess(provider: LiveProvider): void {
   circuitBreakers[provider] = { consecutiveFailures: 0, openUntilMs: 0 };
 }
 
-function recordProviderFailure(provider: LiveProvider): void {
+const PERMANENT_FAILURE_COOLDOWN_MS = 10 * 60_000;
+
+function recordProviderFailure(provider: LiveProvider, isPermanent = false): void {
   const cb = circuitBreakers[provider];
   cb.consecutiveFailures += 1;
+  if (isPermanent) {
+    cb.openUntilMs = Date.now() + PERMANENT_FAILURE_COOLDOWN_MS;
+    console.warn(
+      `[AI Gateway] Circuit breaker OPEN immediately for "${provider}" due to permanent config/deprecation error (cooldown ${PERMANENT_FAILURE_COOLDOWN_MS / 1000}s).`
+    );
+    return;
+  }
   if (cb.consecutiveFailures >= CIRCUIT_BREAKER_THRESHOLD) {
     cb.openUntilMs = Date.now() + CIRCUIT_BREAKER_COOLDOWN_MS;
     console.warn(
       `[AI Gateway] Circuit breaker OPEN for "${provider}" after ${cb.consecutiveFailures} consecutive failures (cooldown ${CIRCUIT_BREAKER_COOLDOWN_MS / 1000}s).`
     );
+  }
+}
+
+function recordPermanentProviderAlert(alert: AiProviderAlert): void {
+  const exists = gatewayStats.providerAlerts.some(
+    (a) => a.provider === alert.provider && a.model === alert.model && a.kind === alert.kind
+  );
+  if (!exists) {
+    gatewayStats.providerAlerts.push(alert);
   }
 }
 
@@ -413,11 +440,29 @@ export async function callAI(request: AIServiceRequest): Promise<AIServiceRespon
       gatewayStats.lastModelUsed = response.modelUsed;
       return response;
     } catch (err: any) {
-      recordProviderFailure(candidate);
+      const resolvedModel = resolveProviderModel(candidate, sanitizedRequest.tier);
+      const classified = classifyProviderError(candidate, resolvedModel, err);
+      recordProviderFailure(candidate, classified.isPermanent);
       gatewayStats.providerFailures++;
+      if (
+        classified.isPermanent &&
+        (classified.kind === 'MODEL_RETIRED' ||
+          classified.kind === 'AUTH_INVALID' ||
+          classified.kind === 'QUOTA_EXHAUSTED')
+      ) {
+        recordPermanentProviderAlert({
+          provider: candidate,
+          model: resolvedModel.model,
+          kind: classified.kind,
+          httpStatus: classified.httpStatus,
+          message: classified.summary,
+          recommendedEnvVar: classified.recommendedEnvVar,
+          timestamp: new Date().toISOString(),
+        });
+      }
       const msg = err?.message || String(err);
-      errors.push(`${candidate}: ${msg}`);
-      console.error(`AI provider (${candidate}) failed:`, msg);
+      errors.push(`${candidate} (${classified.kind}): ${msg}`);
+      console.error(`AI provider (${candidate} / ${resolvedModel.model} / ${classified.kind}) failed:`, msg);
     }
   }
 
