@@ -1,0 +1,129 @@
+{
+  "slug": "work-out-my-redundancy-pay",
+  "primaryQuery": "work out my redundancy pay",
+  "archetype": "STATUTORY_EXPLAINER",
+  "eyebrow": "REDUNDANCY PAY GUIDE",
+  "breadcrumbLabel": "Redundancy Pay",
+  "title": "Calculate Your Redundancy Pay UK 2026",
+  "metaDescription": "Learn how to calculate your redundancy pay in the UK, including statutory entitlements, tax rules on PILON, and caps effective from April 2026.",
+  "h1": "How to Work Out Your Redundancy Pay",
+  "readTime": "4 min read",
+  "datePublished": "2026-12-14",
+  "answerFirstSummary": "To calculate your redundancy pay, use the statutory formula based on age, length of service, and weekly pay, capped at £751. This ensures you receive the correct entitlement under the Employment Rights Act 1996.",
+  "keyTakeaways": [
+    "Redundancy pay is calculated using age, service, and weekly pay.",
+    "The weekly pay cap for redundancy is £751 from April 2026.",
+    "Genuine redundancy pay is tax-free up to £30,000 under Section 403 ITEPA 2003.",
+    "Both contractual and non-contractual PILON are fully taxable under Section 402D ITEPA 2003."
+  ],
+  "sections": [
+    {
+      "id": "understanding-statutory-redundancy-pay",
+      "heading": "Understanding Statutory Redundancy Pay",
+      "paragraphs": [
+        "Statutory redundancy pay is a legal entitlement for employees who have been made redundant after at least two years of continuous service. The calculation takes into account your age, length of service, and weekly pay, with specific multipliers applied based on age categories.",
+        "For each full year worked under the age of 22, you receive half a week's pay. Between ages 22 and 40, you are entitled to one week's pay per year. For years worked over the age of 41, the entitlement increases to one and a half weeks' pay. However, the weekly pay is capped at £751 from April 2026."
+      ],
+      "bullets": [
+        "Eligibility: Minimum 2 years of continuous service.",
+        "Age multipliers: 0.5, 1.0, 1.5 weeks based on age.",
+        "Weekly pay cap: £751 from April 2026."
+      ],
+      "calloutTitle": "Statutory Redundancy Pay",
+      "calloutBody": "Refer to the Employment Rights Act 1996, Section 162 for detailed statutory calculations."
+    },
+    {
+      "id": "how-to-calculate-your-redundancy-pay",
+      "heading": "How to Calculate Your Redundancy Pay",
+      "paragraphs": [
+        "Calculating your redundancy pay involves a straightforward process. First, determine your eligible years of service and apply the age-based multipliers. Then, multiply the result by your weekly pay, ensuring it does not exceed the £751 cap.",
+        "For example, if you are 45 years old with 10 years of service and a weekly pay of £800, your calculation would be: 5 years at 1.5 weeks (7.5 weeks) and 5 years at 1 week (5 weeks), totalling 12.5 weeks. However, since your weekly pay exceeds the cap, use £751 for the calculation: 12.5 weeks x £751 = £9,387.50."
+      ],
+      "bullets": [
+        "Step 1: Determine years of service.",
+        "Step 2: Apply age-based multipliers.",
+        "Step 3: Multiply by capped weekly pay (£751)."
+      ],
+      "calloutTitle": "Example Calculation",
+      "calloutBody": "A 45-year-old with 10 years of service and £800 weekly pay receives £9,387.50."
+    },
+    {
+      "id": "tax-implications-of-redundancy-pay",
+      "heading": "Tax Implications of Redundancy Pay",
+      "paragraphs": [
+        "Under Section 403 of the Income Tax (Earnings and Pensions) Act 2003 (ITEPA 2003), the first £30,000 of genuine non-contractual redundancy pay is exempt from income tax. However, both contractual and non-contractual payments in lieu of notice (PILON) are classified as general earnings under the post-employment notice pay (PENP) rules in Section 402D ITEPA 2003. As a result, all PILON is subject to income tax and National Insurance contributions and is never covered by the £30,000 tax-free exemption.",
+        "Additionally, employer Class 1A National Insurance Contributions (NICs) at 15% apply to any non-contractual termination payments in excess of £30,000. It is crucial to distinguish between statutory redundancy compensation and notice pay to understand your final net payout accurately."
+      ],
+      "bullets": [
+        "First £30,000: Tax-free for genuine non-contractual redundancy payments under Section 403 ITEPA 2003.",
+        "PILON: Fully taxable under Section 402D ITEPA 2003 (PENP rules) with no £30,000 exemption.",
+        "Over £30,000: Subject to income tax and 15% employer Class 1A NICs."
+      ],
+      "calloutTitle": "Tax-Free Allowance and PILON Rules",
+      "calloutBody": "Refer to Sections 402D and 403 of the Income Tax (Earnings and Pensions) Act 2003 for statutory guidance on notice pay taxation and the termination payment exemption."
+    }
+  ],
+  "faqs": [
+    {
+      "q": "How does my age affect redundancy pay calculation?",
+      "a": "Your age determines the multiplier used for each year of service: 0.5 weeks' pay for each year under 22, 1 week for 22 to 40, and 1.5 weeks for over 41."
+    },
+    {
+      "q": "Why is there a cap on weekly pay?",
+      "a": "The cap of £751 on weekly pay ensures fairness and consistency in redundancy calculations, preventing excessive payouts."
+    },
+    {
+      "q": "How do I know if my redundancy pay is fair?",
+      "a": "Your redundancy pay is fair if it follows the statutory formula based on age, service, and the weekly pay cap. Verify calculations against the statutory guidelines."
+    },
+    {
+      "q": "Is all redundancy pay tax-free?",
+      "a": "No. Only genuine non-contractual redundancy pay is tax-free up to £30,000 under Section 403 ITEPA 2003. Both contractual and non-contractual PILON represent post-employment notice pay under Section 402D ITEPA 2003 and are subject to income tax and National Insurance."
+    },
+    {
+      "q": "What if my weekly pay is below the cap?",
+      "a": "If your weekly pay is below £751, use your actual weekly pay for calculations. The cap only limits higher earnings."
+    },
+    {
+      "q": "Can my employer offer more than the statutory redundancy pay?",
+      "a": "Yes, employers can offer more than the statutory amount, often through a [settlement agreement](/guides/redundancy-vs-settlement-agreement/)."
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/calculator/",
+      "label": "Calculate Your Settlement Offer",
+      "context": "Use our tool to estimate potential settlement offers based on your circumstances."
+    },
+    {
+      "href": "/guides/redundancy-pay-cap-2026/",
+      "label": "Redundancy Pay Cap 2026",
+      "context": "Learn more about the statutory cap on weekly pay for redundancy calculations."
+    },
+    {
+      "href": "/guides/redundancy-vs-settlement-agreement/",
+      "label": "Redundancy & Settlement Agreements",
+      "context": "Explore the differences between redundancy and settlement agreements."
+    },
+    {
+      "href": "/guides/settlement-agreement-how-much/",
+      "label": "How Much Is a Settlement Agreement Worth?",
+      "context": "Understand the valuation of settlement agreements and what you might expect."
+    }
+  ],
+  "statutoryCitations": [
+    {
+      "label": "Employment Rights Act 1996, Section 162",
+      "url": "https://www.legislation.gov.uk/ukpga/1996/18/section/162"
+    },
+    {
+      "label": "Income Tax (Earnings and Pensions) Act 2003, Section 402D",
+      "url": "https://www.legislation.gov.uk/ukpga/2003/1/section/402D"
+    },
+    {
+      "label": "Income Tax (Earnings and Pensions) Act 2003, Section 403",
+      "url": "https://www.legislation.gov.uk/ukpga/2003/1/section/403"
+    }
+  ],
+  "embeddedTool": "redundancy"
+}
