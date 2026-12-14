@@ -151,6 +151,9 @@ function fanOutOpportunities(state: SeoWorkflowStateType): Send[] | 'aggregate_a
         revisionFeedback: [],
         revisionCount: 0,
         counterApplied: false,
+        criticReviewed: false,
+        gateDecision: null,
+        branchError: null,
       })
   );
 }
@@ -316,7 +319,7 @@ async function aggregateAndStageNode(
   let handoffSummary = 'handoff=0';
   try {
     const existingQueue = await SeoStorageService.fetchTopicQueue({
-      statuses: ['QUEUED', 'IN_PROGRESS', 'DUPLICATE_REDIRECT_G1', 'AWAITING_SIGN_OFF', 'PUBLISHED', 'HUMAN_REJECTED'],
+      statuses: ['QUEUED', 'IN_PROGRESS', 'DUPLICATE_REDIRECT_G1', 'AWAITING_SIGN_OFF', 'PUBLISHED', 'HUMAN_REJECTED', 'FAILED_COMPLIANCE'],
       limit: 200,
     });
     const discovery = TopicGapDiscoveryService.discoverMissingTopicsFromGsc(state.gscData.rows, {

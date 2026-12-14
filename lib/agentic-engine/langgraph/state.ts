@@ -28,6 +28,8 @@ import type {
 
 export type HitlDecision = 'approve' | 'downgrade_to_additive' | 'reject';
 
+export type SeoGateDecision = 'PASS' | 'RETRY_WRITER' | 'FAIL_MAX_RETRIES';
+
 export interface HitlInterruptPayload {
   packageId: string;
   opportunityIndex: number;
@@ -207,6 +209,21 @@ export const SeoOpportunityState = Annotation.Root({
     reducer: (_prev, next) => next,
     default: () => false,
   }),
+  /** Immutable once set by `adversarial_seo_critic` so writer retries never oscillate back into the critic */
+  criticReviewed: Annotation<boolean>({
+    reducer: (prev, next) => prev || next,
+    default: () => false,
+  }),
+  /** Explicit typed routing decision emitted by `deterministic_safety_gate` (replaces trace-string parsing) */
+  gateDecision: Annotation<SeoGateDecision | null>({
+    reducer: (_prev, next) => next,
+    default: () => null,
+  }),
+  /** Isolated per-branch error so a single Send branch failure never aborts sibling opportunities */
+  branchError: Annotation<string | null>({
+    reducer: (_prev, next) => next,
+    default: () => null,
+  }),
 
   validationResult: Annotation<{ isValid: boolean; errors: string[] } | null>({
     reducer: (_prev, next) => next,
@@ -216,8 +233,9 @@ export const SeoOpportunityState = Annotation.Root({
     reducer: (_prev, next) => next,
     default: () => 0,
   }),
+  /** Overwritten on each failed gate pass so resolved errors from earlier passes do not pollute retries */
   revisionFeedback: Annotation<string[]>({
-    reducer: appendReducer,
+    reducer: (_prev, next) => next,
     default: () => [],
   }),
 

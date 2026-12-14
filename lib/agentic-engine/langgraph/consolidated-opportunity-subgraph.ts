@@ -138,6 +138,7 @@ async function seoStrategistWriterNode(
   const opp = state.opportunity;
   const isRetry = state.revisionFeedback.length > 0 && state.seoBrief !== null;
 
+  try {
   // Skill 1 & 2: Technical Brief + Policy/Strategy Selection (skipped on retry)
   let seoBrief = state.seoBrief;
   let actionType = state.actionType;
@@ -263,6 +264,8 @@ async function seoStrategistWriterNode(
     contentDepthUpgrade,
     copyPackage,
     counterApplied: false,
+    gateDecision: null,
+    branchError: null,
     traceEvents: [
       makeTrace('seo_strategist_writer', state, startedAt, {
         routingDecision: isRetry
@@ -271,6 +274,19 @@ async function seoStrategistWriterNode(
       }),
     ],
   };
+  } catch (err: any) {
+    const errMsg = err?.message || String(err);
+    console.error(`[Graph1][seo_strategist_writer] Isolated branch error for "${opp.query}":`, errMsg);
+    return {
+      branchError: `seo_strategist_writer failed: ${errMsg}`,
+      gateDecision: 'FAIL_MAX_RETRIES',
+      traceEvents: [
+        makeTrace('seo_strategist_writer', state, startedAt, {
+          routingDecision: `BRANCH_ERROR -> finalize_package (${errMsg.slice(0, 120)})`,
+        }),
+      ],
+    };
+  }
 }
 
 /**
@@ -283,9 +299,19 @@ async function deterministicSafetyGateNode(
   state: SeoOpportunityStateType
 ): Promise<Partial<SeoOpportunityStateType>> {
   const startedAt = Date.now();
+  if (state.branchError || !state.seoBrief || !state.copyPackage) {
+    return {
+      gateDecision: 'FAIL_MAX_RETRIES',
+      traceEvents: [
+        makeTrace('deterministic_safety_gate', state, startedAt, {
+          routingDecision: `SKIP_ON_BRANCH_ERROR -> finalize_package`,
+        }),
+      ],
+    };
+  }
   const opp = state.opportunity;
-  const seoBrief = state.seoBrief!;
-  const copyPackage = state.copyPackage!;
+  const seoBrief = state.seoBrief;
+  const copyPackage = state.copyPackage;
   const primaryAnchor = seoBrief.queryClusterProfile?.primaryAnchorQuery || opp.query;
 
   const existingScope = state.counterApplied
@@ -352,7 +378,7 @@ async function deterministicSafetyGateNode(
   // Before Agent #2 reviews, only retry on content/legal/schema failures.
   // Allow CRITICAL_RISK blast-radius packages (e.g. core money page initial meta overwrite)
   // to reach adversarial_seo_critic so Agent #2 can issue a safe ADDITIVE_CONTENT_AND_LINKS counter-plan.
-  if (!state.counterApplied) {
+  if (!state.counterApplied && !state.criticReviewed) {
     if (!passesContentAndLegalGates && state.revisionCount < state.subMaxRevisions) {
       const newFeedback = [
         ...validation.errors,
@@ -368,6 +394,7 @@ async function deterministicSafetyGateNode(
         validationResult: validation,
         revisionCount: state.revisionCount + 1,
         revisionFeedback: newFeedback,
+        gateDecision: 'RETRY_WRITER',
         traceEvents: [
           makeTrace('deterministic_safety_gate', state, startedAt, {
             deploymentRisk: pkg.deploymentRisk,
@@ -384,6 +411,7 @@ async function deterministicSafetyGateNode(
       blastRadius,
       currentPackage: pkg,
       validationResult: validation,
+      gateDecision: passesContentAndLegalGates ? 'PASS' : 'FAIL_MAX_RETRIES',
       traceEvents: [
         makeTrace('deterministic_safety_gate', state, startedAt, {
           deploymentRisk: pkg.deploymentRisk,
@@ -415,6 +443,7 @@ async function deterministicSafetyGateNode(
       validationResult: validation,
       revisionCount: state.revisionCount + 1,
       revisionFeedback: newFeedback,
+      gateDecision: 'RETRY_WRITER',
       traceEvents: [
         makeTrace('deterministic_safety_gate', state, startedAt, {
           deploymentRisk: pkg.deploymentRisk,
@@ -431,6 +460,7 @@ async function deterministicSafetyGateNode(
     blastRadius,
     currentPackage: pkg,
     validationResult: validation,
+    gateDecision: passesAllGates ? 'PASS' : 'FAIL_MAX_RETRIES',
     traceEvents: [
       makeTrace('deterministic_safety_gate', state, startedAt, {
         deploymentRisk: pkg.deploymentRisk,
@@ -459,27 +489,42 @@ async function adversarialSeoCriticNode(
   const blast = state.blastRadius!;
   const primaryAnchor = seoBrief.queryClusterProfile?.primaryAnchorQuery || opp.query;
 
-  const adversarialReview = await AdversarialSeoHeadAgent.evaluatePackage({
-    id: `pkg_${state.subRunId}_${state.opportunityIndex + 1}`,
-    query: opp.query,
-    targetCanonicalUrl: seoBrief.targetCanonicalUrl,
-    actionType: state.actionType || 'META_RECALIBRATION',
-    actuationScope: blast.actuationScope,
-    position: opp.position,
-    impressions: opp.impressions,
-    ctr: opp.ctr,
-    primaryAnchorQuery: primaryAnchor,
-    targetPageExistingH1: seoBrief.targetPageExistingH1,
-    calibratedTitle: copyPackage.calibratedTitle,
-    calibratedMetaDescription: copyPackage.calibratedMetaDescription,
-    faqQuestion: copyPackage.answerFirstFaq.question,
-    faqAnswer: copyPackage.answerFirstFaq.answer,
-    contextualLinkSnippet: copyPackage.contextualInternalLinkBlock?.surroundingText,
-    workedExample: copyPackage.workedExample,
-    comparisonTable: copyPackage.comparisonTable,
-    inProsePlacement: copyPackage.inProsePlacement,
-    contentGapBrief: copyPackage.contentGapBrief,
-  });
+  let adversarialReview;
+  try {
+    adversarialReview = await AdversarialSeoHeadAgent.evaluatePackage({
+      id: `pkg_${state.subRunId}_${state.opportunityIndex + 1}`,
+      query: opp.query,
+      targetCanonicalUrl: seoBrief.targetCanonicalUrl,
+      actionType: state.actionType || 'META_RECALIBRATION',
+      actuationScope: blast.actuationScope,
+      position: opp.position,
+      impressions: opp.impressions,
+      ctr: opp.ctr,
+      primaryAnchorQuery: primaryAnchor,
+      targetPageExistingH1: seoBrief.targetPageExistingH1,
+      calibratedTitle: copyPackage.calibratedTitle,
+      calibratedMetaDescription: copyPackage.calibratedMetaDescription,
+      faqQuestion: copyPackage.answerFirstFaq.question,
+      faqAnswer: copyPackage.answerFirstFaq.answer,
+      contextualLinkSnippet: copyPackage.contextualInternalLinkBlock?.surroundingText,
+      workedExample: copyPackage.workedExample,
+      comparisonTable: copyPackage.comparisonTable,
+      inProsePlacement: copyPackage.inProsePlacement,
+      contentGapBrief: copyPackage.contentGapBrief,
+    });
+  } catch (err: any) {
+    const errMsg = err?.message || String(err);
+    console.error(`[Graph1][adversarial_seo_critic] Isolated branch error for "${opp.query}":`, errMsg);
+    return {
+      criticReviewed: true,
+      branchError: `adversarial_seo_critic failed: ${errMsg}`,
+      traceEvents: [
+        makeTrace('adversarial_seo_critic', state, startedAt, {
+          routingDecision: `BRANCH_ERROR -> finalize_package (${errMsg.slice(0, 120)})`,
+        }),
+      ],
+    };
+  }
 
   const hasCounter =
     adversarialReview.verdict !== 'APPROVED_AS_IS' && Boolean(adversarialReview.counterProposal);
@@ -487,6 +532,7 @@ async function adversarialSeoCriticNode(
   if (!hasCounter) {
     return {
       adversarialReview,
+      criticReviewed: true,
       traceEvents: [
         makeTrace('adversarial_seo_critic', state, startedAt, {
           deploymentRisk: adversarialReview.deploymentRisk,
@@ -532,6 +578,7 @@ async function adversarialSeoCriticNode(
       actuationScope: cp.actuationScope || blast.actuationScope,
     },
     counterApplied: true,
+    criticReviewed: true,
     traceEvents: [
       makeTrace('adversarial_seo_critic', state, startedAt, {
         deploymentRisk: adversarialReview.deploymentRisk,
@@ -579,6 +626,16 @@ async function finalizePackageNode(
   state: SeoOpportunityStateType
 ): Promise<Partial<SeoOpportunityStateType>> {
   const startedAt = Date.now();
+  if (state.branchError && (!state.seoBrief || !state.copyPackage || !state.statutoryAudit || !state.antiAiQuality || !state.blastRadius)) {
+    return {
+      packages: [],
+      traceEvents: [
+        makeTrace('finalize_package', state, startedAt, {
+          routingDecision: `status=BRANCH_ERROR (${state.branchError.slice(0, 120)})`,
+        }),
+      ],
+    };
+  }
   const pkg = buildActionPackageFromState(state);
   const validation = state.validationResult || SeoWorkflowOrchestrator.validateActionPackage(pkg);
 
@@ -590,6 +647,7 @@ async function finalizePackageNode(
   }
 
   const passesAllGates =
+    !state.branchError &&
     validation.isValid &&
     pkg.statutoryAudit.isCompliant &&
     !pkg.antiAiQuality.isLowEffort &&
@@ -638,26 +696,18 @@ function shouldHitlOrFinalize(
 function routeAfterSafetyGate(
   state: SeoOpportunityStateType
 ): 'seo_strategist_writer' | 'adversarial_seo_critic' | 'hitl_risk_gate' | 'finalize_package' {
-  const lastTrace = state.traceEvents[state.traceEvents.length - 1];
-  if (lastTrace?.routingDecision?.startsWith('RETRY')) {
+  if (state.branchError) {
+    return 'finalize_package';
+  }
+  if (state.gateDecision === 'RETRY_WRITER') {
     return 'seo_strategist_writer';
   }
-
-  const pkg = state.currentPackage!;
-  const validation = state.validationResult!;
-  const passesContentAndLegalGates =
-    validation.isValid &&
-    pkg.statutoryAudit.isCompliant &&
-    !pkg.antiAiQuality.isLowEffort;
-  const passesAllGates =
-    passesContentAndLegalGates && pkg.deploymentRisk !== 'CRITICAL_RISK';
-
-  if (!state.counterApplied) {
-    return passesContentAndLegalGates ? 'adversarial_seo_critic' : 'finalize_package';
+  if (state.gateDecision === 'FAIL_MAX_RETRIES') {
+    return 'finalize_package';
   }
 
-  if (!passesAllGates) {
-    return 'finalize_package';
+  if (!state.criticReviewed) {
+    return 'adversarial_seo_critic';
   }
 
   return shouldHitlOrFinalize(state);
@@ -666,6 +716,9 @@ function routeAfterSafetyGate(
 function routeAfterCritic(
   state: SeoOpportunityStateType
 ): 'deterministic_safety_gate' | 'hitl_risk_gate' | 'finalize_package' {
+  if (state.branchError) {
+    return 'finalize_package';
+  }
   if (state.counterApplied) {
     return 'deterministic_safety_gate';
   }

@@ -78,6 +78,8 @@ jobs:
             lib/agentic-engine/services/graph2-memory-service.ts \
             lib/agentic-engine/guardrails/anti-ai-quality-guard.ts \
             lib/agentic-engine/agents/guide-drafter-agent.ts \
+            lib/agentic-engine/agents/adversarial-editorial-critic-agent.ts \
+            lib/guides-registry.ts \
             lib/ai/gateway.ts \
             lib/ai/types.ts \
             lib/ai/providers/gemini.ts \

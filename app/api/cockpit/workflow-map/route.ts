@@ -31,6 +31,7 @@ const ALL_QUEUE_STATUSES: SeoTopicQueueStatus[] = [
   'AWAITING_SIGN_OFF',
   'PUBLISHED',
   'HUMAN_REJECTED',
+  'FAILED_COMPLIANCE',
 ];
 
 const MEMORY_FILE_META: Record<
@@ -162,6 +163,7 @@ export async function GET(req: NextRequest) {
       AWAITING_SIGN_OFF: 0,
       PUBLISHED: 0,
       HUMAN_REJECTED: 0,
+      FAILED_COMPLIANCE: 0,
     };
     for (const item of queueItems) {
       if (item.status in queueByStatus) {

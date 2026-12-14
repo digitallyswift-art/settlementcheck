@@ -51,6 +51,7 @@ export async function callAnthropic(request: AIServiceRequest): Promise<AIServic
       'anthropic-version': '2023-06-01',
     },
     body: JSON.stringify(payload),
+    signal: request.signal,
   });
 
   if (!res.ok) {

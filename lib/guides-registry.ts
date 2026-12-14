@@ -40,7 +40,9 @@ export function loadPublishedGuideRegistryEntries(): PublishedGuideRegistryEntry
   if (!fs.existsSync(REGISTRY_DIR)) return [];
 
   const entries: PublishedGuideRegistryEntry[] = [];
-  const files = fs.readdirSync(REGISTRY_DIR).filter((f) => f.endsWith('.json'));
+  const files = fs
+    .readdirSync(REGISTRY_DIR)
+    .filter((f) => f.endsWith('.json') && !f.endsWith('.draft.json'));
 
   for (const file of files) {
     try {

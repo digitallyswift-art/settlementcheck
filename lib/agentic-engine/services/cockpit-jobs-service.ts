@@ -9,7 +9,9 @@
 import path from 'path';
 import crypto from 'crypto';
 import { supabase } from '@/lib/supabase';
+import { estimateAiCostUsd } from '@/lib/ai/gateway';
 import { SafeFs } from './safe-fs';
+import { SeoStorageService } from './seo-storage-service';
 
 export type CockpitJobType =
   | 'GRAPH2_DRAFT'
@@ -144,16 +146,7 @@ export function buildDefaultStepsForJobType(jobType: CockpitJobType): CockpitJob
 }
 
 export function estimateCostUsd(provider: string | null | undefined, tokensIn: number, tokensOut: number): number {
-  const p = (provider || '').toLowerCase();
-  if (p.includes('anthropic') || p.includes('claude')) {
-    // Approx Claude Sonnet blended rate ($3/1M in, $15/1M out)
-    return Number(((tokensIn / 1_000_000) * 3 + (tokensOut / 1_000_000) * 15).toFixed(5));
-  }
-  if (p.includes('gemini')) {
-    // Approx Gemini 2.5 Pro/Flash blended rate ($1.25/1M in, $5/1M out)
-    return Number(((tokensIn / 1_000_000) * 1.25 + (tokensOut / 1_000_000) * 5).toFixed(5));
-  }
-  return 0;
+  return estimateAiCostUsd(provider, tokensIn, tokensOut);
 }
 
 function readLocalJobs(): CockpitJobRecord[] {
@@ -629,6 +622,27 @@ export class CockpitJobsService {
       updated_at: now,
       completed_at: now,
     });
+
+    // Compensating lease recovery: release any stuck IN_PROGRESS topic back to QUEUED
+    if (job.job_type === 'GRAPH2_DRAFT' && job.slug) {
+      try {
+        const rows = await SeoStorageService.fetchTopicQueue({
+          statuses: ['IN_PROGRESS'],
+          limit: 50,
+        });
+        const stuck = rows.find((r) => r.slug === job.slug);
+        if (stuck) {
+          await SeoStorageService.updateTopicQueueStatus(job.slug, {
+            status: 'QUEUED',
+            lease_expires_at: null,
+            decision_reason: `Recovered from timed-out Cockpit job ${job.id} after 18 minutes.`,
+          });
+        }
+      } catch (err) {
+        console.warn('[CockpitJobsService] Non-fatal topic lease recovery error:', err);
+      }
+    }
+
     return updated || { ...job, status: 'TIMED_OUT', error_message: msg, completed_at: now };
   }
 

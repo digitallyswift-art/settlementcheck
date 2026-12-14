@@ -21,6 +21,7 @@ const ALL_QUEUE_STATUSES: SeoTopicQueueStatus[] = [
   'AWAITING_SIGN_OFF',
   'PUBLISHED',
   'HUMAN_REJECTED',
+  'FAILED_COMPLIANCE',
 ];
 
 const NO_STORE_HEADERS = {
@@ -39,6 +40,7 @@ async function buildFreshQueuePayload() {
     AWAITING_SIGN_OFF: 0,
     PUBLISHED: 0,
     HUMAN_REJECTED: 0,
+    FAILED_COMPLIANCE: 0,
   };
   for (const item of items) {
     if (item.status in byStatus) {

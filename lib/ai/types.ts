@@ -45,6 +45,10 @@ export interface AIServiceRequest {
   temperature?: number;
   maxTokens?: number;
   jsonMode?: boolean;
+  /** Optional per-call timeout in milliseconds (defaults to AI_CALL_TIMEOUT_MS or 60000ms) */
+  timeoutMs?: number;
+  /** Optional AbortSignal passed through to provider fetch calls */
+  signal?: AbortSignal;
   /** When false (default in production/CI), throws instead of silently falling back to mock */
   allowMockFallback?: boolean;
 }

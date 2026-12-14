@@ -104,6 +104,10 @@ export const TopicPublisherSubgraphState = Annotation.Root({
     reducer: (_, right) => right,
     default: () => 2,
   }),
+  maxCriticRetries: Annotation<number>({
+    reducer: (_, right) => right,
+    default: () => 1,
+  }),
   dryRun: Annotation<boolean>({
     reducer: (_, right) => right,
     default: () => true,
@@ -137,6 +141,22 @@ export const TopicPublisherSubgraphState = Annotation.Root({
   patchAttempts: Annotation<number>({
     reducer: (_, right) => right,
     default: () => 0,
+  }),
+  deterministicPatchAttempts: Annotation<number>({
+    reducer: (_, right) => right,
+    default: () => 0,
+  }),
+  criticPatchAttempts: Annotation<number>({
+    reducer: (_, right) => right,
+    default: () => 0,
+  }),
+  lastPatchSource: Annotation<'deterministic' | 'critic' | null>({
+    reducer: (_, right) => right,
+    default: () => null,
+  }),
+  branchError: Annotation<string | null>({
+    reducer: (_, right) => right,
+    default: () => null,
   }),
   renderedBundle: Annotation<RenderedGuideBundle | null>({
     reducer: (_, right) => right,
@@ -177,6 +197,10 @@ export const ResearchPublisherParentState = Annotation.Root({
   maxPatchRetries: Annotation<number>({
     reducer: (_, right) => right,
     default: () => 2,
+  }),
+  maxCriticRetries: Annotation<number>({
+    reducer: (_, right) => right,
+    default: () => 1,
   }),
   dryRun: Annotation<boolean>({
     reducer: (_, right) => right,

@@ -89,6 +89,26 @@ async function main(): Promise<void> {
 
   resetAiGatewayStats();
 
+  let lastRunningStep = 'dedupe';
+  let prevPromptTokens = 0;
+  let prevCompletionTokens = 0;
+
+  const consumeTokenDelta = () => {
+    const snap = getAiGatewayStats();
+    const deltaIn = Math.max(0, snap.promptTokens - prevPromptTokens);
+    const deltaOut = Math.max(0, snap.completionTokens - prevCompletionTokens);
+    prevPromptTokens = snap.promptTokens;
+    prevCompletionTokens = snap.completionTokens;
+    const activeModel =
+      snap.lastModelUsed ||
+      Object.entries(snap.providerSuccesses)
+        .filter(([, count]) => count > 0)
+        .map(([p]) => p)
+        .join(', ') ||
+      undefined;
+    return { deltaIn, deltaOut, activeModel };
+  };
+
   if (jobId) {
     await CockpitJobsService.updateStep(jobId, 'dedupe', {
       status: 'running',
@@ -118,6 +138,98 @@ async function main(): Promise<void> {
     targetQuery,
     dryRun,
     skipLiveGovUkFetch,
+    onNodeUpdate: jobId
+      ? async ({ node, update }) => {
+          const traces = Array.isArray(update.traceEvents)
+            ? (update.traceEvents as Array<{ slug?: string; routingDecision?: string }>)
+            : [];
+          const latestTrace = traces[traces.length - 1];
+          const slug = latestTrace?.slug || targetSlug || undefined;
+          const detail = latestTrace?.routingDecision;
+          const { deltaIn, deltaOut, activeModel } = consumeTokenDelta();
+
+          if (node === 'dedupe_check') {
+            await CockpitJobsService.updateStep(jobId, 'dedupe', {
+              status: 'done',
+              slug,
+              detail: detail || 'Duplicate & cannibalisation check complete',
+            });
+            const proceed = detail?.startsWith('PROCEED_NEW_GUIDE');
+            if (proceed) {
+              lastRunningStep = 'research';
+              await CockpitJobsService.updateStep(jobId, 'research', {
+                status: 'running',
+                slug,
+                detail: 'Ground-truthing topic against GOV.UK & April 2026 UK statutes',
+              });
+            }
+          } else if (node === 'research_topic') {
+            const hasErr = Boolean(update.branchError);
+            await CockpitJobsService.updateStep(jobId, 'research', {
+              status: hasErr ? 'failed' : 'done',
+              slug,
+              detail: detail || 'GOV.UK & statutory brief complete',
+              tokensIn: deltaIn || undefined,
+              tokensOut: deltaOut || undefined,
+              provider: activeModel,
+            });
+            if (!hasErr) {
+              lastRunningStep = 'draft';
+              await CockpitJobsService.updateStep(jobId, 'draft', {
+                status: 'running',
+                slug,
+                detail: 'Drafting UK guide sections, worked examples & FAQs',
+              });
+            }
+          } else if (node === 'draft_guide') {
+            const hasErr = Boolean(update.branchError);
+            await CockpitJobsService.updateStep(jobId, 'draft', {
+              status: hasErr ? 'failed' : 'done',
+              slug,
+              detail: detail || 'Drafted UK guide',
+              tokensIn: deltaIn || undefined,
+              tokensOut: deltaOut || undefined,
+              provider: activeModel,
+            });
+            if (!hasErr) {
+              lastRunningStep = 'legal_gates';
+              await CockpitJobsService.updateStep(jobId, 'legal_gates', {
+                status: 'running',
+                slug,
+                detail: 'Running 7 deterministic UK law & Anti-AI checks + Critic',
+              });
+            }
+          } else if (node === 'compliance_and_critic_gate') {
+            const audit = update.deterministicAudit as { passed?: boolean } | undefined;
+            const verdict = update.criticVerdict as { decision?: string } | undefined;
+            const passed = Boolean(audit?.passed && verdict?.decision === 'APPROVE');
+            await CockpitJobsService.updateStep(jobId, 'legal_gates', {
+              status: passed ? 'done' : 'running',
+              slug,
+              detail: detail || (passed ? 'Passed all legal & critic checks' : 'Applying surgical patch'),
+              tokensIn: deltaIn || undefined,
+              tokensOut: deltaOut || undefined,
+              provider: activeModel,
+            });
+          } else if (node === 'patch_draft_fields') {
+            lastRunningStep = 'legal_gates';
+            await CockpitJobsService.updateStep(jobId, 'legal_gates', {
+              status: 'running',
+              slug,
+              detail: detail || 'Applied surgical compliance patch; re-checking gates',
+              tokensIn: deltaIn || undefined,
+              tokensOut: deltaOut || undefined,
+              provider: activeModel,
+            });
+          } else if (node === 'render_bundle') {
+            await CockpitJobsService.updateStep(jobId, 'legal_gates', {
+              status: 'done',
+              slug,
+              detail: detail || 'Validated and rendered TSX + canonical draft bundle',
+            });
+          }
+        }
+      : undefined,
   });
 
   if (jsonOnly) {
@@ -185,51 +297,42 @@ async function main(): Promise<void> {
     const isRejected =
       primaryOutcome?.status === 'REJECTED_COMPLIANCE' ||
       primaryOutcome?.status === 'ERROR';
-    const providerLabel = Object.entries(aiStats.providerSuccesses)
-      .filter(([, count]) => count > 0)
-      .map(([p]) => p)
-      .join(', ') || aiStats.lastModelUsed || 'gemini';
+    const providerLabel =
+      aiStats.lastModelUsed ||
+      Object.entries(aiStats.providerSuccesses)
+        .filter(([, count]) => count > 0)
+        .map(([p]) => p)
+        .join(', ') ||
+      'gemini';
 
-    await CockpitJobsService.updateStep(jobId, 'dedupe', {
-      status: 'done',
-      slug: resolvedSlug,
-      detail: primaryOutcome
-        ? `${primaryOutcome.status} for /guides/${primaryOutcome.slug}/`
-        : 'Checked topic queue (0 queued topics)',
-    });
-    await CockpitJobsService.updateStep(jobId, 'research', {
-      status: isDuplicateOrRedirect || !primaryOutcome ? 'skipped' : 'done',
-      slug: resolvedSlug,
-      detail: isDuplicateOrRedirect
-        ? primaryOutcome.reason
-        : primaryOutcome
-          ? 'Grounded in GOV.UK & UK statute'
-          : 'No queued topics to research',
-    });
-    await CockpitJobsService.updateStep(jobId, 'draft', {
-      status: primaryOutcome?.status === 'READY_FOR_PR' ? 'done' : isRejected ? 'done' : 'skipped',
-      slug: resolvedSlug,
-      detail: primaryOutcome?.wordCount ? `Drafted ${primaryOutcome.wordCount} words` : primaryOutcome?.reason,
-      provider: providerLabel,
-      tokensIn: aiStats.promptTokens,
-      tokensOut: aiStats.completionTokens,
-    });
-    await CockpitJobsService.updateStep(jobId, 'legal_gates', {
-      status:
-        primaryOutcome?.status === 'READY_FOR_PR'
-          ? 'done'
-          : isRejected
-            ? 'failed'
-            : 'skipped',
-      slug: resolvedSlug,
-      detail: primaryOutcome?.reason || 'Completed legal & anti-AI checks',
-    });
-
-    if (summary.rejectedComplianceCount > 0 && summary.readyForPrCount === 0) {
+    if (!primaryOutcome) {
+      await CockpitJobsService.updateStep(jobId, 'dedupe', {
+        status: 'done',
+        slug: resolvedSlug,
+        detail: 'Checked topic queue (0 queued topics)',
+      });
+    }
+    if (isDuplicateOrRedirect || !primaryOutcome) {
+      await CockpitJobsService.updateStep(jobId, 'research', {
+        status: 'skipped',
+        slug: resolvedSlug,
+        detail: primaryOutcome ? primaryOutcome.reason : 'No queued topics to research',
+      });
+      await CockpitJobsService.updateStep(jobId, 'draft', {
+        status: 'skipped',
+        slug: resolvedSlug,
+        detail: primaryOutcome ? primaryOutcome.reason : 'Skipped',
+      });
+      await CockpitJobsService.updateStep(jobId, 'legal_gates', {
+        status: 'skipped',
+        slug: resolvedSlug,
+        detail: primaryOutcome ? primaryOutcome.reason : 'Skipped',
+      });
+    } else if (summary.rejectedComplianceCount > 0 && summary.readyForPrCount === 0) {
       await CockpitJobsService.failJob(
         jobId,
         primaryOutcome?.reason || 'Guide rejected by legal/compliance gate.',
-        'legal_gates',
+        lastRunningStep === 'dedupe' ? 'legal_gates' : lastRunningStep,
         {
           providerUsed: providerLabel,
           tokensIn: aiStats.promptTokens,
@@ -237,6 +340,12 @@ async function main(): Promise<void> {
         }
       );
       process.exitCode = 1;
+    } else if (isRejected) {
+      await CockpitJobsService.updateStep(jobId, lastRunningStep, {
+        status: 'failed',
+        slug: resolvedSlug,
+        detail: primaryOutcome?.reason || 'Guide processing failed',
+      });
     }
   }
   console.log('================================================================');
