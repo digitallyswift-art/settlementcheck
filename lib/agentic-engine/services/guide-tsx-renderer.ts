@@ -21,8 +21,10 @@ export interface RenderedGuideBundle {
   canonicalUrl: string;
   pageRelativePath: string;
   registryRelativePath: string;
+  draftRelativePath: string;
   pageTsx: string;
   registryJson: string;
+  draftJson: string;
   registryEntry: PublishedGuideRegistryEntry;
 }
 
@@ -368,19 +370,24 @@ export default function ${componentName}() {
       canonicalUrl,
       pageRelativePath: `app/guides/${cleanSlug}/page.tsx`,
       registryRelativePath: `data/guides/${cleanSlug}.json`,
+      draftRelativePath: `data/guides/${cleanSlug}.draft.json`,
       pageTsx,
       registryJson: JSON.stringify(registryEntry, null, 2) + '\n',
+      draftJson: JSON.stringify(draft, null, 2) + '\n',
       registryEntry,
     };
   }
 
   /**
-   * Writes both `app/guides/<slug>/page.tsx` and `data/guides/<slug>.json` to disk.
+   * Writes `app/guides/<slug>/page.tsx`, `data/guides/<slug>.json`, and canonical
+   * `data/guides/<slug>.draft.json` to disk so future Cockpit revisions never need TSX regex scraping.
    */
   public static writeBundleToDisk(bundle: RenderedGuideBundle, repoRoot: string = process.cwd()): void {
     const pageAbs = path.resolve(repoRoot, bundle.pageRelativePath);
     const registryAbs = path.resolve(repoRoot, bundle.registryRelativePath);
+    const draftAbs = path.resolve(repoRoot, bundle.draftRelativePath);
     SafeFs.writeFileSyncSafe(pageAbs, bundle.pageTsx, 'utf-8');
     SafeFs.writeFileSyncSafe(registryAbs, bundle.registryJson, 'utf-8');
+    SafeFs.writeFileSyncSafe(draftAbs, bundle.draftJson, 'utf-8');
   }
 }

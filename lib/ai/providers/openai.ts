@@ -44,6 +44,7 @@ export async function callOpenAI(request: AIServiceRequest): Promise<AIServiceRe
       'Authorization': `Bearer ${apiKey}`,
     },
     body: JSON.stringify(payload),
+    signal: request.signal,
   });
 
   if (!res.ok) {

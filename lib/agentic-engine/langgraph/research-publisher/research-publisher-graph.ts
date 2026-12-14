@@ -39,6 +39,7 @@ const ALL_QUEUE_STATUSES: SeoTopicQueueStatus[] = [
   'AWAITING_SIGN_OFF',
   'PUBLISHED',
   'HUMAN_REJECTED',
+  'FAILED_COMPLIANCE',
 ];
 
 async function loadMemoryAndQueueNode(
@@ -109,7 +110,11 @@ async function selectTopicsNode(
   } else {
     selectedTopics = state.queueSnapshot
       .filter((row) => {
-        if (row.status !== 'QUEUED') return false;
+        const isExpiredLease =
+          row.status === 'IN_PROGRESS' &&
+          Boolean(row.lease_expires_at) &&
+          new Date(row.lease_expires_at!).getTime() <= nowMs;
+        if (row.status !== 'QUEUED' && !isExpiredLease) return false;
         if (row.suppressed_until && new Date(row.suppressed_until).getTime() > nowMs) {
           return false;
         }
@@ -150,6 +155,7 @@ function fanOutSelectedTopics(
         existingQueue: state.queueSnapshot,
         memory: state.memory!,
         maxPatchRetries: state.maxPatchRetries,
+        maxCriticRetries: state.maxCriticRetries,
         dryRun: state.dryRun,
         skipLiveGovUkFetch: state.skipLiveGovUkFetch,
         dedupeResult: null,
@@ -158,6 +164,10 @@ function fanOutSelectedTopics(
         deterministicAudit: null,
         criticVerdict: null,
         patchAttempts: 0,
+        deterministicPatchAttempts: 0,
+        criticPatchAttempts: 0,
+        lastPatchSource: null,
+        branchError: null,
         renderedBundle: null,
         outcomes: [],
         traceEvents: [],
@@ -311,18 +321,29 @@ export function buildResearchPublisherGraph(checkpointer = new MemorySaver()) {
   return parentGraph.compile({ checkpointer });
 }
 
+export interface Graph2StreamNodeEvent {
+  node: string;
+  namespace: string[];
+  update: Record<string, unknown>;
+}
+
 export interface RunGraph2Options {
   maxTopics?: number;
   targetSlug?: string | null;
   targetQuery?: string | null;
   maxPatchRetries?: number;
+  maxCriticRetries?: number;
   dryRun?: boolean;
   skipLiveGovUkFetch?: boolean;
   threadId?: string;
+  /** Optional real-time callback invoked as each parent or subgraph node completes */
+  onNodeUpdate?: (event: Graph2StreamNodeEvent) => Promise<void> | void;
 }
 
 /**
  * Top-level execution helper for Graph 2 (used by CLI & GitHub Actions).
+ * Uses `stream({ streamMode: 'updates', subgraphs: true })` when `onNodeUpdate` is supplied
+ * so the Cockpit receives true real-time node transitions instead of post-hoc backfills.
  */
 export async function runGraph2ResearchPublisher(
   options: RunGraph2Options = {}
@@ -332,25 +353,57 @@ export async function runGraph2ResearchPublisher(
   const threadId = options.threadId || runId;
 
   const compiled = buildResearchPublisherGraph();
-  const finalState = await compiled.invoke(
-    {
-      runId,
-      timestamp,
-      maxTopics: options.maxTopics ?? 1,
-      targetSlug: options.targetSlug ?? null,
-      targetQuery: options.targetQuery ?? null,
-      maxPatchRetries: options.maxPatchRetries ?? 2,
-      dryRun: options.dryRun ?? true,
-      skipLiveGovUkFetch: options.skipLiveGovUkFetch ?? false,
-    },
-    { configurable: { thread_id: threadId } }
-  );
+  const initialInput = {
+    runId,
+    timestamp,
+    maxTopics: options.maxTopics ?? 1,
+    targetSlug: options.targetSlug ?? null,
+    targetQuery: options.targetQuery ?? null,
+    maxPatchRetries: options.maxPatchRetries ?? 2,
+    maxCriticRetries: options.maxCriticRetries ?? 1,
+    dryRun: options.dryRun ?? true,
+    skipLiveGovUkFetch: options.skipLiveGovUkFetch ?? false,
+  };
+  const config = { configurable: { thread_id: threadId } };
 
-  if (!finalState.summary) {
+  let summary: Graph2RunSummary | null = null;
+
+  if (options.onNodeUpdate) {
+    const stream = await compiled.stream(initialInput, {
+      ...config,
+      streamMode: 'updates',
+      subgraphs: true,
+    });
+    for await (const chunk of stream) {
+      const [namespace, updateMap] = Array.isArray(chunk)
+        ? (chunk as [string[], Record<string, Record<string, unknown>>])
+        : ([[] as string[], chunk as Record<string, Record<string, unknown>>]);
+      if (!updateMap || typeof updateMap !== 'object') continue;
+      for (const [nodeName, nodeUpdate] of Object.entries(updateMap)) {
+        if (nodeUpdate && typeof nodeUpdate === 'object' && 'summary' in nodeUpdate && nodeUpdate.summary) {
+          summary = nodeUpdate.summary as Graph2RunSummary;
+        }
+        try {
+          await options.onNodeUpdate({
+            node: nodeName,
+            namespace,
+            update: (nodeUpdate || {}) as Record<string, unknown>,
+          });
+        } catch (cbErr) {
+          console.warn(`[Graph2] Non-fatal onNodeUpdate callback error for "${nodeName}":`, cbErr);
+        }
+      }
+    }
+  } else {
+    const finalState = await compiled.invoke(initialInput, config);
+    summary = finalState.summary ?? null;
+  }
+
+  if (!summary) {
     throw new Error('Graph 2 finished without producing a summary.');
   }
 
-  return finalState.summary;
+  return summary;
 }
 
 /**

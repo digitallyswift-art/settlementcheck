@@ -14,6 +14,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { AdversarialEditorialCriticAgent } from '../../lib/agentic-engine/agents/adversarial-editorial-critic-agent';
 import { GuideDrafterAgent } from '../../lib/agentic-engine/agents/guide-drafter-agent';
 import { AntiAiQualityGuard } from '../../lib/agentic-engine/guardrails/anti-ai-quality-guard';
 import { CockpitJobsService } from '../../lib/agentic-engine/services/cockpit-jobs-service';
@@ -77,7 +78,19 @@ function extractStringConst(source: string, regex: RegExp, fallback = ''): strin
   }
 }
 
-function reconstructDraftFromBranch(slug: string): GuideDraftDocument {
+function reconstructDraftFromBranch(slug: string): { draft: GuideDraftDocument; source: 'canonical_draft_json' | 'legacy_tsx_scrape' } {
+  const canonicalDraftPath = path.resolve(`data/guides/${slug}.draft.json`);
+  if (fs.existsSync(canonicalDraftPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(canonicalDraftPath, 'utf-8')) as GuideDraftDocument;
+      if (parsed && parsed.slug && Array.isArray(parsed.sections) && Array.isArray(parsed.faqs)) {
+        return { draft: parsed, source: 'canonical_draft_json' };
+      }
+    } catch (err) {
+      console.warn(`[run-graph2-revise] Could not parse ${canonicalDraftPath}; falling back to TSX extraction:`, err);
+    }
+  }
+
   const pagePath = path.resolve(`app/guides/${slug}/page.tsx`);
   const regPath = path.resolve(`data/guides/${slug}.json`);
 
@@ -136,23 +149,26 @@ function reconstructDraftFromBranch(slug: string): GuideDraftDocument {
     : 'none';
 
   return {
-    slug,
-    primaryQuery: reg.primaryQuery || slug.replace(/-/g, ' '),
-    archetype: reg.archetype || 'DISPUTE_SCENARIO',
-    eyebrow: reg.eyebrow || 'UK Employment Guide · April 2026',
-    breadcrumbLabel: title.slice(0, 48),
-    readTime: reg.readTime || '7 min read',
-    datePublished: new Date().toISOString().slice(0, 10),
-    title,
-    metaDescription,
-    h1,
-    answerFirstSummary,
-    keyTakeaways,
-    sections,
-    faqs,
-    internalLinks,
-    statutoryCitations,
-    embeddedTool,
+    source: 'legacy_tsx_scrape',
+    draft: {
+      slug,
+      primaryQuery: reg.primaryQuery || slug.replace(/-/g, ' '),
+      archetype: reg.archetype || 'DISPUTE_SCENARIO',
+      eyebrow: reg.eyebrow || 'UK Employment Guide · April 2026',
+      breadcrumbLabel: title.slice(0, 48),
+      readTime: reg.readTime || '7 min read',
+      datePublished: new Date().toISOString().slice(0, 10),
+      title,
+      metaDescription,
+      h1,
+      answerFirstSummary,
+      keyTakeaways,
+      sections,
+      faqs,
+      internalLinks,
+      statutoryCitations,
+      embeddedTool,
+    },
   };
 }
 
@@ -360,7 +376,7 @@ async function main(): Promise<void> {
   }
 
   const memory = Graph2MemoryService.loadMemory();
-  const currentDraft = reconstructDraftFromBranch(slug);
+  const { draft: currentDraft, source: draftSource } = reconstructDraftFromBranch(slug);
   const beforeSignature = JSON.stringify({
     title: currentDraft.title,
     metaDescription: currentDraft.metaDescription,
@@ -373,7 +389,7 @@ async function main(): Promise<void> {
   if (jobId) {
     await CockpitJobsService.updateStep(jobId, 'reconstruct', {
       status: 'done',
-      detail: `Loaded ${currentDraft.sections.length} sections and ${currentDraft.faqs.length} FAQs`,
+      detail: `Loaded ${currentDraft.sections.length} sections and ${currentDraft.faqs.length} FAQs (${draftSource === 'canonical_draft_json' ? 'canonical draft.json' : 'legacy TSX'})`,
     });
     await CockpitJobsService.updateStep(jobId, 'revise', {
       status: 'running',
@@ -441,11 +457,11 @@ async function main(): Promise<void> {
     });
   }
 
-  // Run deterministic compliance + 580px title + brand buzzword guard (with 1 automatic Loop 1 self-patch)
+  // Run deterministic compliance + 580px title + brand buzzword guard (with up to 2 automatic Loop 1 self-patches)
   let audit = AntiAiQualityGuard.auditLongFormGuideDraft(revisedDraft);
-  if (!audit.passed && audit.patchInstructions.length > 0) {
+  for (let detAttempt = 0; detAttempt < 2 && !audit.passed && audit.patchInstructions.length > 0; detAttempt++) {
     console.log(
-      `Loop 1 caught ${audit.violations.length} compliance item(s) after revision; running automatic self-patch...`
+      `Loop 1 caught ${audit.violations.length} compliance item(s) after revision; running deterministic self-patch #${detAttempt + 1}...`
     );
     const patched = await GuideDrafterAgent.patchGuideDraftFields(
       revisedDraft,
@@ -457,8 +473,44 @@ async function main(): Promise<void> {
     audit = AntiAiQualityGuard.auditLongFormGuideDraft(revisedDraft);
   }
 
+  // Run Adversarial Editorial Critic once deterministic checks pass (max 1 critic patch)
+  let criticDecision = 'SKIPPED';
+  let criticScore: number | null = null;
+  if (audit.passed) {
+    try {
+      const criticVerdict = await AdversarialEditorialCriticAgent.reviewDraft({
+        draft: revisedDraft,
+        deterministicAudit: audit,
+        memory,
+      });
+      criticDecision = criticVerdict.decision;
+      criticScore = criticVerdict.overallScore;
+      console.log(`Post-revision Adversarial Critic: ${criticDecision} (${criticScore}/100)`);
+
+      if (criticVerdict.decision === 'PATCH_FIELDS' && criticVerdict.patchInstructions.length > 0) {
+        console.log(`Applying 1 bounded Adversarial Critic patch (${criticVerdict.patchInstructions.length} instruction(s))...`);
+        const criticPatched = await GuideDrafterAgent.patchGuideDraftFields(
+          revisedDraft,
+          criticVerdict.patchInstructions,
+          memory,
+          { strict: true, provider: providerOverride }
+        );
+        const postCriticAudit = AntiAiQualityGuard.auditLongFormGuideDraft(criticPatched.draft);
+        // Monotonic quality guard: only adopt critic patch if it preserves deterministic compliance
+        if (postCriticAudit.passed) {
+          revisedDraft = criticPatched.draft;
+          audit = postCriticAudit;
+        } else {
+          console.warn('Critic patch introduced deterministic violation(s); keeping clean pre-critic revised draft.');
+        }
+      }
+    } catch (criticErr: any) {
+      console.warn('[run-graph2-revise] Non-fatal Adversarial Critic error:', criticErr?.message || criticErr);
+    }
+  }
+
   console.log(
-    `Post-revision audit: passed=${audit.passed} authenticity=${audit.authenticityScore}/100 words=${audit.wordCount} violations=${audit.violations.length}`
+    `Post-revision audit: passed=${audit.passed} authenticity=${audit.authenticityScore}/100 critic=${criticDecision}(${criticScore ?? 'N/A'}) words=${audit.wordCount} violations=${audit.violations.length}`
   );
 
   const finalStats = getAiGatewayStats();
@@ -477,12 +529,15 @@ async function main(): Promise<void> {
   if (jobId) {
     await CockpitJobsService.updateStep(jobId, 'legal_gates', {
       status: 'done',
-      detail: `Authenticity ${audit.authenticityScore}/100 · ${audit.wordCount} words · ${audit.violations.length} warning(s)`,
+      detail: `Authenticity ${audit.authenticityScore}/100 · Critic ${criticDecision} · ${audit.wordCount} words · ${audit.violations.length} warning(s)`,
       provider: providerUsed,
       tokensIn: finalStats.promptTokens,
       tokensOut: finalStats.completionTokens,
       metadata: {
         revisionSummary,
+        draftSource,
+        criticDecision,
+        criticScore,
       },
     });
   }

@@ -857,7 +857,8 @@ export type SeoTopicQueueStatus =
   | 'DUPLICATE_REDIRECT_G1'
   | 'AWAITING_SIGN_OFF'
   | 'PUBLISHED'
-  | 'HUMAN_REJECTED';
+  | 'HUMAN_REJECTED'
+  | 'FAILED_COMPLIANCE';
 
 export interface SeoTopicQueueRecord {
   id?: string;
@@ -875,6 +876,8 @@ export interface SeoTopicQueueRecord {
   duplicate_of_route?: string | null;
   overlap_score?: number | null;
   suppressed_until?: string | null;
+  lease_expires_at?: string | null;
+  attempt_count?: number;
   pr_url?: string | null;
   pr_number?: number | null;
   agent_base_sha?: string | null;

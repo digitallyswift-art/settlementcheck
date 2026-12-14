@@ -43,9 +43,12 @@ async function dedupeCheckNode(
   });
 
   if (dedupeResult.recommendation === 'PROCEED_NEW_GUIDE' && !state.dryRun) {
+    const leaseExpiresAt = new Date(Date.now() + 20 * 60 * 1000).toISOString();
     await SeoStorageService.updateTopicQueueStatus(state.topic.slug, {
       status: 'IN_PROGRESS',
       run_id: state.runId,
+      lease_expires_at: leaseExpiresAt,
+      attempt_count: (state.topic.attempt_count || 0) + 1,
     });
   }
 
@@ -76,25 +79,49 @@ async function researchTopicNode(
   state: TopicPublisherSubgraphStateType
 ): Promise<Partial<TopicPublisherSubgraphStateType>> {
   const startedAt = Date.now();
-  const { brief, govUkResult, providerUsed } = await GuideResearchAgent.researchTopic({
-    topic: state.topic,
-    siteIndex: state.siteIndex,
-    memory: state.memory,
-    skipLiveGovUkFetch: state.skipLiveGovUkFetch,
-  });
+  try {
+    const { brief, govUkResult, providerUsed } = await GuideResearchAgent.researchTopic({
+      topic: state.topic,
+      siteIndex: state.siteIndex,
+      memory: state.memory,
+      skipLiveGovUkFetch: state.skipLiveGovUkFetch,
+    });
 
-  return {
-    researchBrief: brief,
-    traceEvents: [
-      {
-        node: 'research_topic',
-        slug: state.topic.slug,
-        durationMs: Date.now() - startedAt,
-        routingDecision: `archetype=${brief.archetype}, govuk=${govUkResult.source}(${govUkResult.hits.length}), provider=${providerUsed}`,
-        timestamp: new Date().toISOString(),
-      },
-    ],
-  };
+    return {
+      researchBrief: brief,
+      branchError: null,
+      traceEvents: [
+        {
+          node: 'research_topic',
+          slug: state.topic.slug,
+          durationMs: Date.now() - startedAt,
+          routingDecision: `archetype=${brief.archetype}, govuk=${govUkResult.source}(${govUkResult.hits.length}), provider=${providerUsed}`,
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    };
+  } catch (err: any) {
+    const errMsg = err?.message || String(err);
+    console.error(`[Graph2][research_topic] Isolated error for "${state.topic.slug}":`, errMsg);
+    return {
+      branchError: `research_topic failed: ${errMsg}`,
+      traceEvents: [
+        {
+          node: 'research_topic',
+          slug: state.topic.slug,
+          durationMs: Date.now() - startedAt,
+          routingDecision: `ERROR: ${errMsg.slice(0, 120)}`,
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    };
+  }
+}
+
+function routeAfterResearch(
+  state: TopicPublisherSubgraphStateType
+): 'draft_guide' | 'reject_or_redirect_topic' {
+  return state.branchError || !state.researchBrief ? 'reject_or_redirect_topic' : 'draft_guide';
 }
 
 async function draftGuideNode(
@@ -102,26 +129,61 @@ async function draftGuideNode(
 ): Promise<Partial<TopicPublisherSubgraphStateType>> {
   const startedAt = Date.now();
   if (!state.researchBrief) {
-    throw new Error(`Missing researchBrief for slug "${state.topic.slug}"`);
+    return {
+      branchError: `Missing researchBrief for slug "${state.topic.slug}"`,
+      traceEvents: [
+        {
+          node: 'draft_guide',
+          slug: state.topic.slug,
+          durationMs: Date.now() - startedAt,
+          routingDecision: 'ERROR: missing researchBrief',
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    };
   }
 
-  const { draft, providerUsed } = await GuideDrafterAgent.draftGuide(
-    state.researchBrief,
-    state.memory
-  );
+  try {
+    const { draft, providerUsed } = await GuideDrafterAgent.draftGuide(
+      state.researchBrief,
+      state.memory
+    );
 
-  return {
-    draft,
-    traceEvents: [
-      {
-        node: 'draft_guide',
-        slug: state.topic.slug,
-        durationMs: Date.now() - startedAt,
-        routingDecision: `sections=${draft.sections.length}, faqs=${draft.faqs.length}, provider=${providerUsed}`,
-        timestamp: new Date().toISOString(),
-      },
-    ],
-  };
+    return {
+      draft,
+      branchError: null,
+      traceEvents: [
+        {
+          node: 'draft_guide',
+          slug: state.topic.slug,
+          durationMs: Date.now() - startedAt,
+          routingDecision: `sections=${draft.sections.length}, faqs=${draft.faqs.length}, provider=${providerUsed}`,
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    };
+  } catch (err: any) {
+    const errMsg = err?.message || String(err);
+    console.error(`[Graph2][draft_guide] Isolated error for "${state.topic.slug}":`, errMsg);
+    return {
+      branchError: `draft_guide failed: ${errMsg}`,
+      traceEvents: [
+        {
+          node: 'draft_guide',
+          slug: state.topic.slug,
+          durationMs: Date.now() - startedAt,
+          routingDecision: `ERROR: ${errMsg.slice(0, 120)}`,
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    };
+  }
+}
+
+function routeAfterDraft(
+  state: TopicPublisherSubgraphStateType
+): 'compliance_and_critic_gate' | 'reject_or_redirect_topic' {
+  return state.branchError || !state.draft ? 'reject_or_redirect_topic' : 'compliance_and_critic_gate';
 }
 
 async function complianceAndCriticGateNode(
@@ -129,35 +191,71 @@ async function complianceAndCriticGateNode(
 ): Promise<Partial<TopicPublisherSubgraphStateType>> {
   const startedAt = Date.now();
   if (!state.draft) {
-    throw new Error(`Missing draft for slug "${state.topic.slug}"`);
+    return {
+      branchError: `Missing draft for slug "${state.topic.slug}"`,
+      traceEvents: [
+        {
+          node: 'compliance_and_critic_gate',
+          slug: state.topic.slug,
+          durationMs: Date.now() - startedAt,
+          routingDecision: 'ERROR: missing draft',
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    };
   }
 
   const deterministicAudit = AntiAiQualityGuard.auditLongFormGuideDraft(state.draft);
   const hasCriticalDeterministic = deterministicAudit.violations.some((v) => v.severity === 'CRITICAL');
 
-  // Token optimisation: if deterministic guard caught CRITICAL violations and retries remain,
-  // skip the expensive LLM Critic call on this pass and patch deterministic issues immediately.
-  const criticVerdict =
-    hasCriticalDeterministic && state.patchAttempts < state.maxPatchRetries
-      ? {
-          decision: 'PATCH_FIELDS' as const,
-          overallScore: deterministicAudit.authenticityScore,
-          rationale: `Skipped LLM Critic on pass ${state.patchAttempts} because deterministic guard caught CRITICAL violation(s). Patching first.`,
-          patchInstructions: deterministicAudit.patchInstructions,
-          legalRiskNotes: [],
-          providerUsed: 'deterministic_short_circuit',
-        }
-      : await AdversarialEditorialCriticAgent.reviewDraft({
-          draft: state.draft,
-          deterministicAudit,
-          memory: state.memory,
-        });
+  // Decoupled retry budget: deterministic failures use `deterministicPatchAttempts` (max `maxPatchRetries`)
+  // so they NEVER starve the LLM Adversarial Critic of its own `criticPatchAttempts` budget (`maxCriticRetries`).
+  if (!deterministicAudit.passed) {
+    const canDeterministicPatch =
+      state.deterministicPatchAttempts < state.maxPatchRetries &&
+      deterministicAudit.patchInstructions.length > 0;
+    const criticVerdict = {
+      decision: canDeterministicPatch ? ('PATCH_FIELDS' as const) : ('REJECT_TOPIC' as const),
+      overallScore: deterministicAudit.authenticityScore,
+      rationale: canDeterministicPatch
+        ? `Skipped LLM Critic on deterministic pass ${state.deterministicPatchAttempts} (${hasCriticalDeterministic ? 'CRITICAL' : 'audit'} violation(s)). Patching deterministic issues first.`
+        : `Deterministic compliance gate failed after ${state.deterministicPatchAttempts} patch attempt(s).`,
+      patchInstructions: deterministicAudit.patchInstructions,
+      legalRiskNotes: [],
+      providerUsed: 'deterministic_short_circuit',
+    };
 
-  const decisionSummary = `audit=${deterministicAudit.passed ? 'PASS' : 'FAIL'}(score=${deterministicAudit.authenticityScore}, violations=${deterministicAudit.violations.length}), critic=${criticVerdict.decision}(${criticVerdict.overallScore})`;
+    const decisionSummary = `audit=FAIL(score=${deterministicAudit.authenticityScore}, violations=${deterministicAudit.violations.length}), detRetries=${state.deterministicPatchAttempts}/${state.maxPatchRetries}, route=${canDeterministicPatch ? 'PATCH_DETERMINISTIC' : 'REJECT'}`;
+    return {
+      deterministicAudit,
+      criticVerdict,
+      lastPatchSource: canDeterministicPatch ? 'deterministic' : null,
+      traceEvents: [
+        {
+          node: 'compliance_and_critic_gate',
+          slug: state.topic.slug,
+          durationMs: Date.now() - startedAt,
+          routingDecision: decisionSummary,
+          patchAttempt: state.patchAttempts,
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    };
+  }
+
+  // Deterministic gate passed cleanly — now invoke the Adversarial Editorial Critic
+  const criticVerdict = await AdversarialEditorialCriticAgent.reviewDraft({
+    draft: state.draft,
+    deterministicAudit,
+    memory: state.memory,
+  });
+
+  const decisionSummary = `audit=PASS(score=${deterministicAudit.authenticityScore}), critic=${criticVerdict.decision}(${criticVerdict.overallScore}, criticRetries=${state.criticPatchAttempts}/${state.maxCriticRetries})`;
 
   return {
     deterministicAudit,
     criticVerdict,
+    lastPatchSource: criticVerdict.decision === 'PATCH_FIELDS' ? 'critic' : null,
     traceEvents: [
       {
         node: 'compliance_and_critic_gate',
@@ -174,6 +272,9 @@ async function complianceAndCriticGateNode(
 function routeAfterComplianceGate(
   state: TopicPublisherSubgraphStateType
 ): 'render_bundle' | 'patch_draft_fields' | 'reject_or_redirect_topic' {
+  if (state.branchError) {
+    return 'reject_or_redirect_topic';
+  }
   const auditPassed = Boolean(state.deterministicAudit?.passed);
   const criticDecision = state.criticVerdict?.decision;
 
@@ -189,8 +290,20 @@ function routeAfterComplianceGate(
     (state.criticVerdict?.patchInstructions?.length || 0) > 0 ||
     (state.deterministicAudit?.patchInstructions?.length || 0) > 0;
 
-  if (state.patchAttempts < state.maxPatchRetries && hasPatches) {
-    return 'patch_draft_fields';
+  if (!hasPatches) {
+    return 'reject_or_redirect_topic';
+  }
+
+  if (state.lastPatchSource === 'deterministic') {
+    return state.deterministicPatchAttempts < state.maxPatchRetries
+      ? 'patch_draft_fields'
+      : 'reject_or_redirect_topic';
+  }
+
+  if (state.lastPatchSource === 'critic') {
+    return state.criticPatchAttempts < state.maxCriticRetries
+      ? 'patch_draft_fields'
+      : 'reject_or_redirect_topic';
   }
 
   return 'reject_or_redirect_topic';
@@ -201,15 +314,32 @@ async function patchDraftFieldsNode(
 ): Promise<Partial<TopicPublisherSubgraphStateType>> {
   const startedAt = Date.now();
   if (!state.draft) {
-    throw new Error(`Missing draft during patch for slug "${state.topic.slug}"`);
+    return {
+      branchError: `Missing draft during patch for slug "${state.topic.slug}"`,
+      traceEvents: [
+        {
+          node: 'patch_draft_fields',
+          slug: state.topic.slug,
+          durationMs: Date.now() - startedAt,
+          routingDecision: 'ERROR: missing draft',
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    };
   }
 
+  const source = state.lastPatchSource || 'deterministic';
   const instructions =
-    state.criticVerdict?.patchInstructions && state.criticVerdict.patchInstructions.length > 0
+    source === 'critic' && state.criticVerdict?.patchInstructions?.length
       ? state.criticVerdict.patchInstructions
-      : state.deterministicAudit?.patchInstructions || [];
+      : state.deterministicAudit?.patchInstructions || state.criticVerdict?.patchInstructions || [];
 
-  const nextAttempt = state.patchAttempts + 1;
+  const nextDetAttempts =
+    source === 'deterministic' ? state.deterministicPatchAttempts + 1 : state.deterministicPatchAttempts;
+  const nextCriticAttempts =
+    source === 'critic' ? state.criticPatchAttempts + 1 : state.criticPatchAttempts;
+  const nextAttempt = nextDetAttempts + nextCriticAttempts;
+
   const { draft: patchedDraft, providerUsed } = await GuideDrafterAgent.patchGuideDraftFields(
     state.draft,
     instructions,
@@ -219,12 +349,14 @@ async function patchDraftFieldsNode(
   return {
     draft: patchedDraft,
     patchAttempts: nextAttempt,
+    deterministicPatchAttempts: nextDetAttempts,
+    criticPatchAttempts: nextCriticAttempts,
     traceEvents: [
       {
         node: 'patch_draft_fields',
         slug: state.topic.slug,
         durationMs: Date.now() - startedAt,
-        routingDecision: `Loop 1 surgical patch #${nextAttempt} (${instructions.length} instruction(s), provider=${providerUsed})`,
+        routingDecision: `Loop 1 ${source} patch #${nextAttempt} (${instructions.length} instruction(s), provider=${providerUsed})`,
         patchAttempt: nextAttempt,
         timestamp: new Date().toISOString(),
       },
@@ -247,6 +379,7 @@ async function renderBundleNode(
     await SeoStorageService.updateTopicQueueStatus(state.topic.slug, {
       status: 'AWAITING_SIGN_OFF',
       run_id: state.runId,
+      lease_expires_at: null,
       decision_reason: `Rendered ${bundle.pageRelativePath} & ${bundle.registryRelativePath} (authenticity=${state.deterministicAudit?.authenticityScore ?? 0}, critic=${state.criticVerdict?.overallScore ?? 0}). Awaiting human PR sign-off.`,
     });
   }
@@ -326,6 +459,24 @@ async function rejectOrRedirectTopicNode(
       patchAttempts: state.patchAttempts,
       legalRiskNotes: [],
     };
+  } else if (state.branchError) {
+    if (!state.dryRun) {
+      // Transient/runtime error: release lease back to QUEUED so it can be retried cleanly
+      await SeoStorageService.updateTopicQueueStatus(state.topic.slug, {
+        status: 'QUEUED',
+        lease_expires_at: null,
+        decision_reason: `Runtime error (auto-released to QUEUED): ${state.branchError.slice(0, 260)}`,
+        run_id: state.runId,
+      });
+    }
+    outcome = {
+      slug: state.topic.slug,
+      primaryQuery: state.topic.primary_query,
+      status: 'ERROR',
+      reason: state.branchError,
+      patchAttempts: state.patchAttempts,
+      legalRiskNotes: [],
+    };
   } else {
     const violations = state.deterministicAudit?.violations.map((v) => v.code).join(', ') || 'none';
     const rationale =
@@ -334,8 +485,9 @@ async function rejectOrRedirectTopicNode(
 
     if (!state.dryRun) {
       await SeoStorageService.updateTopicQueueStatus(state.topic.slug, {
-        status: 'HUMAN_REJECTED',
-        suppressed_until: addDaysIso(30),
+        status: 'FAILED_COMPLIANCE',
+        lease_expires_at: null,
+        suppressed_until: addDaysIso(14),
         decision_reason: rationale,
         run_id: state.runId,
       });
@@ -388,8 +540,14 @@ export function buildTopicPublisherSubgraph() {
       research_topic: 'research_topic',
       reject_or_redirect_topic: 'reject_or_redirect_topic',
     })
-    .addEdge('research_topic', 'draft_guide')
-    .addEdge('draft_guide', 'compliance_and_critic_gate')
+    .addConditionalEdges('research_topic', routeAfterResearch, {
+      draft_guide: 'draft_guide',
+      reject_or_redirect_topic: 'reject_or_redirect_topic',
+    })
+    .addConditionalEdges('draft_guide', routeAfterDraft, {
+      compliance_and_critic_gate: 'compliance_and_critic_gate',
+      reject_or_redirect_topic: 'reject_or_redirect_topic',
+    })
     .addConditionalEdges('compliance_and_critic_gate', routeAfterComplianceGate, {
       render_bundle: 'render_bundle',
       patch_draft_fields: 'patch_draft_fields',

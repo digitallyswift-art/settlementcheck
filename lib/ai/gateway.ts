@@ -7,18 +7,21 @@ import { sanitizePiiAndSpecialCategoryData } from './sanitizer';
 
 /**
  * SettlementCheck Unified AI Gateway
- * Provides vendor-agnostic routing, concurrency throttling, transient-error retries,
- * ordered provider failover, and pre-gateway PII scrubbing.
+ * Provides vendor-agnostic routing, concurrency throttling, per-call timeouts,
+ * provider circuit breakers, transient-error retries, ordered provider failover,
+ * structured output repair, model-aware USD cost estimation, and pre-gateway PII scrubbing.
  */
 
 export interface AiGatewayStats {
   liveCalls: number;
   retries: number;
   providerFailures: number;
+  circuitBreakerSkips: number;
   mockFallbacks: number;
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;
+  estimatedCostUsd: number;
   lastModelUsed?: string;
   providerSuccesses: Record<AIProvider, number>;
 }
@@ -27,10 +30,12 @@ const gatewayStats: AiGatewayStats = {
   liveCalls: 0,
   retries: 0,
   providerFailures: 0,
+  circuitBreakerSkips: 0,
   mockFallbacks: 0,
   promptTokens: 0,
   completionTokens: 0,
   totalTokens: 0,
+  estimatedCostUsd: 0,
   providerSuccesses: {
     gemini: 0,
     anthropic: 0,
@@ -50,10 +55,12 @@ export function resetAiGatewayStats(): void {
   gatewayStats.liveCalls = 0;
   gatewayStats.retries = 0;
   gatewayStats.providerFailures = 0;
+  gatewayStats.circuitBreakerSkips = 0;
   gatewayStats.mockFallbacks = 0;
   gatewayStats.promptTokens = 0;
   gatewayStats.completionTokens = 0;
   gatewayStats.totalTokens = 0;
+  gatewayStats.estimatedCostUsd = 0;
   gatewayStats.lastModelUsed = undefined;
   gatewayStats.providerSuccesses = {
     gemini: 0,
@@ -61,6 +68,106 @@ export function resetAiGatewayStats(): void {
     openai: 0,
     mock: 0,
   };
+}
+
+/**
+ * Model-aware USD cost estimator (per 1M input / output tokens).
+ * Supports specific model IDs (preferred) and vendor fallbacks.
+ */
+export function estimateAiCostUsd(
+  modelOrProvider: string | null | undefined,
+  promptTokens: number,
+  completionTokens: number
+): number {
+  const key = (modelOrProvider || '').toLowerCase();
+  if (!key || key === 'mock' || (promptTokens <= 0 && completionTokens <= 0)) {
+    return 0;
+  }
+
+  let inPerM = 0;
+  let outPerM = 0;
+
+  if (key.includes('haiku')) {
+    inPerM = 0.8;
+    outPerM = 4.0;
+  } else if (key.includes('opus')) {
+    inPerM = 15.0;
+    outPerM = 75.0;
+  } else if (key.includes('sonnet') || key.includes('anthropic') || key.includes('claude')) {
+    inPerM = 3.0;
+    outPerM = 15.0;
+  } else if (key.includes('flash-lite')) {
+    inPerM = 0.1;
+    outPerM = 0.4;
+  } else if (key.includes('flash')) {
+    inPerM = 0.3;
+    outPerM = 2.5;
+  } else if (key.includes('gemini')) {
+    // Gemini Pro tier default
+    inPerM = 1.25;
+    outPerM = 10.0;
+  } else if (key.includes('gpt-4o-mini') || key.includes('o3-mini') || key.includes('o4-mini')) {
+    inPerM = 0.15;
+    outPerM = 0.6;
+  } else if (key.includes('gpt-4o') || key.includes('openai')) {
+    inPerM = 2.5;
+    outPerM = 10.0;
+  } else {
+    return 0;
+  }
+
+  return Number(((promptTokens / 1_000_000) * inPerM + (completionTokens / 1_000_000) * outPerM).toFixed(5));
+}
+
+// ─── Provider Circuit Breaker ─────────────────────────────────────────────────
+type LiveProvider = Exclude<AIProvider, 'mock'>;
+
+interface CircuitBreakerState {
+  consecutiveFailures: number;
+  openUntilMs: number;
+}
+
+const CIRCUIT_BREAKER_THRESHOLD = 3;
+const CIRCUIT_BREAKER_COOLDOWN_MS = 60_000;
+
+const circuitBreakers: Record<LiveProvider, CircuitBreakerState> = {
+  gemini: { consecutiveFailures: 0, openUntilMs: 0 },
+  anthropic: { consecutiveFailures: 0, openUntilMs: 0 },
+  openai: { consecutiveFailures: 0, openUntilMs: 0 },
+};
+
+export function resetAiCircuitBreakers(): void {
+  for (const key of Object.keys(circuitBreakers) as LiveProvider[]) {
+    circuitBreakers[key] = { consecutiveFailures: 0, openUntilMs: 0 };
+  }
+}
+
+function isCircuitOpen(provider: LiveProvider): boolean {
+  const cb = circuitBreakers[provider];
+  return cb.openUntilMs > Date.now();
+}
+
+function recordProviderSuccess(provider: LiveProvider): void {
+  circuitBreakers[provider] = { consecutiveFailures: 0, openUntilMs: 0 };
+}
+
+function recordProviderFailure(provider: LiveProvider): void {
+  const cb = circuitBreakers[provider];
+  cb.consecutiveFailures += 1;
+  if (cb.consecutiveFailures >= CIRCUIT_BREAKER_THRESHOLD) {
+    cb.openUntilMs = Date.now() + CIRCUIT_BREAKER_COOLDOWN_MS;
+    console.warn(
+      `[AI Gateway] Circuit breaker OPEN for "${provider}" after ${cb.consecutiveFailures} consecutive failures (cooldown ${CIRCUIT_BREAKER_COOLDOWN_MS / 1000}s).`
+    );
+  }
+}
+
+function resolveCallTimeoutMs(requestTimeoutMs?: number): number {
+  if (typeof requestTimeoutMs === 'number' && Number.isFinite(requestTimeoutMs) && requestTimeoutMs >= 1000) {
+    return Math.floor(requestTimeoutMs);
+  }
+  const envParsed = Number(process.env.AI_CALL_TIMEOUT_MS ?? 60_000);
+  return Number.isFinite(envParsed) && envParsed >= 1000 ? Math.floor(envParsed) : 60_000;
 }
 
 function getMaxConcurrency(): number {
@@ -132,13 +239,40 @@ async function invokeSingleProvider(
   provider: Exclude<AIProvider, 'mock'>,
   request: AIServiceRequest
 ): Promise<AIServiceResponse> {
-  switch (provider) {
-    case 'gemini':
-      return callGemini(request);
-    case 'anthropic':
-      return callAnthropic(request);
-    case 'openai':
-      return callOpenAI(request);
+  const timeoutMs = resolveCallTimeoutMs(request.timeoutMs);
+  const controller = new AbortController();
+  const externalSignal = request.signal;
+  const onExternalAbort = () => controller.abort(externalSignal?.reason);
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort(externalSignal.reason);
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+  const timer = setTimeout(() => {
+    controller.abort(new Error(`AI call timed out after ${timeoutMs}ms (${provider})`));
+  }, timeoutMs);
+
+  const reqWithSignal: AIServiceRequest = { ...request, signal: controller.signal };
+  try {
+    switch (provider) {
+      case 'gemini':
+        return await callGemini(reqWithSignal);
+      case 'anthropic':
+        return await callAnthropic(reqWithSignal);
+      case 'openai':
+        return await callOpenAI(reqWithSignal);
+      default: {
+        const exhaustive: never = provider;
+        throw new Error(`Unsupported AI provider: ${String(exhaustive)}`);
+      }
+    }
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
   }
 }
 
@@ -189,18 +323,31 @@ export async function callAI(request: AIServiceRequest): Promise<AIServiceRespon
   const errors: string[] = [];
 
   for (const candidate of candidateProviders) {
+    if (isCircuitOpen(candidate)) {
+      gatewayStats.circuitBreakerSkips++;
+      errors.push(`${candidate}: circuit breaker open`);
+      continue;
+    }
     try {
       const response = await withConcurrencyLimit(() => callWithRetry(candidate, sanitizedRequest));
+      recordProviderSuccess(candidate);
       gatewayStats.liveCalls++;
       gatewayStats.providerSuccesses[candidate]++;
-      gatewayStats.promptTokens += response.usage?.promptTokens || 0;
-      gatewayStats.completionTokens += response.usage?.completionTokens || 0;
-      gatewayStats.totalTokens +=
-        response.usage?.totalTokens ||
-        (response.usage?.promptTokens || 0) + (response.usage?.completionTokens || 0);
+      const promptTokens = response.usage?.promptTokens || 0;
+      const completionTokens = response.usage?.completionTokens || 0;
+      gatewayStats.promptTokens += promptTokens;
+      gatewayStats.completionTokens += completionTokens;
+      gatewayStats.totalTokens += response.usage?.totalTokens || promptTokens + completionTokens;
+      gatewayStats.estimatedCostUsd = Number(
+        (
+          gatewayStats.estimatedCostUsd +
+          estimateAiCostUsd(response.modelUsed || candidate, promptTokens, completionTokens)
+        ).toFixed(5)
+      );
       gatewayStats.lastModelUsed = response.modelUsed;
       return response;
     } catch (err: any) {
+      recordProviderFailure(candidate);
       gatewayStats.providerFailures++;
       const msg = err?.message || String(err);
       errors.push(`${candidate}: ${msg}`);
@@ -225,4 +372,78 @@ export async function callAI(request: AIServiceRequest): Promise<AIServiceRespon
   gatewayStats.mockFallbacks++;
   gatewayStats.providerSuccesses.mock++;
   return await callMock(sanitizedRequest);
+}
+
+// ─── Structured Output Helper with 1-Shot Schema-Repair Retry ─────────────────
+export type StructuredValidationResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; errors: string[] };
+
+export function extractJsonFromAiContent(raw: string): unknown {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) throw new Error('Empty AI response content');
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fenced?.[1]) {
+      return JSON.parse(fenced[1].trim());
+    }
+    const firstObj = trimmed.indexOf('{');
+    const lastObj = trimmed.lastIndexOf('}');
+    if (firstObj >= 0 && lastObj > firstObj) {
+      return JSON.parse(trimmed.slice(firstObj, lastObj + 1));
+    }
+    throw new Error('Could not locate valid JSON object in AI response');
+  }
+}
+
+/**
+ * Calls `callAI` with `jsonMode: true`, parses & validates the JSON payload, and
+ * performs up to `maxRepairRetries` (default 1) targeted schema-repair retries on failure.
+ */
+export async function callStructuredAI<T>(
+  request: AIServiceRequest,
+  validator: (raw: unknown) => StructuredValidationResult<T>,
+  options?: { maxRepairRetries?: number }
+): Promise<AIServiceResponse<T> & { structuredData: T }> {
+  const maxRepairs = Math.max(0, options?.maxRepairRetries ?? 1);
+  let lastErrors: string[] = [];
+  let lastRawContent = '';
+
+  for (let attempt = 0; attempt <= maxRepairs; attempt++) {
+    const messages =
+      attempt === 0
+        ? request.messages
+        : [
+            ...request.messages,
+            { role: 'assistant' as const, content: lastRawContent.slice(0, 4000) },
+            {
+              role: 'user' as const,
+              content:
+                `Your previous JSON output failed schema validation:\n` +
+                lastErrors.map((e) => `- ${e}`).join('\n') +
+                `\nReturn ONLY a corrected, valid JSON object matching the required schema with no markdown fences.`,
+            },
+          ];
+
+    const res = await callAI({ ...request, jsonMode: true, messages });
+    lastRawContent = res.content;
+
+    try {
+      const parsed =
+        res.structuredData !== undefined
+          ? res.structuredData
+          : extractJsonFromAiContent(res.content);
+      const checked = validator(parsed);
+      if (checked.ok) {
+        return { ...res, structuredData: checked.value };
+      }
+      lastErrors = checked.errors;
+    } catch (parseErr: any) {
+      lastErrors = [parseErr?.message || 'Invalid JSON syntax'];
+    }
+  }
+
+  throw new Error(`Structured AI output failed validation after ${maxRepairs + 1} attempt(s): ${lastErrors.join('; ')}`);
 }

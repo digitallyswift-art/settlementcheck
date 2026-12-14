@@ -128,7 +128,14 @@ To prevent commoditization by generic LLM wrappers, the SettlementCheck Agentic 
   - Expose interactive Benchmark Query API for partner solicitors (`/portal/benchmarks/`).
   - Outcome feedback loop API (`/api/portal/outcome/`) to capture realized settlement amounts.
   - Roll out territorial subscription / per-completed-instruction monetization.
+- [x] **Agentic Harness Reliability Upgrade — Phase 1** (Completed & Verified: 14 Dec 2026 on `feat/phase1-agentic-harness-reliability`)
+  - **AI Gateway Hardening** (`lib/ai/gateway.ts`, `lib/ai/types.ts`, `lib/ai/providers/*`): Added per-call `AbortController` timeouts, provider circuit breakers (3 consecutive failures -> 60s cooldown), model-aware USD cost estimation (Gemini Flash/Pro, Claude Haiku/Sonnet/Opus, OpenAI GPT-4o/mini), and `callStructuredAI()` with 1-shot schema-repair retry.
+  - **Graph 1 State Hygiene** (`lib/agentic-engine/langgraph/state.ts`, `consolidated-opportunity-subgraph.ts`, `seo-workflow-graph.ts`): Replaced trace-string routing with typed `gateDecision`, switched `revisionFeedback` to overwrite-per-pass, added immutable `criticReviewed` to stop Writer↔Critic oscillation, and isolated per-branch `Send` errors.
+  - **Graph 2 Retry Decoupling & Topic Leases** (`lib/agentic-engine/langgraph/research-publisher/*`, `supabase/migrations/20261215_phase1_topic_queue_compliance_and_leases.sql`, `cockpit-jobs-service.ts`): Decoupled `deterministicPatchAttempts` (max 2) from `criticPatchAttempts` (max 1), added distinct `FAILED_COMPLIANCE` status (separate from `HUMAN_REJECTED`), added `lease_expires_at` / `attempt_count` with automatic stale-job recovery back to `QUEUED`.
+  - **Real-Time Cockpit Streaming** (`run-graph2-publisher.ts`, `research-publisher-graph.ts`): Switched Graph 2 execution to LangGraph `stream({ streamMode: 'updates', subgraphs: true })` so `cockpit_jobs` updates live per node with per-step token deltas.
+  - **Canonical Draft Storage & Critic-Backed Revisions** (`guide-tsx-renderer.ts`, `lib/guides-registry.ts`, `run-graph2-revise.ts`, `.github/workflows/graph2-revise-draft.yml`): Persists `data/guides/<slug>.draft.json` alongside `page.tsx`, excludes `*.draft.json` from the public guide registry, loads canonical `draft.json` first on Cockpit revisions (with legacy TSX fallback), and runs `AdversarialEditorialCriticAgent` with a monotonic quality guard.
+  - Passed deterministic quality gates: `npx tsc --noEmit` (0 errors), `npm run test:evals` (63/63 - 100%), `npm run check:links` (133 routes, 1,190 links, 0 errors), and Graph 2 mock smoke test.
 
 ---
 
-*Last Updated: 17 October 2026 | SettlementCheck System Architecture*
+*Last Updated: 14 December 2026 | SettlementCheck System Architecture*
