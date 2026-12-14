@@ -330,12 +330,33 @@ async function patchDraftFieldsNode(
   }
 
   const source = state.lastPatchSource || 'deterministic';
-  const instructions =
+  const baseInstructions =
     source === 'verify' && state.verifyPatchInstructions?.length
       ? state.verifyPatchInstructions
       : source === 'critic' && state.criticVerdict?.patchInstructions?.length
         ? state.criticVerdict.patchInstructions
         : state.deterministicAudit?.patchInstructions || state.criticVerdict?.patchInstructions || [];
+
+  // Enrich critic retries with the Critic's full rationale & legalRiskNotes so the writer
+  // fixes the root statutory/legal defect completely rather than rephrasing around it.
+  const instructions = [...baseInstructions];
+  if (source === 'critic' && state.criticVerdict) {
+    const riskNotes = (state.criticVerdict.legalRiskNotes || []).filter(Boolean);
+    const rationale = (state.criticVerdict.rationale || '').trim();
+    if (rationale || riskNotes.length > 0) {
+      const retryPrefix =
+        state.criticPatchAttempts >= 1
+          ? 'CRITICAL FINAL RETRY — your previous patch did not resolve this legal/compliance defect. Fix the underlying statutory/tax statement completely across all affected sections and FAQs: '
+          : 'Adversarial Critic Legal/Quality Requirement: ';
+      const riskDetail = riskNotes.length > 0 ? ` Legal risk notes: ${riskNotes.join(' | ')}` : '';
+      instructions.push({
+        fieldPath: 'sections',
+        issue: `${retryPrefix}${rationale}${riskDetail}`.slice(0, 600),
+        fixInstruction:
+          'Verify every affected section, worked example, and FAQ against UK statute (ERA 1996, ITEPA 2003, HMRC EIM) and correct the root error directly.',
+      });
+    }
+  }
 
   const nextDetAttempts =
     source === 'deterministic' ? state.deterministicPatchAttempts + 1 : state.deterministicPatchAttempts;

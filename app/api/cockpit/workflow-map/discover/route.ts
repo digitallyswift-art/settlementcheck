@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = (await req.json().catch(() => ({}))) as {
-      mode?: 'discover_gsc' | 'add_manual' | 'dismiss';
+      mode?: 'discover_gsc' | 'add_manual' | 'dismiss' | 'requeue';
       query?: string;
       slug?: string;
     };
@@ -85,6 +85,28 @@ export async function POST(req: NextRequest) {
       const topicQueue = await buildFreshQueuePayload();
       return NextResponse.json(
         { success: true, mode: 'dismiss', slug, topicQueue },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    if (mode === 'requeue') {
+      const slug = (body.slug || '').trim().toLowerCase();
+      if (!slug) {
+        return NextResponse.json(
+          { success: false, error: 'Missing topic slug to re-queue.' },
+          { status: 400, headers: NO_STORE_HEADERS }
+        );
+      }
+      await SeoStorageService.updateTopicQueueStatus(slug, {
+        status: 'QUEUED',
+        suppressed_until: null,
+        lease_expires_at: null,
+        decision_reason: 'Re-queued manually from Cockpit Topic Queue for retry.',
+        run_id: runId,
+      });
+      const topicQueue = await buildFreshQueuePayload();
+      return NextResponse.json(
+        { success: true, mode: 'requeue', slug, topicQueue },
         { headers: NO_STORE_HEADERS }
       );
     }

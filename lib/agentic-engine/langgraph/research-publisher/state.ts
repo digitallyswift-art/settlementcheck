@@ -107,7 +107,7 @@ export const TopicPublisherSubgraphState = Annotation.Root({
   }),
   maxCriticRetries: Annotation<number>({
     reducer: (_, right) => right,
-    default: () => 1,
+    default: () => 2,
   }),
   maxVerifyRetries: Annotation<number>({
     reducer: (_, right) => right,
@@ -217,7 +217,7 @@ export const ResearchPublisherParentState = Annotation.Root({
   }),
   maxCriticRetries: Annotation<number>({
     reducer: (_, right) => right,
-    default: () => 1,
+    default: () => 2,
   }),
   maxVerifyRetries: Annotation<number>({
     reducer: (_, right) => right,

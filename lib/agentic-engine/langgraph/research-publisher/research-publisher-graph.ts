@@ -55,16 +55,23 @@ async function loadMemoryAndQueueNode(
   });
 
   const queuedCount = queueSnapshot.filter((r) => r.status === 'QUEUED').length;
+  const recentComplianceFailures = Graph2MemoryService.buildComplianceFailureBullets(queueSnapshot);
+  const failureLessonCount = recentComplianceFailures
+    ? recentComplianceFailures.split('\n').filter(Boolean).length
+    : 0;
+  const enrichedMemory = recentComplianceFailures
+    ? { ...memory, recentComplianceFailures }
+    : memory;
 
   return {
-    memory,
+    memory: enrichedMemory,
     siteIndex,
     queueSnapshot,
     traceEvents: [
       {
         node: 'load_memory_and_queue',
         durationMs: Date.now() - startedAt,
-        routingDecision: `loaded ${siteIndex.length} live routes, ${queueSnapshot.length} queue rows (${queuedCount} QUEUED), ${memory.budgetWarnings.length} memory warnings`,
+        routingDecision: `loaded ${siteIndex.length} live routes, ${queueSnapshot.length} queue rows (${queuedCount} QUEUED), ${failureLessonCount} auto-learned compliance trap(s), ${memory.budgetWarnings.length} memory warnings`,
         timestamp: new Date().toISOString(),
       },
     ],
@@ -436,7 +443,7 @@ export async function runGraph2ResearchPublisher(
     targetSlug: options.targetSlug ?? null,
     targetQuery: options.targetQuery ?? null,
     maxPatchRetries: options.maxPatchRetries ?? 2,
-    maxCriticRetries: options.maxCriticRetries ?? 1,
+    maxCriticRetries: options.maxCriticRetries ?? 2,
     dryRun: options.dryRun ?? true,
     skipLiveGovUkFetch: options.skipLiveGovUkFetch ?? false,
     enableHitl: options.enableHitl ?? false,

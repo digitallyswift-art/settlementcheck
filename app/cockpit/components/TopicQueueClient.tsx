@@ -14,6 +14,7 @@ export default function TopicQueueClient() {
   const [manualQuery, setManualQuery] = useState('');
   const [isAdding, setIsAdding] = useState(false);
   const [dismissingSlug, setDismissingSlug] = useState<string | null>(null);
+  const [requeueingSlug, setRequeueingSlug] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   const loadQueue = useCallback(async () => {
@@ -127,6 +128,36 @@ export default function TopicQueueClient() {
     }
   };
 
+  const handleRequeue = async (slug: string) => {
+    setRequeueingSlug(slug);
+    setFeedback(null);
+    try {
+      const token = await getIdToken();
+      const res = await fetch('/api/cockpit/workflow-map/discover/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ mode: 'requeue', slug }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setFeedback({
+          ok: true,
+          text: `Re-queued "/guides/${slug}/" — cooldown cleared and ready to draft.`,
+        });
+        await loadQueue();
+      } else {
+        setFeedback({ ok: false, text: json.error || `Could not re-queue topic (HTTP ${res.status}).` });
+      }
+    } catch (err: any) {
+      setFeedback({ ok: false, text: err?.message || 'Network error re-queueing topic.' });
+    } finally {
+      setRequeueingSlug(null);
+    }
+  };
+
   const items = data?.topicQueue.items || [];
 
   return (
@@ -203,7 +234,15 @@ export default function TopicQueueClient() {
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-[#0B1F3A]">
+                  <span
+                    className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded border ${
+                      item.status === 'FAILED_COMPLIANCE'
+                        ? 'bg-[#F4E1DC] border-[#A8341F]/30 text-[#A8341F]'
+                        : item.status === 'AWAITING_SIGN_OFF'
+                          ? 'bg-[#FDF2EE] border-[#F3C4B5] text-[#D9603B]'
+                          : 'bg-white border-[#E5DFD3] text-[#0B1F3A]'
+                    }`}
+                  >
                     {item.status}
                   </span>
                   <span className="font-mono text-[10px] text-[#475569]">
@@ -212,6 +251,21 @@ export default function TopicQueueClient() {
                 </div>
                 <p className="text-sm font-bold text-[#0B1F3A]">{item.primary_query}</p>
                 <p className="font-mono text-[11px] text-[#64748B]">/guides/{item.slug}/</p>
+                {(item.status === 'FAILED_COMPLIANCE' || item.status === 'HUMAN_REJECTED') &&
+                  item.decision_reason && (
+                    <p
+                      className={`text-[11px] leading-relaxed mt-1 px-2.5 py-1.5 rounded-lg border ${
+                        item.status === 'FAILED_COMPLIANCE'
+                          ? 'bg-[#F4E1DC]/60 border-[#A8341F]/20 text-[#A8341F]'
+                          : 'bg-white border-[#E5DFD3] text-[#475569]'
+                      }`}
+                    >
+                      <strong className="font-semibold">
+                        {item.status === 'FAILED_COMPLIANCE' ? 'Compliance / Critic note: ' : 'Note: '}
+                      </strong>
+                      {item.decision_reason}
+                    </p>
+                  )}
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
@@ -232,6 +286,34 @@ export default function TopicQueueClient() {
                       {dismissingSlug === item.slug ? 'Pausing…' : 'Dismiss'}
                     </button>
                   </>
+                )}
+                {item.status === 'FAILED_COMPLIANCE' && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={requeueingSlug === item.slug}
+                      onClick={() => handleRequeue(item.slug)}
+                      className="min-h-[40px] px-3 py-2 rounded-lg bg-white border border-[#E5DFD3] hover:border-[#0B1F3A] text-[#0B1F3A] text-xs font-semibold disabled:opacity-40"
+                    >
+                      {requeueingSlug === item.slug ? 'Re-queueing…' : 'Re-queue'}
+                    </button>
+                    <Link
+                      href={`/cockpit/guides/draft/${item.slug}/`}
+                      className="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center"
+                    >
+                      Retry Draft →
+                    </Link>
+                  </>
+                )}
+                {item.status === 'HUMAN_REJECTED' && (
+                  <button
+                    type="button"
+                    disabled={requeueingSlug === item.slug}
+                    onClick={() => handleRequeue(item.slug)}
+                    className="min-h-[40px] px-3 py-2 rounded-lg bg-white border border-[#E5DFD3] hover:border-[#0B1F3A] text-[#475569] hover:text-[#0B1F3A] text-xs font-semibold disabled:opacity-40"
+                  >
+                    {requeueingSlug === item.slug ? 'Re-queueing…' : 'Re-queue'}
+                  </button>
                 )}
                 {item.status === 'AWAITING_SIGN_OFF' && (
                   <Link
