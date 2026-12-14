@@ -531,4 +531,44 @@ ${packageEntries}
       return false;
     }
   }
+
+  /**
+   * Fetches OTP-verified commercial employee leads created since `sinceIso`
+   * for Loop 3 guide attribution. Returns `null` if Supabase is unavailable
+   * (so callers distinguish missing telemetry from verified zero leads).
+   */
+  public static async fetchVerifiedLeadsSince(
+    sinceIso: string
+  ): Promise<
+    Array<{
+      email?: string | null;
+      email_verified?: boolean | null;
+      source_url?: string | null;
+      benchmark_data?: Record<string, unknown> | null;
+      created_at?: string | null;
+    }> | null
+  > {
+    if (!this.hasLiveSupabase()) {
+      return null;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('leads')
+        .select('email, email_verified, source_url, benchmark_data, created_at')
+        .eq('email_verified', true)
+        .gte('created_at', sinceIso)
+        .limit(1000);
+
+      if (error) {
+        console.warn(`[SeoStorageService] fetchVerifiedLeadsSince error: ${error.message}`);
+        return null;
+      }
+
+      return Array.isArray(data) ? data : [];
+    } catch (err) {
+      console.warn('[SeoStorageService] fetchVerifiedLeadsSince exception:', err);
+      return null;
+    }
+  }
 }

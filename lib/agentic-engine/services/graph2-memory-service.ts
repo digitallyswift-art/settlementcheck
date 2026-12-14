@@ -93,7 +93,7 @@ const FILE_MAP: Record<
     title: 'Winning & Losing Patterns',
     maxTokens: 1200,
     governance: 'AUTO_DIGEST_PR',
-    injectionPolicy: 'ARCHIVE_ONLY',
+    injectionPolicy: 'ACTIVE_FILTERED',
   },
   topicDecisions: {
     filename: 'topic-decisions-log.md',
@@ -226,26 +226,26 @@ export class Graph2MemoryService {
 
     if (mode === 'filtered') {
       if (memory.program) {
-        const charter = extractRelevantBullets(memory.program, keywords, 150);
+        const charter = extractRelevantBullets(memory.program, keywords, 140);
         if (charter) sections.push(`=== CORE CHARTER (program.md) ===\n${charter}`);
       }
 
-      if (role === 'discovery' && memory.winningPatterns) {
-        const patterns = extractRelevantBullets(memory.winningPatterns, keywords, 140);
-        if (patterns) sections.push(`=== EMPIRICAL PATTERNS ===\n${patterns}`);
+      if ((role === 'discovery' || role === 'researcher' || role === 'drafter') && memory.winningPatterns) {
+        const patterns = extractRelevantBullets(memory.winningPatterns, keywords, 120);
+        if (patterns) sections.push(`=== EMPIRICAL PATTERNS (winning-and-losing-patterns.md) ===\n${patterns}`);
       }
 
       if ((role === 'researcher' || role === 'drafter' || role === 'critic') && memory.legalLessons) {
-        const legal = extractRelevantBullets(memory.legalLessons, keywords, 125);
+        const legal = extractRelevantBullets(memory.legalLessons, keywords, 120);
         if (legal) sections.push(`=== LEGAL LESSONS (filtered) ===\n${legal}`);
       }
 
       if ((role === 'drafter' || role === 'critic') && memory.editorialPlaybook) {
-        const playbook = extractRelevantBullets(memory.editorialPlaybook, keywords, 125);
+        const playbook = extractRelevantBullets(memory.editorialPlaybook, keywords, 120);
         if (playbook) sections.push(`=== EDITORIAL PLAYBOOK (filtered) ===\n${playbook}`);
       }
 
-      return truncateToTokenBudget(sections.join('\n\n'), 400);
+      return truncateToTokenBudget(sections.join('\n\n'), 500);
     }
 
     // Full mode (explicitly requested only)
@@ -333,7 +333,7 @@ export class Graph2MemoryService {
       memoryDir: resolvedDir,
       latestModifiedAt: latestMs > 0 ? new Date(latestMs).toISOString() : null,
       totalTokens: files.reduce((acc, f) => acc + f.tokens, 0),
-      activePromptMaxTokens: 400,
+      activePromptMaxTokens: 500,
       files,
     };
   }
@@ -372,9 +372,151 @@ export class Graph2MemoryService {
   }
 
   /**
+   * Deterministically compacts a Karpathy `.md` memory file to stay within `maxTokens`:
+   * - Preserves preamble (`# Title` + governance header) and static baseline sections.
+   * - Deduplicates repeated `## ` headings (keeping the newest occurrence) and duplicate bullets.
+   * - Orders dated Auto-Digest entries (`## YYYY-MM-DD · ...`) NEWEST-FIRST so fresh lessons
+   *   are never silently chopped off by top-down truncation.
+   * - Drops oldest dated sections when total tokens exceed `maxTokens`.
+   */
+  public static compactMarkdownToBudget(
+    markdown: string,
+    maxTokens: number
+  ): {
+    content: string;
+    sectionsKept: number;
+    sectionsDropped: number;
+    duplicatesRemoved: number;
+  } {
+    const cleanInput = markdown
+      .replace(/\n*<!--\s*(?:Truncated to|Compacted:)[\s\S]*?-->\s*/g, '\n')
+      .trim();
+    if (!cleanInput) {
+      return { content: '', sectionsKept: 0, sectionsDropped: 0, duplicatesRemoved: 0 };
+    }
+
+    const lines = cleanInput.split(/\r?\n/);
+    const preambleLines: string[] = [];
+    const rawSections: Array<{ heading: string; bodyLines: string[]; originalIndex: number }> = [];
+
+    let current: { heading: string; bodyLines: string[]; originalIndex: number } | null = null;
+    for (const line of lines) {
+      if (line.startsWith('## ')) {
+        if (current) rawSections.push(current);
+        current = { heading: line.trim(), bodyLines: [], originalIndex: rawSections.length };
+      } else if (current) {
+        current.bodyLines.push(line);
+      } else {
+        preambleLines.push(line);
+      }
+    }
+    if (current) rawSections.push(current);
+
+    const preamble = preambleLines.join('\n').trim();
+    const datedRe = /^##\s+(\d{4}-\d{2}-\d{2})\s*[·-]\s*(.+)$/;
+
+    // Deduplicate sections by normalised heading (keep latest occurrence) & dedupe bullets inside each section
+    const dedupedMap = new Map<string, { heading: string; bodyLines: string[]; isDated: boolean; dateStamp: string; order: number }>();
+    let duplicatesRemoved = 0;
+
+    rawSections.forEach((sec, idx) => {
+      const datedMatch = sec.heading.match(datedRe);
+      const isDated = Boolean(datedMatch);
+      const dateStamp = datedMatch ? datedMatch[1] : '';
+      const normKey = (datedMatch ? datedMatch[2] : sec.heading.replace(/^##\s+/, ''))
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const seenBullets = new Set<string>();
+      const cleanedBody: string[] = [];
+      for (const bLine of sec.bodyLines) {
+        const trimmed = bLine.trim();
+        if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+          const bKey = trimmed.toLowerCase().replace(/\s+/g, ' ');
+          if (seenBullets.has(bKey)) {
+            duplicatesRemoved++;
+            continue;
+          }
+          seenBullets.add(bKey);
+        }
+        cleanedBody.push(bLine);
+      }
+
+      if (dedupedMap.has(normKey)) {
+        duplicatesRemoved++;
+        // Delete and re-insert so newest occurrence wins
+        dedupedMap.delete(normKey);
+      }
+      dedupedMap.set(normKey, {
+        heading: sec.heading,
+        bodyLines: cleanedBody,
+        isDated,
+        dateStamp,
+        order: idx,
+      });
+    });
+
+    const allSections = Array.from(dedupedMap.values());
+    const staticSections = allSections.filter((s) => !s.isDated);
+    const datedSections = allSections
+      .filter((s) => s.isDated)
+      .sort((a, b) => {
+        if (b.dateStamp !== a.dateStamp) return b.dateStamp.localeCompare(a.dateStamp);
+        return b.order - a.order;
+      });
+
+    const formatSec = (s: { heading: string; bodyLines: string[] }) =>
+      `${s.heading}\n${s.bodyLines.join('\n').trim()}`.trim();
+
+    const staticBlockParts = [
+      ...(preamble ? [preamble] : []),
+      ...staticSections.map(formatSec),
+    ];
+    let runningText = staticBlockParts.join('\n\n').trim();
+    const keptDated: string[] = [];
+    let sectionsDropped = 0;
+
+    // Keep newest dated sections first while staying within maxTokens
+    const reserveFooterTokens = 18;
+    const effectiveLimit = Math.max(200, maxTokens - reserveFooterTokens);
+
+    for (const sec of datedSections) {
+      const formatted = formatSec(sec);
+      const candidate = runningText ? `${runningText}\n\n${formatted}` : formatted;
+      if (estimateTokens(candidate) <= effectiveLimit || keptDated.length === 0) {
+        runningText = candidate;
+        keptDated.push(formatted);
+      } else {
+        sectionsDropped++;
+      }
+    }
+
+    const finalParts: string[] = [];
+    if (preamble) finalParts.push(preamble);
+    // Place newest dated lessons immediately after preamble so top-down readers see fresh evidence first
+    finalParts.push(...keptDated);
+    finalParts.push(...staticSections.map(formatSec));
+
+    let finalContent = finalParts.filter(Boolean).join('\n\n').trim();
+    if (sectionsDropped > 0) {
+      finalContent += `\n\n<!-- Compacted: dropped ${sectionsDropped} oldest section(s) to stay within ${maxTokens}-token budget -->`;
+    }
+
+    return {
+      content: `${finalContent}\n`,
+      sectionsKept: keptDated.length + staticSections.length,
+      sectionsDropped,
+      duplicatesRemoved,
+    };
+  }
+
+  /**
    * Appends distilled Auto-Digest entries to the corresponding `.md` files in
-   * `data/agent-memory/graph2/` (intended ONLY for a feature branch opened as
-   * an Auto-Digest PR — NEVER direct-committed to `main`, NEVER touches `program.md`).
+   * `data/agent-memory/graph2/` and automatically compacts each modified file
+   * within its token budget (newest lessons kept first, duplicates merged).
+   * Intended ONLY for a feature branch opened as an Auto-Digest PR — NEVER
+   * direct-committed to `main`, NEVER touches `program.md`.
    */
   public static applyMemoryDigestEntries(
     entries: MemoryDigestEntry[],
@@ -401,7 +543,9 @@ export class Graph2MemoryService {
         '',
       ].join('\n');
 
-      SafeFs.writeFileSyncSafe(fullPath, `${existing.trimEnd()}\n${block}`, 'utf-8');
+      const combined = `${existing.trimEnd()}\n${block}`;
+      const compacted = this.compactMarkdownToBudget(combined, spec.maxTokens);
+      SafeFs.writeFileSyncSafe(fullPath, compacted.content, 'utf-8');
       modifiedSet.add(`data/agent-memory/graph2/${spec.filename}`);
     }
 

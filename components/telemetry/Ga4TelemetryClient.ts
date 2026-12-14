@@ -121,9 +121,23 @@ export class Ga4TelemetryClient {
       sanitizedParams[key] = value;
     }
 
-    // Attach non-sensitive environment markers
+    // Attach non-sensitive environment markers & first-touch guide attribution (zero PII)
     sanitizedParams.timestamp = new Date().toISOString();
     sanitizedParams.transport = 'sanitized_gtag';
+    try {
+      const curPath = window.location.pathname.endsWith('/')
+        ? window.location.pathname
+        : `${window.location.pathname}/`;
+      if (curPath.startsWith('/guides/') && curPath !== '/guides/' && !sessionStorage.getItem('sc_first_guide_path')) {
+        sessionStorage.setItem('sc_first_guide_path', curPath);
+      }
+      const firstGuide = sessionStorage.getItem('sc_first_guide_path');
+      if (firstGuide && !sanitizedParams.first_guide_path) {
+        sanitizedParams.first_guide_path = firstGuide;
+      }
+    } catch {
+      // Non-fatal in private browsing / blocked storage
+    }
 
     try {
       // app/layout.tsx's gtag shim pushes both the gtag command and a GTM Custom Event

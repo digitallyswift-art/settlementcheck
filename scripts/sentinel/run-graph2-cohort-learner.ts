@@ -20,6 +20,11 @@ import fs from 'fs';
 import path from 'path';
 import { normalizeCanonicalPath } from '../../lib/agentic-engine/guardrails/seo-blast-radius-guard';
 import {
+  aggregateVerifiedLeadsByGuide,
+  classifyLaunchCohortOutcome,
+} from '../../lib/agentic-engine/services/cohort-commercial-classifier';
+import { GoogleAnalytics4Client } from '../../lib/agentic-engine/services/ga4-client';
+import {
   Graph2MemoryService,
   type MemoryDigestEntry,
 } from '../../lib/agentic-engine/services/graph2-memory-service';
@@ -112,14 +117,26 @@ async function main(): Promise<void> {
 
   const gsc = await GoogleSearchConsoleClient.pullLatestSearchData();
   const routeMetrics = aggregateGscByRoute(gsc.rows);
+
+  // Pull commercial telemetry (GA4 calculator starts + Supabase OTP-verified leads).
+  // Both return `null` when unavailable so we NEVER confuse missing telemetry with 0.
+  const ga4GuideFunnel = await GoogleAnalytics4Client.getGuideCommercialFunnelByLandingPage(60);
+  const since65dIso = new Date(Date.now() - 65 * 24 * 60 * 60 * 1000).toISOString();
+  const verifiedLeadRows = await SeoStorageService.fetchVerifiedLeadsSince(since65dIso);
+  const verifiedLeadsByGuide =
+    verifiedLeadRows !== null ? aggregateVerifiedLeadsByGuide(verifiedLeadRows) : null;
+
   console.log(
-    `Loaded ${cohorts.length} launch cohort(s) and ${routeMetrics.size} GSC route aggregates (${gsc.source}).\n`
+    `Loaded ${cohorts.length} launch cohort(s), ${routeMetrics.size} GSC route aggregates (${gsc.source}), ` +
+      `GA4=${ga4GuideFunnel !== null ? `${ga4GuideFunnel.size} guide(s)` : 'UNAVAILABLE (null)'}, ` +
+      `Leads=${verifiedLeadsByGuide !== null ? `${verifiedLeadRows?.length ?? 0} verified row(s)` : 'UNAVAILABLE (null)'}.\n`
   );
 
   const digestEntries: MemoryDigestEntry[] = [];
   let updatedCount = 0;
   let graduatedCount = 0;
   let alertCount = 0;
+  let incubatingSkipped = 0;
 
   for (const cohort of cohorts) {
     if (cohort.cohort_status === 'ARCHIVED') continue;
@@ -130,6 +147,10 @@ async function main(): Promise<void> {
       clicks: 0,
       weightedPosition: 0,
     };
+    const calcStarts: number | null =
+      ga4GuideFunnel !== null ? (ga4GuideFunnel.get(routeKey)?.calcStarts ?? 0) : null;
+    const verifiedLeads: number | null =
+      verifiedLeadsByGuide !== null ? (verifiedLeadsByGuide.get(routeKey) ?? 0) : null;
 
     const patch: Partial<SeoLaunchCohortRecord> = {};
 
@@ -159,6 +180,8 @@ async function main(): Promise<void> {
       patch.day28_impressions = metrics.impressions;
       patch.day28_clicks = metrics.clicks;
       patch.day28_position = metrics.weightedPosition || null;
+      patch.day28_calc_starts = calcStarts;
+      patch.day28_leads = verifiedLeads;
       patch.day28_checked_at = nowIso;
       if (cohort.cohort_status !== 'GRADUATED_TO_G1') {
         patch.cohort_status = 'GRADUATED_TO_G1';
@@ -167,36 +190,59 @@ async function main(): Promise<void> {
       }
     }
 
-    // Day 60 checkpoint
-    if (ageDays >= 60 && !cohort.day60_checked_at) {
+    // Day 60 checkpoint (commercial ROI & late-blooming conversions)
+    const isDay60Checkpoint = ageDays >= 60 && !cohort.day60_checked_at;
+    if (isDay60Checkpoint) {
       patch.day60_impressions = metrics.impressions;
       patch.day60_clicks = metrics.clicks;
       patch.day60_position = metrics.weightedPosition || null;
+      patch.day60_calc_starts = calcStarts;
+      patch.day60_leads = verifiedLeads;
       patch.day60_checked_at = nowIso;
     }
 
-    // Distill empirical winner/loser lesson at Day 28+ (once per cohort)
-    if (ageDays >= 28 && !cohort.learning_distilled) {
-      const isWinner = metrics.impressions >= 150 || metrics.clicks >= 5;
-      const outcomeLabel = isWinner ? 'WINNING LAUNCH' : 'LOW-TRACTION LAUNCH';
-      digestEntries.push({
-        targetFile: 'winningPatterns',
-        sectionHeading: `${outcomeLabel}: /guides/${cohort.slug}/ (Day ${ageDays})`,
-        sourceRunId: runId,
-        evidenceSummary: `GSC 28d: ${metrics.impressions} impressions, ${metrics.clicks} clicks, avg pos ${metrics.weightedPosition || 'N/A'} (archetype=${cohort.archetype}, words=${cohort.word_count}, editDistance=${cohort.human_edit_distance}).`,
-        bullets: [
-          isWinner
-            ? `Replicate \`${cohort.archetype}\` structure & Answer-First depth (~${cohort.word_count} words) for related UK "${cohort.primary_query}" sub-topics.`
-            : `Audit internal linking and query demand before commissioning more low-volume \`${cohort.archetype}\` guides similar to "${cohort.primary_query}".`,
-        ],
+    // Distill empirical commercial lesson using 3-tier classifier.
+    // Re-evaluates at Day 60 if Day 28 was INCUBATING or if commercial results just arrived.
+    const shouldEvaluateMemory =
+      (ageDays >= 28 && !cohort.learning_distilled) || isDay60Checkpoint;
+
+    if (shouldEvaluateMemory) {
+      const verdict = classifyLaunchCohortOutcome({
+        ageDays,
+        impressions: metrics.impressions,
+        clicks: metrics.clicks,
+        calcStarts,
+        verifiedLeads,
       });
-      patch.learning_distilled = true;
+
+      if (verdict.shouldDistillMemory) {
+        const isWinner = verdict.tier === 'CONFIRMED_WINNER';
+        const outcomeLabel = isWinner ? 'CONFIRMED WINNER' : 'CONFIRMED UNDERPERFORMER';
+        digestEntries.push({
+          targetFile: 'winningPatterns',
+          sectionHeading: `${outcomeLabel}: /guides/${cohort.slug}/ (Day ${ageDays})`,
+          sourceRunId: runId,
+          evidenceSummary:
+            `[archetype=${cohort.archetype}] [tier=${verdict.tier}] ` +
+            `GSC: ${metrics.impressions} impr, ${metrics.clicks} clicks, avg pos ${metrics.weightedPosition || 'N/A'} | ` +
+            `GA4 calcStarts=${calcStarts ?? 'N/A'} | Verified leads=${verifiedLeads ?? 'N/A'} | ` +
+            `words=${cohort.word_count}, editDistance=${cohort.human_edit_distance}.`,
+          bullets: [
+            isWinner
+              ? `[archetype=${cohort.archetype}] Replicate structure & commercial CTA pairing (~${cohort.word_count} words) for high-intent UK "${cohort.primary_query}" sub-topics (${verdict.reason}).`
+              : `[archetype=${cohort.archetype}] Review query intent, internal linking, and calculator CTA framing before commissioning more "${cohort.primary_query}" guides (${verdict.reason}).`,
+          ],
+        });
+        patch.learning_distilled = true;
+      } else {
+        incubatingSkipped++;
+      }
     }
 
     if (Object.keys(patch).length > 0) {
       updatedCount++;
       console.log(
-        `  [Day ${ageDays}] /guides/${cohort.slug}/ -> impr=${metrics.impressions}, clicks=${metrics.clicks}, pos=${metrics.weightedPosition || 'N/A'}, updates=${Object.keys(patch).join(',')}`
+        `  [Day ${ageDays}] /guides/${cohort.slug}/ -> impr=${metrics.impressions}, clicks=${metrics.clicks}, calcStarts=${calcStarts ?? 'N/A'}, leads=${verifiedLeads ?? 'N/A'}, updates=${Object.keys(patch).join(',')}`
       );
       if (!dryRun) {
         await SeoStorageService.updateLaunchCohort(cohort.slug, patch);
@@ -205,7 +251,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `\nSummary: updated=${updatedCount}, graduatedToG1=${graduatedCount}, indexAlerts=${alertCount}, digestLessons=${digestEntries.length}`
+    `\nSummary: updated=${updatedCount}, graduatedToG1=${graduatedCount}, indexAlerts=${alertCount}, digestLessons=${digestEntries.length}, incubatingDeferred=${incubatingSkipped}`
   );
 
   if (digestEntries.length > 0) {

@@ -223,9 +223,20 @@ async function main(): Promise<void> {
             });
           } else if (node === 'render_bundle') {
             await CockpitJobsService.updateStep(jobId, 'legal_gates', {
-              status: 'done',
+              status: 'running',
               slug,
-              detail: detail || 'Validated and rendered TSX + canonical draft bundle',
+              detail: detail || 'Rendered TSX + canonical draft bundle; running link & route verification',
+            });
+          } else if (node === 'verify_bundle') {
+            const verifyErrors = (update.verifyErrors as string[] | undefined) || [];
+            await CockpitJobsService.updateStep(jobId, 'legal_gates', {
+              status: verifyErrors.length === 0 ? 'done' : 'running',
+              slug,
+              detail:
+                detail ||
+                (verifyErrors.length === 0
+                  ? 'Verified internal links, trailing slashes & TSX bundle'
+                  : `Bundle verification caught ${verifyErrors.length} issue(s); attempting self-heal`),
             });
           }
         }

@@ -24,12 +24,14 @@
 import { execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { compareGuideDrafts } from '../../lib/agentic-engine/services/draft-semantic-diff';
 import {
   Graph2MemoryService,
   type MemoryDigestEntry,
 } from '../../lib/agentic-engine/services/graph2-memory-service';
 import { SafeFs } from '../../lib/agentic-engine/services/safe-fs';
 import { SeoStorageService } from '../../lib/agentic-engine/services/seo-storage-service';
+import type { GuideDraftDocument } from '../../lib/agentic-engine/types';
 
 const SITE_BASE = 'https://settlementcheck.co.uk';
 const DIGEST_PR_BODY_PATH = path.resolve('data/serp-actions/graph2/latest-memory-digest-pr.md');
@@ -75,7 +77,9 @@ function discoverSlugsFromChangedFiles(filesCsv: string | null): string[] {
   if (!filesCsv) return [];
   const slugs = new Set<string>();
   for (const raw of filesCsv.split(/[,\n\s]+/).map((s) => s.trim()).filter(Boolean)) {
-    const match = raw.match(/^(?:data\/guides\/([a-z0-9-]+)\.json|app\/guides\/([a-z0-9-]+)\/page\.tsx)$/i);
+    const match = raw.match(
+      /^(?:data\/guides\/([a-z0-9-]+)(?:\.draft)?\.json|app\/guides\/([a-z0-9-]+)\/page\.tsx)$/i
+    );
     if (match) {
       slugs.add((match[1] || match[2]).toLowerCase());
     }
@@ -83,28 +87,133 @@ function discoverSlugsFromChangedFiles(filesCsv: string | null): string[] {
   return Array.from(slugs);
 }
 
-function computeHumanEditDistance(
+interface HumanEditAnalysis {
+  mode: 'semantic_draft_json' | 'legacy_tsx_numstat' | 'none';
+  distance: number;
+  changedLines: number;
+  totalLines: number;
+  changedFields: string[];
+  editorialLessons: string[];
+}
+
+function readGitFileAtSha(sha: string, relPath: string): string | null {
+  try {
+    return execSync(`git show ${sha}:"${relPath}"`, {
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+  } catch {
+    return null;
+  }
+}
+
+function computeHumanEditAnalysis(
   slug: string,
   baseSha: string | null,
-  mergeSha: string | null
-): { distance: number; changedLines: number; totalLines: number } {
+  mergeSha: string | null,
+  archetype: string
+): HumanEditAnalysis {
+  if (!baseSha || !mergeSha || baseSha === mergeSha) {
+    return {
+      mode: 'none',
+      distance: 0,
+      changedLines: 0,
+      totalLines: 0,
+      changedFields: [],
+      editorialLessons: [],
+    };
+  }
+
+  // Primary path (Phase 1+): Semantic diff on canonical `data/guides/<slug>.draft.json`
+  const draftRel = `data/guides/${slug}.draft.json`;
+  const origDraftRaw = readGitFileAtSha(baseSha, draftRel);
+  const mergedDraftRaw =
+    readGitFileAtSha(mergeSha, draftRel) ||
+    (fs.existsSync(path.resolve(draftRel)) ? fs.readFileSync(path.resolve(draftRel), 'utf-8') : null);
+
+  if (origDraftRaw && mergedDraftRaw) {
+    try {
+      const origDraft = JSON.parse(origDraftRaw) as Partial<GuideDraftDocument>;
+      const mergedDraft = JSON.parse(mergedDraftRaw) as Partial<GuideDraftDocument>;
+      const semantic = compareGuideDrafts(origDraft, mergedDraft, archetype);
+      return {
+        mode: 'semantic_draft_json',
+        distance: semantic.distance,
+        changedLines: semantic.changedUnitCount,
+        totalLines: semantic.totalUnitCount,
+        changedFields: semantic.changedFields,
+        editorialLessons: semantic.editorialLessons,
+      };
+    } catch {
+      // Fall through to legacy TSX diff if JSON malformed
+    }
+  }
+
+  // Fallback path (legacy pre-Phase-1 PRs without `.draft.json`)
   const pageRel = `app/guides/${slug}/page.tsx`;
-  if (!baseSha || !mergeSha || !fs.existsSync(path.resolve(pageRel))) {
-    return { distance: 0, changedLines: 0, totalLines: 0 };
+  if (!fs.existsSync(path.resolve(pageRel))) {
+    return {
+      mode: 'none',
+      distance: 0,
+      changedLines: 0,
+      totalLines: 0,
+      changedFields: [],
+      editorialLessons: [],
+    };
   }
   try {
+    // Only diff if the file already existed at `baseSha` (guards against comparing against `main` before creation)
+    const existedAtBase = readGitFileAtSha(baseSha, pageRel) !== null;
+    if (!existedAtBase) {
+      return {
+        mode: 'none',
+        distance: 0,
+        changedLines: 0,
+        totalLines: 0,
+        changedFields: [],
+        editorialLessons: [],
+      };
+    }
     const totalLines = fs.readFileSync(path.resolve(pageRel), 'utf-8').split('\n').length;
     const numstat = execSync(`git diff --numstat ${baseSha} ${mergeSha} -- "${pageRel}"`, {
       encoding: 'utf-8',
       stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
-    if (!numstat) return { distance: 0, changedLines: 0, totalLines };
+    if (!numstat) {
+      return {
+        mode: 'legacy_tsx_numstat',
+        distance: 0,
+        changedLines: 0,
+        totalLines,
+        changedFields: [],
+        editorialLessons: [],
+      };
+    }
     const [addedStr, deletedStr] = numstat.split(/\s+/);
     const changedLines = (Number(addedStr) || 0) + (Number(deletedStr) || 0);
     const distance = totalLines > 0 ? Number(Math.min(1, changedLines / totalLines).toFixed(3)) : 0;
-    return { distance, changedLines, totalLines };
+    return {
+      mode: 'legacy_tsx_numstat',
+      distance,
+      changedLines,
+      totalLines,
+      changedFields: [],
+      editorialLessons:
+        distance >= 0.05
+          ? [
+              `Inspect merged TSX diff for \`/guides/${slug}/\` (${Math.round(distance * 100)}% lines changed) and tighten opening framing / UK tone for \`${archetype}\` guides.`,
+            ]
+          : [],
+    };
   } catch {
-    return { distance: 0, changedLines: 0, totalLines: 0 };
+    return {
+      mode: 'none',
+      distance: 0,
+      changedLines: 0,
+      totalLines: 0,
+      changedFields: [],
+      editorialLessons: [],
+    };
   }
 }
 
@@ -201,7 +310,7 @@ async function main(): Promise<void> {
     }
 
     if (isMerged) {
-      const diff = computeHumanEditDistance(slug, baseSha, mergeSha);
+      const diff = computeHumanEditAnalysis(slug, baseSha, mergeSha, archetype);
       const wordCount = estimatePageWordCount(slug);
       urlsToPing.push(canonicalUrl);
 
@@ -221,34 +330,35 @@ async function main(): Promise<void> {
         await SeoStorageService.updateTopicQueueStatus(slug, {
           status: 'PUBLISHED',
           pr_url: prUrl,
-          decision_reason: `Published via human-approved PR (editDistance=${diff.distance}). Day 0 recorded in seo_launch_cohorts.`,
+          decision_reason: `Published via human-approved PR (${diff.mode}, editDistance=${diff.distance}). Day 0 recorded in seo_launch_cohorts.`,
           run_id: runId,
         });
       }
 
       console.log(
-        `[MERGED] /guides/${slug}/ -> Day 0 cohort staged (words=${wordCount}, editDistance=${diff.distance})`
+        `[MERGED] /guides/${slug}/ -> Day 0 cohort staged (words=${wordCount}, mode=${diff.mode}, editDistance=${diff.distance}, fields=${diff.changedFields.join(',') || 'none'})`
       );
 
       digestEntries.push({
         targetFile: 'topicDecisions',
         sectionHeading: `Published /guides/${slug}/`,
         sourceRunId: runId,
-        evidenceSummary: `PR merged${prUrl ? ` (${prUrl})` : ''}; human edit distance ${diff.distance} (${diff.changedLines} lines changed).`,
+        evidenceSummary: `PR merged${prUrl ? ` (${prUrl})` : ''}; ${diff.mode} edit distance ${diff.distance}${diff.changedFields.length > 0 ? ` (edited: ${diff.changedFields.join(', ')})` : ''}.`,
         bullets: [
           `Approved archetype \`${archetype}\` for query "${primaryQuery}" (Day 0 cohort incubating; graduates to Graph 1 at Day 28).`,
         ],
       });
 
-      if (diff.distance >= 0.05) {
+      if (diff.editorialLessons.length > 0) {
         digestEntries.push({
           targetFile: 'editorialPlaybook',
           sectionHeading: `Human Review Calibration (/guides/${slug}/)`,
           sourceRunId: runId,
-          evidenceSummary: `Reviewer modified ${diff.changedLines} of ${diff.totalLines} lines (${Math.round(diff.distance * 100)}% edit distance) before merge.`,
-          bullets: [
-            `Inspect merged diff for \`/guides/${slug}/\` and tighten opening framing / UK tone so future \`${archetype}\` guides require fewer manual edits.`,
-          ],
+          evidenceSummary:
+            diff.mode === 'semantic_draft_json'
+              ? `Reviewer edited ${diff.changedFields.join(', ')} (${Math.round(diff.distance * 100)}% semantic edit distance) before merge.`
+              : `Reviewer modified ${diff.changedLines} of ${diff.totalLines} lines (${Math.round(diff.distance * 100)}% edit distance) before merge.`,
+          bullets: diff.editorialLessons.slice(0, 4),
         });
       }
     } else {
@@ -273,6 +383,20 @@ async function main(): Promise<void> {
           `Do not re-propose "${primaryQuery}" (\`/guides/${slug}/\`) for 90 days. Reason: ${rejectReason}`,
         ],
       });
+
+      // If the reviewer provided a concrete rejection explanation, promote it to editorialPlaybook
+      const isGenericReason = rejectReason.trim() === 'PR closed without merge during human sign-off.';
+      if (!isGenericReason && rejectReason.trim().length >= 12) {
+        digestEntries.push({
+          targetFile: 'editorialPlaybook',
+          sectionHeading: `Human Rejection Lesson (/guides/${slug}/)`,
+          sourceRunId: runId,
+          evidenceSummary: `PR rejected during human sign-off (${archetype}, query="${primaryQuery}").`,
+          bullets: [
+            `Avoid repeating rejected angle/framing for "${primaryQuery}": ${rejectReason.trim().slice(0, 240)}`,
+          ],
+        });
+      }
     }
   }
 

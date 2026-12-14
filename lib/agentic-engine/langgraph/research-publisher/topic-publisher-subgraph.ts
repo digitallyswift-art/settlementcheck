@@ -20,6 +20,7 @@ import { AdversarialEditorialCriticAgent } from '../../agents/adversarial-editor
 import { GuideDrafterAgent } from '../../agents/guide-drafter-agent';
 import { GuideResearchAgent } from '../../agents/guide-research-agent';
 import { AntiAiQualityGuard } from '../../guardrails/anti-ai-quality-guard';
+import { verifyRenderedGuideBundle } from '../../services/guide-bundle-verifier';
 import { GuideTsxRenderer } from '../../services/guide-tsx-renderer';
 import { SeoStorageService } from '../../services/seo-storage-service';
 import { checkTopicDuplicate } from '../../tools/topic-dedupe-checker';
@@ -330,15 +331,19 @@ async function patchDraftFieldsNode(
 
   const source = state.lastPatchSource || 'deterministic';
   const instructions =
-    source === 'critic' && state.criticVerdict?.patchInstructions?.length
-      ? state.criticVerdict.patchInstructions
-      : state.deterministicAudit?.patchInstructions || state.criticVerdict?.patchInstructions || [];
+    source === 'verify' && state.verifyPatchInstructions?.length
+      ? state.verifyPatchInstructions
+      : source === 'critic' && state.criticVerdict?.patchInstructions?.length
+        ? state.criticVerdict.patchInstructions
+        : state.deterministicAudit?.patchInstructions || state.criticVerdict?.patchInstructions || [];
 
   const nextDetAttempts =
     source === 'deterministic' ? state.deterministicPatchAttempts + 1 : state.deterministicPatchAttempts;
   const nextCriticAttempts =
     source === 'critic' ? state.criticPatchAttempts + 1 : state.criticPatchAttempts;
-  const nextAttempt = nextDetAttempts + nextCriticAttempts;
+  const nextVerifyAttempts =
+    source === 'verify' ? state.verifyPatchAttempts + 1 : state.verifyPatchAttempts;
+  const nextAttempt = nextDetAttempts + nextCriticAttempts + nextVerifyAttempts;
 
   const { draft: patchedDraft, providerUsed } = await GuideDrafterAgent.patchGuideDraftFields(
     state.draft,
@@ -351,6 +356,9 @@ async function patchDraftFieldsNode(
     patchAttempts: nextAttempt,
     deterministicPatchAttempts: nextDetAttempts,
     criticPatchAttempts: nextCriticAttempts,
+    verifyPatchAttempts: nextVerifyAttempts,
+    verifyErrors: [],
+    verifyPatchInstructions: [],
     traceEvents: [
       {
         node: 'patch_draft_fields',
@@ -374,13 +382,76 @@ async function renderBundleNode(
 
   const bundle = GuideTsxRenderer.renderBundle(state.draft);
 
+  return {
+    renderedBundle: bundle,
+    traceEvents: [
+      {
+        node: 'render_bundle',
+        slug: state.topic.slug,
+        durationMs: Date.now() - startedAt,
+        routingDecision: `RENDERED_IN_MEMORY (${bundle.pageTsx.length} bytes) -> verify_bundle`,
+        patchAttempt: state.patchAttempts,
+        timestamp: new Date().toISOString(),
+      },
+    ],
+  };
+}
+
+async function verifyBundleNode(
+  state: TopicPublisherSubgraphStateType
+): Promise<Partial<TopicPublisherSubgraphStateType>> {
+  const startedAt = Date.now();
+  const bundle = state.renderedBundle;
+  if (!bundle || !state.draft) {
+    return {
+      verifyErrors: ['Missing rendered bundle at verify_bundle.'],
+      verifyPatchInstructions: [],
+      lastPatchSource: null,
+      traceEvents: [
+        {
+          node: 'verify_bundle',
+          slug: state.topic.slug,
+          durationMs: Date.now() - startedAt,
+          routingDecision: 'FAIL: missing rendered bundle',
+          patchAttempt: state.patchAttempts,
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    };
+  }
+
+  const verification = verifyRenderedGuideBundle(bundle, state.siteIndex);
+
+  if (!verification.passed) {
+    const canSelfHeal =
+      verification.patchInstructions.length > 0 &&
+      state.verifyPatchAttempts < state.maxVerifyRetries;
+
+    return {
+      verifyErrors: verification.errors,
+      verifyPatchInstructions: verification.patchInstructions,
+      lastPatchSource: canSelfHeal ? 'verify' : null,
+      traceEvents: [
+        {
+          node: 'verify_bundle',
+          slug: state.topic.slug,
+          durationMs: Date.now() - startedAt,
+          routingDecision: `FAIL (${verification.errors.length} error(s), verifyRetries=${state.verifyPatchAttempts}/${state.maxVerifyRetries}, route=${canSelfHeal ? 'PATCH_VERIFY' : 'REJECT'})`,
+          patchAttempt: state.patchAttempts,
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    };
+  }
+
+  // Verification PASSED — persist to disk (unless dry-run) and emit READY_FOR_PR outcome
   if (!state.dryRun) {
     GuideTsxRenderer.writeBundleToDisk(bundle);
     await SeoStorageService.updateTopicQueueStatus(state.topic.slug, {
       status: 'AWAITING_SIGN_OFF',
       run_id: state.runId,
       lease_expires_at: null,
-      decision_reason: `Rendered ${bundle.pageRelativePath} & ${bundle.registryRelativePath} (authenticity=${state.deterministicAudit?.authenticityScore ?? 0}, critic=${state.criticVerdict?.overallScore ?? 0}). Awaiting human PR sign-off.`,
+      decision_reason: `Rendered & verified ${bundle.pageRelativePath} (${verification.checkedInternalLinks} internal links verified, authenticity=${state.deterministicAudit?.authenticityScore ?? 0}, critic=${state.criticVerdict?.overallScore ?? 0}). Awaiting human PR sign-off.`,
     });
   }
 
@@ -389,8 +460,8 @@ async function renderBundleNode(
     primaryQuery: state.topic.primary_query,
     status: 'READY_FOR_PR',
     reason: state.dryRun
-      ? `Dry-run validated (${state.deterministicAudit?.wordCount ?? 0} words, authenticity ${state.deterministicAudit?.authenticityScore ?? 0}/100, critic ${state.criticVerdict?.overallScore ?? 0}/100).`
-      : `Rendered to disk and staged for review-required PR (${bundle.pageRelativePath}).`,
+      ? `Dry-run verified (${state.deterministicAudit?.wordCount ?? 0} words, ${verification.checkedInternalLinks} links checked, authenticity ${state.deterministicAudit?.authenticityScore ?? 0}/100, critic ${state.criticVerdict?.overallScore ?? 0}/100).`
+      : `Verified (${verification.checkedInternalLinks} links checked) and staged for review-required PR (${bundle.pageRelativePath}).`,
     canonicalUrl: bundle.canonicalUrl,
     pageRelativePath: bundle.pageRelativePath,
     registryRelativePath: bundle.registryRelativePath,
@@ -405,21 +476,39 @@ async function renderBundleNode(
   };
 
   return {
-    renderedBundle: bundle,
+    verifyErrors: [],
+    verifyPatchInstructions: [],
+    lastPatchSource: null,
     outcomes: [outcome],
     traceEvents: [
       {
-        node: 'render_bundle',
+        node: 'verify_bundle',
         slug: state.topic.slug,
         durationMs: Date.now() - startedAt,
         routingDecision: state.dryRun
-          ? `DRY_RUN_RENDERED (${bundle.pageTsx.length} bytes)`
-          : `WRITTEN_TO_DISK (${bundle.pageRelativePath})`,
+          ? `PASS_DRY_RUN (${verification.checkedInternalLinks} links verified)`
+          : `PASS_WRITTEN_TO_DISK (${verification.checkedInternalLinks} links verified)`,
         patchAttempt: state.patchAttempts,
         timestamp: new Date().toISOString(),
       },
     ],
   };
+}
+
+function routeAfterVerifyBundle(
+  state: TopicPublisherSubgraphStateType
+): 'patch_draft_fields' | 'reject_or_redirect_topic' | typeof END {
+  if (!state.verifyErrors || state.verifyErrors.length === 0) {
+    return END;
+  }
+  if (
+    state.lastPatchSource === 'verify' &&
+    state.verifyPatchInstructions?.length > 0 &&
+    state.verifyPatchAttempts < state.maxVerifyRetries
+  ) {
+    return 'patch_draft_fields';
+  }
+  return 'reject_or_redirect_topic';
 }
 
 async function rejectOrRedirectTopicNode(
@@ -479,7 +568,12 @@ async function rejectOrRedirectTopicNode(
     };
   } else {
     const violations = state.deterministicAudit?.violations.map((v) => v.code).join(', ') || 'none';
+    const verifyFailure =
+      state.verifyErrors && state.verifyErrors.length > 0
+        ? `Bundle verification failed after ${state.verifyPatchAttempts} retry: ${state.verifyErrors.join('; ')}`
+        : null;
     const rationale =
+      verifyFailure ||
       state.criticVerdict?.rationale ||
       `Failed compliance gate after ${state.patchAttempts} patch attempt(s) (violations: ${violations}).`;
 
@@ -534,6 +628,7 @@ export function buildTopicPublisherSubgraph() {
     .addNode('compliance_and_critic_gate', complianceAndCriticGateNode)
     .addNode('patch_draft_fields', patchDraftFieldsNode)
     .addNode('render_bundle', renderBundleNode)
+    .addNode('verify_bundle', verifyBundleNode)
     .addNode('reject_or_redirect_topic', rejectOrRedirectTopicNode)
     .addEdge(START, 'dedupe_check')
     .addConditionalEdges('dedupe_check', routeAfterDedupe, {
@@ -554,7 +649,12 @@ export function buildTopicPublisherSubgraph() {
       reject_or_redirect_topic: 'reject_or_redirect_topic',
     })
     .addEdge('patch_draft_fields', 'compliance_and_critic_gate')
-    .addEdge('render_bundle', END)
+    .addEdge('render_bundle', 'verify_bundle')
+    .addConditionalEdges('verify_bundle', routeAfterVerifyBundle, {
+      patch_draft_fields: 'patch_draft_fields',
+      reject_or_redirect_topic: 'reject_or_redirect_topic',
+      [END]: END,
+    })
     .addEdge('reject_or_redirect_topic', END);
 
   return graph.compile();
