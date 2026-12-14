@@ -196,7 +196,10 @@ const faqSchema = {
   mainEntity: FAQS.map(({ q, a }) => ({
     '@type': 'Question',
     name: q,
-    acceptedAnswer: { '@type': 'Answer', text: a },
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: a.replace(/\\[([^\\]]+)\\]\\(\\/[a-z0-9\\-\\/]+\\/?\\)/gi, '$1'),
+    },
   })),
 }
 
@@ -300,13 +303,13 @@ export default function ${componentName}() {
                 Guides
               </Link>
               <span className="text-muted text-xs">/</span>
-              <span className="text-xs text-ink truncate">${draft.breadcrumbLabel}</span>
+              <span className="text-xs text-ink truncate">{${escapeLiteral(draft.breadcrumbLabel)}}</span>
             </div>
             <p className="sc-eyebrow mb-4" style={{ letterSpacing: '0.10em' }}>
-              ${draft.eyebrow}
+              {${escapeLiteral(draft.eyebrow)}}
             </p>
-            <h1 className="sc-h1 mb-4">${draft.h1}</h1>
-            <p className="sc-lead mb-6">${draft.answerFirstSummary}</p>
+            <h1 className="sc-h1 mb-4">{${escapeLiteral(draft.h1)}}</h1>
+            <p className="sc-lead mb-6">{renderProseWithLinks(${escapeLiteral(draft.answerFirstSummary)})}</p>
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
               <span>${draft.readTime}</span>
               <span>·</span>
