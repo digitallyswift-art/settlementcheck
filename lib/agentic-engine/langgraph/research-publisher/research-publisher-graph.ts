@@ -17,7 +17,11 @@
 
 import path from 'path';
 import { BaseCheckpointSaver, END, interrupt, MemorySaver, Send, START, StateGraph } from '@langchain/langgraph';
-import { createDurableCheckpointer } from '../checkpointers/supabase-checkpointer';
+import {
+  createDurableCheckpointer,
+  loadGraph2SubgraphResumeState,
+  type Graph2SubgraphResumeSeed,
+} from '../checkpointers/supabase-checkpointer';
 import { Graph2MemoryService } from '../../services/graph2-memory-service';
 import { SafeFs } from '../../services/safe-fs';
 import { SeoStorageService } from '../../services/seo-storage-service';
@@ -88,7 +92,11 @@ async function selectTopicsNode(
   let selectedTopics: SeoTopicQueueRecord[] = [];
   let routingDecision = '';
 
-  if (state.targetSlug) {
+  const seed = state.resumeSeed as Graph2SubgraphResumeSeed | null;
+  if (seed?.topic) {
+    selectedTopics = [seed.topic as unknown as SeoTopicQueueRecord];
+    routingDecision = `resumed "${selectedTopics[0].slug}" at ${seed.resumeStage} from checkpoint ${seed.sourceCheckpointId.slice(0, 12)} (thread ${seed.sourceThreadId})`;
+  } else if (state.targetSlug) {
     const cleanSlug = state.targetSlug.trim().toLowerCase().replace(/^\/+|\/+$/g, '');
     const existing = state.queueSnapshot.find((r) => r.slug.toLowerCase() === cleanSlug);
     if (existing) {
@@ -154,33 +162,46 @@ function fanOutSelectedTopics(
     return 'stage_pr_metadata_and_telemetry';
   }
 
-  return state.selectedTopics.map(
-    (topic) =>
-      new Send('topic_publisher_subgraph', {
-        runId: state.runId,
-        topic,
-        siteIndex: state.siteIndex,
-        existingQueue: state.queueSnapshot,
-        memory: state.memory!,
-        maxPatchRetries: state.maxPatchRetries,
-        maxCriticRetries: state.maxCriticRetries,
-        dryRun: state.dryRun,
-        skipLiveGovUkFetch: state.skipLiveGovUkFetch,
-        dedupeResult: null,
-        researchBrief: null,
-        draft: null,
-        deterministicAudit: null,
-        criticVerdict: null,
-        patchAttempts: 0,
-        deterministicPatchAttempts: 0,
-        criticPatchAttempts: 0,
-        lastPatchSource: null,
-        branchError: null,
-        renderedBundle: null,
-        outcomes: [],
-        traceEvents: [],
-      })
-  );
+  const seed = state.resumeSeed as Graph2SubgraphResumeSeed | null;
+
+  return state.selectedTopics.map((topic) => {
+    const matchesSeed =
+      Boolean(seed) &&
+      typeof seed?.topic?.slug === 'string' &&
+      seed.topic.slug.toLowerCase() === topic.slug.toLowerCase();
+
+    return new Send('topic_publisher_subgraph', {
+      runId: state.runId,
+      topic,
+      siteIndex: state.siteIndex,
+      existingQueue: state.queueSnapshot,
+      memory: state.memory!,
+      maxPatchRetries: state.maxPatchRetries,
+      maxCriticRetries: state.maxCriticRetries,
+      maxVerifyRetries: state.maxVerifyRetries,
+      dryRun: state.dryRun,
+      skipLiveGovUkFetch: state.skipLiveGovUkFetch,
+      resumeStage: matchesSeed && seed ? seed.resumeStage : 'none',
+      humanGuidance: state.humanGuidance ?? null,
+      dedupeResult: null,
+      researchBrief: matchesSeed && seed ? (seed.researchBrief as any) : null,
+      draft: matchesSeed && seed ? (seed.draft as any) : null,
+      deterministicAudit: matchesSeed && seed ? (seed.deterministicAudit as any) : null,
+      criticVerdict: matchesSeed && seed ? (seed.criticVerdict as any) : null,
+      // Always start resumed runs with fresh retry budgets and clean error/outcome channels
+      patchAttempts: 0,
+      deterministicPatchAttempts: 0,
+      criticPatchAttempts: 0,
+      verifyPatchAttempts: 0,
+      lastPatchSource: matchesSeed && seed ? seed.inferredPatchSource : null,
+      verifyErrors: matchesSeed && seed ? seed.verifyErrors : [],
+      verifyPatchInstructions: matchesSeed && seed ? (seed.verifyPatchInstructions as any) : [],
+      branchError: null,
+      renderedBundle: null,
+      outcomes: [],
+      traceEvents: [],
+    });
+  });
 }
 
 function buildPrMetadata(runId: string, readyOutcomes: TopicPublisherOutcome[]): Graph2PrMetadata | null {
@@ -271,6 +292,7 @@ async function stagePrMetadataAndTelemetryNode(
     timestamp: new Date().toISOString(),
   };
 
+  const seed = state.resumeSeed as Graph2SubgraphResumeSeed | null;
   const summary: Graph2RunSummary = {
     runId: state.runId,
     timestamp: state.timestamp,
@@ -287,6 +309,9 @@ async function stagePrMetadataAndTelemetryNode(
     stagedTelemetryPath,
     stagedPrMetadataPath,
     traceEvents: [...state.traceEvents, finalTraceEvent],
+    resumedFromThreadId: seed?.sourceThreadId ?? null,
+    resumedFromCheckpointId: seed?.sourceCheckpointId ?? null,
+    resumeStage: seed?.resumeStage ?? 'none',
   };
 
   if (!state.dryRun) {
@@ -416,6 +441,10 @@ export interface RunGraph2Options {
   skipLiveGovUkFetch?: boolean;
   enableHitl?: boolean;
   threadId?: string;
+  /** Optional failed thread_id whose saved Supabase checkpoint should be resumed at Step 5 (or Step 4). */
+  resumeFromThreadId?: string | null;
+  /** Optional founder/editorial guidance injected into the resumed Step 5 patch pass. */
+  humanGuidance?: string | null;
   checkpointer?: BaseCheckpointSaver;
   /** Optional real-time callback invoked as each parent or subgraph node completes */
   onNodeUpdate?: (event: Graph2StreamNodeEvent) => Promise<void> | void;
@@ -429,24 +458,43 @@ export interface RunGraph2Options {
 export async function runGraph2ResearchPublisher(
   options: RunGraph2Options = {}
 ): Promise<Graph2RunSummary> {
-  const runId = `graph2_${Date.now()}`;
+  const resumeFromThreadId = (options.resumeFromThreadId || '').trim() || null;
+  const runId = resumeFromThreadId ? `graph2_resume_${Date.now()}` : `graph2_${Date.now()}`;
   const timestamp = new Date().toISOString();
+  // Always write resumed runs to a fresh linked thread_id so the original failed thread remains immutable.
   const threadId = options.threadId || runId;
 
   const checkpointer =
     options.checkpointer ?? createDurableCheckpointer({ dryRun: options.dryRun ?? true }).checkpointer;
+
+  let resumeSeed: Graph2SubgraphResumeSeed | null = null;
+  if (resumeFromThreadId) {
+    resumeSeed = await loadGraph2SubgraphResumeState(
+      checkpointer,
+      resumeFromThreadId,
+      options.targetSlug
+    );
+    if (!resumeSeed) {
+      throw new Error(
+        `No resumable Graph 2 subgraph checkpoint found for thread "${resumeFromThreadId}"${options.targetSlug ? ` (slug="${options.targetSlug}")` : ''}.`
+      );
+    }
+  }
+
   const compiled = buildResearchPublisherGraph(checkpointer);
   const initialInput = {
     runId,
     timestamp,
-    maxTopics: options.maxTopics ?? 1,
-    targetSlug: options.targetSlug ?? null,
+    maxTopics: resumeSeed ? 1 : (options.maxTopics ?? 1),
+    targetSlug: (resumeSeed?.topic?.slug as string | undefined) ?? options.targetSlug ?? null,
     targetQuery: options.targetQuery ?? null,
     maxPatchRetries: options.maxPatchRetries ?? 2,
     maxCriticRetries: options.maxCriticRetries ?? 2,
     dryRun: options.dryRun ?? true,
     skipLiveGovUkFetch: options.skipLiveGovUkFetch ?? false,
     enableHitl: options.enableHitl ?? false,
+    humanGuidance: options.humanGuidance?.trim() ? options.humanGuidance.trim().slice(0, 500) : null,
+    resumeSeed: resumeSeed ? (resumeSeed as unknown as Record<string, unknown>) : null,
   };
   const config = { configurable: { thread_id: threadId } };
 

@@ -30,6 +30,18 @@ import {
   type TopicPublisherOutcome,
 } from './state';
 
+function routeFromStart(
+  state: TopicPublisherSubgraphStateType
+): 'dedupe_check' | 'draft_guide' | 'patch_draft_fields' {
+  if (state.resumeStage === 'step5_patch' && state.draft) {
+    return 'patch_draft_fields';
+  }
+  if (state.resumeStage === 'step4_draft' && state.researchBrief) {
+    return 'draft_guide';
+  }
+  return 'dedupe_check';
+}
+
 function addDaysIso(days: number): string {
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 }
@@ -145,6 +157,16 @@ async function draftGuideNode(
   }
 
   try {
+    if (state.resumeStage === 'step4_draft' && !state.dryRun) {
+      const leaseExpiresAt = new Date(Date.now() + 20 * 60 * 1000).toISOString();
+      await SeoStorageService.updateTopicQueueStatus(state.topic.slug, {
+        status: 'IN_PROGRESS',
+        run_id: state.runId,
+        suppressed_until: null,
+        lease_expires_at: leaseExpiresAt,
+      });
+    }
+
     const { draft, providerUsed } = await GuideDrafterAgent.draftGuide(
       state.researchBrief,
       state.memory
@@ -329,6 +351,16 @@ async function patchDraftFieldsNode(
     };
   }
 
+  if (state.resumeStage === 'step5_patch' && !state.dryRun && state.patchAttempts === 0) {
+    const leaseExpiresAt = new Date(Date.now() + 20 * 60 * 1000).toISOString();
+    await SeoStorageService.updateTopicQueueStatus(state.topic.slug, {
+      status: 'IN_PROGRESS',
+      run_id: state.runId,
+      suppressed_until: null,
+      lease_expires_at: leaseExpiresAt,
+    });
+  }
+
   const source = state.lastPatchSource || 'deterministic';
   const baseInstructions =
     source === 'verify' && state.verifyPatchInstructions?.length
@@ -340,6 +372,16 @@ async function patchDraftFieldsNode(
   // Enrich critic retries with the Critic's full rationale & legalRiskNotes so the writer
   // fixes the root statutory/legal defect completely rather than rephrasing around it.
   const instructions = [...baseInstructions];
+  const guidanceText = (state.humanGuidance || '').trim();
+  if (guidanceText && state.patchAttempts === 0) {
+    instructions.unshift({
+      fieldPath: 'sections',
+      issue: `FOUNDER / EDITORIAL GUIDANCE (MUST FOLLOW): ${guidanceText.slice(0, 500)}`,
+      fixInstruction:
+        'Apply this explicit editorial and UK statutory instruction directly across every affected section, worked example, and FAQ.',
+    });
+  }
+
   if (source === 'critic' && state.criticVerdict) {
     const riskNotes = (state.criticVerdict.legalRiskNotes || []).filter(Boolean);
     const rationale = (state.criticVerdict.rationale || '').trim();
@@ -347,15 +389,31 @@ async function patchDraftFieldsNode(
       const retryPrefix =
         state.criticPatchAttempts >= 1
           ? 'CRITICAL FINAL RETRY — your previous patch did not resolve this legal/compliance defect. Fix the underlying statutory/tax statement completely across all affected sections and FAQs: '
-          : 'Adversarial Critic Legal/Quality Requirement: ';
+          : state.resumeStage === 'step5_patch' && state.patchAttempts === 0
+            ? 'RESUMED FROM FAILED STEP 5 CHECKPOINT — fix this exact blocking legal/compliance defect thoroughly across all affected sections, worked examples, and FAQs: '
+            : 'Adversarial Critic Legal/Quality Requirement: ';
       const riskDetail = riskNotes.length > 0 ? ` Legal risk notes: ${riskNotes.join(' | ')}` : '';
       instructions.push({
         fieldPath: 'sections',
-        issue: `${retryPrefix}${rationale}${riskDetail}`.slice(0, 600),
+        issue: `${retryPrefix}${rationale}${riskDetail}`.slice(0, 650),
         fixInstruction:
           'Verify every affected section, worked example, and FAQ against UK statute (ERA 1996, ITEPA 2003, HMRC EIM) and correct the root error directly.',
       });
     }
+  }
+
+  // Guarantee non-empty instructions on resume even if a prior REJECT_TOPIC verdict omitted patchInstructions.
+  if (instructions.length === 0) {
+    const fallbackReason =
+      state.verifyErrors?.[0] ||
+      state.criticVerdict?.rationale ||
+      'Previous Step 5 compliance gate failed; audit and correct any UK employment law or HMRC tax inaccuracy.';
+    instructions.push({
+      fieldPath: 'sections',
+      issue: fallbackReason.slice(0, 600),
+      fixInstruction:
+        'Audit all statutory figures, PILON/PENP tax rules (s.402D & s.403 ITEPA 2003), and ERA 1996 citations, and fix any inaccuracy directly.',
+    });
   }
 
   const nextDetAttempts =
@@ -651,7 +709,11 @@ export function buildTopicPublisherSubgraph() {
     .addNode('render_bundle', renderBundleNode)
     .addNode('verify_bundle', verifyBundleNode)
     .addNode('reject_or_redirect_topic', rejectOrRedirectTopicNode)
-    .addEdge(START, 'dedupe_check')
+    .addConditionalEdges(START, routeFromStart, {
+      dedupe_check: 'dedupe_check',
+      draft_guide: 'draft_guide',
+      patch_draft_fields: 'patch_draft_fields',
+    })
     .addConditionalEdges('dedupe_check', routeAfterDedupe, {
       research_topic: 'research_topic',
       reject_or_redirect_topic: 'reject_or_redirect_topic',

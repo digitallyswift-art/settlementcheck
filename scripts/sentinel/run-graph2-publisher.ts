@@ -79,6 +79,10 @@ async function main(): Promise<void> {
 
   const targetSlug = getFlagValue(argv, 'slug');
   const targetQuery = getFlagValue(argv, 'query');
+  const resumeThreadId =
+    getFlagValue(argv, 'resume-thread-id') || process.env.COCKPIT_RESUME_THREAD_ID?.trim() || null;
+  const humanGuidance =
+    getFlagValue(argv, 'guidance') || process.env.COCKPIT_RESUME_GUIDANCE?.trim() || null;
   const jobId = getFlagValue(argv, 'job-id') || process.env.COCKPIT_JOB_ID || null;
   const providerFlag = (getFlagValue(argv, 'provider') || process.env.COCKPIT_PROVIDER || '').toLowerCase();
   if (providerFlag === 'gemini' || providerFlag === 'anthropic' || providerFlag === 'openai') {
@@ -89,7 +93,8 @@ async function main(): Promise<void> {
 
   resetAiGatewayStats();
 
-  let lastRunningStep = 'dedupe';
+  let lastRunningStep = resumeThreadId ? 'legal_gates' : 'dedupe';
+  const step5History: string[] = [];
   let prevPromptTokens = 0;
   let prevCompletionTokens = 0;
   let prevCacheReadTokens = 0;
@@ -99,7 +104,7 @@ async function main(): Promise<void> {
     (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim() &&
       (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()
   );
-  const threadId = `graph2_${Date.now()}`;
+  const threadId = resumeThreadId ? `graph2_resume_${Date.now()}` : `graph2_${Date.now()}`;
   const checkpointerMode: 'supabase' | 'memory' = hasSupabase && !dryRun ? 'supabase' : 'memory';
 
   const consumeTokenDelta = () => {
@@ -129,14 +134,45 @@ async function main(): Promise<void> {
   };
 
   if (jobId) {
-    await CockpitJobsService.updateStep(jobId, 'dedupe', {
-      status: 'running',
-      detail: targetSlug ? `Checking /guides/${targetSlug}/ for overlap` : 'Selecting top queued topic & checking duplicates',
-      metadata: {
-        langgraphThreadId: threadId,
-        checkpointerMode,
-      },
-    });
+    if (resumeThreadId) {
+      const reusedMsg = `Reused from checkpoint (${resumeThreadId}) · 0 tokens`;
+      await CockpitJobsService.updateStep(jobId, 'dedupe', {
+        status: 'skipped',
+        slug: targetSlug || undefined,
+        detail: reusedMsg,
+        metadata: {
+          langgraphThreadId: threadId,
+          checkpointerMode,
+          resumedFromThreadId: resumeThreadId,
+        },
+      });
+      await CockpitJobsService.updateStep(jobId, 'research', {
+        status: 'skipped',
+        slug: targetSlug || undefined,
+        detail: reusedMsg,
+      });
+      await CockpitJobsService.updateStep(jobId, 'draft', {
+        status: 'skipped',
+        slug: targetSlug || undefined,
+        detail: reusedMsg,
+      });
+      await CockpitJobsService.updateStep(jobId, 'legal_gates', {
+        status: 'running',
+        slug: targetSlug || undefined,
+        detail: humanGuidance
+          ? `Resuming from Step 5 checkpoint with founder guidance`
+          : `Resuming from Step 5 checkpoint (${resumeThreadId}): applying targeted fix`,
+      });
+    } else {
+      await CockpitJobsService.updateStep(jobId, 'dedupe', {
+        status: 'running',
+        detail: targetSlug ? `Checking /guides/${targetSlug}/ for overlap` : 'Selecting top queued topic & checking duplicates',
+        metadata: {
+          langgraphThreadId: threadId,
+          checkpointerMode,
+        },
+      });
+    }
   }
 
   if (!jsonOnly) {
@@ -147,6 +183,9 @@ async function main(): Promise<void> {
     console.log(` Max Topics: ${maxTopics} (hard-capped at 2)`);
     console.log(` Target:     ${targetSlug ? `slug="${targetSlug}"${targetQuery ? ` query="${targetQuery}"` : ''}` : 'Top QUEUED from seo_topic_queue'}`);
     console.log(` Thread ID:  ${threadId} (${checkpointerMode} checkpointer)`);
+    if (resumeThreadId) {
+      console.log(` Resume Src: ${resumeThreadId}${humanGuidance ? ' (with founder guidance)' : ''}`);
+    }
     console.log(` Grounding:  ${skipLiveGovUkFetch ? 'Offline/Fallback' : 'Live GOV.UK Search API + April 2026 Statute'}`);
     console.log(` Supabase:   ${hasSupabase ? 'Live (configured)' : 'NOT CONFIGURED (local fallback)'}`);
     console.log('----------------------------------------------------------------\n');
@@ -159,6 +198,8 @@ async function main(): Promise<void> {
     dryRun,
     skipLiveGovUkFetch,
     threadId,
+    resumeFromThreadId: resumeThreadId,
+    humanGuidance,
     onNodeUpdate: jobId
       ? async ({ node, update }) => {
           const traces = Array.isArray(update.traceEvents)
@@ -233,6 +274,7 @@ async function main(): Promise<void> {
             const audit = update.deterministicAudit as { passed?: boolean } | undefined;
             const verdict = update.criticVerdict as { decision?: string } | undefined;
             const passed = Boolean(audit?.passed && verdict?.decision === 'APPROVE');
+            if (detail) step5History.push(`gate: ${detail}`);
             await CockpitJobsService.updateStep(jobId, 'legal_gates', {
               status: passed ? 'done' : 'running',
               slug,
@@ -242,10 +284,11 @@ async function main(): Promise<void> {
               cacheReadTokens: deltaCacheRead || undefined,
               cacheCreationTokens: deltaCacheCreate || undefined,
               provider: activeModel,
-              metadata: stepMeta,
+              metadata: { ...stepMeta, step5History: [...step5History] },
             });
           } else if (node === 'patch_draft_fields') {
             lastRunningStep = 'legal_gates';
+            if (detail) step5History.push(`patch: ${detail}`);
             await CockpitJobsService.updateStep(jobId, 'legal_gates', {
               status: 'running',
               slug,
@@ -255,7 +298,7 @@ async function main(): Promise<void> {
               cacheReadTokens: deltaCacheRead || undefined,
               cacheCreationTokens: deltaCacheCreate || undefined,
               provider: activeModel,
-              metadata: stepMeta,
+              metadata: { ...stepMeta, step5History: [...step5History] },
             });
           } else if (node === 'render_bundle') {
             await CockpitJobsService.updateStep(jobId, 'legal_gates', {
@@ -345,6 +388,14 @@ async function main(): Promise<void> {
       langgraphThreadId: threadId,
       checkpointerMode,
       promptCache: finalPromptCache,
+      ...(summary.resumedFromThreadId
+        ? {
+            resumedFromThreadId: summary.resumedFromThreadId,
+            resumedFromCheckpointId: summary.resumedFromCheckpointId ?? null,
+            resumeStage: summary.resumeStage ?? 'step5_patch',
+          }
+        : {}),
+      ...(step5History.length > 0 ? { step5History } : {}),
       ...(aiStats.providerAlerts.length > 0 ? { providerAlerts: aiStats.providerAlerts } : {}),
     };
     const primaryOutcome = summary.outcomes[0];
