@@ -50,31 +50,29 @@ const SECTIONS: Array<{
     "heading": "Understanding Statutory Redundancy Pay",
     "paragraphs": [
       "Statutory redundancy pay is a legal entitlement for employees who have been made redundant after at least two years of continuous service. The calculation takes into account your age, length of service, and weekly pay, with specific multipliers applied based on age categories.",
-      "For each full year worked under the age of 22, you receive half a week's pay. Between ages 22 and 40, you are entitled to one week's pay per year. For years worked over the age of 41, the entitlement increases to one and a half weeks' pay. However, the weekly pay is capped at £751 from April 2026.",
+      "For each full year worked under the age of 22, you receive half a week's pay. Between ages 22 and 40, you are entitled to one week's pay per year. For years worked over the age of 41, the entitlement increases to one and a half weeks' pay. However, the weekly pay is capped at £751 from April 2026 under the statutory [redundancy pay cap](/guides/redundancy-pay-cap-2026/).",
       "It's important to check your employment contract or company handbook, as some employers offer enhanced redundancy packages beyond the statutory minimum."
     ],
     "bullets": [
       "Eligibility: Minimum 2 years of continuous service.",
       "Age multipliers: 0.5, 1.0, 1.5 weeks based on age.",
       "Weekly pay cap: £751 from April 2026."
-    ],
-    "calloutTitle": "Statutory Redundancy Pay",
-    "calloutBody": "Refer to the Employment Rights Act 1996, Section 162 for detailed statutory calculations."
+    ]
   },
   {
     "id": "how-to-calculate-your-redundancy-pay",
     "heading": "How to Calculate Your Redundancy Pay",
     "paragraphs": [
-      "Calculating your redundancy pay involves a straightforward process. First, determine your eligible years of service and apply the age-based multipliers. Then, multiply the result by your weekly pay, ensuring it does not exceed the £751 cap.",
-      "For example, if you are 45 years old with 10 years of service and a weekly pay of £800, your calculation would be: 5 years at 1.5 weeks (7.5 weeks) and 5 years at 1 week (5 weeks), totalling 12.5 weeks. However, since your weekly pay exceeds the cap, use £751 for the calculation: 12.5 weeks x £751 = £9,387.50."
+      "Calculating your redundancy pay involves a straightforward process, or you can check your entitlement directly using our [redundancy calculator](/calculator/). First, determine your eligible years of service and apply the age-based multipliers. Then, multiply the result by your weekly pay, ensuring it does not exceed the £751 cap.",
+      "For example, if you are 21 years old with 3 years of service and a weekly pay of £500, your calculation would be: 3 years at 0.5 weeks (1.5 weeks), resulting in a total of 1.5 weeks' pay. Therefore, the redundancy pay would be 1.5 weeks x £500 = £750.",
+      "If you are 30 years old with 5 years of service and a weekly pay of £900, your calculation would be: 5 years at 1 week (5 weeks), but since your weekly pay exceeds the cap, use £751 for the calculation: 5 weeks x £751 = £3,755.",
+      "For someone aged 45 with 10 years of service and a weekly pay of £800, the calculation would be: 5 years at 1.5 weeks (7.5 weeks) and 5 years at 1 week (5 weeks), totalling 12.5 weeks. Again, using the cap, the calculation is 12.5 weeks x £751 = £9,387.50."
     ],
     "bullets": [
       "Step 1: Determine years of service.",
       "Step 2: Apply age-based multipliers.",
       "Step 3: Multiply by capped weekly pay (£751)."
-    ],
-    "calloutTitle": "Example Calculation",
-    "calloutBody": "A 45-year-old with 10 years of service and £800 weekly pay receives £9,387.50."
+    ]
   },
   {
     "id": "tax-implications-of-redundancy-pay",
@@ -87,9 +85,20 @@ const SECTIONS: Array<{
       "First £30,000: Tax-free for genuine non-contractual redundancy payments under Section 403 ITEPA 2003.",
       "PILON: Fully taxable under Section 402D ITEPA 2003 (PENP rules) with no £30,000 exemption.",
       "Over £30,000: Subject to income tax and 15% employer Class 1A NICs."
+    ]
+  },
+  {
+    "id": "enhanced-redundancy-packages",
+    "heading": "Enhanced Redundancy Packages",
+    "paragraphs": [
+      "Some employers may offer enhanced redundancy packages that exceed the statutory minimum. These packages can include additional weeks of pay, extended notice periods, or other benefits. It's essential to review your employment contract or company handbook to understand any enhanced terms you may be entitled to.",
+      "Enhanced packages are often negotiated as part of a [settlement agreement](/guides/redundancy-vs-settlement-agreement/), which may include confidentiality clauses and other terms. It's advisable to understand [how much a settlement agreement is worth](/guides/settlement-agreement-how-much/) and seek legal advice to ensure you fully understand the implications of accepting an enhanced package."
     ],
-    "calloutTitle": "Tax-Free Allowance and PILON Rules",
-    "calloutBody": "Refer to Sections 402D and 403 of the Income Tax (Earnings and Pensions) Act 2003 for statutory guidance on notice pay taxation and the termination payment exemption."
+    "bullets": [
+      "Check your contract for enhanced terms.",
+      "Enhanced packages may include additional pay or benefits.",
+      "Legal advice is recommended when negotiating enhanced terms."
+    ]
   }
 ]
 
@@ -168,7 +177,10 @@ const faqSchema = {
   mainEntity: FAQS.map(({ q, a }) => ({
     '@type': 'Question',
     name: q,
-    acceptedAnswer: { '@type': 'Answer', text: a },
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: a.replace(/\[([^\]]+)\]\(\/[a-z0-9\-\/]+\/?\)/gi, '$1'),
+    },
   })),
 }
 
@@ -272,15 +284,15 @@ export default function WorkOutMyRedundancyPayGuidePage() {
                 Guides
               </Link>
               <span className="text-muted text-xs">/</span>
-              <span className="text-xs text-ink truncate">Redundancy Pay</span>
+              <span className="text-xs text-ink truncate">{"Redundancy Pay"}</span>
             </div>
             <p className="sc-eyebrow mb-4" style={{ letterSpacing: '0.10em' }}>
-              REDUNDANCY PAY GUIDE
+              {"REDUNDANCY PAY GUIDE"}
             </p>
-            <h1 className="sc-h1 mb-4">How to Work Out Your Redundancy Pay</h1>
-            <p className="sc-lead mb-6">To calculate your redundancy pay, use the statutory formula based on age, length of service, and weekly pay, capped at £751. This ensures you receive the correct entitlement under the Employment Rights Act 1996. Check your employment contract or company handbook for any enhanced redundancy policies.</p>
+            <h1 className="sc-h1 mb-4">{"How to Work Out Your Redundancy Pay"}</h1>
+            <p className="sc-lead mb-6">{renderProseWithLinks("To calculate your redundancy pay, use the statutory formula based on age, length of service, and weekly pay, capped at £751. This ensures you receive the correct entitlement under the Employment Rights Act 1996. Check your employment contract or company handbook for any enhanced redundancy policies.")}</p>
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-              <span>4 min read</span>
+              <span>5 min read</span>
               <span>·</span>
               <span>April 2026 UK Statutory Rates</span>
               <span>·</span>
@@ -334,11 +346,11 @@ export default function WorkOutMyRedundancyPayGuidePage() {
             {/* Embedded Statutory Calculator */}
             <div className="pt-2">
               <EmbeddedCalculatorCard
-                badge="2026 Statutory Benchmark"
-                title="Check your settlement offer against April 2026 UK caps"
-                subtitle="Compare your employer's offer against the £751/week statutory cap, notice pay rules, and the £30,000 tax-free threshold."
+                badge={"Redundancy Calculator"}
+                title={"Calculate Your Redundancy Pay"}
+                subtitle={"Estimate your statutory redundancy pay based on age, service, and weekly pay cap."}
                 disputeType={"redundancy"}
-                ctaText="Run full settlement calculation →"
+                ctaText={"Calculate Now"}
               />
             </div>
 
