@@ -40,7 +40,35 @@ export interface CockpitJobStep {
   completedAt?: string;
   tokensIn?: number;
   tokensOut?: number;
+  cacheReadTokens?: number;
+  cacheCreationTokens?: number;
   provider?: string;
+}
+
+export interface CockpitPromptCacheSummary {
+  cacheReadTokens: number;
+  cacheCreationTokens: number;
+  cacheHitRatePct: number;
+}
+
+export interface CockpitCheckpointItem {
+  checkpointId: string;
+  parentCheckpointId: string | null;
+  checkpointNs: string;
+  scope: 'parent' | 'subgraph';
+  subgraphName: string | null;
+  createdAt: string;
+}
+
+export interface CockpitCheckpointSummary {
+  threadId: string;
+  mode: 'supabase' | 'memory';
+  count: number;
+  parentCount: number;
+  subgraphCount: number;
+  latestCheckpointId: string | null;
+  latestAt: string | null;
+  items: CockpitCheckpointItem[];
 }
 
 export interface CockpitJobRecord {
@@ -145,8 +173,13 @@ export function buildDefaultStepsForJobType(jobType: CockpitJobType): CockpitJob
   }
 }
 
-export function estimateCostUsd(provider: string | null | undefined, tokensIn: number, tokensOut: number): number {
-  return estimateAiCostUsd(provider, tokensIn, tokensOut);
+export function estimateCostUsd(
+  provider: string | null | undefined,
+  tokensIn: number,
+  tokensOut: number,
+  cacheUsage?: { cacheReadTokens?: number; cacheCreationTokens?: number }
+): number {
+  return estimateAiCostUsd(provider, tokensIn, tokensOut, cacheUsage);
 }
 
 function readLocalJobs(): CockpitJobRecord[] {
@@ -330,6 +363,8 @@ export class CockpitJobsService {
       detail?: string;
       tokensIn?: number;
       tokensOut?: number;
+      cacheReadTokens?: number;
+      cacheCreationTokens?: number;
       provider?: string;
       githubRunId?: number;
       githubRunUrl?: string;
@@ -355,8 +390,16 @@ export class CockpitJobsService {
         startedAt:
           patch.status === 'running' && !step.startedAt ? now : step.startedAt || (patch.status === 'done' ? now : undefined),
         completedAt: patch.status === 'done' || patch.status === 'failed' || patch.status === 'skipped' ? now : step.completedAt,
-        tokensIn: patch.tokensIn ?? step.tokensIn,
-        tokensOut: patch.tokensOut ?? step.tokensOut,
+        tokensIn: patch.tokensIn !== undefined ? (step.tokensIn || 0) + patch.tokensIn : step.tokensIn,
+        tokensOut: patch.tokensOut !== undefined ? (step.tokensOut || 0) + patch.tokensOut : step.tokensOut,
+        cacheReadTokens:
+          patch.cacheReadTokens !== undefined
+            ? (step.cacheReadTokens || 0) + patch.cacheReadTokens
+            : step.cacheReadTokens,
+        cacheCreationTokens:
+          patch.cacheCreationTokens !== undefined
+            ? (step.cacheCreationTokens || 0) + patch.cacheCreationTokens
+            : step.cacheCreationTokens,
         provider: patch.provider ?? step.provider,
       };
     });
@@ -375,9 +418,15 @@ export class CockpitJobsService {
 
     const totalIn = updatedSteps.reduce((acc, s) => acc + (s.tokensIn || 0), 0);
     const totalOut = updatedSteps.reduce((acc, s) => acc + (s.tokensOut || 0), 0);
+    const totalCacheRead = updatedSteps.reduce((acc, s) => acc + (s.cacheReadTokens || 0), 0);
+    const totalCacheCreate = updatedSteps.reduce((acc, s) => acc + (s.cacheCreationTokens || 0), 0);
     const nextTokensIn = Math.max(existing.tokens_in, totalIn);
     const nextTokensOut = Math.max(existing.tokens_out, totalOut);
     const providerUsed = patch.provider || existing.provider_used;
+    const mergedMetadata = patch.metadata ? { ...existing.metadata, ...patch.metadata } : existing.metadata;
+    const metaCache = mergedMetadata.promptCache as Partial<CockpitPromptCacheSummary> | undefined;
+    const effectiveCacheRead = Math.max(totalCacheRead, Number(metaCache?.cacheReadTokens || 0));
+    const effectiveCacheCreate = Math.max(totalCacheCreate, Number(metaCache?.cacheCreationTokens || 0));
 
     const fields: Partial<CockpitJobRecord> = {
       status: existing.status === 'QUEUED' ? 'RUNNING' : existing.status,
@@ -386,14 +435,17 @@ export class CockpitJobsService {
       tokens_in: nextTokensIn,
       tokens_out: nextTokensOut,
       provider_used: providerUsed,
-      estimated_cost_usd: estimateCostUsd(providerUsed, nextTokensIn, nextTokensOut),
+      estimated_cost_usd: estimateCostUsd(providerUsed, nextTokensIn, nextTokensOut, {
+        cacheReadTokens: effectiveCacheRead,
+        cacheCreationTokens: effectiveCacheCreate,
+      }),
       github_run_id: patch.githubRunId ?? existing.github_run_id,
       github_run_url: patch.githubRunUrl ?? existing.github_run_url,
       branch_name: patch.branchName ?? existing.branch_name,
       pr_number: patch.prNumber ?? existing.pr_number,
       preview_url: patch.previewUrl ?? existing.preview_url,
       slug: patch.slug ?? existing.slug,
-      metadata: patch.metadata ? { ...existing.metadata, ...patch.metadata } : existing.metadata,
+      metadata: mergedMetadata,
       updated_at: now,
     };
 
@@ -439,6 +491,8 @@ export class CockpitJobsService {
     const tokensIn = patch?.tokensIn ?? existing.tokens_in;
     const tokensOut = patch?.tokensOut ?? existing.tokens_out;
     const providerUsed = patch?.providerUsed ?? existing.provider_used;
+    const mergedMetadata = patch?.metadata ? { ...existing.metadata, ...patch.metadata } : existing.metadata;
+    const metaCache = mergedMetadata.promptCache as Partial<CockpitPromptCacheSummary> | undefined;
 
     return await this.persistPatch(jobId, {
       status: 'COMPLETED',
@@ -447,14 +501,17 @@ export class CockpitJobsService {
       provider_used: providerUsed,
       tokens_in: tokensIn,
       tokens_out: tokensOut,
-      estimated_cost_usd: estimateCostUsd(providerUsed, tokensIn, tokensOut),
+      estimated_cost_usd: estimateCostUsd(providerUsed, tokensIn, tokensOut, {
+        cacheReadTokens: Number(metaCache?.cacheReadTokens || 0),
+        cacheCreationTokens: Number(metaCache?.cacheCreationTokens || 0),
+      }),
       github_run_id: patch?.githubRunId ?? existing.github_run_id,
       github_run_url: patch?.githubRunUrl ?? existing.github_run_url,
       branch_name: patch?.branchName ?? existing.branch_name,
       pr_number: patch?.prNumber ?? existing.pr_number,
       preview_url: patch?.previewUrl ?? existing.preview_url,
       slug: patch?.slug ?? existing.slug,
-      metadata: patch?.metadata ? { ...existing.metadata, ...patch.metadata } : existing.metadata,
+      metadata: mergedMetadata,
       error_message: null,
       updated_at: now,
       completed_at: now,
@@ -471,6 +528,7 @@ export class CockpitJobsService {
       providerUsed?: string | null;
       tokensIn?: number;
       tokensOut?: number;
+      metadata?: Record<string, unknown>;
       onlyIfNotFailed?: boolean;
     }
   ): Promise<CockpitJobRecord | null> {
@@ -498,6 +556,8 @@ export class CockpitJobsService {
     const tokensIn = extra?.tokensIn ?? existing.tokens_in;
     const tokensOut = extra?.tokensOut ?? existing.tokens_out;
     const providerUsed = extra?.providerUsed ?? existing.provider_used;
+    const mergedMetadata = extra?.metadata ? { ...existing.metadata, ...extra.metadata } : existing.metadata;
+    const metaCache = mergedMetadata.promptCache as Partial<CockpitPromptCacheSummary> | undefined;
 
     return await this.persistPatch(jobId, {
       status: 'FAILED',
@@ -509,7 +569,11 @@ export class CockpitJobsService {
       provider_used: providerUsed,
       tokens_in: tokensIn,
       tokens_out: tokensOut,
-      estimated_cost_usd: estimateCostUsd(providerUsed, tokensIn, tokensOut),
+      estimated_cost_usd: estimateCostUsd(providerUsed, tokensIn, tokensOut, {
+        cacheReadTokens: Number(metaCache?.cacheReadTokens || 0),
+        cacheCreationTokens: Number(metaCache?.cacheCreationTokens || 0),
+      }),
+      metadata: mergedMetadata,
       updated_at: now,
       completed_at: now,
     });
@@ -561,6 +625,85 @@ export class CockpitJobsService {
       return true;
     }
     return false;
+  }
+
+  public static async getCheckpointsForThread(
+    threadId: string,
+    mode: 'supabase' | 'memory' = 'supabase',
+    limit = 25
+  ): Promise<CockpitCheckpointSummary | null> {
+    const cleanThreadId = (threadId || '').trim();
+    if (!cleanThreadId) return null;
+
+    if (mode === 'memory' || !hasSupabaseConfig()) {
+      return {
+        threadId: cleanThreadId,
+        mode: 'memory',
+        count: 0,
+        parentCount: 0,
+        subgraphCount: 0,
+        latestCheckpointId: null,
+        latestAt: null,
+        items: [],
+      };
+    }
+
+    try {
+      const clampedLimit = Math.min(Math.max(1, limit), 50);
+      const { data, error } = await supabase
+        .from('langgraph_checkpoints')
+        .select('checkpoint_id, parent_checkpoint_id, checkpoint_ns, created_at')
+        .eq('thread_id', cleanThreadId)
+        .order('created_at', { ascending: false })
+        .limit(clampedLimit);
+
+      if (error || !Array.isArray(data)) {
+        if (error) {
+          console.warn('[CockpitJobsService] getCheckpointsForThread Supabase error:', error.message);
+        }
+        return {
+          threadId: cleanThreadId,
+          mode: 'supabase',
+          count: 0,
+          parentCount: 0,
+          subgraphCount: 0,
+          latestCheckpointId: null,
+          latestAt: null,
+          items: [],
+        };
+      }
+
+      const items: CockpitCheckpointItem[] = data.map((row: any) => {
+        const ns = String(row.checkpoint_ns ?? '');
+        const isSubgraph = ns.length > 0;
+        const subgraphName = isSubgraph ? ns.split(':')[0] || ns : null;
+        return {
+          checkpointId: String(row.checkpoint_id),
+          parentCheckpointId: row.parent_checkpoint_id ? String(row.parent_checkpoint_id) : null,
+          checkpointNs: ns,
+          scope: isSubgraph ? 'subgraph' : 'parent',
+          subgraphName,
+          createdAt: row.created_at || new Date().toISOString(),
+        };
+      });
+
+      const parentCount = items.filter((i) => i.scope === 'parent').length;
+      const subgraphCount = items.filter((i) => i.scope === 'subgraph').length;
+
+      return {
+        threadId: cleanThreadId,
+        mode: 'supabase',
+        count: items.length,
+        parentCount,
+        subgraphCount,
+        latestCheckpointId: items[0]?.checkpointId ?? null,
+        latestAt: items[0]?.createdAt ?? null,
+        items,
+      };
+    } catch (err) {
+      console.warn('[CockpitJobsService] getCheckpointsForThread error:', err);
+      return null;
+    }
   }
 
   public static async getTokenSummary(days = 30): Promise<TokenUsageSummary> {

@@ -101,11 +101,23 @@ export async function GET(
       }
     }
 
+    // Enrich with durable LangGraph checkpoint metadata when a thread_id is recorded on the job
+    let checkpoints = null;
+    const threadId =
+      typeof job.metadata?.langgraphThreadId === 'string'
+        ? job.metadata.langgraphThreadId
+        : null;
+    if (threadId) {
+      const mode = job.metadata?.checkpointerMode === 'memory' ? 'memory' : 'supabase';
+      checkpoints = await CockpitJobsService.getCheckpointsForThread(threadId, mode, 25);
+    }
+
     return NextResponse.json(
       {
         success: true,
         job,
         prReview,
+        checkpoints,
       },
       { headers: NO_STORE_HEADERS }
     );
