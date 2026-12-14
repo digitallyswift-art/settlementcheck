@@ -39,6 +39,8 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
   const [workflowData, setWorkflowData] = useState<WorkflowMapApiResponse | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(initialJobId);
   const [latestJob, setLatestJob] = useState<CockpitJobRecord | null>(null);
+  const [articleJobs, setArticleJobs] = useState<CockpitJobRecord[]>([]);
+  const [showJobsPanel, setShowJobsPanel] = useState<boolean>(Boolean(initialJobId));
   const [isLoading, setIsLoading] = useState(true);
   const [provider, setProvider] = useState<'auto' | 'gemini' | 'anthropic'>('auto');
 
@@ -67,7 +69,7 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
 
       const [wfRes, jobsRes] = await Promise.all([
         fetch(`/api/cockpit/workflow-map/?_t=${Date.now()}`, { headers, cache: 'no-store' }),
-        fetch(`/api/cockpit/jobs/?slug=${encodeURIComponent(slug)}&limit=5`, {
+        fetch(`/api/cockpit/jobs/?slug=${encodeURIComponent(slug)}&limit=15`, {
           headers,
           cache: 'no-store',
         }),
@@ -83,6 +85,7 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
       if (jobsRes.ok) {
         const jobsJson = await jobsRes.json();
         const jobs = (jobsJson.jobs || []) as CockpitJobRecord[];
+        setArticleJobs(jobs);
         if (jobs.length > 0) {
           setLatestJob(jobs[0]);
           const runningJob = jobs.find((j) => j.status === 'QUEUED' || j.status === 'RUNNING');
@@ -327,6 +330,168 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
     },
   ];
 
+  const formatJobTypeLabel = (jobType: CockpitJobRecord['job_type']): string => {
+    switch (jobType) {
+      case 'GRAPH2_DRAFT':
+        return 'Draft Guide';
+      case 'GRAPH2_REVISE':
+        return 'Editorial Revision';
+      case 'GRAPH1_SCAN':
+        return 'SERP Scan';
+      case 'GSC_DISCOVER':
+        return 'GSC Discovery';
+      case 'OUTCOMES_SYNC':
+        return 'Outcomes Sync';
+      default:
+        return jobType;
+    }
+  };
+
+  const statusPillClass = (status: CockpitJobRecord['status']): string => {
+    switch (status) {
+      case 'COMPLETED':
+        return 'bg-[#0B1F3A] text-white';
+      case 'RUNNING':
+      case 'QUEUED':
+        return 'bg-[#D9603B] text-white';
+      case 'FAILED':
+      case 'TIMED_OUT':
+        return 'bg-[#A8341F] text-white';
+      default:
+        return 'bg-[#F7F4EE] text-[#475569] border border-[#E5DFD3]';
+    }
+  };
+
+  const renderArticleJobsPanel = () => (
+    <div className="p-4 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DFD3] pb-2.5">
+        <div>
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#D9603B]">
+            Article Workflow History
+          </span>
+          <h3 className="text-xs font-bold text-[#0B1F3A]">
+            Jobs &amp; Workflow Runs for /guides/{slug}/ ({articleJobs.length})
+          </h3>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={loadWorkspace}
+            disabled={isLoading}
+            className="px-2.5 py-1 rounded-lg bg-white border border-[#E5DFD3] text-[11px] font-semibold text-[#0B1F3A] inline-flex items-center gap-1"
+          >
+            <RefreshIcon className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
+            <span>Sync</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowJobsPanel(false)}
+            className="px-2.5 py-1 rounded-lg bg-white border border-[#E5DFD3] text-[11px] font-semibold text-[#64748B] hover:text-[#0B1F3A]"
+          >
+            Hide
+          </button>
+        </div>
+      </div>
+
+      {articleJobs.length === 0 ? (
+        <p className="text-xs text-[#475569] py-2">
+          No tracked Cockpit jobs recorded for this guide yet. Trigger a draft or submit improvements below to track every step live.
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {articleJobs.map((job) => {
+            const doneSteps = (job.steps_log || []).filter((s) => s.status === 'done').length;
+            const totalSteps = (job.steps_log || []).length;
+            const isSelected = activeJobId === job.id;
+            const startedLabel = job.created_at
+              ? new Date(job.created_at).toLocaleString('en-GB', {
+                  day: '2-digit',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+              : '';
+            return (
+              <div
+                key={job.id}
+                className={`p-3 rounded-xl bg-white border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                  isSelected ? 'border-[#D9603B] ring-1 ring-[#D9603B]/30' : 'border-[#E5DFD3]'
+                }`}
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${statusPillClass(
+                        job.status
+                      )}`}
+                    >
+                      {job.status}
+                    </span>
+                    <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F7F4EE] border border-[#E5DFD3] text-[#0B1F3A]">
+                      {formatJobTypeLabel(job.job_type)}
+                    </span>
+                    {startedLabel && (
+                      <span className="font-mono text-[10px] text-[#64748B]">{startedLabel}</span>
+                    )}
+                    {totalSteps > 0 && (
+                      <span className="font-mono text-[10px] text-[#475569]">
+                        · {doneSteps}/{totalSteps} steps
+                      </span>
+                    )}
+                    {job.provider_used && (
+                      <span className="font-mono text-[10px] text-[#64748B]">
+                        · {job.provider_used}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs font-semibold text-[#0B1F3A] truncate">{job.title}</p>
+                  {job.error_message && (
+                    <p className="text-[11px] text-[#A8341F] line-clamp-1">{job.error_message}</p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLatestJob(job);
+                      setActiveJobId(job.id);
+                    }}
+                    className={`min-h-[34px] px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
+                      isSelected
+                        ? 'bg-[#D9603B] text-white'
+                        : 'bg-[#0B1F3A] hover:bg-[#16325B] text-white'
+                    }`}
+                  >
+                    {isSelected ? 'Inspecting Above' : 'Inspect Steps'}
+                  </button>
+                  <Link
+                    href={`/cockpit/jobs/${job.id}/`}
+                    className="min-h-[34px] px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#F7F4EE] border border-[#E5DFD3] text-[11px] font-semibold text-[#0B1F3A] inline-flex items-center gap-1"
+                  >
+                    <span>Full View</span>
+                    <ExternalLinkIcon className="w-3 h-3" />
+                  </Link>
+                  {job.github_run_url && (
+                    <a
+                      href={job.github_run_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[34px] px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#F7F4EE] border border-[#E5DFD3] text-[11px] font-semibold text-[#475569] inline-flex items-center gap-1"
+                    >
+                      <span>GitHub</span>
+                      <ExternalLinkIcon className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       {/* Breadcrumb & Header */}
@@ -347,15 +512,38 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
               {queueItem ? ` · Priority ${queueItem.priority_score} · ${queueItem.impressions_28d} GSC impr` : ''}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={loadWorkspace}
-            disabled={isLoading}
-            className="min-h-[40px] px-3 py-2 rounded-xl bg-white border border-[#E5DFD3] text-xs font-semibold text-[#0B1F3A] inline-flex items-center gap-1.5 self-start"
-          >
-            <RefreshIcon className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
+          <div className="flex items-center gap-2 self-start">
+            <button
+              type="button"
+              onClick={() => setShowJobsPanel((prev) => !prev)}
+              className={`min-h-[40px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                showJobsPanel
+                  ? 'bg-[#0B1F3A] border-[#0B1F3A] text-white'
+                  : 'bg-[#F7F4EE] hover:bg-[#EFEAE0] border-[#E5DFD3] text-[#0B1F3A]'
+              }`}
+            >
+              {isJobRunning && (
+                <span className="w-2 h-2 rounded-full bg-[#D9603B] animate-pulse" aria-hidden="true" />
+              )}
+              <span>Jobs &amp; Workflow</span>
+              <span
+                className={`font-mono text-[10px] px-1.5 py-0.5 rounded-full ${
+                  showJobsPanel ? 'bg-white/15 text-white' : 'bg-white text-[#0B1F3A] border border-[#E5DFD3]'
+                }`}
+              >
+                {articleJobs.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={loadWorkspace}
+              disabled={isLoading}
+              className="min-h-[40px] px-3 py-2 rounded-xl bg-white border border-[#E5DFD3] text-xs font-semibold text-[#0B1F3A] inline-flex items-center gap-1.5"
+            >
+              <RefreshIcon className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -445,6 +633,8 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
       )}
 
       {/* Pre-Flight Brief (when no PR is open yet and not just published) */}
+      {!prReview && !publishedResult && showJobsPanel && renderArticleJobsPanel()}
+
       {!prReview && !publishedResult && (
         <section className="rounded-2xl bg-white border border-[#E5DFD3] p-4 sm:p-5 space-y-4">
           <div className="border-b border-[#EFEAE0] pb-3">
@@ -561,8 +751,35 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
               >
                 {isRejecting ? 'Pausing…' : 'Pause 90d'}
               </button>
+
+              <button
+                type="button"
+                onClick={() => setShowJobsPanel((prev) => !prev)}
+                className={`min-h-[42px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                  showJobsPanel
+                    ? 'bg-[#0B1F3A] border-[#0B1F3A] text-white'
+                    : 'bg-[#F7F4EE] hover:bg-[#EFEAE0] border-[#E5DFD3] text-[#0B1F3A]'
+                }`}
+              >
+                {isJobRunning && (
+                  <span className="w-2 h-2 rounded-full bg-[#D9603B] animate-pulse" aria-hidden="true" />
+                )}
+                <span>Jobs &amp; Workflow</span>
+                <span
+                  className={`font-mono text-[10px] px-1.5 py-0.5 rounded-full ${
+                    showJobsPanel
+                      ? 'bg-white/15 text-white'
+                      : 'bg-white text-[#0B1F3A] border border-[#E5DFD3]'
+                  }`}
+                >
+                  {articleJobs.length}
+                </span>
+              </button>
             </div>
           </div>
+
+          {/* Per-Article Jobs & Workflow History Drawer */}
+          {showJobsPanel && renderArticleJobsPanel()}
 
           {/* Inline Confirmation Bar (right next to the action buttons) */}
           {confirmAction === 'publish' && (

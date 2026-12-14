@@ -14,6 +14,7 @@ import path from 'path';
 import {
   CockpitJobsService,
   type CockpitJobStepStatus,
+  type CockpitJobType,
 } from '../../lib/agentic-engine/services/cockpit-jobs-service';
 
 function loadLocalEnv(): void {
@@ -52,12 +53,6 @@ function getFlag(argv: string[], name: string): string | null {
 async function main(): Promise<void> {
   loadLocalEnv();
   const argv = process.argv.slice(2);
-  const jobId = getFlag(argv, 'job-id');
-  if (!jobId) {
-    console.log('[update-cockpit-job] No --job-id provided; skipping.');
-    return;
-  }
-
   const runIdRaw = getFlag(argv, 'github-run-id');
   const githubRunId = runIdRaw && /^\d+$/.test(runIdRaw) ? Number(runIdRaw) : undefined;
   const githubRunUrl = getFlag(argv, 'github-run-url') || undefined;
@@ -66,6 +61,29 @@ async function main(): Promise<void> {
   const prNumber = prNumberRaw && /^\d+$/.test(prNumberRaw) ? Number(prNumberRaw) : undefined;
   const previewUrl = getFlag(argv, 'preview-url') || undefined;
   const slug = getFlag(argv, 'slug') || undefined;
+
+  if (argv.includes('--create')) {
+    const jobType = (getFlag(argv, 'job-type') || 'GRAPH2_REVISE') as CockpitJobType;
+    const title = getFlag(argv, 'title') || `Revise /guides/${slug || 'guide'}/`;
+    const providerRequested = getFlag(argv, 'provider') || 'auto';
+    const created = await CockpitJobsService.createJob({
+      jobType,
+      title,
+      slug,
+      branchName,
+      prNumber,
+      providerRequested,
+    });
+    console.log(created.id);
+    return;
+  }
+
+  const jobId = getFlag(argv, 'job-id');
+  if (!jobId) {
+    console.log('[update-cockpit-job] No --job-id provided; skipping.');
+    return;
+  }
+
   const onlyIfNotFailed = argv.includes('--if-not-failed');
 
   if (argv.includes('--fail')) {
