@@ -56,6 +56,12 @@ CHECK THESE 5 ADVERSARIAL TRAPS:
 4. Section 111A Scope Trap: Never claim s.111A covers discrimination, whistleblowing, or automatically unfair dismissal.
 5. Zero-Fabrication Trap (EBIAP): Reject any invented percentage, survey, or guaranteed payout claim.
 
+CHECK THESE 4 EDITORIAL DEPTH & UX GATES:
+6. Substance & Word Count: Flag thin or generic guides (< 900 words or < 4 sections) that lack concrete April 2026 UK worked £ examples and practical employee checks.
+7. Inline Contextual Links: Require at least 3 natural Markdown links \`[anchor text](/route/)\` woven into body paragraphs (never raw bare paths).
+8. No Filler Callouts: Flag lazy callout boxes that merely say "Refer to the Employment Rights Act 1996, Section X..." without a worked £ example or practical trap (the bottom Sources box already links to legislation.gov.uk).
+9. Intent-Aligned Calculator Copy: Ensure \`calculatorCopy\` (if set) matches the page intent (e.g. statutory redundancy pay on a redundancy guide rather than generic settlement offer wording).
+
 Return ONLY valid JSON:
 {
   "decision": "APPROVE" | "PATCH_FIELDS" | "REJECT_TOPIC",

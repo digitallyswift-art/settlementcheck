@@ -1,10 +1,55 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import Link from 'next/link'
 
 export interface FaqItem {
   q: string
   a: string
+}
+
+/**
+ * Safely renders internal Markdown links `[anchor text](/internal-path/)` as Next.js `<Link>`
+ * elements without using `dangerouslySetInnerHTML`. Rejects non-relative or external protocols.
+ */
+function renderFaqAnswerWithLinks(text: string): ReactNode {
+  const linkRegex = /\[([^\]]+)\]\((\/[a-z0-9\-\/]+\/?)\)/gi
+  const parts: Array<string | { label: string; href: string }> = []
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+
+  while ((match = linkRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index))
+    }
+    const label = match[1]
+    const rawHref = match[2]
+    const href = rawHref === '/' || rawHref.endsWith('/') ? rawHref : `${rawHref}/`
+    parts.push({ label, href })
+    lastIndex = linkRegex.lastIndex
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex))
+  }
+
+  if (parts.length === 1 && typeof parts[0] === 'string') {
+    return text
+  }
+
+  return parts.map((part, idx) =>
+    typeof part === 'string' ? (
+      part
+    ) : (
+      <Link
+        key={idx}
+        href={part.href}
+        className="text-coral hover:underline underline-offset-2 font-medium"
+      >
+        {part.label}
+      </Link>
+    )
+  )
 }
 
 const DEFAULT_FAQS: FaqItem[] = [
@@ -78,7 +123,9 @@ export default function FaqAccordion({ faqs = DEFAULT_FAQS }: { faqs?: FaqItem[]
               }`}
             >
               <div className="overflow-hidden">
-                <p className="sc-body text-muted leading-[1.65] pb-6 m-0 max-w-[68ch]">{faq.a}</p>
+                <p className="sc-body text-muted leading-[1.65] pb-6 m-0 max-w-[68ch]">
+                  {renderFaqAnswerWithLinks(faq.a)}
+                </p>
               </div>
             </div>
           </div>

@@ -41,15 +41,68 @@ function escapeLiteral(value: string): string {
   return JSON.stringify(value);
 }
 
-function mapEmbeddedToolToDisputeType(tool: GuideDraftDocument['embeddedTool']): string | undefined {
+function mapEmbeddedToolToDisputeType(
+  tool: GuideDraftDocument['embeddedTool'],
+  slug = '',
+  primaryQuery = ''
+): string | undefined {
   switch (tool) {
     case 'redundancy':
       return 'redundancy';
     case 'unfair_dismissal':
       return 'unfair_dismissal';
-    default:
+    default: {
+      const hay = `${slug} ${primaryQuery}`.toLowerCase();
+      if (hay.includes('redundancy') && !hay.includes('settlement-agreement') && !hay.includes('settlement agreement')) {
+        return 'redundancy';
+      }
       return undefined;
+    }
   }
+}
+
+function resolveCalculatorCopy(draft: GuideDraftDocument, disputeType?: string): {
+  badge: string;
+  title: string;
+  subtitle: string;
+  ctaText: string;
+} {
+  if (draft.calculatorCopy?.title && draft.calculatorCopy?.subtitle && draft.calculatorCopy?.ctaText) {
+    return {
+      badge: draft.calculatorCopy.badge || (disputeType === 'redundancy' ? '2026 Statutory Redundancy Benchmark' : '2026 Statutory Benchmark'),
+      title: draft.calculatorCopy.title,
+      subtitle: draft.calculatorCopy.subtitle,
+      ctaText: draft.calculatorCopy.ctaText,
+    };
+  }
+
+  if (draft.embeddedTool === 'redundancy' || disputeType === 'redundancy') {
+    return {
+      badge: '2026 Statutory Redundancy Benchmark',
+      title: 'Calculate your 2026 UK statutory redundancy pay',
+      subtitle:
+        'Check your age-based multiplier against the April 2026 £751/week cap, notice pay tax rules, and the £30,000 tax-free threshold.',
+      ctaText: 'Calculate full redundancy & tax breakdown →',
+    };
+  }
+
+  if (draft.embeddedTool === 'tax') {
+    return {
+      badge: '2026 UK Termination Tax Check',
+      title: 'Estimate your tax-free vs taxable payout under ITEPA 2003',
+      subtitle:
+        'Separate your £30,000 tax-free termination allowance (s.403) from taxable PILON and notice pay (s.402D).',
+      ctaText: 'Run full termination tax calculation →',
+    };
+  }
+
+  return {
+    badge: '2026 Statutory Benchmark',
+    title: 'Check your settlement offer against April 2026 UK caps',
+    subtitle:
+      "Compare your employer's offer against the £751/week statutory cap, notice pay rules, and the £30,000 tax-free threshold.",
+    ctaText: 'Run full settlement calculation →',
+  };
 }
 
 export class GuideTsxRenderer {
@@ -63,7 +116,8 @@ export class GuideTsxRenderer {
     const href = `/guides/${cleanSlug}/`;
     const canonicalUrl = `${this.SITE_BASE}${href}`;
     const componentName = toPascalComponentName(cleanSlug);
-    const disputeType = mapEmbeddedToolToDisputeType(draft.embeddedTool);
+    const disputeType = mapEmbeddedToolToDisputeType(draft.embeddedTool, cleanSlug, draft.primaryQuery);
+    const calcCopy = resolveCalculatorCopy(draft, disputeType);
 
     const registryEntry: PublishedGuideRegistryEntry = {
       slug: cleanSlug,
@@ -142,7 +196,10 @@ const faqSchema = {
   mainEntity: FAQS.map(({ q, a }) => ({
     '@type': 'Question',
     name: q,
-    acceptedAnswer: { '@type': 'Answer', text: a },
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: a.replace(/\\[([^\\]]+)\\]\\(\\/[a-z0-9\\-\\/]+\\/?\\)/gi, '$1'),
+    },
   })),
 }
 
@@ -246,13 +303,13 @@ export default function ${componentName}() {
                 Guides
               </Link>
               <span className="text-muted text-xs">/</span>
-              <span className="text-xs text-ink truncate">${draft.breadcrumbLabel}</span>
+              <span className="text-xs text-ink truncate">{${escapeLiteral(draft.breadcrumbLabel)}}</span>
             </div>
             <p className="sc-eyebrow mb-4" style={{ letterSpacing: '0.10em' }}>
-              ${draft.eyebrow}
+              {${escapeLiteral(draft.eyebrow)}}
             </p>
-            <h1 className="sc-h1 mb-4">${draft.h1}</h1>
-            <p className="sc-lead mb-6">${draft.answerFirstSummary}</p>
+            <h1 className="sc-h1 mb-4">{${escapeLiteral(draft.h1)}}</h1>
+            <p className="sc-lead mb-6">{renderProseWithLinks(${escapeLiteral(draft.answerFirstSummary)})}</p>
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
               <span>${draft.readTime}</span>
               <span>·</span>
@@ -310,11 +367,11 @@ export default function ${componentName}() {
               draft.embeddedTool !== 'none'
                 ? `<div className="pt-2">
               <EmbeddedCalculatorCard
-                badge="2026 Statutory Benchmark"
-                title="Check your settlement offer against April 2026 UK caps"
-                subtitle="Compare your employer's offer against the £751/week statutory cap, notice pay rules, and the £30,000 tax-free threshold."
+                badge={${escapeLiteral(calcCopy.badge)}}
+                title={${escapeLiteral(calcCopy.title)}}
+                subtitle={${escapeLiteral(calcCopy.subtitle)}}
                 ${disputeType ? `disputeType={${escapeLiteral(disputeType)}}` : ''}
-                ctaText="Run full settlement calculation →"
+                ctaText={${escapeLiteral(calcCopy.ctaText)}}
               />
             </div>`
                 : ''

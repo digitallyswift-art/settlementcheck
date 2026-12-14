@@ -89,25 +89,77 @@ function sanitizeDraft(raw: GuideDraftDocument): GuideDraftDocument {
       label: stripEmDashes(c.label),
       url: c.url.trim(),
     })),
+    ...(raw.calculatorCopy
+      ? {
+          calculatorCopy: {
+            ...(raw.calculatorCopy.badge ? { badge: stripEmDashes(raw.calculatorCopy.badge) } : {}),
+            title: stripEmDashes(raw.calculatorCopy.title),
+            subtitle: stripEmDashes(raw.calculatorCopy.subtitle),
+            ctaText: stripEmDashes(raw.calculatorCopy.ctaText),
+          },
+        }
+      : {}),
   };
 }
 
 function buildDeterministicFallbackDraft(brief: GuideResearchBrief): GuideDraftDocument {
   const today = new Date().toISOString().slice(0, 10);
-  const sections = brief.outline.map((item, idx) => ({
-    id: slugifyId(item.heading, idx),
-    heading: item.heading,
-    paragraphs: [
-      `Under UK employment law (${item.statutoryAnchor || 'Employment Rights Act 1996'}), employees considering ${brief.primaryQuery} must separate contractual pay from ex-gratia termination compensation. From 6 April 2026, the statutory weekly pay cap in Great Britain is £${STATUTORY_RATES_2026_27.weeklyCapGB} (£${STATUTORY_RATES_2026_27.weeklyCapNI} in Northern Ireland), and the maximum statutory basic award is £${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}.`,
-      `Before signing any settlement agreement, check how your employer has treated contractual notice pay, accrued untaken holiday, and any post-employment restrictions. Under Section 203(3) ERA 1996, a settlement agreement is only legally binding once an independent relevant adviser (such as an SRA-regulated employment solicitor) signs the statutory adviser certificate.`,
-    ],
-    bullets: item.keyPoints.length > 0 ? item.keyPoints : undefined,
-    calloutTitle: idx === 1 ? 'April 2026 Statutory Benchmark' : undefined,
-    calloutBody:
-      idx === 1
-        ? `Weekly cap (GB): £${STATUTORY_RATES_2026_27.weeklyCapGB}. Tax-free termination exemption under s.403 ITEPA 2003: £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')}. Compensatory award cap (GB): £${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}.`
-        : undefined,
-  }));
+  const linkTargets =
+    brief.internalLinkTargets.length >= 3
+      ? brief.internalLinkTargets
+      : [
+          ...brief.internalLinkTargets,
+          { href: '/calculator/', anchorText: 'UK settlement and redundancy calculator', reason: 'Estimate statutory caps and tax treatment.' },
+          { href: '/guides/', anchorText: 'UK employment law guides', reason: 'Read related statutory guidance.' },
+          { href: '/settlement-agreement-review/', anchorText: 'independent solicitor review', reason: 'Understand Section 203(3) advice requirements.' },
+        ];
+  const link0 = `[${linkTargets[0].anchorText}](${ensureTrailingSlash(linkTargets[0].href)})`;
+  const link1 = `[${linkTargets[1].anchorText}](${ensureTrailingSlash(linkTargets[1].href)})`;
+  const link2 = `[${linkTargets[2].anchorText}](${ensureTrailingSlash(linkTargets[2].href)})`;
+
+  const baseOutline =
+    brief.outline.length >= 4
+      ? brief.outline
+      : [
+          ...brief.outline,
+          {
+            heading: 'How Tax and Notice Pay Affect Your Final Take-Home Figure',
+            statutoryAnchor: 'ITEPA 2003 ss.402D and 403',
+            keyPoints: [
+              'Genuine ex-gratia termination payments up to £30,000 are tax-free under s.403 ITEPA 2003.',
+              'Contractual notice pay and Post-Employment Notice Pay (PENP) are taxable as earnings under s.402D.',
+              'Accrued untaken holiday pay is always subject to Income Tax and National Insurance.',
+            ],
+          },
+          {
+            heading: 'Independent Legal Advice, Time Limits, and Practical Next Steps',
+            statutoryAnchor: 'Employment Rights Act 1996 s.203(3)',
+            keyPoints: [
+              'A settlement agreement is only binding once certified by an independent relevant adviser.',
+              'ACAS guidance recommends at least 10 calendar days to consider a written offer.',
+              'Ordinary negotiations do not pause the 3-month minus 1 day tribunal time limit.',
+            ],
+          },
+        ].slice(0, 4);
+
+  const sections = baseOutline.map((item, idx) => {
+    const contextualLink = idx === 0 ? link0 : idx === 1 ? link1 : link2;
+    return {
+      id: slugifyId(item.heading, idx),
+      heading: item.heading,
+      paragraphs: [
+        `Under UK employment law (${item.statutoryAnchor || 'Employment Rights Act 1996'}), employees researching ${brief.primaryQuery} need to separate contractual pay from genuine termination compensation. From 6 April 2026, the statutory weekly pay cap in Great Britain is £${STATUTORY_RATES_2026_27.weeklyCapGB} (£${STATUTORY_RATES_2026_27.weeklyCapNI} in Northern Ireland), and the maximum statutory basic award is £${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}.`,
+        `Check every line item carefully. For example, an employee aged 45 with 6 complete years of service earning £900 a week has their statutory weekly pay capped at £${STATUTORY_RATES_2026_27.weeklyCapGB}, giving 9 capped weeks or £${(9 * STATUTORY_RATES_2026_27.weeklyCapGB).toLocaleString('en-GB')} tax-free under s.403 ITEPA 2003. Any contractual notice or Post-Employment Notice Pay (PENP) under s.402D ITEPA 2003 is taxed separately through PAYE.`,
+        `Before signing any written exit terms, verify how your employer has handled contractual notice, accrued holiday, bonus clauses, and post-employment covenants. You can cross-check your statutory floor and tax breakdown using our ${contextualLink} before speaking with an SRA-regulated employment solicitor under Section 203(3) ERA 1996.`,
+      ],
+      bullets: item.keyPoints.length > 0 ? item.keyPoints : undefined,
+      calloutTitle: idx === 1 ? 'April 2026 Statutory Benchmark' : undefined,
+      calloutBody:
+        idx === 1
+          ? `Weekly cap (GB): £${STATUTORY_RATES_2026_27.weeklyCapGB}. Tax-free termination exemption under s.403 ITEPA 2003: £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')}. Compensatory award cap (GB): £${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}.`
+          : undefined,
+    };
+  });
 
   const faqs = [
     {
@@ -191,9 +243,11 @@ NON-NEGOTIABLE RULES:
 5. Answer-First opening: \`answerFirstSummary\` MUST give the direct UK statutory answer with hard 2026 numbers in sentence 1.
 6. April 2026 statutory rates (exact): Weekly cap GB £${STATUTORY_RATES_2026_27.weeklyCapGB}, NI £${STATUTORY_RATES_2026_27.weeklyCapNI}, Max basic award £${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}, Compensatory cap £${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}, Tax-free limit £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')}, Employer Class 1A NIC ${(STATUTORY_RATES_2026_27.employerClass1ANICRate * 100).toFixed(1)}%, Vento bands £${VENTO_BANDS_2026_27.lowerMin.toLocaleString('en-GB')} to £${VENTO_BANDS_2026_27.upperMax.toLocaleString('en-GB')}+.
 7. Vary sentence length naturally (short punchy sentences mixed with detailed statutory explanations).
-8. Inline internal links: When referencing another SettlementCheck page inside prose, ALWAYS format it as a natural Markdown link like \`[settlement agreement calculator](/calculator/)\` or \`[discrimination settlement agreements guide](/guides/discrimination-settlement-agreements/)\`. NEVER write bare raw paths like \`/calculator/\` or \`/guides/.../\` in prose. Every internal link href MUST come verbatim from the brief's \`internalLinkTargets\` and end with a trailing slash.
-9. Keep \`title\` to 32-38 characters max (do NOT include "| SettlementCheck", as the site layout appends it automatically).
-10. Return ONLY valid JSON matching the requested schema.`;
+8. Inline internal links: Weave at least 3 to 5 natural Markdown links like \`[settlement agreement calculator](/calculator/)\` or \`[discrimination settlement agreements guide](/guides/discrimination-settlement-agreements/)\` directly into body paragraphs and takeaways. NEVER write bare raw paths like \`/calculator/\` or \`/guides/.../\` in prose. Every internal link href MUST come verbatim from the brief's \`internalLinkTargets\` and end with a trailing slash.
+9. Callout boxes: NEVER write lazy filler callouts like "Refer to the Employment Rights Act 1996, Section 162..." (the bottom Sources box already links to legislation.gov.uk). Use callouts ONLY for concrete worked £ examples, statutory traps, or omit them.
+10. Keep \`title\` to 32-38 characters max (do NOT include "| SettlementCheck", as the site layout appends it automatically).
+11. Target 1,000 to 1,400 words across 4 to 6 structured sections with concrete April 2026 UK worked £ examples. Optionally set \`calculatorCopy: { badge, title, subtitle, ctaText }\` so the embedded calculator headline matches this guide's exact intent.
+12. Return ONLY valid JSON matching the requested schema.`;
 
     const userPrompt = `Draft a complete UK employee guide from this Research Brief:
 ${JSON.stringify(brief, null, 2)}
@@ -267,6 +321,7 @@ Return JSON with keys:
           Array.isArray(parsed.statutoryCitations) && parsed.statutoryCitations.length >= 2
             ? parsed.statutoryCitations
             : fallback.statutoryCitations,
+        ...(parsed.calculatorCopy ? { calculatorCopy: parsed.calculatorCopy } : {}),
       };
 
       merged.readTime = estimateReadTime(merged);
@@ -348,6 +403,103 @@ Return the complete patched GuideDraftDocument JSON with ONLY the targeted issue
         throw err instanceof Error ? err : new Error(String(err));
       }
       console.warn('[GuideDrafterAgent] Patch fallback (keeping sanitized draft):', err);
+      return { draft: sanitizeDraft(draft), providerUsed: 'fallback' };
+    }
+  }
+
+  /**
+   * Substantive Editorial Co-Editor revision for human feedback from the Cockpit.
+   * Unlike `patchGuideDraftFields()` (tiny compliance fixes), this mode is empowered to
+   * expand thin sections, add worked £ examples, weave in verified inline internal links,
+   * remove filler callouts, and align `calculatorCopy` to the page's exact search intent.
+   */
+  public static async reviseGuideDraft(
+    draft: GuideDraftDocument,
+    feedback: string,
+    memory?: Graph2MemorySnapshot,
+    options?: {
+      strict?: boolean;
+      provider?: AIProvider;
+      availableInternalRoutes?: Array<{ href: string; title: string; category: string }>;
+    }
+  ): Promise<GuideDraftOutput> {
+    const snap = memory ?? Graph2MemoryService.loadMemory();
+    const topicKeywords = (draft.primaryQuery || draft.slug).split(/[\s-]+/).filter((w) => w.length >= 3);
+    const memoryPrompt = Graph2MemoryService.formatPromptContext(snap, 'drafter', {
+      mode: 'filtered',
+      topicKeywords,
+    });
+
+    const routeListText =
+      options?.availableInternalRoutes && options.availableInternalRoutes.length > 0
+        ? options.availableInternalRoutes
+            .map((r) => `- ${r.href} — ${r.title} (${r.category})`)
+            .join('\n')
+        : '- /calculator/ — Settlement & Redundancy Calculator (calculator)\n- /guides/ — UK Employment Guides (core)';
+
+    const staticSystemPrompt = `You are the Senior UK Employment Law SEO Copywriter & Editorial Co-Editor for SettlementCheck.co.uk.
+You are revising an existing guide draft based on direct founder editorial feedback.
+
+YOU ARE EMPOWERED TO MAKE SUBSTANTIVE, HIGH-IMPACT EDITORIAL IMPROVEMENTS:
+1. If the founder flags thin content or shallow coverage, expand the article substantially (target 1,000 to 1,500 words across 4 to 6 rich sections with concrete UK worked £ examples, edge cases, and practical employee guidance).
+2. Inline Internal Links: Weave natural contextual Markdown links \`[descriptive anchor text](/path/)\` directly into body paragraphs and key takeaways (at least 3 to 5 relevant inline links across the article). ONLY use routes from VERIFIED_LIVE_ROUTES below (never invent URLs, and always include trailing slashes). Also update \`internalLinks\` (the bottom Related Guides cards) to feature the most intent-relevant live resources.
+3. Callout Boxes (\`calloutTitle\` / \`calloutBody\`): NEVER leave lazy filler callouts like "Refer to the Employment Rights Act 1996, Section 162..." (the bottom Sources box already links to legislation.gov.uk). Either turn callouts into genuinely useful worked £ examples, critical traps, or practical checklists — OR omit \`calloutTitle\` and \`calloutBody\` completely.
+4. Calculator Alignment (\`calculatorCopy\`): You MAY set \`calculatorCopy: { badge, title, subtitle, ctaText }\` so the embedded calculator headline and CTA match the exact intent of this page (for example, redundancy pay calculation on a redundancy page rather than generic settlement offer wording).
+5. NON-NEGOTIABLE UK COMPLIANCE & BRAND RULES:
+   - Strict British UK English only ("solicitor", "redundancy", "tribunal", "-ise/-ising/-ised"). Never US terms ("severance", "attorney", "layoff").
+   - ZERO em dashes (—) anywhere in the JSON.
+   - ZERO AI clichés ("delve", "tapestry", "furthermore", "moreover", "crucially", "navigating the complexities", "game-changer", "paramount", "seamlessly") and ZERO banned buzzwords ("leverage", "don't worry", "reach out", "touch base").
+   - Exact April 2026 statutory rates: Weekly cap GB £${STATUTORY_RATES_2026_27.weeklyCapGB}, NI £${STATUTORY_RATES_2026_27.weeklyCapNI}, Max basic award £${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}, Tax-free limit £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')} (s.403 ITEPA 2003), PILON / PENP fully taxable (s.402D ITEPA 2003), Employer Class 1A NIC ${(STATUTORY_RATES_2026_27.employerClass1ANICRate * 100).toFixed(1)}%.
+   - Keep \`title\` to 32-38 characters max (do NOT include "| SettlementCheck").
+   - Preserve \`slug\`, \`primaryQuery\`, and \`datePublished\`.
+   - Return ONLY valid JSON matching the full \`GuideDraftDocument\` schema.`;
+
+    const userPrompt = `FOUNDER_EDITORIAL_FEEDBACK:
+${feedback.trim()}
+
+VERIFIED_LIVE_ROUTES (ONLY link to routes from this exact list, using Markdown [anchor text](/route/)):
+${routeListText}
+
+CURRENT_DRAFT_JSON:
+${JSON.stringify(draft, null, 2)}
+
+Address EVERY point in FOUNDER_EDITORIAL_FEEDBACK thoroughly and return the complete revised GuideDraftDocument JSON.`;
+
+    try {
+      const response = await callAI({
+        tier: 'reasoning',
+        provider: options?.provider,
+        allowMockFallback: options?.strict ? false : undefined,
+        staticSystemPrompt,
+        dynamicSystemContext: memoryPrompt,
+        messages: [{ role: 'user', content: userPrompt }],
+        temperature: 0.35,
+        maxTokens: 8192,
+        jsonMode: true,
+      });
+
+      if (response.provider === 'mock' || !response.content) {
+        if (options?.strict) {
+          throw new Error('AI editorial revision failed: provider returned mock or empty content.');
+        }
+        return { draft: sanitizeDraft(draft), providerUsed: response.provider || 'mock' };
+      }
+
+      const parsed = JSON.parse(response.content) as Partial<GuideDraftDocument>;
+      const revised: GuideDraftDocument = {
+        ...draft,
+        ...parsed,
+        slug: draft.slug,
+        primaryQuery: draft.primaryQuery,
+        datePublished: draft.datePublished,
+      };
+      revised.readTime = estimateReadTime(revised);
+      return { draft: sanitizeDraft(revised), providerUsed: response.provider };
+    } catch (err) {
+      if (options?.strict) {
+        throw err instanceof Error ? err : new Error(String(err));
+      }
+      console.warn('[GuideDrafterAgent] Editorial revision fallback (keeping sanitized draft):', err);
       return { draft: sanitizeDraft(draft), providerUsed: 'fallback' };
     }
   }

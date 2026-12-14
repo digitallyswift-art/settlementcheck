@@ -19,8 +19,10 @@ import { GuideDrafterAgent } from '../../lib/agentic-engine/agents/guide-drafter
 import { AntiAiQualityGuard } from '../../lib/agentic-engine/guardrails/anti-ai-quality-guard';
 import { CockpitJobsService } from '../../lib/agentic-engine/services/cockpit-jobs-service';
 import { Graph2MemoryService } from '../../lib/agentic-engine/services/graph2-memory-service';
+import { verifyRenderedGuideBundle } from '../../lib/agentic-engine/services/guide-bundle-verifier';
 import { GuideTsxRenderer } from '../../lib/agentic-engine/services/guide-tsx-renderer';
-import type { GuideDraftDocument, GuidePatchInstruction } from '../../lib/agentic-engine/types';
+import { buildSiteTopicIndex } from '../../lib/agentic-engine/tools/live-page-reader';
+import type { GuideDraftDocument } from '../../lib/agentic-engine/types';
 import { getAiGatewayStats, resetAiGatewayStats } from '../../lib/ai/gateway';
 import type { AIProvider } from '../../lib/ai/types';
 
@@ -319,6 +321,24 @@ function buildRevisionDiffSummary(
     }
   }
 
+  if (JSON.stringify(before.internalLinks) !== JSON.stringify(after.internalLinks)) {
+    changes.push({
+      area: 'Related Links',
+      action: 'updated',
+      summary: `Updated Related Guides & Calculators (${after.internalLinks.length} links)`,
+    });
+  }
+
+  if (JSON.stringify(before.calculatorCopy || null) !== JSON.stringify(after.calculatorCopy || null)) {
+    changes.push({
+      area: 'Calculator Card Copy',
+      action: before.calculatorCopy ? 'updated' : 'added',
+      summary: after.calculatorCopy?.title
+        ? `Aligned calculator headline to "${after.calculatorCopy.title}"`
+        : 'Updated embedded calculator copy',
+    });
+  }
+
   if (savedToPlaybook) {
     changes.push({
       area: 'Editorial Playbook',
@@ -376,6 +396,15 @@ async function main(): Promise<void> {
   }
 
   const memory = Graph2MemoryService.loadMemory();
+  const siteIndex = buildSiteTopicIndex();
+  const availableInternalRoutes = siteIndex
+    .filter((entry) => !entry.isNoIndex && entry.canonicalRoute !== `/guides/${slug}/`)
+    .map((entry) => ({
+      href: entry.canonicalRoute.endsWith('/') ? entry.canonicalRoute : `${entry.canonicalRoute}/`,
+      title: entry.h1 || entry.title || entry.slug.replace(/-/g, ' '),
+      category: entry.category,
+    }));
+
   const { draft: currentDraft, source: draftSource } = reconstructDraftFromBranch(slug);
   const beforeSignature = JSON.stringify({
     title: currentDraft.title,
@@ -384,35 +413,34 @@ async function main(): Promise<void> {
     keyTakeaways: currentDraft.keyTakeaways,
     sections: currentDraft.sections,
     faqs: currentDraft.faqs,
+    internalLinks: currentDraft.internalLinks,
+    calculatorCopy: currentDraft.calculatorCopy || null,
+    statutoryCitations: currentDraft.statutoryCitations,
   });
 
   if (jobId) {
     await CockpitJobsService.updateStep(jobId, 'reconstruct', {
       status: 'done',
-      detail: `Loaded ${currentDraft.sections.length} sections and ${currentDraft.faqs.length} FAQs (${draftSource === 'canonical_draft_json' ? 'canonical draft.json' : 'legacy TSX'})`,
+      detail: `Loaded ${currentDraft.sections.length} sections, ${currentDraft.faqs.length} FAQs & ${availableInternalRoutes.length} live internal routes (${draftSource === 'canonical_draft_json' ? 'canonical draft.json' : 'legacy TSX'})`,
     });
     await CockpitJobsService.updateStep(jobId, 'revise', {
       status: 'running',
-      detail: `Applying editorial instructions via ${providerOverride || 'AI Gateway'}`,
+      detail: `Applying Editorial Co-Editor revision via ${providerOverride || 'AI Gateway'}`,
     });
   }
-
-  const humanInstruction: GuidePatchInstruction[] = [
-    {
-      fieldPath: 'editorial_revision',
-      issue: 'Founder / Editor requested specific improvements to this draft.',
-      fixInstruction: `Apply the editor's requested improvements carefully across the relevant fields (answerFirstSummary, sections, faqs, keyTakeaways, title, or metaDescription) while strictly preserving UK employment law accuracy (April 2026 £751/wk GB cap, £30,000 ITEPA 2003 s.403, s.203(3) ERA 1996), zero em dashes, zero banned buzzwords (no "leverage", "don't worry", "reach out"), and title <= 39 chars so "title | SettlementCheck" stays under 570px. EDITOR REQUEST: ${feedback.trim()}`,
-    },
-  ];
 
   let revisedDraft: GuideDraftDocument;
   let providerUsed: string;
   try {
-    const res = await GuideDrafterAgent.patchGuideDraftFields(
+    const res = await GuideDrafterAgent.reviseGuideDraft(
       currentDraft,
-      humanInstruction,
+      feedback.trim(),
       memory,
-      { strict: true, provider: providerOverride }
+      {
+        strict: true,
+        provider: providerOverride,
+        availableInternalRoutes,
+      }
     );
     revisedDraft = res.draft;
     providerUsed = res.providerUsed;
@@ -431,6 +459,9 @@ async function main(): Promise<void> {
     keyTakeaways: revisedDraft.keyTakeaways,
     sections: revisedDraft.sections,
     faqs: revisedDraft.faqs,
+    internalLinks: revisedDraft.internalLinks,
+    calculatorCopy: revisedDraft.calculatorCopy || null,
+    statutoryCitations: revisedDraft.statutoryCitations,
   });
 
   if (beforeSignature === afterSignature) {
@@ -521,9 +552,41 @@ async function main(): Promise<void> {
     }
   }
 
+  // Render & run deterministic bundle + inline Markdown link verification (max 1 bounded self-heal pass)
+  let bundle = GuideTsxRenderer.renderBundle(revisedDraft);
+  let verifyResult = verifyRenderedGuideBundle(bundle, siteIndex);
+  if (!verifyResult.passed && verifyResult.patchInstructions.length > 0) {
+    console.log(
+      `Bundle verifier caught ${verifyResult.errors.length} link/structure issue(s): ${verifyResult.errors.join(' | ')}; running bounded self-heal patch...`
+    );
+    const healed = await GuideDrafterAgent.patchGuideDraftFields(
+      revisedDraft,
+      verifyResult.patchInstructions,
+      memory,
+      { strict: true, provider: providerOverride }
+    );
+    revisedDraft = healed.draft;
+    audit = AntiAiQualityGuard.auditLongFormGuideDraft(revisedDraft);
+    bundle = GuideTsxRenderer.renderBundle(revisedDraft);
+    verifyResult = verifyRenderedGuideBundle(bundle, siteIndex);
+  }
+
   console.log(
-    `Post-revision audit: passed=${audit.passed} authenticity=${audit.authenticityScore}/100 critic=${criticDecision}(${criticScore ?? 'N/A'}) words=${audit.wordCount} violations=${audit.violations.length}`
+    `Post-revision audit: passed=${audit.passed} verify_bundle=${verifyResult.passed} (checked ${verifyResult.checkedInternalLinks} links) authenticity=${audit.authenticityScore}/100 critic=${criticDecision}(${criticScore ?? 'N/A'}) words=${audit.wordCount} violations=${audit.violations.length}`
   );
+
+  // Fail-closed gate: never silently write and push a revision that still fails critical compliance or link checks
+  if (!audit.passed || !verifyResult.passed) {
+    const criticalMsgs = audit.violations
+      .filter((v) => v.severity === 'CRITICAL')
+      .map((v) => `[${v.code}] ${v.message}`);
+    const failureReasons = [...criticalMsgs, ...verifyResult.errors];
+    const errMsg = `Revision failed quality/link gates after bounded self-patching: ${failureReasons.join(' | ') || `authenticity ${audit.authenticityScore}/100`}`;
+    if (jobId) {
+      await CockpitJobsService.failJob(jobId, errMsg, 'legal_gates');
+    }
+    throw new Error(errMsg);
+  }
 
   const finalStats = getAiGatewayStats();
   const revisionSummary = buildRevisionDiffSummary(
@@ -545,7 +608,7 @@ async function main(): Promise<void> {
     const gateDeltaCacheCreate = Math.max(0, finalStats.cacheCreationTokens - statsAfterRevise.cacheCreationTokens);
     await CockpitJobsService.updateStep(jobId, 'legal_gates', {
       status: 'done',
-      detail: `Authenticity ${audit.authenticityScore}/100 · Critic ${criticDecision} · ${audit.wordCount} words · ${audit.violations.length} warning(s)`,
+      detail: `Authenticity ${audit.authenticityScore}/100 · Critic ${criticDecision} · ${audit.wordCount} words · ${verifyResult.checkedInternalLinks} links verified`,
       provider: providerUsed,
       tokensIn: gateDeltaIn || undefined,
       tokensOut: gateDeltaOut || undefined,
@@ -556,6 +619,7 @@ async function main(): Promise<void> {
         draftSource,
         criticDecision,
         criticScore,
+        checkedInternalLinks: verifyResult.checkedInternalLinks,
         promptCache: {
           cacheReadTokens: finalStats.cacheReadTokens,
           cacheCreationTokens: finalStats.cacheCreationTokens,
@@ -568,7 +632,6 @@ async function main(): Promise<void> {
     });
   }
 
-  const bundle = GuideTsxRenderer.renderBundle(revisedDraft);
   GuideTsxRenderer.writeBundleToDisk(bundle);
   console.log(`Re-rendered ${bundle.pageRelativePath} & ${bundle.registryRelativePath}`);
 
@@ -576,7 +639,19 @@ async function main(): Promise<void> {
     const playbookPath = path.resolve('data/agent-memory/graph2/editorial-playbook.md');
     if (fs.existsSync(playbookPath)) {
       const dateTag = new Date().toISOString().slice(0, 10);
-      const cleanNote = feedback.trim().replace(/—/g, '-').replace(/\s+/g, ' ').slice(0, 220);
+      const normalized = feedback.trim().replace(/—/g, '-').replace(/\s+/g, ' ');
+      const maxLen = 380;
+      let cleanNote = normalized;
+      if (normalized.length > maxLen) {
+        const slice = normalized.slice(0, maxLen);
+        const sentenceCut = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('! '), slice.lastIndexOf('? '));
+        if (sentenceCut >= Math.floor(maxLen * 0.55)) {
+          cleanNote = slice.slice(0, sentenceCut + 1).trim();
+        } else {
+          const wordCut = slice.lastIndexOf(' ');
+          cleanNote = `${(wordCut > 0 ? slice.slice(0, wordCut) : slice).trim().replace(/["'([{]+$/, '')}...`;
+        }
+      }
       const entry = `\n- [${dateTag} · Founder Preference (${slug})]: ${cleanNote}\n`;
       fs.appendFileSync(playbookPath, entry, 'utf-8');
       console.log('Appended founder preference to data/agent-memory/graph2/editorial-playbook.md');
