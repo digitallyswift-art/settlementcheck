@@ -18,8 +18,16 @@ export async function callOpenAI(request: AIServiceRequest): Promise<AIServiceRe
 
   const messages: Array<{ role: string; content: string }> = [];
 
-  if (request.systemPrompt) {
-    messages.push({ role: 'system', content: request.systemPrompt });
+  const combinedSystemPrompt = [
+    request.staticSystemPrompt ?? request.systemPrompt ?? '',
+    request.dynamicSystemContext ?? '',
+  ]
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .join('\n\n');
+
+  if (combinedSystemPrompt) {
+    messages.push({ role: 'system', content: combinedSystemPrompt });
   }
 
   for (const m of request.messages) {
@@ -73,6 +81,8 @@ export async function callOpenAI(request: AIServiceRequest): Promise<AIServiceRe
       promptTokens: data?.usage?.prompt_tokens || 0,
       completionTokens: data?.usage?.completion_tokens || 0,
       totalTokens: data?.usage?.total_tokens || 0,
+      cacheReadTokens: data?.usage?.prompt_tokens_details?.cached_tokens || 0,
+      cacheCreationTokens: 0,
     },
     durationMs: Date.now() - startTime,
   };

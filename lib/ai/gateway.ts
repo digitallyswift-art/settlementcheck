@@ -21,6 +21,9 @@ export interface AiGatewayStats {
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;
+  cacheReadTokens: number;
+  cacheCreationTokens: number;
+  cacheHitRatePct: number;
   estimatedCostUsd: number;
   lastModelUsed?: string;
   providerSuccesses: Record<AIProvider, number>;
@@ -35,6 +38,9 @@ const gatewayStats: AiGatewayStats = {
   promptTokens: 0,
   completionTokens: 0,
   totalTokens: 0,
+  cacheReadTokens: 0,
+  cacheCreationTokens: 0,
+  cacheHitRatePct: 0,
   estimatedCostUsd: 0,
   providerSuccesses: {
     gemini: 0,
@@ -60,6 +66,9 @@ export function resetAiGatewayStats(): void {
   gatewayStats.promptTokens = 0;
   gatewayStats.completionTokens = 0;
   gatewayStats.totalTokens = 0;
+  gatewayStats.cacheReadTokens = 0;
+  gatewayStats.cacheCreationTokens = 0;
+  gatewayStats.cacheHitRatePct = 0;
   gatewayStats.estimatedCostUsd = 0;
   gatewayStats.lastModelUsed = undefined;
   gatewayStats.providerSuccesses = {
@@ -77,46 +86,82 @@ export function resetAiGatewayStats(): void {
 export function estimateAiCostUsd(
   modelOrProvider: string | null | undefined,
   promptTokens: number,
-  completionTokens: number
+  completionTokens: number,
+  cacheUsage?: { cacheReadTokens?: number; cacheCreationTokens?: number }
 ): number {
   const key = (modelOrProvider || '').toLowerCase();
-  if (!key || key === 'mock' || (promptTokens <= 0 && completionTokens <= 0)) {
+  const cacheReadTokens = Math.max(0, cacheUsage?.cacheReadTokens ?? 0);
+  const cacheCreationTokens = Math.max(0, cacheUsage?.cacheCreationTokens ?? 0);
+  if (
+    !key ||
+    key === 'mock' ||
+    (promptTokens <= 0 && completionTokens <= 0 && cacheReadTokens <= 0 && cacheCreationTokens <= 0)
+  ) {
     return 0;
   }
 
   let inPerM = 0;
   let outPerM = 0;
+  let vendor: 'anthropic' | 'gemini' | 'openai' = 'gemini';
 
   if (key.includes('haiku')) {
     inPerM = 0.8;
     outPerM = 4.0;
+    vendor = 'anthropic';
   } else if (key.includes('opus')) {
     inPerM = 15.0;
     outPerM = 75.0;
+    vendor = 'anthropic';
   } else if (key.includes('sonnet') || key.includes('anthropic') || key.includes('claude')) {
     inPerM = 3.0;
     outPerM = 15.0;
+    vendor = 'anthropic';
   } else if (key.includes('flash-lite')) {
     inPerM = 0.1;
     outPerM = 0.4;
+    vendor = 'gemini';
   } else if (key.includes('flash')) {
     inPerM = 0.3;
     outPerM = 2.5;
+    vendor = 'gemini';
   } else if (key.includes('gemini')) {
     // Gemini Pro tier default
     inPerM = 1.25;
     outPerM = 10.0;
+    vendor = 'gemini';
   } else if (key.includes('gpt-4o-mini') || key.includes('o3-mini') || key.includes('o4-mini')) {
     inPerM = 0.15;
     outPerM = 0.6;
+    vendor = 'openai';
   } else if (key.includes('gpt-4o') || key.includes('openai')) {
     inPerM = 2.5;
     outPerM = 10.0;
+    vendor = 'openai';
   } else {
     return 0;
   }
 
-  return Number(((promptTokens / 1_000_000) * inPerM + (completionTokens / 1_000_000) * outPerM).toFixed(5));
+  let inputCost = 0;
+  if (vendor === 'anthropic') {
+    // Anthropic reports uncached `input_tokens` separately from cache write (1.25x) and cache read (0.10x)
+    inputCost =
+      (promptTokens / 1_000_000) * inPerM +
+      (cacheCreationTokens / 1_000_000) * (inPerM * 1.25) +
+      (cacheReadTokens / 1_000_000) * (inPerM * 0.1);
+  } else if (vendor === 'gemini') {
+    // Gemini `promptTokenCount` includes `cachedContentTokenCount` (billed at 0.25x)
+    const uncached = Math.max(0, promptTokens - cacheReadTokens);
+    inputCost =
+      (uncached / 1_000_000) * inPerM + (cacheReadTokens / 1_000_000) * (inPerM * 0.25);
+  } else {
+    // OpenAI `prompt_tokens` includes `cached_tokens` (billed at 0.50x)
+    const uncached = Math.max(0, promptTokens - cacheReadTokens);
+    inputCost =
+      (uncached / 1_000_000) * inPerM + (cacheReadTokens / 1_000_000) * (inPerM * 0.5);
+  }
+
+  const outputCost = (completionTokens / 1_000_000) * outPerM;
+  return Number((inputCost + outputCost).toFixed(5));
 }
 
 // ─── Provider Circuit Breaker ─────────────────────────────────────────────────
@@ -312,6 +357,12 @@ export async function callAI(request: AIServiceRequest): Promise<AIServiceRespon
     systemPrompt: request.systemPrompt
       ? sanitizePiiAndSpecialCategoryData(request.systemPrompt).sanitizedText
       : undefined,
+    staticSystemPrompt: request.staticSystemPrompt
+      ? sanitizePiiAndSpecialCategoryData(request.staticSystemPrompt).sanitizedText
+      : undefined,
+    dynamicSystemContext: request.dynamicSystemContext
+      ? sanitizePiiAndSpecialCategoryData(request.dynamicSystemContext).sanitizedText
+      : undefined,
   };
 
   if (provider === 'mock') {
@@ -335,13 +386,28 @@ export async function callAI(request: AIServiceRequest): Promise<AIServiceRespon
       gatewayStats.providerSuccesses[candidate]++;
       const promptTokens = response.usage?.promptTokens || 0;
       const completionTokens = response.usage?.completionTokens || 0;
+      const cacheReadTokens = response.usage?.cacheReadTokens || 0;
+      const cacheCreationTokens = response.usage?.cacheCreationTokens || 0;
       gatewayStats.promptTokens += promptTokens;
       gatewayStats.completionTokens += completionTokens;
-      gatewayStats.totalTokens += response.usage?.totalTokens || promptTokens + completionTokens;
+      gatewayStats.cacheReadTokens += cacheReadTokens;
+      gatewayStats.cacheCreationTokens += cacheCreationTokens;
+      gatewayStats.totalTokens +=
+        response.usage?.totalTokens ||
+        promptTokens + completionTokens + cacheReadTokens + cacheCreationTokens;
+      const totalInputDenominator =
+        gatewayStats.promptTokens + gatewayStats.cacheReadTokens + gatewayStats.cacheCreationTokens;
+      gatewayStats.cacheHitRatePct =
+        totalInputDenominator > 0
+          ? Number(((gatewayStats.cacheReadTokens / totalInputDenominator) * 100).toFixed(1))
+          : 0;
       gatewayStats.estimatedCostUsd = Number(
         (
           gatewayStats.estimatedCostUsd +
-          estimateAiCostUsd(response.modelUsed || candidate, promptTokens, completionTokens)
+          estimateAiCostUsd(response.modelUsed || candidate, promptTokens, completionTokens, {
+            cacheReadTokens,
+            cacheCreationTokens,
+          })
         ).toFixed(5)
       );
       gatewayStats.lastModelUsed = response.modelUsed;

@@ -231,6 +231,18 @@ export const ResearchPublisherParentState = Annotation.Root({
     reducer: (_, right) => right,
     default: () => false,
   }),
+  enableHitl: Annotation<boolean>({
+    reducer: (_, right) => right,
+    default: () => false,
+  }),
+  humanSignoffDecision: Annotation<'APPROVED' | 'REJECTED' | 'SKIPPED'>({
+    reducer: (_, right) => right,
+    default: () => 'SKIPPED',
+  }),
+  humanSignoffNote: Annotation<string | null>({
+    reducer: (_, right) => right,
+    default: () => null,
+  }),
 
   // Loaded context
   memory: Annotation<Graph2MemorySnapshot | null>({

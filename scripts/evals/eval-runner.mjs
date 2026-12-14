@@ -888,6 +888,227 @@ assert(
   'In-graph verifyRenderedGuideBundle rejects missing trailing slashes / broken routes with patch instructions and passes valid bundles'
 );
 
+// ── Section 11: Phase 3 Enterprise Durability, Graph 4 & Trajectory Evals ─────
+console.log('\n[11] Phase 3 Durability, Graph 4, Prompt Caching & Trajectory Evals');
+
+const { Annotation, Command, END, interrupt, START, StateGraph } = await import('@langchain/langgraph');
+const {
+  InMemoryCheckpointTableAdapter,
+  SupabaseCheckpointSaver,
+} = await import('../../lib/agentic-engine/langgraph/checkpointers/supabase-checkpointer.ts');
+const { executeCaseDossierGraph } = await import(
+  '../../lib/agentic-engine/langgraph/case-dossier/case-dossier-graph.ts'
+);
+const { buildAnthropicSystemPayload } = await import('../../lib/ai/providers/anthropic.ts');
+const { estimateAiCostUsd } = await import('../../lib/ai/gateway.ts');
+
+// Test 11A: Real SupabaseCheckpointSaver cold-restart interrupt() + Command({ resume }) trajectory
+{
+  const sharedTable = new InMemoryCheckpointTableAdapter();
+  let step1Executions = 0;
+  let step3Executions = 0;
+
+  const HitlTestState = Annotation.Root({
+    value: Annotation({ reducer: (_, r) => r, default: () => '' }),
+    approved: Annotation({ reducer: (_, r) => r, default: () => false }),
+    trajectory: Annotation({ reducer: (l, r) => l.concat(r), default: () => [] }),
+  });
+
+  const buildHitlTestGraph = (saver) =>
+    new StateGraph(HitlTestState)
+      .addNode('prepare', async () => {
+        step1Executions += 1;
+        return { value: 'prepared-draft', trajectory: ['prepare'] };
+      })
+      .addNode('human_gate', async (state) => {
+        const decision = interrupt({ prompt: 'Approve draft?', value: state.value });
+        return {
+          approved: Boolean(decision?.approved),
+          trajectory: ['human_gate'],
+        };
+      })
+      .addNode('finalize', async (state) => {
+        step3Executions += 1;
+        return {
+          value: state.approved ? 'published' : 'held',
+          trajectory: ['finalize'],
+        };
+      })
+      .addEdge(START, 'prepare')
+      .addEdge('prepare', 'human_gate')
+      .addEdge('human_gate', 'finalize')
+      .addEdge('finalize', END)
+      .compile({ checkpointer: saver });
+
+  const threadConfig = { configurable: { thread_id: 'phase3_eval_hitl_thread' } };
+  const graphInstance1 = buildHitlTestGraph(new SupabaseCheckpointSaver(sharedTable));
+  const pausedResult = await graphInstance1.invoke({}, threadConfig);
+
+  // Cold restart: brand-new graph + brand-new SupabaseCheckpointSaver reading same backing table
+  const graphInstance2 = buildHitlTestGraph(new SupabaseCheckpointSaver(sharedTable));
+  const resumedResult = await graphInstance2.invoke(
+    new Command({ resume: { approved: true } }),
+    threadConfig
+  );
+
+  assert(
+    Array.isArray(pausedResult.__interrupt__) &&
+      pausedResult.__interrupt__.length === 1 &&
+      step1Executions === 1 &&
+      step3Executions === 1 &&
+      resumedResult.approved === true &&
+      resumedResult.value === 'published' &&
+      resumedResult.trajectory.join('->') === 'prepare->human_gate->finalize',
+    'SupabaseCheckpointSaver persists interrupt() across cold-restart instances and resumes cleanly without re-running prior nodes'
+  );
+
+  // Test 11B: deleteThread purges checkpoints & writes cleanly
+  const cleanupSaver = new SupabaseCheckpointSaver(sharedTable);
+  const beforeDeleteCount = sharedTable.checkpoints.size;
+  await cleanupSaver.deleteThread('phase3_eval_hitl_thread');
+  assert(
+    beforeDeleteCount > 0 && sharedTable.checkpoints.size === 0 && sharedTable.writes.size === 0,
+    'SupabaseCheckpointSaver.deleteThread removes all persisted checkpoints and pending writes for a thread'
+  );
+}
+
+// Test 11C: Graph 4 Case Dossier happy-path trajectory & SRA boundary gate
+{
+  const graph4Out = await executeCaseDossierGraph({
+    matterId: 'eval_graph4_happy',
+    skipLockInsert: true,
+    firstName: 'Alex',
+    lastName: 'Morgan',
+    email: 'alex.eval@example.com',
+    salary: 52000,
+    yearsOfService: 6,
+    age: 42,
+    employerOffer: 4000,
+    disputeReason: 'redundancy',
+    isDiscrimination: false,
+    consentVerified: true,
+  });
+
+  const visitedNodes = new Set(graph4Out.traceEvents.map((e) => e.node));
+  const lastNode = graph4Out.traceEvents[graph4Out.traceEvents.length - 1]?.node;
+  assert(
+    visitedNodes.has('triage_statutory') &&
+      visitedNodes.has('detect_captive_threat') &&
+      visitedNodes.has('audit_contract_clauses') &&
+      visitedNodes.has('compute_market_benchmark') &&
+      visitedNodes.has('compile_and_lock_territory') &&
+      lastNode === 'sra_compliance_gate' &&
+      graph4Out.degradedWorkers.length === 0 &&
+      graph4Out.dossier.statutoryAnalysis.statutoryMinimumTotal > 0,
+    'Graph 4 executes all 4 parallel workers, compiles dossier, and terminates through mandatory sra_compliance_gate'
+  );
+}
+
+// Test 11D: Graph 4 partial-worker fault tolerance AND fail-closed statutory triage invariant
+{
+  const degradedOut = await executeCaseDossierGraph(
+    {
+      matterId: 'eval_graph4_degraded',
+      skipLockInsert: true,
+      firstName: 'Sam',
+      salary: 48000,
+      yearsOfService: 4,
+      age: 35,
+      employerOffer: 6000,
+      disputeReason: 'redundancy',
+      consentVerified: true,
+    },
+    {
+      benchmark: async () => {
+        throw new Error('Simulated benchmark worker failure');
+      },
+    }
+  );
+
+  let triageThrewFailClosed = false;
+  try {
+    await executeCaseDossierGraph(
+      {
+        matterId: 'eval_graph4_triage_fail',
+        skipLockInsert: true,
+        firstName: 'Sam',
+        salary: 48000,
+        yearsOfService: 4,
+        age: 35,
+        employerOffer: 6000,
+        disputeReason: 'redundancy',
+        consentVerified: true,
+      },
+      {
+        triage: async () => {
+          throw new Error('Simulated statutory calculator failure');
+        },
+      }
+    );
+  } catch (err) {
+    triageThrewFailClosed = String(err?.message || err).includes('fail-closed');
+  }
+
+  assert(
+    degradedOut.degradedWorkers.includes('compute_market_benchmark') &&
+      degradedOut.dossier.statutoryAnalysis.statutoryMinimumTotal > 0 &&
+      triageThrewFailClosed,
+    'Graph 4 isolates non-critical worker failures gracefully while failing closed (zero £0 fabrication) if statutory triage fails'
+  );
+}
+
+// Test 11E: Threshold-safe Anthropic prompt caching (prevents 1.25x surcharge on short prompts)
+{
+  const shortSonnet = buildAnthropicSystemPayload(
+    { staticSystemPrompt: 'Short UK legal rules.', dynamicSystemContext: '' },
+    'claude-sonnet-4-5-20250929'
+  );
+  const longStatic = 'UK employment law statutory rubric. '.repeat(140); // ~5040 chars (> 4000 Sonnet floor, < 8000 Haiku floor)
+  const sonnetSplit = buildAnthropicSystemPayload(
+    { staticSystemPrompt: longStatic, dynamicSystemContext: 'Topic: garden-leave-uk' },
+    'claude-sonnet-4-5-20250929'
+  );
+  const haikuSplit = buildAnthropicSystemPayload(
+    { staticSystemPrompt: longStatic, dynamicSystemContext: 'Topic: garden-leave-uk' },
+    'claude-haiku-4-5-20251001'
+  );
+
+  assert(
+    typeof shortSonnet === 'string' &&
+      Array.isArray(sonnetSplit) &&
+      sonnetSplit.length === 2 &&
+      sonnetSplit[0].cache_control?.type === 'ephemeral' &&
+      !sonnetSplit[1].cache_control &&
+      Array.isArray(haikuSplit) &&
+      !haikuSplit[0].cache_control,
+    'Anthropic prompt caching enforces model-specific token floors (Sonnet >= 4k chars, Haiku >= 8k chars) and keeps dynamic context uncached'
+  );
+}
+
+// Test 11F: Cache-aware net USD cost accounting across Anthropic, Gemini & OpenAI
+{
+  // Anthropic Sonnet: $3/M input, $15/M output; 1M cache_read = $0.30, 1M cache_create = $3.75
+  const anthropicCacheReadCost = estimateAiCostUsd('claude-sonnet-4-5-20250929', 0, 0, {
+    cacheReadTokens: 1_000_000,
+    cacheCreationTokens: 0,
+  });
+  const anthropicCacheCreateCost = estimateAiCostUsd('claude-sonnet-4-5-20250929', 0, 0, {
+    cacheReadTokens: 0,
+    cacheCreationTokens: 1_000_000,
+  });
+  // Gemini Flash: $0.30/M input; 1M promptTokens of which 1M cached => 0.25x = $0.075
+  const geminiCachedCost = estimateAiCostUsd('gemini-2.5-flash', 1_000_000, 0, {
+    cacheReadTokens: 1_000_000,
+  });
+
+  assert(
+    Math.abs(anthropicCacheReadCost - 0.3) < 0.001 &&
+      Math.abs(anthropicCacheCreateCost - 3.75) < 0.001 &&
+      Math.abs(geminiCachedCost - 0.075) < 0.001,
+    'estimateAiCostUsd accurately bills Anthropic cache reads (0.10x), cache writes (1.25x), and Gemini cached reads (0.25x)'
+  );
+}
+
 // Summary Report
 console.log('\n====================================================');
 console.log(` Eval Results: ${passedTests}/${totalTests} Passed (${Math.round((passedTests / totalTests) * 100)}%)`);

@@ -16,7 +16,8 @@
  */
 
 import path from 'path';
-import { END, MemorySaver, Send, START, StateGraph } from '@langchain/langgraph';
+import { BaseCheckpointSaver, END, interrupt, MemorySaver, Send, START, StateGraph } from '@langchain/langgraph';
+import { createDurableCheckpointer } from '../checkpointers/supabase-checkpointer';
 import { Graph2MemoryService } from '../../services/graph2-memory-service';
 import { SafeFs } from '../../services/safe-fs';
 import { SeoStorageService } from '../../services/seo-storage-service';
@@ -268,14 +269,14 @@ async function stagePrMetadataAndTelemetryNode(
     timestamp: state.timestamp,
     dryRun: state.dryRun,
     selectedTopicCount: state.selectedTopics.length,
-    readyForPrCount: readyOutcomes.length,
+    readyForPrCount: state.humanSignoffDecision === 'REJECTED' ? 0 : readyOutcomes.length,
     redirectedToG1Count,
     skippedDuplicateCount,
     rejectedComplianceCount,
     totalPatchRetries,
     memoryBudgetWarnings: state.memory?.budgetWarnings || [],
     outcomes: leanOutcomes,
-    prMetadata,
+    prMetadata: state.humanSignoffDecision === 'REJECTED' ? null : prMetadata,
     stagedTelemetryPath,
     stagedPrMetadataPath,
     traceEvents: [...state.traceEvents, finalTraceEvent],
@@ -283,10 +284,10 @@ async function stagePrMetadataAndTelemetryNode(
 
   if (!state.dryRun) {
     SafeFs.writeFileSyncSafe(stagedTelemetryPath, JSON.stringify(summary, null, 2) + '\n', 'utf-8');
-    if (prMetadata) {
+    if (summary.prMetadata) {
       SafeFs.writeFileSyncSafe(
         stagedPrMetadataPath,
-        JSON.stringify(prMetadata, null, 2) + '\n',
+        JSON.stringify(summary.prMetadata, null, 2) + '\n',
         'utf-8'
       );
     }
@@ -299,15 +300,85 @@ async function stagePrMetadataAndTelemetryNode(
 }
 
 /**
+ * Pure, side-effect-free HITL sign-off gate placed in the parent graph after
+ * subgraph fan-in and BEFORE `stage_pr_metadata_and_telemetry`.
+ *
+ * - Default (`enableHitl: false`): passes straight through for unattended cron runs.
+ * - Interactive (`enableHitl: true`): pauses via LangGraph `interrupt()` when at least
+ *   one topic is `READY_FOR_PR`, persisting state to the durable checkpointer so a human
+ *   can resume later via `new Command({ resume: { approved: true | false, note?: string } })`.
+ */
+async function humanSignoffGateNode(
+  state: ResearchPublisherParentStateType
+): Promise<Partial<ResearchPublisherParentStateType>> {
+  const startedAt = Date.now();
+  const readyOutcomes = state.outcomes.filter((o) => o.status === 'READY_FOR_PR');
+
+  if (!state.enableHitl || readyOutcomes.length === 0) {
+    return {
+      humanSignoffDecision: 'SKIPPED',
+      traceEvents: [
+        {
+          node: 'human_signoff_gate',
+          durationMs: Date.now() - startedAt,
+          routingDecision: !state.enableHitl
+            ? 'skipped (enableHitl=false)'
+            : 'skipped (no READY_FOR_PR outcomes)',
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    };
+  }
+
+  const resumePayload = interrupt({
+    type: 'GRAPH2_HUMAN_SIGNOFF',
+    runId: state.runId,
+    readySlugs: readyOutcomes.map((o) => o.slug),
+    outcomesSummary: readyOutcomes.map((o) => ({
+      slug: o.slug,
+      primaryQuery: o.primaryQuery,
+      authenticityScore: o.authenticityScore,
+      criticScore: o.criticScore,
+      wordCount: o.wordCount,
+    })),
+  }) as { approved?: boolean; note?: string } | boolean | undefined;
+
+  const approved =
+    typeof resumePayload === 'boolean'
+      ? resumePayload
+      : Boolean(resumePayload && resumePayload.approved !== false);
+  const note =
+    typeof resumePayload === 'object' && resumePayload?.note
+      ? String(resumePayload.note).trim()
+      : null;
+
+  return {
+    humanSignoffDecision: approved ? 'APPROVED' : 'REJECTED',
+    humanSignoffNote: note,
+    traceEvents: [
+      {
+        node: 'human_signoff_gate',
+        durationMs: Date.now() - startedAt,
+        routingDecision: approved
+          ? `human_approved (${readyOutcomes.length} ready)${note ? `: ${note}` : ''}`
+          : `human_rejected${note ? `: ${note}` : ''}`,
+        timestamp: new Date().toISOString(),
+      },
+    ],
+  };
+}
+
+/**
  * Compiles the parent Graph 2 StateGraph with an optional checkpointer.
  */
-export function buildResearchPublisherGraph(checkpointer = new MemorySaver()) {
+export function buildResearchPublisherGraph(checkpointer: BaseCheckpointSaver = new MemorySaver()) {
   const topicSubgraph = buildTopicPublisherSubgraph();
 
   const parentGraph = new StateGraph(ResearchPublisherParentState)
     .addNode('load_memory_and_queue', loadMemoryAndQueueNode)
     .addNode('select_topics', selectTopicsNode)
     .addNode('topic_publisher_subgraph', topicSubgraph)
+    .addNode('human_signoff_gate', humanSignoffGateNode)
     .addNode('stage_pr_metadata_and_telemetry', stagePrMetadataAndTelemetryNode)
     .addEdge(START, 'load_memory_and_queue')
     .addEdge('load_memory_and_queue', 'select_topics')
@@ -315,7 +386,8 @@ export function buildResearchPublisherGraph(checkpointer = new MemorySaver()) {
       'topic_publisher_subgraph',
       'stage_pr_metadata_and_telemetry',
     ])
-    .addEdge('topic_publisher_subgraph', 'stage_pr_metadata_and_telemetry')
+    .addEdge('topic_publisher_subgraph', 'human_signoff_gate')
+    .addEdge('human_signoff_gate', 'stage_pr_metadata_and_telemetry')
     .addEdge('stage_pr_metadata_and_telemetry', END);
 
   return parentGraph.compile({ checkpointer });
@@ -335,7 +407,9 @@ export interface RunGraph2Options {
   maxCriticRetries?: number;
   dryRun?: boolean;
   skipLiveGovUkFetch?: boolean;
+  enableHitl?: boolean;
   threadId?: string;
+  checkpointer?: BaseCheckpointSaver;
   /** Optional real-time callback invoked as each parent or subgraph node completes */
   onNodeUpdate?: (event: Graph2StreamNodeEvent) => Promise<void> | void;
 }
@@ -352,7 +426,9 @@ export async function runGraph2ResearchPublisher(
   const timestamp = new Date().toISOString();
   const threadId = options.threadId || runId;
 
-  const compiled = buildResearchPublisherGraph();
+  const checkpointer =
+    options.checkpointer ?? createDurableCheckpointer({ dryRun: options.dryRun ?? true }).checkpointer;
+  const compiled = buildResearchPublisherGraph(checkpointer);
   const initialInput = {
     runId,
     timestamp,
@@ -363,6 +439,7 @@ export async function runGraph2ResearchPublisher(
     maxCriticRetries: options.maxCriticRetries ?? 1,
     dryRun: options.dryRun ?? true,
     skipLiveGovUkFetch: options.skipLiveGovUkFetch ?? false,
+    enableHitl: options.enableHitl ?? false,
   };
   const config = { configurable: { thread_id: threadId } };
 
