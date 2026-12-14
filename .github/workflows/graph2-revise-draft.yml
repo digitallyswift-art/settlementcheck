@@ -84,7 +84,7 @@ jobs:
             lib/agentic-engine/agents/adversarial-editorial-critic-agent.ts \
             lib/guides-registry.ts \
             lib/ai/gateway.ts \
-            lib/ai/models.ts \
+            lib/ai/model-registry.ts \
             lib/ai/types.ts \
             lib/ai/providers/gemini.ts \
             lib/ai/providers/anthropic.ts \
