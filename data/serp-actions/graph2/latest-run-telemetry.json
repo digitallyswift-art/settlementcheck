@@ -1,0 +1,142 @@
+{
+  "runId": "graph2_1797303422966",
+  "timestamp": "2026-12-15T02:57:02.966Z",
+  "dryRun": false,
+  "selectedTopicCount": 1,
+  "readyForPrCount": 1,
+  "redirectedToG1Count": 0,
+  "skippedDuplicateCount": 0,
+  "rejectedComplianceCount": 0,
+  "totalPatchRetries": 1,
+  "memoryBudgetWarnings": [],
+  "outcomes": [
+    {
+      "slug": "average-payout-for-unfair-dismissal",
+      "primaryQuery": "average payout for unfair dismissal",
+      "status": "READY_FOR_PR",
+      "reason": "Verified (9 links checked) and staged for review-required PR (app/guides/average-payout-for-unfair-dismissal/page.tsx).",
+      "canonicalUrl": "https://settlementcheck.co.uk/guides/average-payout-for-unfair-dismissal/",
+      "pageRelativePath": "app/guides/average-payout-for-unfair-dismissal/page.tsx",
+      "registryRelativePath": "data/guides/average-payout-for-unfair-dismissal.json",
+      "archetype": "DISPUTE_SCENARIO",
+      "authenticityScore": 96,
+      "wordCount": 1536,
+      "criticScore": 98,
+      "criticDecision": "APPROVE",
+      "patchAttempts": 1,
+      "legalRiskNotes": [
+        "Confirmed correct application of Section 124 ERA 1996 52-week cap versus statutory ceiling of £123,543.",
+        "Appropriately distinguishes customary employer solicitor fee contribution from the statutory employee legal advice mandate under Section 203(3) ERA 1996.",
+        "Tribunal limitation rule correctly emphasizes that only ACAS Early Conciliation pauses the 3-month minus 1 day clock under Section 111 ERA 1996."
+      ]
+    }
+  ],
+  "prMetadata": {
+    "branchName": "graph2/new-guide-2026-12-15-average-payout-for-unfair-dismissal",
+    "prTitle": "feat(guides): publish \"average-payout-for-unfair-dismissal\" [Graph 2 · Human Sign-Off Required]",
+    "prBodyMarkdown": "## Graph 2 — Research & New Page Publisher (Human Sign-Off Required)\n\n- **Run ID**: `graph2_1797303422966`\n- **Governance**: Review-required PR (`needs-human-signoff`). **Never auto-merged.**\n- **Post-Merge Automation**: Merging this PR triggers Loop 2 (Post-PR Diff Learner + Day 0 `seo_launch_cohorts` baseline + IndexNow ping).\n\n### Generated Guide(s)\n\n#### `/guides/average-payout-for-unfair-dismissal/`\n- **Primary Query**: average payout for unfair dismissal\n- **Archetype**: `DISPUTE_SCENARIO`\n- **Word Count**: 1536 | **Anti-AI Score**: 96/100 | **Critic**: APPROVE (98/100)\n- **Loop 1 Surgical Patch Attempts**: 1\n- **Files**: `app/guides/average-payout-for-unfair-dismissal/page.tsx`, `data/guides/average-payout-for-unfair-dismissal.json`\n- **Legal Review Notes**:\n  - Confirmed correct application of Section 124 ERA 1996 52-week cap versus statutory ceiling of £123,543.\n  - Appropriately distinguishes customary employer solicitor fee contribution from the statutory employee legal advice mandate under Section 203(3) ERA 1996.\n  - Tribunal limitation rule correctly emphasizes that only ACAS Early Conciliation pauses the 3-month minus 1 day clock under Section 111 ERA 1996.\n\n### Human Reviewer Checklist (SRA / CMA / UK Statute)\n- [ ] Verify statutory figures match April 2026 caps (£751/wk GB, £772/wk NI, £30,000 s.403 ITEPA 2003).\n- [ ] Confirm no implied legal advice, no guaranteed payout claims, and accurate s.203(3) ERA 1996 framing.\n- [ ] Check UK English tone, zero em dashes, and internal trailing-slash links.\n- [ ] Edit copy directly on this branch if needed (Loop 2 will learn from your diff after merge).",
+    "labels": [
+      "graph-2-new-guide",
+      "needs-human-signoff"
+    ],
+    "filesWritten": [
+      "app/guides/average-payout-for-unfair-dismissal/page.tsx",
+      "data/guides/average-payout-for-unfair-dismissal.json"
+    ],
+    "readySlugs": [
+      "average-payout-for-unfair-dismissal"
+    ]
+  },
+  "stagedTelemetryPath": "/home/runner/work/settlementcheck/settlementcheck/data/serp-actions/graph2/latest-run-telemetry.json",
+  "stagedPrMetadataPath": "/home/runner/work/settlementcheck/settlementcheck/data/serp-actions/graph2/latest-pr-metadata.json",
+  "traceEvents": [
+    {
+      "node": "load_memory_and_queue",
+      "durationMs": 264,
+      "routingDecision": "loaded 78 live routes, 19 queue rows (13 QUEUED), 0 auto-learned compliance trap(s), 0 memory warnings",
+      "timestamp": "2026-12-15T02:57:03.755Z"
+    },
+    {
+      "node": "select_topics",
+      "durationMs": 0,
+      "routingDecision": "selected 1 QUEUED topic(s) (cap=1)",
+      "timestamp": "2026-12-15T02:57:03.758Z"
+    },
+    {
+      "node": "dedupe_check",
+      "slug": "average-payout-for-unfair-dismissal",
+      "durationMs": 457,
+      "routingDecision": "PROCEED_NEW_GUIDE (overlap=0.52)",
+      "timestamp": "2026-12-15T02:57:04.517Z"
+    },
+    {
+      "node": "research_topic",
+      "slug": "average-payout-for-unfair-dismissal",
+      "durationMs": 12569,
+      "routingDecision": "archetype=DISPUTE_SCENARIO, govuk=gov_uk_live(5), provider=fallback",
+      "timestamp": "2026-12-15T02:57:17.088Z"
+    },
+    {
+      "node": "draft_guide",
+      "slug": "average-payout-for-unfair-dismissal",
+      "durationMs": 23408,
+      "routingDecision": "sections=5, faqs=6, provider=gemini",
+      "timestamp": "2026-12-15T02:57:40.499Z"
+    },
+    {
+      "node": "compliance_and_critic_gate",
+      "slug": "average-payout-for-unfair-dismissal",
+      "durationMs": 2,
+      "routingDecision": "audit=FAIL(score=76, violations=2), detRetries=0/2, route=PATCH_DETERMINISTIC",
+      "patchAttempt": 0,
+      "timestamp": "2026-12-15T02:57:40.507Z"
+    },
+    {
+      "node": "patch_draft_fields",
+      "slug": "average-payout-for-unfair-dismissal",
+      "durationMs": 26411,
+      "routingDecision": "Loop 1 deterministic patch #1 (2 instruction(s), provider=gemini)",
+      "patchAttempt": 1,
+      "timestamp": "2026-12-15T02:58:06.921Z"
+    },
+    {
+      "node": "compliance_and_critic_gate",
+      "slug": "average-payout-for-unfair-dismissal",
+      "durationMs": 8802,
+      "routingDecision": "audit=PASS(score=96), critic=APPROVE(98, criticRetries=0/2)",
+      "patchAttempt": 1,
+      "timestamp": "2026-12-15T02:58:15.725Z"
+    },
+    {
+      "node": "render_bundle",
+      "slug": "average-payout-for-unfair-dismissal",
+      "durationMs": 0,
+      "routingDecision": "RENDERED_IN_MEMORY (23373 bytes) -> verify_bundle",
+      "patchAttempt": 1,
+      "timestamp": "2026-12-15T02:58:15.727Z"
+    },
+    {
+      "node": "verify_bundle",
+      "slug": "average-payout-for-unfair-dismissal",
+      "durationMs": 387,
+      "routingDecision": "PASS_WRITTEN_TO_DISK (9 links verified)",
+      "patchAttempt": 1,
+      "timestamp": "2026-12-15T02:58:16.118Z"
+    },
+    {
+      "node": "human_signoff_gate",
+      "durationMs": 0,
+      "routingDecision": "skipped (enableHitl=false)",
+      "timestamp": "2026-12-15T02:58:16.834Z"
+    },
+    {
+      "node": "stage_pr_metadata_and_telemetry",
+      "durationMs": 0,
+      "routingDecision": "ready=1, redirectG1=0, skipped=0, rejected=0",
+      "timestamp": "2026-12-15T02:58:16.837Z"
+    }
+  ],
+  "resumedFromThreadId": null,
+  "resumedFromCheckpointId": null,
+  "resumeStage": "none"
+}
