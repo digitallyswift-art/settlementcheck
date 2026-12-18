@@ -14,7 +14,7 @@ import { resolveDynamicSeoMetadata } from '@/lib/seo/dynamic-metadata'
 const STATIC_METADATA: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: {
-    absolute: 'Redundancy & Settlement Calculator 2026 | SettlementCheck',
+    absolute: 'Redundancy Pay Calculator UK 2026 | SettlementCheck',
   },
   description:
     'Calculate statutory redundancy (£751/wk cap, up to £22,530) plus enhanced severance, notice pay, and £30k tax-free take-home. Free instant check, no email.',
@@ -22,7 +22,7 @@ const STATIC_METADATA: Metadata = {
     canonical: 'https://settlementcheck.co.uk/redundancy-calculator/',
   },
   openGraph: {
-    title: 'Redundancy & Settlement Calculator 2026 | SettlementCheck',
+    title: 'Redundancy Pay Calculator UK 2026 | SettlementCheck',
     description:
       'Calculate statutory redundancy (£751/wk cap, up to £22,530) plus enhanced severance, notice pay, and £30k tax-free take-home. Free instant check, no email.',
     url: 'https://settlementcheck.co.uk/redundancy-calculator/',
@@ -32,7 +32,7 @@ const STATIC_METADATA: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Redundancy & Settlement Calculator 2026 | SettlementCheck',
+    title: 'Redundancy Pay Calculator UK 2026 | SettlementCheck',
     description:
       'Calculate statutory redundancy (£751/wk cap, up to £22,530) plus enhanced severance, notice pay, and £30k tax-free take-home. Free instant check, no email.',
   },
@@ -224,9 +224,8 @@ export default function RedundancyCalculatorPage() {
       <HomeClient
         title={
           <>
-            Redundancy &amp;{' '}
-            <em style={{ fontStyle: 'italic', color: '#D9603B' }}>settlement pay</em>{' '}
-            calculator (2026)
+            <em style={{ fontStyle: 'italic', color: '#D9603B' }}>Redundancy pay</em>{' '}
+            calculator UK (2026)
           </>
         }
         postHeroSlot={
@@ -288,6 +287,10 @@ export default function RedundancyCalculatorPage() {
           {
             href: '/tupe-redundancy-calculator/',
             label: 'TUPE Redundancy Calculator',
+          },
+          {
+            href: '/penp-calculator/',
+            label: 'PILON & PENP Notice Pay Calculator',
           },
           {
             href: '/protective-award-calculator/',

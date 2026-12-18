@@ -9,14 +9,14 @@ export const metadata: Metadata = {
     absolute: 'Settlement Agreement Calculator UK (2026) | SettlementCheck',
   },
   description:
-    'Free UK settlement agreement calculator with April 2026 statutory rates (£751/wk cap) & £30k tax exemption. Calculate your payout in 60s. Instant check.',
+    'No official GOV.UK or ACAS settlement calculator exists. Check your UK offer free against April 2026 rates (£751/wk cap) and the £30k tax rule. No email.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/',
   },
   openGraph: {
     title: 'Settlement Agreement Calculator UK (2026) | SettlementCheck',
     description:
-      'Free UK settlement agreement calculator with April 2026 statutory rates (£751/wk cap) & £30k tax exemption. Calculate your payout in 60s. Instant check.',
+      'No official GOV.UK or ACAS settlement calculator exists. Check your UK offer free against April 2026 rates (£751/wk cap) and the £30k tax rule. No email.',
     url: 'https://settlementcheck.co.uk/',
     type: 'website',
     locale: 'en_GB',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Settlement Agreement Calculator UK (2026) | SettlementCheck',
     description:
-      'Free UK settlement agreement calculator with April 2026 statutory rates (£751/wk cap) & £30k tax exemption. Calculate your payout in 60s. Instant check.',
+      'No official GOV.UK or ACAS settlement calculator exists. Check your UK offer free against April 2026 rates (£751/wk cap) and the £30k tax rule. No email.',
   },
 }
 

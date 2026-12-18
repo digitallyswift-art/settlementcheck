@@ -489,8 +489,8 @@ export default function NhsSettlementAgreements() {
                 <Link href="/calculator/" className="btn-accent w-full sm:w-auto">
                   Check my offer now →
                 </Link>
-                <Link href="/redundancy-calculator/" className="btn-secondary w-full sm:w-auto">
-                  Calculate my redundancy →
+                <Link href="/nhs-mars-calculator/" className="btn-secondary w-full sm:w-auto">
+                  Open the NHS MARS calculator →
                 </Link>
               </div>
               <p className="text-white/60 text-[12px] mt-4">

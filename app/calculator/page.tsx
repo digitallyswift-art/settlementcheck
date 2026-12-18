@@ -9,7 +9,7 @@ import { SETTLEMENT_CHECK_PUBLISHER } from '@/lib/seo/schema-constants'
 const STATIC_METADATA: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: {
-    absolute: 'Calculate Your Settlement Offer in 60s | SettlementCheck',
+    absolute: 'Calculate Your Settlement Agreement Payout | SettlementCheck',
   },
   description:
     'Interactive 60-second UK settlement offer calculator (April 2026 £751/wk cap). Check statutory redundancy, PILON notice, and £30k tax-free sums. No email.',
@@ -17,7 +17,7 @@ const STATIC_METADATA: Metadata = {
     canonical: 'https://settlementcheck.co.uk/calculator/',
   },
   openGraph: {
-    title: 'Calculate Your Settlement Offer in 60s | SettlementCheck',
+    title: 'Calculate Your Settlement Agreement Payout | SettlementCheck',
     description:
       'Interactive 60-second UK settlement offer calculator (April 2026 £751/wk cap). Check statutory redundancy, PILON notice, and £30k tax-free sums. No email.',
     url: 'https://settlementcheck.co.uk/calculator/',
@@ -27,7 +27,7 @@ const STATIC_METADATA: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Calculate Your Settlement Offer in 60s | SettlementCheck',
+    title: 'Calculate Your Settlement Agreement Payout | SettlementCheck',
     description:
       'Interactive 60-second UK settlement offer calculator (April 2026 £751/wk cap). Check statutory redundancy, PILON notice, and £30k tax-free sums. No email.',
   },

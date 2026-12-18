@@ -12,7 +12,7 @@ Accuracy errors destroy trust and search rankings faster than any technical issu
 - Verify tax-free termination threshold is **£30,000** under ITEPA 2003 s.403.
 - Verify protective award max is **90 days** (TULRCA 1992 s.189), never 180 days.
 - Verify PILON is never described as tax-free (it is fully taxable under s.402D).
-- Flag any mention of "Employment Rights Act 2025" (provisions commence in stages from 2026).
+- The Employment Rights Bill became the **Employment Rights Act 2025**, and its provisions commence in stages from April 2026. Flag pages that still call it "the Bill" or describe commenced measures (for example the Fair Work Agency, launched 7 April 2026) as future proposals. For each provision, check its commencement status before describing it as in force.
 
 ---
 
