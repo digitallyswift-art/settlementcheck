@@ -40,8 +40,13 @@ jobs:
           GSC_PRIVATE_KEY: ${{ secrets.GSC_PRIVATE_KEY }}
           GA4_PROPERTY_ID: ${{ secrets.GA4_PROPERTY_ID }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # Optional dedicated free-tier key so the SEO graphs cannot exhaust its quota
+          GEMINI_API_KEY: ${{ secrets.AEO_GEMINI_API_KEY || secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Models: override in repo Settings > Secrets and variables > Actions > Variables
+          AEO_CLAUDE_MODEL: ${{ vars.AEO_CLAUDE_MODEL || 'claude-haiku-5-5' }}
+          AEO_OPENAI_MODEL: ${{ vars.AEO_OPENAI_MODEL || 'gpt-4o-mini' }}
+          AEO_GEMINI_MODEL: ${{ vars.AEO_GEMINI_MODEL }}
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             npx tsx scripts/sentinel/run-aeo-weekly-check.ts
