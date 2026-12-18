@@ -6,6 +6,7 @@ import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 import FaqAccordion from '@/components/FaqAccordion'
 import { calcProtectiveAward, type ProtectiveAwardResult } from '@/lib/calculations'
+import { getProtectiveAwardMaxDays } from '@/lib/statutory-rates'
 
 function formatCurrency(n: number): string {
   return '£' + Math.round(n).toLocaleString('en-GB')
@@ -14,7 +15,15 @@ function formatCurrency(n: number): string {
 const FAQS = [
   {
     q: 'What is the maximum protective award an Employment Tribunal can make in 2026?',
-    a: 'An Employment Tribunal can award up to 90 days of gross pay per employee under Section 189 of TULRCA 1992. The tribunal assesses the seriousness of the employer’s failure to consult before deciding the number of days.',
+    a: 'For dismissals taking effect on or after 6 April 2026, an Employment Tribunal can award up to 180 days of gross pay per employee under Section 189(4) of TULRCA 1992, as amended by the Employment Rights Act 2025. For dismissals that took effect before 6 April 2026 the maximum is 90 days. The tribunal assesses the seriousness of the employer’s failure to consult before deciding the number of days.',
+  },
+  {
+    q: 'What if some redundancies took effect before 6 April 2026 and some after?',
+    a: 'The law is unclear when dismissals in the same redundancy exercise fall either side of 6 April 2026. One view is that the 180-day maximum applies only if the first dismissal took effect on or after that date. This calculator follows that view, so if the first dismissal was before 6 April 2026, select the earlier option. An independent solicitor can confirm which maximum applies to your claim.',
+  },
+  {
+    q: 'Does the 180-day maximum apply in Northern Ireland?',
+    a: 'No. The increase to 180 days amends Section 189 of TULRCA 1992, which applies in England, Wales and Scotland. Northern Ireland has separate legislation, so this calculator keeps the 90-day maximum for Northern Ireland.',
   },
   {
     q: 'How much will I receive if my employer is insolvent or enters administration?',
@@ -42,8 +51,16 @@ export default function ProtectiveAwardClient() {
   const [salaryInput, setSalaryInput] = useState<string>('39000')
   const [employeesOption, setEmployeesOption] = useState<'under20' | '20to99' | '100plus'>('20to99')
   const [statusOption, setStatusOption] = useState<'solvent' | 'insolvent'>('solvent')
-  const [daysAwarded, setDaysAwarded] = useState<number>(90)
+  const [daysAwarded, setDaysAwarded] = useState<number>(180)
   const [jurisdiction, setJurisdiction] = useState<'GB' | 'NI'>('GB')
+  const [dismissalTiming, setDismissalTiming] = useState<'on_or_after' | 'before'>('on_or_after')
+
+  // TULRCA 1992 s.189(4): 180 days for GB dismissals from 6 April 2026, otherwise 90 days
+  const maxDays = useMemo(
+    () => getProtectiveAwardMaxDays(jurisdiction, dismissalTiming === 'before' ? '2026-04-05' : null).maxDays,
+    [jurisdiction, dismissalTiming],
+  )
+  const effectiveDays = Math.min(daysAwarded, maxDays)
 
   const salaryNum = useMemo(() => {
     const parsed = parseFloat(salaryInput.replace(/[^0-9.]/g, ''))
@@ -59,12 +76,13 @@ export default function ProtectiveAwardClient() {
   const result: ProtectiveAwardResult = useMemo(() => {
     return calcProtectiveAward({
       salary: salaryNum,
-      daysAwarded,
+      daysAwarded: effectiveDays,
+      firstDismissalDate: dismissalTiming === 'before' ? '2026-04-05' : null,
       employerStatus: statusOption,
       jurisdiction,
       employeesProposed: employeesCount,
     })
-  }, [salaryNum, daysAwarded, statusOption, jurisdiction, employeesCount])
+  }, [salaryNum, effectiveDays, dismissalTiming, statusOption, jurisdiction, employeesCount])
 
   return (
     <>
@@ -95,7 +113,7 @@ export default function ProtectiveAwardClient() {
             </h1>
 
             <p className="sc-lead text-muted max-w-2xl text-base md:text-lg mb-6 leading-relaxed">
-              Calculate your potential compensation if your employer proposed 20 or more redundancies without collective consultation. Tribunals can award up to 90 days of gross pay.
+              Calculate your potential compensation if your employer proposed 20 or more redundancies without collective consultation. Tribunals can award up to 180 days of gross pay for dismissals from 6 April 2026 (90 days before then).
             </p>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted border-t border-rule pt-4">
@@ -241,25 +259,25 @@ export default function ProtectiveAwardClient() {
                 <div>
                   <div className="flex justify-between items-center mb-2">
                     <label htmlFor="award-days" className="text-xs font-bold text-ink uppercase tracking-wider">
-                      Days of Protective Award ({daysAwarded} Days)
+                      Days of Protective Award ({effectiveDays} Days)
                     </label>
-                    <span className="text-xs text-muted font-medium">Max 90 Days (~12.86 weeks)</span>
+                    <span className="text-xs text-muted font-medium">Max {maxDays} Days (~{(maxDays / 7).toFixed(2)} weeks)</span>
                   </div>
                   <input
                     id="award-days"
                     type="range"
                     min="14"
-                    max="90"
+                    max={maxDays}
                     step="1"
-                    value={daysAwarded}
+                    value={effectiveDays}
                     onChange={(e) => setDaysAwarded(parseInt(e.target.value, 10))}
                     className="w-full accent-coral cursor-pointer"
                   />
                   <div className="flex justify-between text-[11px] text-muted mt-1">
                     <span>14 days</span>
-                    <span>30 days</span>
-                    <span>60 days</span>
-                    <span className="font-bold text-ink">90 days (Full award)</span>
+                    <span>{Math.round(maxDays / 3)} days</span>
+                    <span>{Math.round((maxDays * 2) / 3)} days</span>
+                    <span className="font-bold text-ink">{maxDays} days (Full award)</span>
                   </div>
                 </div>
 
@@ -293,6 +311,46 @@ export default function ProtectiveAwardClient() {
                     </button>
                   </div>
                 </div>
+
+                {/* First dismissal date: decides the 90- or 180-day maximum (GB only) */}
+                {jurisdiction === 'GB' && (
+                  <fieldset>
+                    <legend className="block text-xs font-bold text-ink uppercase tracking-wider mb-2">
+                      When did (or will) the first dismissal take effect?
+                    </legend>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        aria-pressed={dismissalTiming === 'on_or_after'}
+                        onClick={() => setDismissalTiming('on_or_after')}
+                        className={`p-3 text-left rounded-xl border transition-all ${
+                          dismissalTiming === 'on_or_after'
+                            ? 'border-coral bg-[#FFF7F4] shadow-sm'
+                            : 'border-rule bg-white hover:border-rule-strong'
+                        }`}
+                      >
+                        <span className="block font-bold text-xs text-ink mb-0.5">On or after 6 April 2026</span>
+                        <span className="block text-[11px] text-muted">Maximum 180 days</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={dismissalTiming === 'before'}
+                        onClick={() => setDismissalTiming('before')}
+                        className={`p-3 text-left rounded-xl border transition-all ${
+                          dismissalTiming === 'before'
+                            ? 'border-coral bg-[#FFF7F4] shadow-sm'
+                            : 'border-rule bg-white hover:border-rule-strong'
+                        }`}
+                      >
+                        <span className="block font-bold text-xs text-ink mb-0.5">Before 6 April 2026</span>
+                        <span className="block text-[11px] text-muted">Maximum 90 days</span>
+                      </button>
+                    </div>
+                    <p className="mt-2.5 text-[11px] text-muted leading-relaxed">
+                      If dismissals in your redundancy fell either side of 6 April 2026, the maximum is uncertain. This calculator uses the date of the first dismissal. An independent solicitor can confirm which applies.
+                    </p>
+                  </fieldset>
+                )}
               </div>
 
               {/* Live Output Card Column */}
@@ -314,7 +372,7 @@ export default function ProtectiveAwardClient() {
                         : formatCurrency(result.insolventAward)}
                     </div>
                     <p className="text-body text-muted">
-                      Estimated gross entitlement based on {daysAwarded} days ({result.weeksAwarded} weeks) of remuneration.
+                      Estimated gross entitlement based on {effectiveDays} days ({result.weeksAwarded} weeks) of remuneration.
                     </p>
                   </div>
 
@@ -326,7 +384,7 @@ export default function ProtectiveAwardClient() {
                     </div>
                     <div className="flex justify-between py-1 border-b border-rule/60">
                       <span className="text-muted">Award Period</span>
-                      <span className="font-bold text-ink">{daysAwarded} days ({result.weeksAwarded} weeks)</span>
+                      <span className="font-bold text-ink">{effectiveDays} days ({result.weeksAwarded} weeks)</span>
                     </div>
 
                     {statusOption === 'solvent' ? (
@@ -424,7 +482,7 @@ export default function ProtectiveAwardClient() {
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="text-coral font-bold">✓</span>
-                    <span>Up to full 90 days awarded by the tribunal</span>
+                    <span>Up to 180 days awarded by the tribunal (90 days for dismissals before 6 April 2026)</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="text-coral font-bold">✓</span>

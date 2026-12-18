@@ -1157,7 +1157,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
                 <div style={{ overflow: 'hidden' }}>
                   <div style={{ marginTop: 12, padding: '12px 16px', background: 'rgba(217,96,59,0.08)', borderRadius: 8, border: '1px solid rgba(217,96,59,0.25)' }}>
                     <p style={{ fontSize: 14, color: '#0B1F3A', margin: 0, lineHeight: 1.5 }}>
-                      You may be entitled to a Protective Award of up to 90 days pay if your employer failed to consult properly. We will show this in your results.
+                      You may be entitled to a Protective Award of up to 180 days pay (90 days if dismissed before 6 April 2026) if your employer failed to consult properly. We will show this in your results.
                     </p>
                   </div>
                 </div>

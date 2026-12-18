@@ -79,6 +79,44 @@ export function getRatesForDate(dateInput?: Date | string | null): StatutoryRate
 // Current default active rates
 export const STATUTORY_RATES = STATUTORY_RATES_2026_27;
 
+/* ── Protective award maximum (TULRCA 1992 s.189(4)) ────────────────
+ * s.189(4) maximum doubled from 90 to 180 days by Employment Rights Act 2025
+ * ss.30(2), 159(3); S.I. 2026/323 reg. 3, in force 6 April 2026. The 180-day maximum
+ * applies to dismissals taking effect on or after 6 April 2026. Where dismissals in one
+ * exercise straddle that date the law is unsettled; we follow the view that the first
+ * dismissal's effective date decides the regime. s.189 extends to England, Wales and
+ * Scotland only: Northern Ireland keeps its separate 90-day regime.
+ * Insolvency Service payouts remain limited to 8 weeks at the weekly cap
+ * (ERA 1996 ss.184(1)(a), 184(2)(d), 186).
+ */
+export const PROTECTIVE_AWARD_MAX_DAYS = 180;
+export const PROTECTIVE_AWARD_MAX_DAYS_PRE_APRIL_2026 = 90;
+export const PROTECTIVE_AWARD_MAX_DAYS_NI = 90;
+export const PROTECTIVE_AWARD_180_COMMENCEMENT = '2026-04-06';
+export const PROTECTIVE_AWARD_INSOLVENCY_MAX_WEEKS = 8;
+
+export type ProtectiveAwardRegime = 'post_april_2026' | 'pre_april_2026' | 'northern_ireland';
+
+/**
+ * Maximum protective award days for a jurisdiction and first-dismissal date.
+ * With no date, assumes a dismissal taking effect on or after 6 April 2026.
+ */
+export function getProtectiveAwardMaxDays(
+  jurisdiction: 'GB' | 'NI' = 'GB',
+  firstDismissalDate?: Date | string | null,
+): { maxDays: number; regime: ProtectiveAwardRegime } {
+  if (jurisdiction === 'NI') {
+    return { maxDays: PROTECTIVE_AWARD_MAX_DAYS_NI, regime: 'northern_ireland' };
+  }
+  if (firstDismissalDate) {
+    const d = typeof firstDismissalDate === 'string' ? new Date(firstDismissalDate) : firstDismissalDate;
+    if (!Number.isNaN(d.getTime()) && d < new Date(`${PROTECTIVE_AWARD_180_COMMENCEMENT}T00:00:00Z`)) {
+      return { maxDays: PROTECTIVE_AWARD_MAX_DAYS_PRE_APRIL_2026, regime: 'pre_april_2026' };
+    }
+  }
+  return { maxDays: PROTECTIVE_AWARD_MAX_DAYS, regime: 'post_april_2026' };
+}
+
 export interface StatutoryRow {
   label: string;
   y2425: string; // 2025/26 (stored as legacy y2425 key)
@@ -179,7 +217,7 @@ export const OFFICIAL_TRIBUNAL_BENCHMARKS: Record<string, OfficialBenchmarkData>
     jurisdictionCategory: 'Collective Redundancy Consultation (20+ Staff)',
     sourceName: 'Trade Union and Labour Relations Act 1992 s.189 & MoJ Tables',
     sourceUrl: 'https://www.legislation.gov.uk/ukpga/1992/52/section/189',
-    sourceCitation: 'TULRCA 1992 s.189 (Protective Award up to 90 days gross pay) & MoJ Tribunal Awards',
+    sourceCitation: 'TULRCA 1992 s.189 (Protective Award up to 180 days gross pay for dismissals from 6 April 2026) & MoJ Tribunal Awards',
     medianTribunalAward: 9800,
     meanTribunalAward: 16500,
     maximumCompensatoryCap: 123543,

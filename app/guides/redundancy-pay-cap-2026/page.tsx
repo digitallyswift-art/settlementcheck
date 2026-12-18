@@ -576,7 +576,7 @@ export default function RedundancyPayCapGuide() {
                   {
                     href: '/protective-award-calculator/',
                     title: 'Protective Award Calculator UK',
-                    description: 'Calculate your entitlement of up to 90 days gross pay under TULRCA 1992 s.189 for consultation failures.',
+                    description: 'Calculate your entitlement of up to 180 days gross pay under TULRCA 1992 s.189 for consultation failures.',
                     tag: 'Calculator',
                   },
                   {

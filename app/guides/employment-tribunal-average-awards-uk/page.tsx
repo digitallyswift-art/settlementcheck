@@ -299,7 +299,7 @@ export default function TribunalAverageAwardsGuide() {
                       <td className="p-3.5 sm:p-4 font-medium">Redundancy Consultation Failure</td>
                       <td className="p-3.5 sm:p-4 font-mono font-bold">£8,120</td>
                       <td className="p-3.5 sm:p-4 font-mono text-muted">£14,250</td>
-                      <td className="p-3.5 sm:p-4">90 days&apos; gross pay</td>
+                      <td className="p-3.5 sm:p-4">180 days&apos; gross pay (90 days if dismissed before 6 April 2026)</td>
                       <td className="p-3.5 sm:p-4 text-xs font-mono text-muted">TULRCA 1992 s.189</td>
                     </tr>
                   </tbody>

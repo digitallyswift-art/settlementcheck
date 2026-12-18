@@ -1,4 +1,4 @@
-import { STATUTORY_RATES } from '../statutory-rates';
+import { STATUTORY_RATES, getProtectiveAwardMaxDays, PROTECTIVE_AWARD_INSOLVENCY_MAX_WEEKS, type ProtectiveAwardRegime } from '../statutory-rates';
 import { calculateTotalIncomeTax } from './tax-calculator';
 
 const TAX_FREE_FLOOR = STATUTORY_RATES.taxFreeLimit;
@@ -9,7 +9,8 @@ const WEEKLY_CAP_NI = STATUTORY_RATES.weeklyCapNI;
 
 export interface ProtectiveAwardParams {
   salary: number; // gross annual salary
-  daysAwarded?: number; // up to 90 days (TULRCA 1992 s.189)
+  daysAwarded?: number; // up to 180 days (TULRCA 1992 s.189(4), from 6 April 2026); 90 days before then or in NI
+  firstDismissalDate?: Date | string | null; // decides the 90- or 180-day regime; omitted = on/after 6 April 2026
   employerStatus?: 'solvent' | 'insolvent';
   jurisdiction?: 'GB' | 'NI';
   employeesProposed?: number; // 20-99 (30 days consultation) or 100+ (45 days)
@@ -17,6 +18,8 @@ export interface ProtectiveAwardParams {
 
 export interface ProtectiveAwardResult {
   daysAwarded: number;
+  maxDaysAvailable: number;
+  regime: ProtectiveAwardRegime;
   weeksAwarded: number;
   weeklyGrossPay: number;
   solventAward: number;
@@ -34,12 +37,14 @@ export interface ProtectiveAwardResult {
 
 export function calcProtectiveAward({
   salary,
-  daysAwarded = 90,
+  daysAwarded,
+  firstDismissalDate,
   employerStatus = 'solvent',
   jurisdiction = 'GB',
   employeesProposed = 20,
 }: ProtectiveAwardParams): ProtectiveAwardResult {
-  const cappedDays = Math.min(Math.max(1, daysAwarded), 90);
+  const { maxDays: maxDaysAvailable, regime } = getProtectiveAwardMaxDays(jurisdiction, firstDismissalDate);
+  const cappedDays = Math.min(Math.max(1, daysAwarded ?? maxDaysAvailable), maxDaysAvailable);
   const weeksAwarded = Number((cappedDays / 7).toFixed(2));
   const weeklyGrossPay = Math.round(salary / 52);
   const weeklyCapUsed = jurisdiction === 'NI' ? WEEKLY_CAP_NI : WEEKLY_CAP_GB;
@@ -48,7 +53,7 @@ export function calcProtectiveAward({
   const solventAward = Math.round((salary / 52) * (cappedDays / 7));
 
   // Insolvent employer: paid by Insolvency Service, capped at 8 weeks and statutory weekly cap
-  const maxInsolvencyWeeks = 8;
+  const maxInsolvencyWeeks = PROTECTIVE_AWARD_INSOLVENCY_MAX_WEEKS; // ERA 1996 ss.184(1)(a), 184(2)(d)
   const insolventWeeksUsed = Math.min(maxInsolvencyWeeks, cappedDays / 7);
   const insolventWeeklyPay = Math.min(weeklyGrossPay, weeklyCapUsed);
   const insolventAward = Math.round(insolventWeeklyPay * insolventWeeksUsed);
@@ -73,6 +78,8 @@ export function calcProtectiveAward({
 
   return {
     daysAwarded: cappedDays,
+    maxDaysAvailable,
+    regime,
     weeksAwarded,
     weeklyGrossPay,
     solventAward,

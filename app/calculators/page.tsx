@@ -68,7 +68,7 @@ const CALCULATORS_FAQS: FaqItem[] = [
   },
   {
     q: 'What if 20 or more staff are being made redundant without proper consultation?',
-    a: 'If an employer proposes to make 20 or more employees redundant at one establishment within 90 days, they are legally required under TULRCA 1992 s.188 to conduct collective consultation for at least 30 days (or 45 days for 100+ employees). If they fail to do so, an employment tribunal can award each employee up to 90 days gross actual pay as a protective award (uncapped by the £751 weekly statutory limit).',
+    a: 'If an employer proposes to make 20 or more employees redundant at one establishment within 90 days, they are legally required under TULRCA 1992 s.188 to conduct collective consultation for at least 30 days (or 45 days for 100+ employees). If they fail to do so, an employment tribunal can award each employee up to 180 days gross actual pay as a protective award for dismissals taking effect on or after 6 April 2026 (90 days for earlier dismissals) (uncapped by the £751 weekly statutory limit).',
   },
 ]
 
@@ -151,7 +151,7 @@ const JSON_LD = {
             position: 6,
             name: 'Protective Award Calculator',
             url: 'https://settlementcheck.co.uk/protective-award-calculator/',
-            description: 'Calculate entitlement of up to 90 days gross pay for collective redundancy consultation failure.',
+            description: 'Calculate entitlement of up to 180 days gross pay for collective redundancy consultation failure.',
           },
           {
             '@type': 'ListItem',
@@ -400,7 +400,7 @@ export default function CalculatorsHubPage() {
                 </tr>
                 <tr>
                   <td className="p-4 md:px-6 font-medium text-ink">Protective Award Maximum</td>
-                  <td className="p-4 md:px-6 font-semibold text-ink">Up to 90 days gross pay</td>
+                  <td className="p-4 md:px-6 font-semibold text-ink">Up to 180 days gross pay (90 days if dismissed before 6 April 2026)</td>
                   <td className="p-4 md:px-6">TULRCA 1992 s.189</td>
                   <td className="p-4 md:px-6">
                     <Link href="/protective-award-calculator/" className="text-coral hover:underline">

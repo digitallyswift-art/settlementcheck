@@ -504,7 +504,7 @@ function VerdictDetails({
             {result.collectiveRedundancy && result.protectiveAwardMax > 0 && (
               <p className="m-0">
                 <strong>Collective redundancy (20+):</strong> Failure to consult can carry a separate Protective Award claim of up to{' '}
-                <strong>{formatCurrency(result.protectiveAwardMax)}</strong> (TULRCA 1992 s.189).
+                <strong>{formatCurrency(result.protectiveAwardMax)}</strong> (TULRCA 1992 s.189: up to 180 days of pay, or 90 days if dismissals took effect before 6 April 2026).
               </p>
             )}
           </div>

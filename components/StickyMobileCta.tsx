@@ -28,7 +28,7 @@ function getGuideStickyCta(pathname: string | null): StickyCtaConfig {
       return {
         href: '/calculator/?reason=redundancy_collective&sourceGuide=protective-award',
         heading: 'Collective redundancy (20+ staff)?',
-        subtext: 'Check 90-day protective award & statutory baseline',
+        subtext: 'Check 180-day protective award & statutory baseline',
         ctaLabel: 'Check my offer now →',
       }
     case 'redundancy-vs-settlement-agreement':

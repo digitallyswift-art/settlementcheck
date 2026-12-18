@@ -9,16 +9,16 @@ import { safeJsonLdStringify } from '@/lib/seo/safe-json-ld'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
-  title: 'Protective Award UK: 90-Day Rules & Guide | SettlementCheck',
+  title: 'Protective Award UK: 180-Day Maximum | SettlementCheck',
   description:
-    'Claim up to 90 days gross pay for collective redundancy consultation failure under TULRCA 1992 s.189. Solvent vs insolvent rules and 2026 statutory caps.',
+    'Claim up to 180 days gross pay for collective redundancy consultation failure under TULRCA 1992 s.189 from 6 April 2026. Solvent vs insolvent rules explained.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/guides/protective-award/',
   },
   openGraph: {
-    title: 'Protective Award UK: 90-Day Rules & Guide | SettlementCheck',
+    title: 'Protective Award UK: 180-Day Maximum | SettlementCheck',
     description:
-      'Claim up to 90 days gross pay for collective redundancy consultation failure under TULRCA 1992 s.189. Solvent vs insolvent rules and 2026 statutory caps.',
+      'Claim up to 180 days gross pay for collective redundancy consultation failure under TULRCA 1992 s.189 from 6 April 2026. Solvent vs insolvent rules explained.',
     url: 'https://settlementcheck.co.uk/guides/protective-award/',
     type: 'website',
     locale: 'en_GB',
@@ -26,9 +26,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Protective Award UK: 90-Day Rules & Guide | SettlementCheck',
+    title: 'Protective Award UK: 180-Day Maximum | SettlementCheck',
     description:
-      'Claim up to 90 days gross pay for collective redundancy consultation failure under TULRCA 1992 s.189. Solvent vs insolvent rules and 2026 statutory caps.',
+      'Claim up to 180 days gross pay for collective redundancy consultation failure under TULRCA 1992 s.189 from 6 April 2026. Solvent vs insolvent rules explained.',
   },
 }
 
@@ -64,11 +64,11 @@ const faqSchema = {
 const articleSchema = {
   '@context': 'https://schema.org',
   '@type': 'Article',
-  headline: 'Protective Award Redundancy Claims: 90 Days Pay & 2026 Rules',
+  headline: 'Protective Award Redundancy Claims: 180-Day Maximum & 2026 Rules',
   url: 'https://settlementcheck.co.uk/guides/protective-award/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-05-23',
-  dateModified: '2026-07-11',
+  dateModified: '2026-12-18',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck Editorial Team',
@@ -149,13 +149,13 @@ export default function ProtectiveAwardGuide() {
               <span className="text-xs font-medium text-muted tracking-wide uppercase">Protective Award</span>
             </div>
             <h1 className="sc-h1 mb-4">
-              Protective Award Redundancy Claims: 90-Day Rules
+              Protective Award Redundancy Claims: 180-Day Maximum
             </h1>
             <p className="text-[14px] text-muted mb-5">
-              Updated for April 2026 UK statutory rates · Checked against TULRCA 1992 s.189 &amp; SI 2026/310
+              Updated December 2026 · Checked against TULRCA 1992 s.189 as amended by the Employment Rights Act 2025 (SI 2026/323) &amp; SI 2026/310
             </p>
             <p className="sc-lead leading-relaxed">
-              Facing a collective redundancy of 20 or more staff without proper consultation? A protective award can be up to 90 days gross pay under TULRCA 1992 s.189. Check your calculated statutory baseline in 60 seconds with no email required, and see how solvent and insolvent caps compare.
+              Facing a collective redundancy of 20 or more staff without proper consultation? A protective award can be up to 180 days gross pay under TULRCA 1992 s.189 where dismissals take effect on or after 6 April 2026 (90 days for earlier dismissals). Check your calculated statutory baseline in 60 seconds with no email required, and see how solvent and insolvent caps compare.
             </p>
           </div>
         </section>
@@ -172,7 +172,7 @@ export default function ProtectiveAwardGuide() {
                 subtitle="Check your statutory redundancy baseline (£751/week cap) and typical commercial settlement ranges before signing a waiver."
                 disputeType="redundancy"
                 statutoryPills={[
-                  { label: 'Protective Award', value: 'Up to 90 Days', statute: 'TULRCA 1992 s.189' },
+                  { label: 'Protective Award', value: 'Up to 180 Days', statute: 'TULRCA 1992 s.189(4)' },
                   { label: 'Insolvency Cap', value: '8 Wks @ £751', statute: 'SI 2026/310' },
                   { label: 'Legal Fee Contribution', value: '£350 to £500+ plus VAT', statute: 'Paid on Completion' },
                 ]}
@@ -197,15 +197,15 @@ export default function ProtectiveAwardGuide() {
                 What is a protective award and how much can you claim?
               </h2>
               <p className="text-[14px] text-ink mb-4 leading-relaxed">
-                A protective award is employment tribunal compensation of up to 90 days gross pay for failure to consult collectively. If your employer is trading, the award uses actual gross pay with no statutory cap. If your employer is insolvent, Insolvency Service payments are capped at 8 weeks of pay (£751 per week in Great Britain).
+                A protective award is employment tribunal compensation of up to 180 days gross pay for failure to consult collectively, where dismissals take effect on or after 6 April 2026 (the maximum was 90 days before then). If your employer is trading, the award uses actual gross pay with no statutory cap. If your employer is insolvent, Insolvency Service payments are capped at 8 weeks of pay (£751 per week in Great Britain).
               </p>
 
               {/* Structured Metrics Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-rule text-xs">
                 <div className="flex flex-col gap-0.5 p-2.5 rounded bg-paper">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px]">Maximum Tribunal Award</span>
-                  <span className="font-bold text-ink text-sm">Up to 90 Days Pay</span>
-                  <span className="text-muted text-[11px]">TULRCA 1992 s.189 (~12.86 weeks)</span>
+                  <span className="font-bold text-ink text-sm">Up to 180 Days Pay</span>
+                  <span className="text-muted text-[11px]">TULRCA 1992 s.189(4) (~25.71 weeks; 90 days before 6 April 2026)</span>
                 </div>
                 <div className="flex flex-col gap-0.5 p-2.5 rounded bg-paper">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px]">Solvent Employer Cap</span>
@@ -254,7 +254,7 @@ export default function ProtectiveAwardGuide() {
             <div className="space-y-4">
               <h2 className="guide-h2">2. How much can you receive if your employer is trading or insolvent?</h2>
               <p className="guide-body">
-                The maximum protective award is 90 days gross pay per affected employee. The amount recovered depends on whether your employer is solvent or insolvent.
+                The maximum protective award is 180 days gross pay per affected employee for dismissals taking effect on or after 6 April 2026, and 90 days for dismissals that took effect earlier. The amount recovered depends on whether your employer is solvent or insolvent.
               </p>
               <div className="rounded-xl border border-rule overflow-x-auto mb-6">
                 <table className="w-full text-sm">
@@ -269,7 +269,7 @@ export default function ProtectiveAwardGuide() {
                     <tr className="bg-paper">
                       <td className="px-4 py-3 text-ink font-medium">Trading (Solvent)</td>
                       <td className="px-4 py-3 text-ink">Based on actual gross weekly pay. No statutory weekly cap applies.</td>
-                      <td className="px-4 py-3 text-ink">Up to the 90-day tribunal maximum (TULRCA s.189).</td>
+                      <td className="px-4 py-3 text-ink">Up to the 180-day tribunal maximum (TULRCA s.189(4)), or 90 days for dismissals before 6 April 2026.</td>
                     </tr>
                     <tr className="bg-white">
                       <td className="px-4 py-3 text-ink font-medium">Insolvent (Bust)</td>
@@ -290,7 +290,7 @@ export default function ProtectiveAwardGuide() {
                 <div className="border border-rule rounded-lg p-5 bg-paper-2/40">
                   <h3 className="font-sans text-[14px] font-semibold text-ink uppercase tracking-wider mb-2">Tribunal Starting Point</h3>
                   <ul className="list-disc pl-4 text-[14px] text-muted space-y-2">
-                    <li>Tribunals start from the 90-day maximum where there is no consultation.</li>
+                    <li>Tribunals start from the maximum (180 days from 6 April 2026) where there is no consultation.</li>
                     <li>The employer must prove any special circumstances preventing consultation.</li>
                     <li>Insolvency alone is not a valid legal excuse for failing to consult.</li>
                   </ul>
@@ -308,14 +308,14 @@ export default function ProtectiveAwardGuide() {
 
             {/* Section 3 */}
             <div className="space-y-4">
-              <h2 className="guide-h2">3. Are the Employment Rights Bill 180-day proposals in force yet?</h2>
+              <h2 className="guide-h2">3. When did the 180-day protective award start?</h2>
               <p className="guide-body">
-                The Employment Rights Bill 2024-25 proposes increasing the maximum protective award from 90 days to 180 days. It also proposes counting 20 redundancies across the entire business rather than at a single establishment.
+                The Employment Rights Act 2025 doubled the maximum protective award from 90 days to 180 days. The change came into force on 6 April 2026 (SI 2026/323) and applies where dismissals take effect on or after that date. If your dismissal took effect before 6 April 2026, the 90-day maximum still applies.
               </p>
               <div className="bg-[#FFF8F6] border border-coral/20 rounded-lg p-5 flex items-start gap-3">
                 <AlertIcon />
                 <p className="text-[14px] text-ink leading-relaxed">
-                  <strong>These changes are not yet in force.</strong> Current law remains active: the maximum protective award is 90 days gross pay, and the 20-redundancy threshold still applies per establishment.
+                  <strong>Two points to check with a solicitor.</strong> First, if dismissals in your redundancy fell either side of 6 April 2026, it is unclear which maximum applies; one view is that the date of the first dismissal decides it. Second, the separate change to count redundancies across the whole organisation rather than per establishment is not yet in force and is expected from April 2027. Until then, the 20-redundancy threshold still applies per establishment.
                 </p>
               </div>
             </div>
@@ -333,8 +333,8 @@ export default function ProtectiveAwardGuide() {
                   </div>
                   <div className="p-4 bg-paper flex flex-col gap-2">
                     <p className="guide-body">Your gross weekly pay is £1,000, and your employer makes 30 staff redundant without consultation.</p>
-                    <p className="guide-body">The tribunal awards the maximum 90 days (roughly 12.86 weeks) of actual gross pay.</p>
-                    <p className="guide-body">Because the company is trading, no weekly cap applies. The gross award is £12,857 (taxed as wages).</p>
+                    <p className="guide-body">The dismissals take effect after 6 April 2026, and the tribunal awards the maximum 180 days (roughly 25.71 weeks) of actual gross pay.</p>
+                    <p className="guide-body">Because the company is trading, no weekly cap applies. The gross award is £25,714 (taxed as wages). Under the 90-day maximum for dismissals before 6 April 2026, the same award would have been £12,857.</p>
                   </div>
                 </div>
 
@@ -345,13 +345,13 @@ export default function ProtectiveAwardGuide() {
                   <div className="p-4 bg-paper flex flex-col gap-2">
                     <p className="guide-body">Your gross weekly pay is £1,000, and your employer enters administration without consulting staff.</p>
                     <p className="guide-body">
-                      The tribunal awards 90 days, which you claim from the Insolvency Service. Payments are capped at 8 weeks at{' '}
+                      The tribunal awards 180 days, which you claim from the Insolvency Service. Payments are capped at 8 weeks at{' '}
                       <Link href="/guides/redundancy-pay-cap-2026/" className="underline hover:text-coral">
                         £751 per week
                       </Link>{' '}
                       (GB rate).
                     </p>
-                    <p className="guide-body">You receive £6,008 gross (8 weeks &times; £751). Any remaining balance becomes an unsecured debt.</p>
+                    <p className="guide-body">You receive £6,008 gross (8 weeks &times; £751). The remaining £19,706 becomes an unsecured debt in the insolvency.</p>
                   </div>
                 </div>
               </div>
@@ -459,7 +459,7 @@ export default function ProtectiveAwardGuide() {
                 Calculate your protective award entitlement
               </h2>
               <p className="text-white/70 text-[15px] leading-relaxed mb-6">
-                Check your 90-day gross pay entitlement and compare solvent vs insolvent caps under April 2026 statutory rates.
+                Check your gross pay entitlement (up to 180 days) and compare solvent vs insolvent caps under April 2026 statutory rates.
               </p>
               <div className="flex flex-wrap justify-center gap-3">
                 <Link href="/protective-award-calculator/" className="btn-accent">
@@ -489,7 +489,7 @@ export default function ProtectiveAwardGuide() {
                 {
                   href: '/protective-award-calculator/',
                   title: 'Protective Award Calculator UK',
-                  description: 'Calculate your entitlement of up to 90 days gross pay under TULRCA 1992 s.189.',
+                  description: 'Calculate your entitlement of up to 180 days gross pay under TULRCA 1992 s.189.',
                   tag: 'Calculator',
                 },
                 {
@@ -543,8 +543,8 @@ export default function ProtectiveAwardGuide() {
                   </a>
                 </li>
                 <li>
-                  <a href="https://publications.parliament.uk/pa/bills/cbill/58-01/0011/250011.pdf" target="_blank" rel="noopener noreferrer" className="hover:text-ink underline">
-                    Employment Rights Bill 2024-25 (House of Commons Bill 11)
+                  <a href="https://www.legislation.gov.uk/uksi/2026/323/made" target="_blank" rel="noopener noreferrer" className="hover:text-ink underline">
+                    The Employment Rights Act 2025 (Commencement No. 2 and Transitional and Saving Provisions) (Amendment) Regulations 2026 (SI 2026/323)
                   </a>
                 </li>
               </ol>

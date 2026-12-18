@@ -8,7 +8,7 @@
  */
 
 import { callAI } from '@/lib/ai/gateway';
-import { STATUTORY_RATES_2026_27 } from '@/lib/statutory-rates';
+import { STATUTORY_RATES_2026_27, PROTECTIVE_AWARD_MAX_DAYS } from '@/lib/statutory-rates';
 import {
   evaluateSeoBlastRadius,
   normalizeCanonicalPath,
@@ -519,7 +519,7 @@ Return JSON: { "plainEnglishVerdict": string }
             weeklyCapNI: STATUTORY_RATES_2026_27.weeklyCapNI,
             taxFreeThreshold: STATUTORY_RATES_2026_27.taxFreeLimit,
             unfairDismissalCap: STATUTORY_RATES_2026_27.compensatoryAwardLimitGB,
-            protectiveAwardDays: 90,
+            protectiveAwardDays: PROTECTIVE_AWARD_MAX_DAYS,
           },
           characterBudgets: { titleMin: 50, titleMax: 60, metaMin: 140, metaMax: 155 },
           schemaSpecification: { type: 'WebApplication', primarySubject: input.query, targetFaqQuestion: highAuthFaq.question },
@@ -543,7 +543,7 @@ Return JSON: { "plainEnglishVerdict": string }
             weeklyCapNI: STATUTORY_RATES_2026_27.weeklyCapNI,
             taxFreeThreshold: STATUTORY_RATES_2026_27.taxFreeLimit,
             unfairDismissalCap: STATUTORY_RATES_2026_27.compensatoryAwardLimitGB,
-            protectiveAwardDays: 90,
+            protectiveAwardDays: PROTECTIVE_AWARD_MAX_DAYS,
           },
           characterBudgets: { titleMin: 50, titleMax: 60, metaMin: 140, metaMax: 155 },
           schemaSpecification: { type: 'HowTo', primarySubject: input.query, targetFaqQuestion: highAuthFaq.question },

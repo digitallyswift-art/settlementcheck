@@ -294,7 +294,7 @@ export default function RedundancyCalculatorPage() {
           },
           {
             href: '/protective-award-calculator/',
-            label: 'Protective Award 90-Day Calculator',
+            label: 'Protective Award Calculator (Up to 180 Days)',
           },
           {
             href: '/guides/settlement-agreement-acas-calculations/',

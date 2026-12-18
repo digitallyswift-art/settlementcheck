@@ -349,7 +349,7 @@ export default function PilonTaxTreatmentGuide() {
                     [
                       'Protective Award',
                       'Tax-free up to £30,000 <sup>2</sup>',
-                      'Compensation capped at 90 days <sup>7</sup> (see <a href="/guides/protective-award/" class="underline hover:text-ink">Protective Award Guide</a>)',
+                      'Compensation capped at 180 days (90 days for dismissals before 6 April 2026) <sup>7</sup> (see <a href="/guides/protective-award/" class="underline hover:text-ink">Protective Award Guide</a>)',
                     ],
                     [
                       'Unfair Dismissal Basic Award',

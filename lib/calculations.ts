@@ -27,7 +27,7 @@ export interface VerdictResult {
   effectiveOffer: number;      // total offer package evaluated
   // Collective redundancy (TULRCA 1992 s.189)
   collectiveRedundancy: boolean;
-  protectiveAwardMax: number;   // max 90 days × effective weekly pay - shown separately, never in total
+  protectiveAwardMax: number;   // max 180 days (GB, dismissals from 6 April 2026; NI 90) × weekly pay - shown separately, never in total
   // Jurisdiction
   weeklyCapUsed: number;        // ERA 1996 s.227 (GB £751) / ERO(NI) 1996 (NI £783)
   jurisdiction: 'GB' | 'NI';
@@ -44,7 +44,7 @@ export interface VerdictResult {
   };
 }
 
-import { STATUTORY_RATES, getRatesForDate, VENTO_BANDS_2026_27 } from './statutory-rates';
+import { STATUTORY_RATES, getRatesForDate, VENTO_BANDS_2026_27, getProtectiveAwardMaxDays } from './statutory-rates';
 import {
   calculateTotalIncomeTax,
   getTaxRate,
@@ -241,9 +241,11 @@ export function getVerdict(
 
   // ── Protective award (TULRCA 1992 s.189(4)) ──────────────────
   // Triggered only for collective redundancy (20+ employees).
-  // 90 calendar days = approx 12.86 weeks of actual weekly remuneration.
+  // GB: up to 180 calendar days (approx 25.71 weeks) for dismissals taking effect on or after
+  // 6 April 2026 (ERA 2025 s.30; S.I. 2026/323). This calculator has no dismissal-date input,
+  // so it assumes the current regime; the UI notes the 90-day maximum for earlier dismissals.
   const protectiveAwardMax = isCollectiveRedundancy
-    ? Math.round((salary / 52) * (90 / 7))
+    ? Math.round((salary / 52) * (getProtectiveAwardMaxDays(jurisdiction).maxDays / 7))
     : 0;
 
   // ── Typical range ─────────────────────────────────────────────

@@ -244,7 +244,7 @@ const GUIDES = [
     href: '/guides/protective-award/',
     eyebrow: 'Redundancy',
     title: 'What Is a Protective Award?',
-    description: 'Tribunal compensation of up to 90 days\' gross pay for collective consultation failures. Learn how the calculation works and how to claim in 2026.',
+    description: 'Tribunal compensation of up to 180 days\' gross pay for collective consultation failures since 6 April 2026. Learn how the calculation works and how to claim.',
     readTime: '6 min read',
   },
   {

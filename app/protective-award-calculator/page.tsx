@@ -10,14 +10,14 @@ const STATIC_METADATA: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: 'Protective Award Calculator UK 2026 | SettlementCheck',
   description:
-    'Calculate your protective award under TULRCA 1992 s.189. Up to 90 days gross pay for failure to consult on 20+ redundancies. Free instant UK calculator.',
+    'Calculate your protective award under TULRCA 1992 s.189: up to 180 days gross pay for failure to consult on 20+ redundancies from 6 April 2026. Free UK tool.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/protective-award-calculator/',
   },
   openGraph: {
     title: 'Protective Award Calculator UK 2026 | SettlementCheck',
     description:
-      'Calculate your protective award under TULRCA 1992 s.189. Up to 90 days gross pay for failure to consult on 20+ redundancies. Free instant UK calculator.',
+      'Calculate your protective award under TULRCA 1992 s.189: up to 180 days gross pay for failure to consult on 20+ redundancies from 6 April 2026. Free UK tool.',
     url: 'https://settlementcheck.co.uk/protective-award-calculator/',
     type: 'website',
     locale: 'en_GB',
@@ -27,7 +27,7 @@ const STATIC_METADATA: Metadata = {
     card: 'summary_large_image',
     title: 'Protective Award Calculator UK 2026 | SettlementCheck',
     description:
-      'Calculate your protective award under TULRCA 1992 s.189. Up to 90 days gross pay for failure to consult on 20+ redundancies. Free instant UK calculator.',
+      'Calculate your protective award under TULRCA 1992 s.189: up to 180 days gross pay for failure to consult on 20+ redundancies from 6 April 2026. Free UK tool.',
   },
 }
 
@@ -38,7 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const FAQS = [
   {
     q: 'What is the maximum protective award an Employment Tribunal can make in 2026?',
-    a: 'An Employment Tribunal can award up to 90 days of gross pay per employee under Section 189 of TULRCA 1992. The tribunal assesses the seriousness of the employer’s failure to consult before deciding the number of days.',
+    a: 'For dismissals taking effect on or after 6 April 2026, an Employment Tribunal can award up to 180 days of gross pay per employee under Section 189(4) of TULRCA 1992, as amended by the Employment Rights Act 2025. For dismissals that took effect before 6 April 2026 the maximum is 90 days. The tribunal assesses the seriousness of the employer’s failure to consult before deciding the number of days.',
   },
   {
     q: 'How much will I receive if my employer is insolvent or enters administration?',
@@ -79,9 +79,9 @@ const webAppSchema = {
     availability: 'https://schema.org/InStock',
   },
   description:
-    'Free UK protective award calculator. Estimates up to 90 days gross pay compensation under TULRCA 1992 s.189 for collective redundancy consultation failures. Compares solvent employer uncapped liability vs Insolvency Service 8-week statutory caps (£751/week).',
+    'Free UK protective award calculator. Estimates up to 180 days gross pay compensation under TULRCA 1992 s.189 (90 days for dismissals before 6 April 2026) for collective redundancy consultation failures. Compares solvent employer uncapped liability vs Insolvency Service 8-week statutory caps (£751/week).',
   featureList: [
-    'Instant protective award calculation up to 90 days gross pay',
+    'Instant protective award calculation up to 180 days gross pay',
     'Solvent employer uncapped liability vs Insolvency Service 8-week cap comparison',
     'Statutory weekly cap rates for Great Britain (£751) and Northern Ireland (£783)',
     'Tax treatment breakdown under HMRC EIM02550 and Section 62 of ITEPA 2003',

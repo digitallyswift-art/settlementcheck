@@ -125,13 +125,13 @@ const CALCULATORS: CalculatorCardData[] = [
     id: 'protective-award',
     title: 'Protective Award Calculator',
     href: '/protective-award-calculator/',
-    badge: 'Up to 90 Days Gross Pay',
+    badge: 'Up to 180 Days Gross Pay',
     category: 'redundancy',
     statutoryBasis: 'TULRCA 1992 s.189',
     description:
       'Were you made redundant alongside 20 or more colleagues without the mandatory 30-day or 45-day collective consultation? Calculate your statutory protective award entitlement.',
     outputs: [
-      'Up to 90 days gross actual pay',
+      'Up to 180 days gross actual pay (90 days if dismissed before 6 April 2026)',
       'Uncapped salary calculation (not limited to £751/week)',
       'Payable on top of statutory redundancy and notice',
       'Redundancy Payments Service (RPS) insolvency floor',

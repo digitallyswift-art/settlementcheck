@@ -22,7 +22,7 @@ Target queries are structured into four commercial and intent tiers:
 ### Tier 3 — GEO / AI Overview / Featured Snippet Targets (Zero-Click Answer Defense)
 - `what is the redundancy pay cap 2026` → Direct statutory figure: **£751 per week** (SI 2026/310).
 - `is pilon taxable uk` → Direct answer: **Yes, PILON is fully subject to Income Tax and Class 1 NICs** under ITEPA 2003 s.402D.
-- `what is a protective award` → Up to **90 days' gross pay** under TULRCA 1992 s.189.
+- `what is a protective award` → Up to **180 days' gross pay** under TULRCA 1992 s.189(4) for dismissals from 6 April 2026 (90 days before then).
 - `how long do you have to sign a settlement agreement` → ACAS Code benchmark: **Minimum 10 calendar days**.
 
 ### Tier 4 — Low Competition, High Conversion (Own Outright)

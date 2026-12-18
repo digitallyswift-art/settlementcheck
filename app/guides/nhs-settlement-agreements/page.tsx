@@ -550,7 +550,7 @@ export default function NhsSettlementAgreements() {
                   {
                     href: '/protective-award-calculator/',
                     title: 'Protective Award Calculator UK',
-                    description: 'Calculate compensation up to 90 days gross pay for failure to consult in collective redundancies.',
+                    description: 'Calculate compensation up to 180 days gross pay for failure to consult in collective redundancies.',
                     tag: 'Calculator',
                   },
                   {

@@ -398,7 +398,7 @@ export default function RedundancyVsSettlementGuide() {
                 },
                 {
                   href: '/guides/protective-award/',
-                  title: 'Protective Award Claims (90-Day Rules)',
+                  title: 'Protective Award Claims (180-Day Rules)',
                   description: 'Collective consultation rights when 20 or more redundancies are proposed.',
                   tag: 'Redundancy',
                 },

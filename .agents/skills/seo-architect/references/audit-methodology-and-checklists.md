@@ -10,7 +10,7 @@ Accuracy errors destroy trust and search rankings faster than any technical issu
 - Verify weekly pay cap is **£751 (GB)** and **£783 (NI)** (April 2026, SI 2026/310).
 - Verify unfair dismissal compensatory award cap is **£123,543**.
 - Verify tax-free termination threshold is **£30,000** under ITEPA 2003 s.403.
-- Verify protective award max is **90 days** (TULRCA 1992 s.189), never 180 days.
+- Verify protective award max is **180 days** for GB dismissals taking effect on or after 6 April 2026 (TULRCA 1992 s.189(4) as amended by ERA 2025 s.30; SI 2026/323), and **90 days** only for earlier dismissals or Northern Ireland. Import `PROTECTIVE_AWARD_MAX_DAYS` from `lib/statutory-rates.ts`; never type the figure as a literal.
 - Verify PILON is never described as tax-free (it is fully taxable under s.402D).
 - The Employment Rights Bill became the **Employment Rights Act 2025**, and its provisions commence in stages from April 2026. Flag pages that still call it "the Bill" or describe commenced measures (for example the Fair Work Agency, launched 7 April 2026) as future proposals. For each provision, check its commencement status before describing it as in force.
 

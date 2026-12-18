@@ -1285,6 +1285,44 @@ console.log('\n--- AEO Telemetry Guards (AI referrer + citation classification) 
   );
 }
 
+// Protective award: 180-day maximum from 6 April 2026 (TULRCA 1992 s.189(4); ERA 2025 s.30; S.I. 2026/323)
+console.log('\n--- Protective Award 180-Day Regime (S.I. 2026/323) ---');
+{
+  const { calcProtectiveAward, getVerdict } = await import('../../lib/calculations.ts');
+  const { getProtectiveAwardMaxDays, PROTECTIVE_AWARD_MAX_DAYS } = await import('../../lib/statutory-rates.ts');
+  const salary = 52000; // £1,000/week
+
+  assert(PROTECTIVE_AWARD_MAX_DAYS === 180, 'Protective award GB maximum constant is 180 days');
+  assert(
+    getProtectiveAwardMaxDays('GB', '2026-04-06').maxDays === 180 && getProtectiveAwardMaxDays('GB', '2026-04-05').maxDays === 90,
+    'First dismissal on 6 April 2026 gets 180 days; 5 April 2026 gets 90 days'
+  );
+  assert(getProtectiveAwardMaxDays('NI').maxDays === 90, 'Northern Ireland keeps the 90-day maximum (s.189 extends to E+W+S only)');
+
+  const current = calcProtectiveAward({ salary });
+  assert(
+    current.daysAwarded === 180 && current.maxDaysAvailable === 180 && current.regime === 'post_april_2026' &&
+      current.solventAward === Math.round(1000 * (180 / 7)),
+    'Protective award defaults to the 180-day maximum at uncapped actual pay (£25,714 on £1,000/wk)'
+  );
+  const pre = calcProtectiveAward({ salary, daysAwarded: 180, firstDismissalDate: '2026-03-31' });
+  assert(pre.daysAwarded === 90 && pre.regime === 'pre_april_2026', 'Dismissals before 6 April 2026 are clamped to 90 days');
+  const ni = calcProtectiveAward({ salary, daysAwarded: 180, jurisdiction: 'NI' });
+  assert(ni.daysAwarded === 90 && ni.regime === 'northern_ireland', 'NI protective award is clamped to 90 days');
+  const over = calcProtectiveAward({ salary, daysAwarded: 200 });
+  const under = calcProtectiveAward({ salary, daysAwarded: 0 });
+  assert(over.daysAwarded === 180 && under.daysAwarded === 1, 'Protective award days clamp to the 1-180 range');
+  const insolvent = calcProtectiveAward({ salary, employerStatus: 'insolvent' });
+  assert(
+    insolvent.insolventAward === 751 * 8 && insolvent.maxInsolvencyWeeks === 8,
+    'Insolvency Service payout stays capped at 8 weeks x £751 (ERA 1996 ss.184, 186)'
+  );
+  assert(current.taxFreeAmount === 0, 'Protective award is never within the £30,000 s.403 exemption');
+
+  const verdict = getVerdict(salary, 72, 45, 0, 'redundancy_collective', 'no', 0, 'GB', true);
+  assert(verdict.protectiveAwardMax === Math.round(1000 * (180 / 7)), 'Main calculator protectiveAwardMax uses the 180-day GB maximum');
+}
+
 // Summary Report
 console.log('\n====================================================');
 console.log(` Eval Results: ${passedTests}/${totalTests} Passed (${Math.round((passedTests / totalTests) * 100)}%)`);

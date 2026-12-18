@@ -67,7 +67,7 @@ const CALCULATOR_GROUPS = [
       {
         href: '/protective-award-calculator/',
         label: 'Protective Award Calculator',
-        sub: 'Up to 90 days gross pay for failure to consult',
+        sub: 'Up to 180 days gross pay for failure to consult',
       },
       {
         href: '/tribunal-backlog-tracker/',
@@ -101,7 +101,7 @@ const GUIDES_LINKS = [
   {
     href: '/guides/protective-award/',
     label: 'Protective Award Redundancy Claims',
-    sub: 'Up to 90 days gross pay for failure to consult',
+    sub: 'Up to 180 days gross pay for failure to consult',
   },
   {
     href: '/guides/compromise-agreement-calculator-uk/',

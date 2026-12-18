@@ -5,7 +5,7 @@
  */
 
 import { callAI } from '@/lib/ai/gateway';
-import { STATUTORY_RATES_2026_27 } from '@/lib/statutory-rates';
+import { STATUTORY_RATES_2026_27, PROTECTIVE_AWARD_MAX_DAYS } from '@/lib/statutory-rates';
 import { classifyStatutoryRequirementCategory } from '../guardrails/sra-boundary-guard';
 import { SERP_PIXEL_BUDGETS } from '../tools/serp-pixel-calculator';
 import { readLivePage } from '../tools/live-page-reader';
@@ -37,7 +37,7 @@ export class SeoArchitectAgent {
     '/unfair-dismissal-calculator/': 'Unfair Dismissal Compensation Calculator UK (2026)',
     '/constructive-dismissal-calculator/': 'Constructive Dismissal Payout Calculator UK (2026)',
     '/settlement-agreement-tax-calculator/': 'Settlement Agreement Tax Calculator (£30,000 Exemption)',
-    '/protective-award-calculator/': 'Protective Award Calculator UK (90 Days Gross Pay)',
+    '/protective-award-calculator/': 'Protective Award Calculator UK (Up to 180 Days Pay)',
     '/pip-settlement-calculator/': 'PIP Settlement Agreement Calculator UK',
     '/settlement-agreement-review/': 'Settlement Agreement Checker UK (2026)',
     '/guides/compromise-agreement-calculator-uk/': 'Compromise Agreement Calculator UK (2026 Statutory Guide)',
@@ -327,7 +327,7 @@ export class SeoArchitectAgent {
       weeklyCapNI: STATUTORY_RATES_2026_27.weeklyCapNI, // £783
       taxFreeThreshold: STATUTORY_RATES_2026_27.taxFreeLimit, // £30,000
       unfairDismissalCap: STATUTORY_RATES_2026_27.compensatoryAwardLimitGB, // £123,543
-      protectiveAwardDays: 90, // TULRCA 1992 s.189
+      protectiveAwardDays: PROTECTIVE_AWARD_MAX_DAYS, // TULRCA 1992 s.189(4) as amended from 6 April 2026
     };
 
     const livePage = context.livePageSnapshot ?? readLivePage(destinationRoute);

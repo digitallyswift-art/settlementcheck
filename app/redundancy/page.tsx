@@ -58,7 +58,7 @@ const FAQS: FaqItem[] = [
   },
   {
     q: 'What is collective redundancy consultation under TULRCA 1992?',
-    a: 'Under Section 188 of the Trade Union and Labour Relations (Consolidation) Act 1992, where an employer proposes to make 20 or more employees redundant at one establishment within a 90-day period, they must consult with recognized trade unions or elected employee representatives. Consultation must begin at least 30 days before the first dismissal takes effect (or 45 days if 100+ redundancies). Failure to consult properly can result in an Employment Tribunal protective award of up to 90 days gross pay per employee.',
+    a: 'Under Section 188 of the Trade Union and Labour Relations (Consolidation) Act 1992, where an employer proposes to make 20 or more employees redundant at one establishment within a 90-day period, they must consult with recognized trade unions or elected employee representatives. Consultation must begin at least 30 days before the first dismissal takes effect (or 45 days if 100+ redundancies). Failure to consult properly can result in an Employment Tribunal protective award of up to 180 days gross pay per employee for dismissals taking effect on or after 6 April 2026 (90 days for earlier dismissals).',
   },
   {
     q: 'Can an employer include a gagging clause regarding whistleblowing?',
@@ -375,7 +375,7 @@ export default function RedundancySectorHubPage() {
                 className="p-3 bg-paper rounded-lg border border-rule text-ink hover:text-coral transition-colors"
               >
                 <span className="font-semibold block">Protective Award Calculator</span>
-                <span className="text-muted text-[11px]">Up to 90 days pay for consultation breach</span>
+                <span className="text-muted text-[11px]">Up to 180 days pay for consultation breach</span>
               </Link>
               <Link
                 href="/guides/protective-award/"

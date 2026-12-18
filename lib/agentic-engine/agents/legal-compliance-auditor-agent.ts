@@ -8,13 +8,13 @@
  * - ITEPA 2003 s.403 (£30,000 tax-free termination exemption threshold)
  * - ITEPA 2003 s.402D (PILON taxable earnings under PENP)
  * - ERA 1996 s.124 (£123,543 unfair dismissal compensatory cap)
- * - TULRCA 1992 s.189 (90 days maximum protective award)
+ * - TULRCA 1992 s.189(4) (180 days maximum protective award for GB dismissals from 6 April 2026; 90 days before then and in NI)
  * - Equality Act 2010 Vento bands (2026/27 bands: Lower £1,300-£12,600, Middle £12,600-£37,700, Upper £37,700-£62,900)
  * - ACAS Code of Practice 4 (10 calendar days minimum offer consideration benchmark)
  * - SRA Regulatory Boundaries under Legal Services Act 2007 (No unauthorized practice of law)
  */
 
-import { STATUTORY_RATES_2026_27 } from '@/lib/statutory-rates';
+import { STATUTORY_RATES_2026_27, PROTECTIVE_AWARD_MAX_DAYS } from '@/lib/statutory-rates';
 import { sanitizeAdvicePhrasing, auditRegulatoryAndAdversarialTraps } from '../guardrails/sra-boundary-guard';
 import { auditClaimsAndSubstantiation } from '../guardrails/cap-code-claims-guard';
 import { StatutoryAuditVerdict, ConversionCopyPackage, SeoTechnicalBrief } from '../types';
@@ -29,8 +29,8 @@ export class LegalComplianceAuditorAgent {
   ];
 
   public static readonly PROHIBITED_LEGAL_PHRASES = [
-    'employment rights act 2025', // Unenacted / incorrect year reference
-    '180 days',                   // Erroneous protective award figure; statutory max is 90 days
+    'employment rights bill 2024-25', // Stale: the Bill became the Employment Rights Act 2025 (Royal Assent 18 Dec 2025)
+    'maximum protective award is 90 days', // Stale since 6 April 2026: GB maximum is 180 days (S.I. 2026/323)
     'pilon is tax-free',          // Contradicts ITEPA 2003 s.402D PENP
     'we recommend seeking legal advice', // Deflective hedging
     'it depends on your circumstances',  // Uninformative evasion
@@ -144,7 +144,7 @@ export class LegalComplianceAuditorAgent {
         weeklyCapNI: STATUTORY_RATES_2026_27.weeklyCapNI,
         taxFreeThreshold: expectedTaxFree,
         unfairDismissalCap: expectedCompensatory,
-        protectiveAwardDays: 90,
+        protectiveAwardDays: PROTECTIVE_AWARD_MAX_DAYS,
       },
       sraBoundaryPassed: sraPassed,
       issues,

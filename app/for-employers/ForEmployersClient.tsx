@@ -135,7 +135,7 @@ ${companyName}`
     },
     {
       q: 'What are the statutory collective redundancy thresholds under TULRCA 1992?',
-      a: 'Under Section 188 of the Trade Union and Labour Relations (Consolidation) Act 1992, employers proposing 20 to 99 redundancies at one establishment must consult employee representatives for at least 30 days and file Form HR1. For 100 or more redundancies, the minimum consultation period is 45 days. Failure to comply exposes the employer to protective awards of up to 90 days gross pay per employee.',
+      a: 'Under Section 188 of the Trade Union and Labour Relations (Consolidation) Act 1992, employers proposing 20 to 99 redundancies at one establishment must consult employee representatives for at least 30 days and file Form HR1. For 100 or more redundancies, the minimum consultation period is 45 days. Failure to comply exposes the employer to protective awards of up to 180 days gross pay per employee for dismissals taking effect on or after 6 April 2026 (90 days for earlier dismissals).',
     },
     {
       q: 'What employer National Insurance applies to settlement termination payments?',
@@ -511,7 +511,7 @@ ${companyName}`
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted">Non-compliance Risk:</span>
-                        <strong className="text-coral">Up to 90 days gross pay protective award</strong>
+                        <strong className="text-coral">Up to 180 days gross pay protective award</strong>
                       </div>
                     </div>
                   </div>

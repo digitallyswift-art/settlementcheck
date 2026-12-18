@@ -83,7 +83,7 @@ const sitemapData: SitemapCategory[] = [
       {
         title: 'Protective Award Calculator',
         href: '/protective-award-calculator/',
-        description: 'Calculate your entitlement of up to 90 days gross pay for collective redundancy consultation failure under TULRCA 1992 s.189.',
+        description: 'Calculate your entitlement of up to 180 days gross pay for collective redundancy consultation failure under TULRCA 1992 s.189.',
         badge: 'New Tool',
       },
       {
@@ -338,7 +338,7 @@ const sitemapData: SitemapCategory[] = [
       {
         title: 'Protective Awards & Collective Consultation Failure',
         href: '/guides/protective-award/',
-        description: 'How to claim up to 90 days gross pay when 20+ redundancies occur without consultation.',
+        description: 'How to claim up to 180 days gross pay when 20+ redundancies occur without consultation.',
       },
       {
         title: 'Average Employment Tribunal Awards UK (MoJ Tables)',
