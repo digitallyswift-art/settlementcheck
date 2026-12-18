@@ -500,7 +500,7 @@ export default function RedundancyPayCapGuide() {
                 <span className="w-7 h-7 rounded-full bg-ink text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">4</span>
                 <div>
                   <p className="text-[15px] font-semibold text-ink mb-1">Understand employment tribunal time limits</p>
-                  <p className="sc-body">If a shortfall remains unresolved, claims in the <Link href="/guides/settlement-agreement-vs-tribunal-claim/" className="underline hover:text-ink">Employment Tribunal</Link> are subject to strict statutory deadlines (typically 3 months minus 1 day for unlawful deduction of wages, or 6 months for statutory redundancy pay).</p>
+                  <p className="sc-body">If a shortfall remains unresolved, claims in the <Link href="/guides/settlement-agreement-vs-tribunal-claim/" className="underline hover:text-ink">Employment Tribunal</Link> are subject to strict statutory deadlines (typically 6 months less 1 day for unlawful deduction of wages where the deduction was on or after 1 October 2026, 3 months less 1 day if earlier, or 6 months for statutory redundancy pay).</p>
                 </div>
               </li>
             </ol>

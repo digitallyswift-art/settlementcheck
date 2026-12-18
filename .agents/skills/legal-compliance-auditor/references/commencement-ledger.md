@@ -25,9 +25,12 @@ This ledger records what is in force, when it started, and the primary source. *
 | Collective redundancy threshold counted organisation-wide (not per establishment) | **Not in force** | Expected Apr 2027 | n/a | Acas ERA 2025 page (updated 18 Dec 2026) | 2026-12-18 |
 | Insolvency Service protective award payout: max 8 weeks at the weekly cap | Unchanged | n/a | GB £751/wk | ERA 1996 ss.184(1)(a), 184(2)(d), 186 (no ERA 2025 change to the 8 weeks) | 2026-12-18 |
 | Weekly pay cap £751 (GB) / £783 (NI) | In force | 6 Apr 2026 | n/a | SI 2026/310 (GB); SR 2026/57 (NI) | 2026-12-18 |
-| **TULRCA s.189(5) time limits amended** | **UNVERIFIED** | 1 Oct 2026 (per annotation) | Likely the ERA 2025 change from 3 to 6 months | SI 2026/954 (annotation only; text not yet checked) | Pending |
+| **Tribunal time limits 3 → 6 months** | In force | 1 Oct 2026 | Cases whose **relevant date** is on or after 1 Oct 2026. Earlier relevant dates keep 3 months (SI 2026/954 reg 4(1)). Relevant date: unfair dismissal = effective date of termination; protective award = date the last dismissal took effect; unlawful deductions = date of the payment (or last in a series); discrimination and detriment = date of the act (or last in a series). Extent E+W+S | ERA 2025 s.152 & Sch 12; **SI 2026/954** reg 3–4. Verified wording: ERA 1996 s.111(2) "six months"; EqA 2010 s.123(1)(a) "6 months"; ERA s.23(2) and s.48(3) "six months"; TULRCA s.189(5) "six months" | 2026-12-18 |
+| ACAS early conciliation clock-stop and extension (ERA 1996 s.207B) | Unchanged | n/a | Still pauses the clock from Day A to Day B, with at least 1 month after Day B. TULRCA s.292A and EqA s.140B are the equivalents (not re-checked) | legislation.gov.uk s.207B (no 2026 amendment) | 2026-12-18 |
 
-> **Open item:** the s.189(5) row is unverified. Until it is checked, treat every "3 months minus 1 day" claim as suspect, especially on protective award, time limit and ACAS timeline pages, and do not add new ones.
+> **Writing rule for time limits:** never state "3 months minus 1 day" as the current rule. Write: "6 months less 1 day from [the relevant date], where it falls on or after 1 October 2026 (3 months less 1 day if it was earlier), plus any extension from ACAS early conciliation". Northern Ireland has separate legislation and has not been checked here.
+
+> **Code:** compute limitation dates only with `getTribunalTimeLimitMonths` and `calculateTribunalDeadline` (`lib/statutory-rates.ts`). Lead triage (`lib/leads/triage-contract.ts`) and the ACAS timeline calculator use them. **Month-end dates are unverified:** where the matching date does not exist (31 Aug + 3 months), the helper takes the month's last day and still subtracts 1 day (29 Nov), the earlier and cautious reading. Do not present month-end examples as settled law.
 
 ## How to use this ledger
 

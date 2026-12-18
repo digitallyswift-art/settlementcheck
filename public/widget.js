@@ -432,7 +432,7 @@
           `).join('')}
         </div>
         <div class="collective-box" id="collective-note" style="${isCollective ? 'display: block;' : 'display: none;'}">
-          You may be entitled to a Protective Award of up to 90 days pay if your employer failed to consult properly. We will show this in your results.
+          You may be entitled to a Protective Award of up to 180 days pay if your employer failed to consult properly (90 days if dismissals took effect before 6 April 2026). We will show this in your results.
         </div>
         <span class="error-message" id="reason-error" style="margin-bottom: 15px;">Please select a reason to continue.</span>
         <div class="actions-row" style="margin-top: 0;">

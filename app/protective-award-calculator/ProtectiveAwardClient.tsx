@@ -35,7 +35,7 @@ const FAQS = [
   },
   {
     q: 'What is the strict time limit for claiming a protective award?',
-    a: 'You must initiate ACAS Early Conciliation within 3 months minus 1 day from the date your dismissal took effect. If you miss this statutory deadline, the Employment Tribunal will almost certainly reject your claim.',
+    a: 'For dismissals taking effect on or after 1 October 2026, you must start ACAS Early Conciliation within 6 months less 1 day from the date the last of the dismissals took effect (TULRCA 1992 s.189(5), as amended by the Employment Rights Act 2025). If that date was before 1 October 2026, the old limit of 3 months less 1 day applies. If you miss the deadline, the Employment Tribunal will almost certainly reject your claim.',
   },
   {
     q: 'Can I claim a protective award if I sign a settlement agreement?',
@@ -447,9 +447,9 @@ export default function ProtectiveAwardClient() {
                     !
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-ink mb-1">Strict 3-Month Tribunal Deadline</h3>
+                    <h3 className="text-sm font-bold text-ink mb-1">Strict Tribunal Deadline</h3>
                     <p className="text-body text-muted leading-relaxed">
-                      You must start ACAS Early Conciliation within <strong>3 months minus 1 day</strong> from your date of dismissal. Missing this window means you lose the right to claim a protective award.
+                      You must start ACAS Early Conciliation within <strong>6 months less 1 day</strong> from the date the last dismissal took effect (<strong>3 months less 1 day</strong> if that was before 1 October 2026). Missing this window means you lose the right to claim a protective award.
                     </p>
                   </div>
                 </div>

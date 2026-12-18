@@ -3,29 +3,13 @@
 import React, { useState, useId, useMemo } from 'react'
 import Link from 'next/link'
 import MandatoryLegalDisclaimers from '@/components/MandatoryLegalDisclaimers'
+import { calculateTribunalDeadline } from '@/lib/statutory-rates'
 
 export interface AcasTimelineState {
   offerDate: string
   employerDays: number
   edtDate: string
   employerContact: string
-}
-
-function calculatePrimaryLimitationDate(edtDateInput: Date): Date {
-  const year = edtDateInput.getFullYear()
-  const month = edtDateInput.getMonth() // 0-indexed
-  const day = edtDateInput.getDate()
-
-  const targetYear = month + 3 > 11 ? year + 1 : year
-  const targetMonth = (month + 3) % 12
-
-  if (day === 1) {
-    return new Date(targetYear, targetMonth, 0)
-  } else {
-    const daysInTargetMonth = new Date(targetYear, targetMonth + 1, 0).getDate()
-    const targetDay = Math.min(day - 1, daysInTargetMonth)
-    return new Date(targetYear, targetMonth, targetDay)
-  }
 }
 
 function formatDate(d: Date): string {
@@ -80,11 +64,14 @@ export default function AcasStatutoryTimelineClient() {
     return d
   }, [parsedOfferDate, parsedEmployerDays, isValidOfferDate])
 
-  // Primary limitation date under s.111(2) ERA 1996 (3 months less 1 day from EDT)
-  const primaryLimitationDate = useMemo(() => {
-    if (!isValidEdtDate) return new Date()
-    return calculatePrimaryLimitationDate(parsedEdtDate)
-  }, [parsedEdtDate, isValidEdtDate])
+  // Primary limitation date under s.111(2) ERA 1996: 6 months less 1 day from the EDT
+  // where the EDT is on or after 1 October 2026, 3 months less 1 day if earlier
+  // (ERA 2025 Sch 12; S.I. 2026/954 regs 3 and 4). Excludes ACAS early conciliation extensions.
+  const limitation = useMemo(() => (isValidEdtDate ? calculateTribunalDeadline(edtDate) : null), [edtDate, isValidEdtDate])
+  const primaryLimitationDate = limitation ? limitation.deadline : new Date()
+  const limitationRuleLabel = limitation
+    ? `${limitation.months} months less 1 day`
+    : '6 months less 1 day'
 
   // Days remaining calculations
   const today = useMemo(() => new Date(), [])
@@ -115,7 +102,7 @@ export default function AcasStatutoryTimelineClient() {
    - Employer Response Deadline: ${isValidOfferDate ? formatDate(employerDeadlineDate) : `${parsedEmployerDays} days`} (${parsedEmployerDays} calendar days given)
    - ACAS Code 4 (Para 12) Guidance Date: ${isValidOfferDate ? formatDate(acasBenchmarkDate) : '10 calendar days'}
    - Effective Date of Termination (EDT): ${isValidEdtDate ? formatDate(parsedEdtDate) : edtDate}
-   - Primary Tribunal Limitation Date (s.111(2) ERA 1996): ${isValidEdtDate ? formatDate(primaryLimitationDate) : '3 months less 1 day'}
+   - Primary Tribunal Limitation Date (s.111(2) ERA 1996, ${limitationRuleLabel} from EDT, before any ACAS early conciliation extension): ${isValidEdtDate ? formatDate(primaryLimitationDate) : limitationRuleLabel}
 
 2. Matters for Solicitor Consultation:
    - Consideration Period: Review whether the ${parsedEmployerDays}-day employer deadline complies with ACAS Code 4 (minimum 10 calendar days guideline).
@@ -137,6 +124,7 @@ Important Contract & Privilege Notice: Putting forward unreviewed counter-propos
     parsedEdtDate,
     edtDate,
     primaryLimitationDate,
+    limitationRuleLabel,
   ])
 
   const handleCopyAgenda = async () => {
@@ -327,10 +315,10 @@ Important Contract & Privilege Notice: Putting forward unreviewed counter-propos
 
           <div className="bg-paper p-4 rounded-xl border border-rule space-y-1">
             <span className="text-[11px] uppercase tracking-wider text-crimson font-medium block">
-              4. Primary Limitation (s.111)
+              4. Primary Limitation (s.111, {limitationRuleLabel})
             </span>
             <span className="text-lg font-serif font-bold text-crimson block">
-              {isValidEdtDate ? formatDate(primaryLimitationDate) : '3 months less 1 day'}
+              {isValidEdtDate ? formatDate(primaryLimitationDate) : limitationRuleLabel}
             </span>
             <span className="text-xs text-muted block font-mono">
               {daysUntilLimitation > 0
@@ -362,12 +350,12 @@ Important Contract & Privilege Notice: Putting forward unreviewed counter-propos
               <span>Day 0 (Received)</span>
               <span className="text-coral font-semibold">Day {parsedEmployerDays} (Employer)</span>
               <span className="text-[#0B1F3A] font-semibold">Day 10 (ACAS Guideline)</span>
-              <span className="text-crimson font-semibold">3 Months - 1 Day (Tribunal Limit)</span>
+              <span className="text-crimson font-semibold">{limitationRuleLabel} (Tribunal Limit)</span>
             </div>
           </div>
 
           <div className="p-3 bg-card rounded-lg border border-rule text-xs text-muted leading-relaxed">
-            <strong className="text-ink">Crucial Limitation Warning:</strong> Settlement negotiations or internal company grievances do not pause or stop the statutory 3-month-less-1-day limitation clock under Section 111(2) ERA 1996. You must contact ACAS to initiate Early Conciliation before the limitation date expires to prevent your claims from being permanently time-barred.
+            <strong className="text-ink">Crucial Limitation Warning:</strong> Settlement negotiations or internal company grievances do not pause or stop the limitation clock under Section 111(2) ERA 1996. Since 1 October 2026 the limit is 6 months less 1 day from your EDT (3 months less 1 day if your EDT was before then), plus any extension from ACAS early conciliation. You must contact ACAS to initiate Early Conciliation before the limitation date expires to prevent your claims from being permanently time-barred.
           </div>
         </div>
 

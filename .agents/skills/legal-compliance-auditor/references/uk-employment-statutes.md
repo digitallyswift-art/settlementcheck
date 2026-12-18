@@ -5,6 +5,8 @@
 ### Employment Rights Act 1996 (ERA 1996)
 - **Section 86**: Statutory minimum notice periods (1 week after 1 month of service; 1 week per complete year of continuous service from 2 to 12 years, capped at 12 weeks).
 - **Section 111A**: Confidentiality of pre-termination negotiations. Applies strictly to ordinary unfair dismissal claims under s.94 ERA 1996. Does **not** apply to automatic unfair dismissal (e.g. whistleblowing under s.103A, maternity/pregnancy under s.99), discrimination under the Equality Act 2010, breach of contract, or where anything is said or done that constitutes "improper behaviour" (subsection 111A(4)).
+- **Sections 111(2), 23(2), 48(3)**: Primary tribunal time limits for unfair dismissal (from the effective date of termination), unlawful deductions (from the date of payment, or the last in a series) and detriment (from the act, or the last in a series). **6 months less 1 day** where the relevant date is on or after 1 October 2026 (ERA 2025 s.152, Sch 12; SI 2026/954 reg 3). Relevant dates before 1 October 2026 keep **3 months less 1 day** (SI 2026/954 reg 4(1)). Verified on legislation.gov.uk 18 Dec 2026. Use `getTribunalTimeLimitMonths` / `calculateTribunalDeadline` in `lib/statutory-rates.ts`; never type the months as a literal in logic.
+- **Section 207B**: ACAS early conciliation extends the time limit (clock stops Day A to Day B, and at least one month after Day B). Unchanged by ERA 2025.
 - **Section 124(1ZA)**: Unfair dismissal compensatory award cap (lower of £123,543 or 52 weeks' gross pay from 6 April 2026).
 - **Section 141**: Renewal of contract or re-engagement. An employee who unreasonably refuses an offer of suitable alternative employment forfeits the right to a statutory redundancy payment.
 - **Section 162**: Statutory redundancy pay formula (0.5 weeks' pay per year under age 22; 1.0 weeks' pay per year aged 22-40; 1.5 weeks' pay per year aged 41+, capped at 20 years' service and £751/week in Great Britain).
@@ -19,7 +21,10 @@
 ### Trade Union and Labour Relations (Consolidation) Act 1992 (TULRCA 1992)
 - **Section 188**: Collective consultation where 20 or more redundancies are proposed at one establishment within 90 days. Consultation starts at least 30 days before the first dismissal (20 to 99) or 45 days (100+). The organisation-wide threshold under the Employment Rights Act 2025 is **not yet in force** (expected April 2027).
 - **Section 189(4)**: Protective award maximum of **180 days** for dismissals taking effect on or after 6 April 2026 (ERA 2025 ss.30(2), 159(3); SI 2026/323). Earlier dismissals: 90 days. Extent is E+W+S, so Northern Ireland is not covered. Where an exercise straddles 6 April 2026 the law is unsettled. Uncapped actual pay; taxed as earnings (ITEPA 2003 s.62), so the s.403 £30,000 exemption does not apply.
-- **Section 189(5)**: Time limits. Amended 1 October 2026 by SI 2026/954. **Unverified: check the current text before stating any time limit** (see the Commencement Ledger).
+- **Section 189(5)**: Time limit for a protective award complaint: **6 months less 1 day** from the date the last of the dismissals took effect, where that date is on or after 1 October 2026; 3 months less 1 day if earlier (ERA 2025 Sch 12; SI 2026/954 regs 3-4). Verified 18 Dec 2026.
+
+### Equality Act 2010
+- **Section 123(1)(a)**: Discrimination claims: **6 months** less 1 day from the act complained of, where that date is on or after 1 October 2026 (3 months if earlier; SI 2026/954). Verified 18 Dec 2026. Tribunals may still extend on just and equitable grounds (s.123(1)(b)).
 
 ### Employment Rights Act 1996: Insolvency (Part XII)
 - **Sections 184(1)(a), 184(2)(d) & 186**: When the employer is insolvent, the Insolvency Service pays a protective award as arrears of pay, limited to **8 weeks** at the weekly cap (£751 GB from 6 April 2026). Any balance is an unsecured debt.

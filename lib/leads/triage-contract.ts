@@ -4,10 +4,13 @@
  * Implements deterministic qualification criteria for SRA-regulated employment solicitors:
  * 1. Continuous Service Tenure: Section 108 Employment Rights Act 1996 (2-year threshold)
  * 2. Statutory Legal Fee Contribution: Section 203(3) ERA 1996 (£350 - £750 + VAT benchmark)
- * 3. Limitation Period & Acas Early Conciliation: Section 111(2) ERA 1996 (3 months minus 1 day)
+ * 3. Limitation Period & Acas Early Conciliation: Section 111(2) ERA 1996 (6 months less 1 day from a
+ *    termination on or after 1 October 2026, 3 months less 1 day if earlier; S.I. 2026/954)
  * 4. Document Readiness & Negotiation Stage Triage
  * 5. Structured CRM Ingestion Payloads (Clio & LEAP schemas)
  */
+
+import { calculateTribunalDeadline } from '../statutory-rates'
 
 export type TenureClassification = 'UNDER_2_YEARS' | 'QUALIFIED_2_PLUS_YEARS'
 
@@ -18,9 +21,9 @@ export type LegalFeeStatus =
   | 'UNSPECIFIED'      // Fee term not yet discussed
 
 export type LimitationRisk =
-  | 'URGENT_UNDER_30_DAYS' // Event / termination > 60 days ago; immediate Acas notification required
-  | 'STANDARD'             // Within normal 3-month statutory window
-  | 'OUT_OF_TIME_RISK'     // > 3 months since event; requires "not reasonably practicable" justification
+  | 'URGENT_UNDER_30_DAYS' // 30 days or fewer left before the primary limitation date; immediate Acas notification required
+  | 'STANDARD'             // More than 30 days left within the primary limitation period
+  | 'OUT_OF_TIME_RISK'     // Primary limitation date passed (before any Acas extension); needs urgent review
   | 'ACTIVE_EMPLOYMENT'    // Still employed; limitation clock has not commenced
 
 export type DocumentReadiness =
@@ -55,6 +58,8 @@ export interface SraLeadTriageInput {
   isStillEmployed?: boolean
   assignedVariant?: string | null
   sourceUrl?: string | null
+  /** Evaluation date for the limitation check; defaults to now. Used by tests. */
+  asOf?: Date | string | null
 }
 
 export interface SraTriageDossier {
@@ -101,7 +106,7 @@ export interface SraTriageDossier {
  */
 export function evaluateSraLeadTriage(input: SraLeadTriageInput): SraTriageDossier {
   const triageId = `SRA-TRG-${Date.now().toString(36).toUpperCase()}`
-  const now = new Date()
+  const now = input.asOf ? new Date(input.asOf) : new Date()
 
   // 1. Employment & Tenure Evaluation
   const monthsService = Math.max(0, input.monthsService ?? 0)
@@ -132,21 +137,28 @@ export function evaluateSraLeadTriage(input: SraLeadTriageInput): SraTriageDossi
 
   // 3. Limitation Timetable & Acas Conciliation
   let limitationRisk: LimitationRisk = isStillEmployed ? 'ACTIVE_EMPLOYMENT' : 'STANDARD'
-  let statutoryDeadlineNotice = 'Employment active: statutory 3-month limitation clock has not yet commenced.'
+  let statutoryDeadlineNotice =
+    input.isStillEmployed === true
+      ? 'Employment active: the statutory limitation clock (6 months less 1 day from termination) has not yet started.'
+      : 'Employment status and termination date not captured: confirm with the client. The primary limitation date is 6 months less 1 day from a termination on or after 1 October 2026 (3 months less 1 day if earlier).'
 
   if (!isStillEmployed && input.terminationDate) {
-    const termDate = new Date(input.terminationDate)
-    if (!isNaN(termDate.getTime())) {
-      const daysSinceTermination = Math.floor((now.getTime() - termDate.getTime()) / (1000 * 60 * 60 * 24))
-      if (daysSinceTermination > 90) {
+    const limit = calculateTribunalDeadline(input.terminationDate)
+    if (limit) {
+      const dayMs = 1000 * 60 * 60 * 24
+      const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      const daysLeft = Math.round((limit.deadline.getTime() - todayLocal.getTime()) / dayMs)
+      const deadlineText = limit.deadline.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+      const ruleText = `${limit.months} months less 1 day${limit.regime === 'three_months_transitional' ? ', as termination was before 1 October 2026' : ''}`
+      if (daysLeft < 0) {
         limitationRisk = 'OUT_OF_TIME_RISK'
-        statutoryDeadlineNotice = 'Over 90 days elapsed since termination date. Urgent solicitor review required for limitation grounds.'
-      } else if (daysSinceTermination >= 60) {
+        statutoryDeadlineNotice = `Primary limitation date passed on ${deadlineText} (${ruleText}), before any Acas early conciliation extension. Check whether Acas was contacted in time; urgent solicitor review required.`
+      } else if (daysLeft <= 30) {
         limitationRisk = 'URGENT_UNDER_30_DAYS'
-        statutoryDeadlineNotice = 'Under 30 days remaining in statutory 3-month limitation window. Immediate Acas Early Conciliation notification recommended.'
+        statutoryDeadlineNotice = `${daysLeft} days left before the primary limitation date of ${deadlineText} (${ruleText}). Immediate Acas early conciliation notification recommended.`
       } else {
         limitationRisk = 'STANDARD'
-        statutoryDeadlineNotice = `Termination occurred ${daysSinceTermination} days ago. Within standard 3-month limitation window.`
+        statutoryDeadlineNotice = `${daysLeft} days left before the primary limitation date of ${deadlineText} (${ruleText}).`
       }
     }
   }

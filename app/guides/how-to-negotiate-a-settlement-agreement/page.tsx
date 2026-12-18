@@ -512,7 +512,7 @@ export default function HowToNegotiateGuide() {
                 {
                   href: '/guides/acas-statutory-timeline/',
                   title: 'ACAS Statutory Timeline & 10-Day Rule',
-                  description: 'Check ACAS Code 4 10-calendar-day guidance and 3-month tribunal limitation deadlines.',
+                  description: 'Check ACAS Code 4 10-calendar-day guidance and 6-month tribunal limitation deadlines.',
                   tag: 'Deadlines',
                 },
                 {

@@ -52,7 +52,7 @@ Your job is to catch subtle legal traps, SRA/CMA compliance issues, thin/generic
 CHECK THESE 5 ADVERSARIAL TRAPS:
 1. Tax/PENP Trap: Never claim notice pay or PILON is tax-free under the £30,000 exemption (s.402D ITEPA 2003 taxes PENP).
 2. Legal Fee Trap: Never claim employers are legally required to pay solicitor fees (s.203(3) ERA 1996 mandates advice, not employer funding).
-3. Tribunal Deadline Trap: Never imply settlement negotiations pause the 3-month minus 1 day Employment Tribunal time limit (only ACAS Early Conciliation pauses it).
+3. Tribunal Deadline Trap: Never imply settlement negotiations pause the Employment Tribunal time limit (6 months less 1 day from a relevant date on or after 1 October 2026, 3 months less 1 day if earlier; only ACAS Early Conciliation pauses it). Flag any copy stating a flat 3-month limit without that date qualifier.
 4. Section 111A Scope Trap: Never claim s.111A covers discrimination, whistleblowing, or automatically unfair dismissal.
 5. Zero-Fabrication Trap (EBIAP): Reject any invented percentage, survey, or guaranteed payout claim.
 

@@ -10,16 +10,16 @@ import { safeJsonLdStringify } from '@/lib/seo/safe-json-ld'
 
 const STATIC_METADATA: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
-  title: 'Settlement Agreement Time Limits: 3-Month Rule (2026)',
+  title: 'Settlement Agreement Time Limits: 6-Month Rule (2026)',
   description:
-    'Understand settlement agreement time limits, the ACAS 10-day consideration rule, and why negotiations do not pause the 3-month tribunal deadline.',
+    'Understand settlement agreement time limits, the ACAS 10-day consideration rule, and why talks do not pause the 6-month tribunal deadline (from 1 Oct 2026).',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/guides/settlement-agreement-time-limits/',
   },
   openGraph: {
-    title: 'Settlement Agreement Time Limits: 3-Month Rule (2026)',
+    title: 'Settlement Agreement Time Limits: 6-Month Rule (2026)',
     description:
-      'Understand settlement agreement time limits, the ACAS 10-day consideration rule, and why negotiations do not pause the 3-month tribunal deadline.',
+      'Understand settlement agreement time limits, the ACAS 10-day consideration rule, and why talks do not pause the 6-month tribunal deadline (from 1 Oct 2026).',
     url: 'https://settlementcheck.co.uk/guides/settlement-agreement-time-limits/',
     type: 'article',
     locale: 'en_GB',
@@ -27,9 +27,9 @@ const STATIC_METADATA: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Settlement Agreement Time Limits: 3-Month Rule (2026)',
+    title: 'Settlement Agreement Time Limits: 6-Month Rule (2026)',
     description:
-      'Understand settlement agreement time limits, the ACAS 10-day consideration rule, and why negotiations do not pause the 3-month tribunal deadline.',
+      'Understand settlement agreement time limits, the ACAS 10-day consideration rule, and why talks do not pause the 6-month tribunal deadline (from 1 Oct 2026).',
   },
 }
 
@@ -40,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const FAQS = [
   {
     q: 'Does negotiating a settlement agreement pause the employment tribunal deadline?',
-    a: 'No. Settlement discussions do not pause the employment tribunal deadline. Under Section 111(2) ERA 1996, you have three months minus one day to act. Only starting ACAS Early Conciliation pauses this statutory limitation clock.',
+    a: 'No. Settlement discussions do not pause the employment tribunal deadline. Under Section 111(2) ERA 1996, you have 6 months less 1 day from a termination on or after 1 October 2026 (3 months less 1 day if your employment ended before then). Only starting ACAS Early Conciliation pauses this statutory limitation clock.',
   },
   {
     q: 'How long do you have to consider a settlement agreement?',
@@ -51,8 +51,8 @@ const FAQS = [
     a: 'Employers sometimes impose short deadlines. Setting unrealistic 24 or 48-hour deadlines can constitute improper behaviour under Section 111A(4) ERA 1996. If improper behaviour occurs, settlement negotiations lose statutory confidentiality in an employment tribunal.',
   },
   {
-    q: 'How is the three-month minus one day tribunal time limit calculated?',
-    a: 'The limitation period runs for three calendar months from your termination date, minus one day. For example, if employment ends on 15 June, your deadline is 14 September. You must start ACAS Early Conciliation on or before that date.',
+    q: 'How is the employment tribunal time limit calculated?',
+    a: 'Since 1 October 2026 the limitation period is 6 calendar months from your termination date, less 1 day. For example, if employment ends on 15 January 2027, your deadline is 14 July 2027. If your employment ended before 1 October 2026, the old 3-month limit still applies: an end date of 15 September 2026 gave a deadline of 14 December 2026. You must start ACAS Early Conciliation on or before that date.',
   },
   {
     q: 'How does ACAS Early Conciliation pause the tribunal clock?',
@@ -110,7 +110,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/settlement-agreement-time-limits/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-11-02',
-  dateModified: '2026-11-02',
+  dateModified: '2026-12-18',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck Editorial Team',
@@ -210,7 +210,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
               <span className="text-xs font-medium text-muted tracking-wide uppercase">Settlement agreements</span>
             </div>
             <h1 className="sc-h1 mb-4">
-              Settlement Agreement Time Limits: 3-Month Tribunal Rule (2026)
+              Settlement Agreement Time Limits: 6-Month Tribunal Rule (2026)
             </h1>
             <p className="text-[14px] text-muted mb-5">
               Updated for April 2026 UK statutory rates · Checked against ERA 1996 &amp; ACAS Code 4
@@ -231,7 +231,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
               disputeType="time_limits"
               statutoryPills={[
                 { label: 'Weekly Pay Cap', value: '£751/week', statute: 'SI 2026/310' },
-                { label: 'Tribunal Deadline', value: '3 Months - 1 Day', statute: 'ERA 1996 s.111' },
+                { label: 'Tribunal Deadline', value: '6 Months - 1 Day', statute: 'ERA 1996 s.111' },
                 { label: 'Legal Fee Contribution', value: '£350 to £500+ plus VAT', statute: 'Paid on Completion' },
               ]}
               initialSalary={48000}
@@ -258,7 +258,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
                 Do settlement agreement negotiations stop the employment tribunal clock?
               </h2>
               <p className="sc-body text-[14px] text-ink mb-4 leading-relaxed font-medium">
-                A settlement agreement does not pause the strict three-month minus one day employment tribunal time limit. Under ACAS Code of Practice 4, employers should allow at least 10 calendar days to consider written terms. Only starting ACAS Early Conciliation halts the statutory limitation clock. Settlement payouts customarily arrive within 14 to 28 calendar days.
+                A settlement agreement does not pause the employment tribunal time limit: 6 months less 1 day from a termination on or after 1 October 2026 (3 months less 1 day if earlier). Under ACAS Code of Practice 4, employers should allow at least 10 calendar days to consider written terms. Only starting ACAS Early Conciliation halts the statutory limitation clock. Settlement payouts customarily arrive within 14 to 28 calendar days.
               </p>
 
               {/* Structured Metrics Grid */}
@@ -270,8 +270,8 @@ export default function SettlementAgreementTimeLimitsGuide() {
                 </div>
                 <div className="flex flex-col gap-0.5 p-3 rounded-lg bg-paper border border-rule/60">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px]">Tribunal Limitation Deadline</span>
-                  <span className="font-bold text-coral text-base">3 Months - 1 Day</span>
-                  <span className="text-muted text-[11px]">Strict cut-off from termination date</span>
+                  <span className="font-bold text-coral text-base">6 Months - 1 Day</span>
+                  <span className="text-muted text-[11px]">From a termination on or after 1 Oct 2026 (3 months if earlier)</span>
                 </div>
                 <div className="flex flex-col gap-0.5 p-3 rounded-lg bg-paper border border-rule/60">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px]">Limitation Clock Pause</span>
@@ -316,7 +316,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
                 {[
                   {
                     highlight: 'Tribunal Deadline:',
-                    text: 'Settlement negotiations do not pause your three-month minus one day employment tribunal limitation clock.',
+                    text: 'Settlement negotiations do not pause your employment tribunal limitation clock (6 months less 1 day from a termination on or after 1 October 2026).',
                   },
                   {
                     highlight: 'Statutory Clock Pause:',
@@ -351,7 +351,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
           </div>
         </section>
 
-        {/* SECTION 1: THE STRICT 3-MONTH TRIBUNAL LIMITATION RULE */}
+        {/* SECTION 1: THE 6-MONTH TRIBUNAL LIMITATION RULE */}
         <section className="py-12 border-b border-rule">
           <div className="max-w-2xl mx-auto px-5">
             <div className="flex items-center gap-2 mb-3">
@@ -362,7 +362,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
                 Statutory Limitation
               </span>
             </div>
-            <h2 className="guide-h2 mb-4">1. How does the 3-month employment tribunal time limit work?</h2>
+            <h2 className="guide-h2 mb-4">1. How does the 6-month employment tribunal time limit work?</h2>
             <p className="sc-body mb-4">
               UK employment law enforces strict deadlines to bring workplace claims. You must understand your limitation deadline before beginning settlement discussions.
             </p>
@@ -376,7 +376,16 @@ export default function SettlementAgreementTimeLimitsGuide() {
               >
                 Section 111(2) ERA 1996
               </a>
-              , you must submit an unfair dismissal claim within three months minus one day. Discrimination claims follow the same rule under{' '}
+              , you must start an unfair dismissal claim within 6 months less 1 day of your termination date. This limit was 3 months until the Employment Rights Act 2025 extended it from 1 October 2026 (
+              <a
+                href="https://www.legislation.gov.uk/uksi/2026/954/regulation/4"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-coral underline hover:text-ink transition-colors font-medium"
+              >
+                S.I. 2026/954
+              </a>
+              ). If your employment ended before 1 October 2026, the old 3-month limit still applies to you. Discrimination claims follow the same 6-month rule, counted from the act you are complaining about, under{' '}
               <a
                 href="https://www.legislation.gov.uk/ukpga/2010/15/section/123"
                 target="_blank"
@@ -392,9 +401,9 @@ export default function SettlementAgreementTimeLimitsGuide() {
             </p>
 
             <div className="p-4 rounded-xl border border-rule bg-paper mb-6">
-              <h3 className="font-semibold text-ink text-sm mb-2">How the three-month minus one day rule works</h3>
+              <h3 className="font-semibold text-ink text-sm mb-2">How the 6 months less 1 day rule works</h3>
               <p className="sc-body text-muted mb-0 leading-relaxed">
-                To calculate your deadline, add three calendar months to your termination date. Then subtract one single calendar day. For example, if your contract terminates on 15 June, your statutory deadline expires on 14 September.
+                To calculate your deadline, add 6 calendar months to your termination date. Then subtract one calendar day. For example, if your contract terminates on 15 January 2027, your statutory deadline expires on 14 July 2027. If your termination date was before 1 October 2026, add 3 months instead.
               </p>
             </div>
 
@@ -410,29 +419,29 @@ export default function SettlementAgreementTimeLimitsGuide() {
                 </thead>
                 <tbody className="divide-y divide-rule">
                   <tr>
-                    <td className="p-3 font-medium text-ink">15 January</td>
-                    <td className="p-3 text-coral font-bold font-mono">14 April</td>
-                    <td className="p-3 text-muted">Notify ACAS on or before 14 April</td>
+                    <td className="p-3 font-medium text-ink">15 September 2026 (before 1 Oct: 3 months)</td>
+                    <td className="p-3 text-coral font-bold font-mono">14 December 2026</td>
+                    <td className="p-3 text-muted">Notify ACAS on or before 14 December 2026</td>
                   </tr>
                   <tr>
-                    <td className="p-3 font-medium text-ink">31 March</td>
-                    <td className="p-3 text-coral font-bold font-mono">29 or 30 June</td>
-                    <td className="p-3 text-muted">Notify ACAS before end of June</td>
+                    <td className="p-3 font-medium text-ink">10 October 2026</td>
+                    <td className="p-3 text-coral font-bold font-mono">9 April 2027</td>
+                    <td className="p-3 text-muted">Notify ACAS on or before 9 April 2027</td>
                   </tr>
                   <tr>
-                    <td className="p-3 font-medium text-ink">15 June</td>
-                    <td className="p-3 text-coral font-bold font-mono">14 September</td>
-                    <td className="p-3 text-muted">Notify ACAS on or before 14 September</td>
+                    <td className="p-3 font-medium text-ink">1 November 2026</td>
+                    <td className="p-3 text-coral font-bold font-mono">30 April 2027</td>
+                    <td className="p-3 text-muted">Notify ACAS on or before 30 April 2027</td>
                   </tr>
                   <tr>
-                    <td className="p-3 font-medium text-ink">31 August</td>
-                    <td className="p-3 text-coral font-bold font-mono">30 November</td>
-                    <td className="p-3 text-muted">Notify ACAS on or before 30 November</td>
+                    <td className="p-3 font-medium text-ink">15 January 2027</td>
+                    <td className="p-3 text-coral font-bold font-mono">14 July 2027</td>
+                    <td className="p-3 text-muted">Notify ACAS on or before 14 July 2027</td>
                   </tr>
                   <tr>
-                    <td className="p-3 font-medium text-ink">10 October</td>
-                    <td className="p-3 text-coral font-bold font-mono">9 January</td>
-                    <td className="p-3 text-muted">Notify ACAS on or before 9 January</td>
+                    <td className="p-3 font-medium text-ink">15 June 2027</td>
+                    <td className="p-3 text-coral font-bold font-mono">14 December 2027</td>
+                    <td className="p-3 text-muted">Notify ACAS on or before 14 December 2027</td>
                   </tr>
                 </tbody>
               </table>
@@ -475,7 +484,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
               do not pause the statutory deadline. Note also that Section 111A confidentiality applies only to ordinary unfair dismissal claims, not discrimination or whistleblowing.
             </p>
             <p className="sc-body mb-4">
-              If talks drag on for 10 or 12 weeks while you review garden leave or non-compete terms, the deadline approaches quickly. If discussions fail after three months, you lose your right to claim.
+              If talks drag on for months while you review garden leave or non-compete terms, the deadline approaches quickly. If discussions fail after the limit has passed and you have not contacted ACAS, you can lose your right to claim.
             </p>
 
             <div className="bg-white p-5 rounded-xl border border-rule mb-5 shadow-sm">
@@ -534,7 +543,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
                   <tr>
                     <td className="p-3 font-medium text-ink">2. Tribunal Limitation Clock</td>
                     <td className="p-3 text-muted">ERA 1996 s.111(2)</td>
-                    <td className="p-3 font-mono font-bold text-coral">3 months - 1 day</td>
+                    <td className="p-3 font-mono font-bold text-coral">6 months - 1 day (3 months if terminated before 1 Oct 2026)</td>
                     <td className="p-3 text-muted">Strict statutory cut-off. Not paused by settlement talks.</td>
                   </tr>
                   <tr>
@@ -682,7 +691,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
                   <h3 className="font-semibold text-ink text-sm">Day B: The Certificate Date</h3>
                 </div>
                 <p className="sc-body text-muted mb-0 pl-7 leading-relaxed">
-                  Day B is the date ACAS issues your Early Conciliation certificate. Conciliation can last up to six weeks. The days between Day A and Day B do not count toward your three-month limit.
+                  Day B is the date ACAS issues your Early Conciliation certificate. Conciliation can last up to six weeks. The days between Day A and Day B do not count toward your tribunal time limit.
                 </p>
               </div>
               <div className="p-4 rounded-xl border border-rule bg-paper">
@@ -856,7 +865,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
                 <div className="flex-1">
                   <h3 className="font-semibold text-ink text-sm mb-1">Identify your termination date and statutory deadline</h3>
                   <p className="sc-body text-muted mb-0 leading-relaxed">
-                    Confirm your Effective Date of Termination and count three calendar months minus one day to find your primary tribunal cut-off.
+                    Confirm your Effective Date of Termination and count 6 calendar months less one day (3 months if it was before 1 October 2026) to find your primary tribunal cut-off.
                   </p>
                 </div>
               </div>
@@ -1019,7 +1028,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
                 {
                   href: '/guides/acas-early-conciliation-timeline/',
                   title: 'ACAS Early Conciliation & Limitation Pause (s.18A)',
-                  description: 'How Section 18A Employment Tribunals Act 1996 pauses the 3-month tribunal limitation clock during settlement talks.',
+                  description: 'How Section 18A Employment Tribunals Act 1996 pauses the tribunal limitation clock during settlement talks.',
                   tag: 'ACAS Rules',
                 },
                 {

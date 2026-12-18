@@ -235,7 +235,7 @@ export default function GrievanceSettlementGuide() {
               <p className="text-[14px] font-semibold text-ink mb-3">Core rules every employee should know</p>
               <ul className="flex flex-col gap-3">
                 {[
-                  'Settlement talks do not automatically pause your grievance, and neither process pauses the strict 3-month-less-1-day tribunal time limit.',
+                  'Settlement talks do not automatically pause your grievance, and neither process pauses the tribunal time limit (6 months less 1 day since 1 October 2026).',
                   'Section 111A confidentiality applies strictly to ordinary unfair dismissal. It excludes discrimination, breach of contract, and whistleblowing.',
                   'Raising a discrimination grievance is a protected act under Section 27 Equality Act 2010, shielding you from victimisation from day one.',
                   'ACAS Code 4 recommends 10 calendar days as guidance, but an employer can withdraw an unaccepted offer before signature and a counter-offer can extinguish it.',
@@ -298,7 +298,7 @@ export default function GrievanceSettlementGuide() {
                       <strong>Offer deadlines and revocation:</strong> ACAS Code 4 recommends 10 calendar days as general guidance. Under English contract law (<em>Routledge v Grant</em>), an employer can withdraw an unaccepted offer before signature, and a counter-offer can extinguish the original offer (<em>Hyde v Wrench</em>). Consult an independent solicitor before a stated deadline passes.
                     </p>
                     <p className="text-[14px] text-muted leading-relaxed">
-                      <strong>Tribunal time limits:</strong> Raising a grievance or discussing settlement terms does <strong>not</strong> pause the strict deadline of 3 months less 1 day to start ACAS Early Conciliation.
+                      <strong>Tribunal time limits:</strong> Raising a grievance or discussing settlement terms does <strong>not</strong> pause the deadline to start ACAS Early Conciliation: 6 months less 1 day from a dismissal on or after 1 October 2026 (3 months less 1 day if earlier).
                     </p>
                   </div>
                 </div>
@@ -629,7 +629,7 @@ export default function GrievanceSettlementGuide() {
                 },
                 {
                   href: '/guides/settlement-agreement-time-limits/',
-                  title: 'Settlement Agreement Time Limits: 3-Month Tribunal Rule',
+                  title: 'Settlement Agreement Time Limits: 6-Month Tribunal Rule',
                   description: 'Why settlement negotiations do not pause your strict employment tribunal deadlines.',
                   tag: 'Time Limits',
                 },

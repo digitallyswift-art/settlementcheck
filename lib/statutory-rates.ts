@@ -117,6 +117,80 @@ export function getProtectiveAwardMaxDays(
   return { maxDays: PROTECTIVE_AWARD_MAX_DAYS, regime: 'post_april_2026' };
 }
 
+/* ── Employment tribunal time limits ──────────────────────────────────
+ * Employment Rights Act 2025 s.152 and Sch 12 extended the primary limit from
+ * 3 months to 6 months, commenced 1 October 2026 by S.I. 2026/954 reg. 3.
+ * Verified on legislation.gov.uk 2026-12-18 for: ERA 1996 s.111(2) (unfair
+ * dismissal), s.23(2) (deductions), s.48(3) (detriment), Equality Act 2010
+ * s.123(1)(a) (discrimination) and TULRCA 1992 s.189(5) (protective award).
+ * Transitional rule (S.I. 2026/954 reg. 4(1)): where the relevant date is before
+ * 1 October 2026 the 3-month limit still applies. ACAS early conciliation
+ * extensions (ERA 1996 s.207B) are unchanged and come on top of this.
+ * Northern Ireland has not been verified: do not apply this to NI claims.
+ */
+export const TRIBUNAL_TIME_LIMIT_MONTHS = 6;
+export const TRIBUNAL_TIME_LIMIT_MONTHS_PRE_OCT_2026 = 3;
+export const TRIBUNAL_TIME_LIMIT_COMMENCEMENT = '2026-10-01';
+
+export type TribunalTimeLimitRegime = 'six_months' | 'three_months_transitional';
+
+/** Local calendar date as YYYY-MM-DD, so comparisons ignore time zones. */
+function toYmd(d: Date): string {
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+function parseYmd(input: Date | string): Date | null {
+  if (input instanceof Date) return Number.isNaN(input.getTime()) ? null : input;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(input);
+  if (!match) return null;
+  const d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * Primary tribunal time limit in months for a relevant date (termination date,
+ * date of the act complained of, or date the last dismissal took effect).
+ * With no date, assumes a relevant date on or after 1 October 2026.
+ */
+export function getTribunalTimeLimitMonths(
+  relevantDate?: Date | string | null,
+): { months: number; regime: TribunalTimeLimitRegime } {
+  const d = relevantDate ? parseYmd(relevantDate) : null;
+  if (d && toYmd(d) < TRIBUNAL_TIME_LIMIT_COMMENCEMENT) {
+    return { months: TRIBUNAL_TIME_LIMIT_MONTHS_PRE_OCT_2026, regime: 'three_months_transitional' };
+  }
+  return { months: TRIBUNAL_TIME_LIMIT_MONTHS, regime: 'six_months' };
+}
+
+/**
+ * Last day of the primary limitation period ("N months less 1 day" from the
+ * relevant date), before any ACAS early conciliation extension: the day before
+ * the corresponding date N months later (corresponding date rule). Where the
+ * corresponding day does not exist in the target month we take that month's last
+ * day as the corresponding date and still subtract 1 day (31 Aug + 3 months gives
+ * 29 Nov). This is the earlier, cautious reading of an edge case; it is not a
+ * verified statement of the law for month-end dates.
+ */
+export function calculateTribunalDeadline(
+  relevantDate: Date | string,
+): { deadline: Date; months: number; regime: TribunalTimeLimitRegime } | null {
+  const d = parseYmd(relevantDate);
+  if (!d) return null;
+  const { months, regime } = getTribunalTimeLimitMonths(d);
+  const year = d.getFullYear();
+  const day = d.getDate();
+  const totalMonth = d.getMonth() + months;
+  const targetYear = year + Math.floor(totalMonth / 12);
+  const targetMonth = totalMonth % 12;
+  const daysInTargetMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+  const correspondingDay = Math.min(day, daysInTargetMonth);
+  // Day 0 of a month is the last day of the previous month, so day 1 is handled too.
+  const deadline = new Date(targetYear, targetMonth, correspondingDay - 1);
+  return { deadline, months, regime };
+}
+
 export interface StatutoryRow {
   label: string;
   y2425: string; // 2025/26 (stored as legacy y2425 key)

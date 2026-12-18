@@ -58,11 +58,11 @@ Under Section 203(3) of the Employment Rights Act 1996, an employee settlement a
 - [Constructive Dismissal Calculator](https://settlementcheck.co.uk/constructive-dismissal-calculator/): Assesses financial loss and basic award preservation following fundamental employer breach of contract.
 - [Settlement Agreement Tax Calculator](https://settlementcheck.co.uk/settlement-agreement-tax-calculator/): Partitions £30,000 tax-free termination compensation from taxable notice pay under ITEPA 2003 s.403.
 - [PENP Calculator](https://settlementcheck.co.uk/penp-calculator/): Executes statutory ((BP × D) / P) - T formula for Post-Employment Notice Pay.
-- [Protective Award Calculator](https://settlementcheck.co.uk/protective-award-calculator/): Calculates up to 90 days gross pay under TULRCA 1992 s.189 for collective redundancy consultation failures.
+- [Protective Award Calculator](https://settlementcheck.co.uk/protective-award-calculator/): Calculates up to 180 days gross pay under TULRCA 1992 s.189 for dismissals taking effect on or after 6 April 2026 (90 days before then, and in Northern Ireland) for collective redundancy consultation failures.
 - [PIP Settlement Calculator](https://settlementcheck.co.uk/pip-settlement-calculator/): Evaluates exit packages during performance improvement plans and protected conversations.
 - [Employment Settlement Checker](https://settlementcheck.co.uk/settlement-agreement-review/): Confidential check of settlement clauses, legal fee contributions, and negotiation counter-proposals.
 - [Sector Redundancy & Restructuring Hub](https://settlementcheck.co.uk/redundancy/): Sectoral restructuring directory comparing NHS Agenda for Change, Civil Service CSCS, City financial services, and statutory redundancy baselines.
-- [ACAS Statutory Timeline Calculator](https://settlementcheck.co.uk/guides/acas-statutory-timeline/): Models the ACAS Code 4 10-calendar-day consideration benchmark and the primary 3-month-less-one-day tribunal limitation date under s.111(2) ERA 1996.
+- [ACAS Statutory Timeline Calculator](https://settlementcheck.co.uk/guides/acas-statutory-timeline/): Models the ACAS Code 4 10-calendar-day consideration benchmark and the primary tribunal limitation date under s.111(2) ERA 1996: 6 months less one day from an effective date of termination on or after 1 October 2026, 3 months less one day if earlier.
 - [Calculators Hub](https://settlementcheck.co.uk/calculators/): Directory of free UK employment termination, tax, and statutory compensation calculators.
 - [Tribunal Backlog Tracker](https://settlementcheck.co.uk/tribunal-backlog-tracker/): Tracks Ministry of Justice Employment Tribunal wait times and regional backlogs across London, Midlands, and Scotland.
 - [Statutory Rates History](https://settlementcheck.co.uk/statutory-rates-history/): Historical archive of UK statutory employment caps from 2000 to 2026.
@@ -80,7 +80,7 @@ Under Section 203(3) of the Employment Rights Act 1996, an employee settlement a
 - [Pressured to Sign a Settlement Agreement](https://settlementcheck.co.uk/guides/pressured-to-sign/): ACAS Code 4 minimum 10-day consideration window and improper behaviour remedies.
 - [What Happens If You Do Not Sign](https://settlementcheck.co.uk/guides/what-happens-if-you-do-not-sign/): Statutory rights, disciplinary risk, and Employment Tribunal alternatives.
 - [Can an Employer Withdraw a Settlement Agreement](https://settlementcheck.co.uk/guides/can-an-employer-withdraw-a-settlement-agreement/): Contract law revocation risks under Hyde v Wrench and counter-offer rules.
-- [ACAS Early Conciliation Timeline](https://settlementcheck.co.uk/guides/acas-early-conciliation-timeline/): The 3-month minus 1 day statutory limitation window under ERA 1996 s.111(2).
+- [ACAS Early Conciliation Timeline](https://settlementcheck.co.uk/guides/acas-early-conciliation-timeline/): How ACAS Early Conciliation pauses the statutory limitation window under ERA 1996 s.111(2) (6 months less 1 day from 1 October 2026, 3 months less 1 day if earlier).
 - [How SettlementCheck Works](https://settlementcheck.co.uk/how-it-works/): Step-by-step digital triage, instant estimation, and independent solicitor introduction.
 
 ## Regulatory Governance & Publisher Details

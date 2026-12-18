@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: 'ACAS Timeline & Limitation Calculator | SettlementCheck',
   description:
-    'Check ACAS Code 4 10-day consideration windows and 3-month-less-one-day tribunal limits under s.111(2) ERA 1996 with our free timeline tool.',
+    'Check ACAS Code 4 10-day consideration windows and the 6-month-less-one-day tribunal limit under s.111(2) ERA 1996 with our free timeline tool.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/guides/acas-statutory-timeline/',
   },
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'ACAS Statutory Timeline & Limitation Calculator',
     description:
-      'Check ACAS 10-day consideration periods, employer deadlines, and 3-month employment tribunal limitation dates. Free statutory tool.',
+      'Check ACAS 10-day consideration periods, employer deadlines, and 6-month employment tribunal limitation dates. Free statutory tool.',
   },
 }
 
@@ -54,11 +54,11 @@ const FAQS: FaqItem[] = [
     a: 'Under Section 111A(4) of the Employment Rights Act 1996, improper behaviour lifts pre-termination confidentiality to the extent an employment tribunal considers just. You may then refer to those discussions as evidence in an ordinary unfair dismissal claim.',
   },
   {
-    q: 'How is the 3-month-less-one-day limitation deadline calculated?',
-    a: 'Under Section 111(2) ERA 1996, the primary limitation period for unfair dismissal ends three months less one day from the Effective Date of Termination (EDT). For example, if employment ends on 14 June, the deadline is 13 September. If it ends on 1 February, the deadline is 30 April.',
+    q: 'How is the tribunal limitation deadline calculated?',
+    a: 'Under Section 111(2) ERA 1996, the primary limitation period for unfair dismissal ends 6 months less one day from the Effective Date of Termination (EDT) where the EDT is on or after 1 October 2026. For example, if employment ends on 14 October 2026, the deadline is 13 April 2027. If it ends on 1 February 2027, the deadline is 31 July 2027. If your EDT was before 1 October 2026, the old limit of 3 months less one day still applies.',
   },
   {
-    q: 'Do settlement agreement negotiations pause the 3-month tribunal deadline?',
+    q: 'Do settlement agreement negotiations pause the tribunal deadline?',
     a: 'No. Ongoing settlement discussions, without-prejudice correspondence, or internal grievance appeals do not pause the statutory clock. Only submitting an ACAS Early Conciliation notification under Section 207B ERA 1996 pauses the limitation period.',
   },
   {
@@ -117,10 +117,10 @@ export default function AcasStatutoryTimelinePage() {
         '@id': 'https://settlementcheck.co.uk/guides/acas-statutory-timeline/#article',
         headline: 'ACAS Code of Practice 4: Statutory Timelines, 10-Day Windows & Tribunal Limitation Dates',
         description:
-          'Legal guide covering ACAS Code 4 paragraph 12 consideration windows, improper behaviour under s.111A(4) ERA 1996, contract revocation under Routledge v Grant, and primary 3-month tribunal limitation dates.',
+          'Legal guide covering ACAS Code 4 paragraph 12 consideration windows, improper behaviour under s.111A(4) ERA 1996, contract revocation under Routledge v Grant, and primary tribunal limitation dates (6 months less one day from 1 October 2026).',
         url: 'https://settlementcheck.co.uk/guides/acas-statutory-timeline/',
         datePublished: '2026-05-15',
-        dateModified: '2026-11-15',
+        dateModified: '2026-12-18',
         publisher: SETTLEMENT_CHECK_PUBLISHER,
         author: SETTLEMENT_CHECK_LEGAL_DESK,
       },
@@ -173,13 +173,13 @@ export default function AcasStatutoryTimelinePage() {
               <span className="text-xs font-medium text-muted tracking-wide uppercase">Deadlines &amp; ACAS Code 4</span>
             </div>
             <h1 className="sc-h1 mb-4">
-              ACAS Statutory Timeline: The 10-Day Rule &amp; 3-Month Limitation Dates
+              ACAS Statutory Timeline: The 10-Day Rule &amp; 6-Month Limitation Dates
             </h1>
             <p className="text-[14px] text-muted mb-5">
               Updated for April 2026 UK statutory rates · Checked against ERA 1996 &amp; ACAS Code 4
             </p>
             <p className="sc-lead leading-relaxed">
-              Been given a short deadline to sign a settlement agreement? Check your ACAS 10-calendar-day benchmark and 3-month employment tribunal limitation date in 60 seconds with no email required. See how statutory time limits work under ACAS Code 4 and prepare clear questions for an independent solicitor.
+              Been given a short deadline to sign a settlement agreement? Check your ACAS 10-calendar-day benchmark and 6-month employment tribunal limitation date in 60 seconds with no email required. See how statutory time limits work under ACAS Code 4 and prepare clear questions for an independent solicitor.
             </p>
           </div>
         </section>
@@ -269,42 +269,47 @@ export default function AcasStatutoryTimelinePage() {
 
             {/* Section 3 */}
             <div className="space-y-4">
-              <h2 className="guide-h2">3. How is the 3-month-less-one-day tribunal deadline calculated?</h2>
+              <h2 className="guide-h2">3. How is the tribunal limitation deadline calculated?</h2>
               <p className="guide-body">
-                Under Section 111(2) ERA 1996, an employment tribunal claim or ACAS Early Conciliation notification must be lodged within three months less one day of the Effective Date of Termination (EDT).
+                Under Section 111(2) ERA 1996, an employment tribunal claim or ACAS Early Conciliation notification must be lodged within 6 months less one day of the Effective Date of Termination (EDT). The Employment Rights Act 2025 extended this from 3 months for EDTs on or after 1 October 2026 (S.I. 2026/954). If your EDT was before 1 October 2026, the 3-month limit still applies.
               </p>
               <p className="guide-body">
-                Under English case law (<em>Hammond v Haigh Castle &amp; Co Ltd</em>), the deadline expires on the day before the matching numerical date three months later:
+                Under English case law (<em>Hammond v Haigh Castle &amp; Co Ltd</em>), the deadline expires on the day before the matching numerical date 6 months later (3 months for an EDT before 1 October 2026). Where that month has no matching date, we treat its last day as the matching date and still take off one day, which is the cautious reading:
               </p>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-[13px] border border-rule rounded-lg">
                   <thead className="bg-paper text-ink font-semibold border-b border-rule">
                     <tr>
                       <th className="p-3">Effective Date of Termination (EDT)</th>
-                      <th className="p-3">3 Months Later</th>
+                      <th className="p-3">Matching Date</th>
                       <th className="p-3">Primary Limitation Deadline (Less One Day)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-rule font-mono">
                     <tr>
-                      <td className="p-3">14 June</td>
-                      <td className="p-3">14 September</td>
-                      <td className="p-3 text-coral font-bold">13 September</td>
+                      <td className="p-3">14 June 2026 (before 1 Oct: 3 months)</td>
+                      <td className="p-3">14 September 2026</td>
+                      <td className="p-3 text-coral font-bold">13 September 2026</td>
                     </tr>
                     <tr>
-                      <td className="p-3">31 August</td>
-                      <td className="p-3">30 November (30 days in Nov)</td>
-                      <td className="p-3 text-coral font-bold">29 November</td>
+                      <td className="p-3">14 October 2026</td>
+                      <td className="p-3">14 April 2027</td>
+                      <td className="p-3 text-coral font-bold">13 April 2027</td>
                     </tr>
                     <tr>
-                      <td className="p-3">1 February</td>
-                      <td className="p-3">1 May</td>
-                      <td className="p-3 text-coral font-bold">30 April</td>
+                      <td className="p-3">31 October 2026</td>
+                      <td className="p-3">30 April 2027 (30 days in April)</td>
+                      <td className="p-3 text-coral font-bold">29 April 2027</td>
                     </tr>
                     <tr>
-                      <td className="p-3">30 November</td>
-                      <td className="p-3">28 February (non-leap year)</td>
-                      <td className="p-3 text-coral font-bold">27 February</td>
+                      <td className="p-3">1 February 2027</td>
+                      <td className="p-3">1 August 2027</td>
+                      <td className="p-3 text-coral font-bold">31 July 2027</td>
+                    </tr>
+                    <tr>
+                      <td className="p-3">31 August 2027</td>
+                      <td className="p-3">29 February 2028 (leap year)</td>
+                      <td className="p-3 text-coral font-bold">28 February 2028</td>
                     </tr>
                   </tbody>
                 </table>
@@ -325,7 +330,7 @@ export default function AcasStatutoryTimelinePage() {
                   <strong className="text-ink">Day B:</strong> The day ACAS issues the Early Conciliation certificate confirming conciliation has ended.
                 </li>
                 <li>
-                  <strong className="text-ink">Pause Period:</strong> Days between Day A and Day B (up to six weeks) do not count toward your primary 3-month limitation period.
+                  <strong className="text-ink">Pause Period:</strong> Days between Day A and Day B (up to six weeks) do not count toward your primary limitation period.
                 </li>
                 <li>
                   <strong className="text-ink">One-Month Extension:</strong> Under Section 207B(4), if the deadline would expire within one month of Day B, you have at least one full calendar month from Day B to submit your ET1 claim.

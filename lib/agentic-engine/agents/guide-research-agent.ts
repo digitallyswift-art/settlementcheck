@@ -154,7 +154,7 @@ function buildDeterministicFallbackBrief(
         keyPoints: [
           'Check notice pay, accrued holiday, bonus/commission, and agreed reference wording',
           'Verify employer legal fee contribution (typically £350 to £500+ plus VAT upon completion)',
-          'Do not miss the strict 3-month minus 1 day Employment Tribunal time limit',
+          'Do not miss the Employment Tribunal time limit (6 months less 1 day since 1 October 2026; 3 months less 1 day for earlier dates)',
         ],
         statutoryAnchor: 'ACAS Code of Practice',
       },

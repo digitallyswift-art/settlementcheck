@@ -13,14 +13,14 @@ const STATIC_METADATA: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: 'ACAS Early Conciliation & Timeline | SettlementCheck',
   description:
-    'ACAS Early Conciliation and settlement agreement timeline UK. How Section 18A ETA 1996 pauses the 3-month tribunal limitation clock and ACAS Code 4 rules.',
+    'ACAS Early Conciliation and settlement agreement timeline UK. How Section 18A ETA 1996 pauses the 6-month tribunal limitation clock and ACAS Code 4 rules.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/guides/acas-early-conciliation-timeline/',
   },
   openGraph: {
     title: 'ACAS Early Conciliation & Timeline | SettlementCheck',
     description:
-      'ACAS Early Conciliation and settlement agreement timeline UK. How Section 18A ETA 1996 pauses the 3-month tribunal limitation clock and ACAS Code 4 rules.',
+      'ACAS Early Conciliation and settlement agreement timeline UK. How Section 18A ETA 1996 pauses the 6-month tribunal limitation clock and ACAS Code 4 rules.',
     url: 'https://settlementcheck.co.uk/guides/acas-early-conciliation-timeline/',
     type: 'article',
     locale: 'en_GB',
@@ -30,7 +30,7 @@ const STATIC_METADATA: Metadata = {
     card: 'summary_large_image',
     title: 'ACAS Early Conciliation & Timeline | SettlementCheck',
     description:
-      'ACAS Early Conciliation and settlement agreement timeline UK. How Section 18A ETA 1996 pauses the 3-month tribunal limitation clock and ACAS Code 4 rules.',
+      'ACAS Early Conciliation and settlement agreement timeline UK. How Section 18A ETA 1996 pauses the 6-month tribunal limitation clock and ACAS Code 4 rules.',
   },
 }
 
@@ -40,8 +40,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const FAQS: FaqItem[] = [
   {
-    q: 'Does negotiating a settlement agreement pause the 3-month tribunal deadline?',
-    a: 'No. Discussions under Section 111A ERA 1996 or without prejudice rules do not pause the 3-month-less-one-day deadline. To freeze the clock, an employee must notify ACAS for Early Conciliation under Section 18A ETA 1996.',
+    q: 'Does negotiating a settlement agreement pause the tribunal deadline?',
+    a: 'No. Discussions under Section 111A ERA 1996 or without prejudice rules do not pause the deadline, which is 6 months less one day from a termination on or after 1 October 2026 (3 months less one day if earlier). To freeze the clock, an employee must notify ACAS for Early Conciliation under Section 18A ETA 1996.',
   },
   {
     q: 'What is the ACAS 10 calendar day rule for settlement agreements?',
@@ -78,7 +78,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/acas-early-conciliation-timeline/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-11-04',
-  dateModified: '2026-11-04',
+  dateModified: '2026-12-18',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck Editorial Team',
@@ -151,7 +151,7 @@ export default function AcasEarlyConciliationTimelineGuide() {
               Updated for April 2026 UK statutory rates · Checked against ETA 1996 s.18A &amp; ACAS Code 4
             </p>
             <p className="sc-lead leading-relaxed">
-              Holding a draft settlement agreement while a tribunal deadline approaches? Settlement talks do not pause the three-month-less-one-day clock. Check your statutory baseline in 60 seconds with no email required, see how ACAS Early Conciliation pauses the deadline, and prepare clear questions for an independent solicitor.
+              Holding a draft settlement agreement while a tribunal deadline approaches? Settlement talks do not pause the tribunal clock (6 months less one day since 1 October 2026). Check your statutory baseline in 60 seconds with no email required, see how ACAS Early Conciliation pauses the deadline, and prepare clear questions for an independent solicitor.
             </p>
           </div>
         </section>
@@ -193,15 +193,15 @@ export default function AcasEarlyConciliationTimelineGuide() {
                 How does ACAS Early Conciliation affect settlement deadlines?
               </h2>
               <p className="text-[15px] text-ink mb-4 leading-relaxed">
-                Under Section 111(2) ERA 1996, the employment tribunal deadline is <strong>3 months less one day</strong> from termination. Entering settlement talks does not pause this clock. Contacting ACAS under Section 18A ETA 1996 stops the clock between Day A and Day B, and guarantees at least one month from Day B to file an ET1 claim.
+                Under Section 111(2) ERA 1996, the employment tribunal deadline is <strong>6 months less one day</strong> from a termination on or after 1 October 2026 (3 months less one day if your employment ended before then). Entering settlement talks does not pause this clock. Contacting ACAS under Section 18A ETA 1996 stops the clock between Day A and Day B, and guarantees at least one month from Day B to file an ET1 claim.
               </p>
 
               {/* Structured Metrics Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-rule text-xs">
                 <div className="flex flex-col gap-0.5 p-2.5 rounded bg-paper">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px]">Primary Tribunal Clock</span>
-                  <span className="font-bold text-ink text-sm">3 Months Less 1 Day</span>
-                  <span className="text-muted text-[11px]">ERA 1996 s.111(2) strict deadline</span>
+                  <span className="font-bold text-ink text-sm">6 Months Less 1 Day</span>
+                  <span className="text-muted text-[11px]">ERA 1996 s.111(2), terminations from 1 Oct 2026</span>
                 </div>
                 <div className="flex flex-col gap-0.5 p-2.5 rounded bg-paper">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px]">ACAS Consideration Window</span>
@@ -228,7 +228,7 @@ export default function AcasEarlyConciliationTimelineGuide() {
                 Many employees assume that active settlement discussions freeze their employment tribunal time limit. Under UK law, they do not.
               </p>
               <p className="guide-body">
-                While you review garden leave terms, non-compete clauses, or whether notice pay is taxed as wages, the three-month-less-one-day clock keeps running. If negotiations pass that date without an ACAS notification, you lose the right to bring a claim.
+                While you review garden leave terms, non-compete clauses, or whether notice pay is taxed as wages, the tribunal clock keeps running. If negotiations pass that date without an ACAS notification, you lose the right to bring a claim.
               </p>
               <p className="guide-body">
                 Note also that Section 111A ERA 1996 confidentiality applies only to ordinary unfair dismissal claims, not discrimination or whistleblowing. Unreviewed correspondence can also waive common law privilege if no genuine dispute yet exists.
@@ -238,7 +238,7 @@ export default function AcasEarlyConciliationTimelineGuide() {
                 <div className="border border-rule rounded-lg p-5 bg-paper-2/40">
                   <h3 className="font-sans text-[14px] font-semibold text-ink uppercase tracking-wider mb-2">Informal Settlement Talks</h3>
                   <ul className="list-disc pl-4 text-[14px] text-muted space-y-2">
-                    <li>Do not pause the 3-month-less-1-day tribunal clock.</li>
+                    <li>Do not pause the tribunal time limit clock.</li>
                     <li>Offer remains revocable before acceptance (Routledge v Grant).</li>
                     <li>A counter-proposal extinguishes the opening offer (Hyde v Wrench).</li>
                   </ul>
@@ -310,7 +310,7 @@ export default function AcasEarlyConciliationTimelineGuide() {
                     <tr>
                       <td className="px-4 py-3 font-medium text-ink">Primary Limitation Deadline</td>
                       <td className="px-4 py-3 text-ink">14 August</td>
-                      <td className="px-4 py-3 text-muted">3 months less 1 day (ERA s.111)</td>
+                      <td className="px-4 py-3 text-muted">6 months less 1 day from 1 Oct 2026; 3 months if earlier (ERA s.111)</td>
                     </tr>
                     <tr>
                       <td className="px-4 py-3 font-medium text-ink">Day A: Contact ACAS</td>
@@ -380,7 +380,7 @@ export default function AcasEarlyConciliationTimelineGuide() {
                 {
                   href: '/guides/acas-statutory-timeline/',
                   title: 'ACAS Code 4 10-Day & Limitation Date Calculator',
-                  description: 'Use our interactive calculator to check 10-calendar-day consideration windows and 3-month-less-one-day deadlines.',
+                  description: 'Use our interactive calculator to check 10-calendar-day consideration windows and tribunal limitation deadlines.',
                   tag: 'Interactive Tool',
                 },
                 {
@@ -397,7 +397,7 @@ export default function AcasEarlyConciliationTimelineGuide() {
                 },
                 {
                   href: '/guides/settlement-agreement-time-limits/',
-                  title: 'Settlement Agreement Time Limits (3-Month Rule)',
+                  title: 'Settlement Agreement Time Limits (6-Month Rule)',
                   description: 'Full breakdown of statutory tribunal deadlines, employer ultimatums, and independent solicitor advice.',
                   tag: 'Deadlines Guide',
                 },

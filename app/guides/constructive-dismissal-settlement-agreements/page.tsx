@@ -51,7 +51,7 @@ const FAQS = [
   },
   {
     q: 'What happens if I reject the settlement offer?',
-    a: 'If you decline the offer, your employment contract continues or your resignation stands. You can raise a formal grievance or start ACAS Early Conciliation before the tribunal deadline of three months minus one day.',
+    a: 'If you decline the offer, your employment contract continues or your resignation stands. You can raise a formal grievance or start ACAS Early Conciliation before the tribunal deadline: 6 months less one day from a termination on or after 1 October 2026 (3 months less one day if earlier).',
   },
 ]
 

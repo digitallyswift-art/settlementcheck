@@ -141,7 +141,7 @@ export const VERIFIED_UK_CITATIONS: VerifiedStatutoryCitation[] = [
     authority: 'ACAS',
     statute: 'ACAS Early Conciliation Guidance',
     url: 'https://www.acas.org.uk/early-conciliation',
-    relevance: 'Mandatory pre-tribunal step that pauses the strict 3-month minus 1 day Employment Tribunal limitation clock.',
+    relevance: 'Mandatory pre-tribunal step that pauses the Employment Tribunal limitation clock (6 months less 1 day from a relevant date on or after 1 October 2026, 3 months less 1 day if earlier).',
     topicKeywords: ['tribunal', 'deadline', 'time limit', 'conciliation', 'claim', 'grievance', 'constructive', 'unfair'],
   },
 ];

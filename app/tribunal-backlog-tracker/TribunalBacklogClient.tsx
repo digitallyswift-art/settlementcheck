@@ -541,7 +541,7 @@ export default function TribunalBacklogClient() {
           <div className="p-4 bg-card rounded-lg border border-rule space-y-2">
             <span className="font-semibold text-ink block">Strict Tribunal &amp; Acas Time Limits</span>
             <p className="sc-body">
-              Private settlement talks or internal grievances do not pause statutory tribunal deadlines. For most unfair dismissal claims (Section 111(2) ERA 1996) and discrimination claims (Section 123(1) Equality Act 2010), you must start Acas Early Conciliation (Section 18A Employment Tribunals Act 1996) within 3 months less 1 day of the dismissal or act complained of. Statutory redundancy pay claims generally carry a 6-month limit (Section 164 ERA 1996). Missing a deadline will usually prevent a tribunal from hearing the claim.
+              Private settlement talks or internal grievances do not pause statutory tribunal deadlines. For most unfair dismissal claims (Section 111(2) ERA 1996) and discrimination claims (Section 123(1) Equality Act 2010), you must start Acas Early Conciliation (Section 18A Employment Tribunals Act 1996) within 6 months less 1 day of the dismissal or act complained of (3 months less 1 day where that date was before 1 October 2026). Statutory redundancy pay claims generally carry a 6-month limit (Section 164 ERA 1996). Missing a deadline will usually prevent a tribunal from hearing the claim.
             </p>
             <div className="pt-1">
               <Link
@@ -695,7 +695,7 @@ export default function TribunalBacklogClient() {
             className="p-3 bg-card rounded-lg border border-rule text-ink hover:text-coral hover:border-coral/50 transition-colors"
           >
             <span className="font-semibold block">Acas Early Conciliation Timeline</span>
-            <span className="text-xs text-muted">How s.18A pauses the 3-month tribunal limitation clock</span>
+            <span className="text-xs text-muted">How s.18A pauses the tribunal limitation clock</span>
           </Link>
           <Link
             href="/reports/uk-settlement-index-2026/"

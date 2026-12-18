@@ -198,7 +198,7 @@ const sitemapData: SitemapCategory[] = [
       {
         title: 'ACAS Statutory Timeline & Limitation Calculator',
         href: '/guides/acas-statutory-timeline/',
-        description: 'Calculate the ACAS Code 4 10-day consideration benchmark and the strict 3-month-less-one-day tribunal limitation date under s.111(2) ERA 1996.',
+        description: 'Calculate the ACAS Code 4 10-day consideration benchmark and the 6-month-less-one-day tribunal limitation date under s.111(2) ERA 1996.',
         badge: 'Interactive Tool',
       },
       {
@@ -371,7 +371,7 @@ const sitemapData: SitemapCategory[] = [
       {
         title: 'ACAS Early Conciliation & Settlement Agreement Timeline',
         href: '/guides/acas-early-conciliation-timeline/',
-        description: 'How Section 18A ETA 1996 freezes the 3-month tribunal limitation clock during settlement negotiations.',
+        description: 'How Section 18A ETA 1996 freezes the tribunal limitation clock during settlement negotiations.',
         badge: 'New Guide',
       },
       {
@@ -381,9 +381,9 @@ const sitemapData: SitemapCategory[] = [
         badge: 'New Guide',
       },
       {
-        title: 'Settlement Agreement Time Limits (3-Month Tribunal Rule)',
+        title: 'Settlement Agreement Time Limits (6-Month Tribunal Rule)',
         href: '/guides/settlement-agreement-time-limits/',
-        description: 'Understand the ACAS 10-day consideration period and why settlement discussions do not pause the 3-month tribunal deadline.',
+        description: 'Understand the ACAS 10-day consideration period and why settlement discussions do not pause the 6-month tribunal deadline.',
       },
       {
         title: 'How Long Does a Settlement Agreement Take? UK Timeline',

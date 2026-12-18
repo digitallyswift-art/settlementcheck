@@ -39,7 +39,7 @@ const FAQS = [
   },
   {
     q: 'What is the time limit for claiming a protective award?',
-    a: 'You must start ACAS Early Conciliation within 3 months minus 1 day from the date of dismissal. Missing this deadline normally prevents you from bringing a tribunal claim.',
+    a: 'You must start ACAS Early Conciliation within 6 months less 1 day from the date the last dismissal took effect, where that date is on or after 1 October 2026 (3 months less 1 day if it was earlier). Missing this deadline normally prevents you from bringing a tribunal claim.',
   },
   {
     q: 'Do you pay tax on a protective award?',
@@ -219,8 +219,8 @@ export default function ProtectiveAwardGuide() {
                 </div>
                 <div className="flex flex-col gap-0.5 p-2.5 rounded bg-paper">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px]">Limitation Period</span>
-                  <span className="font-bold text-ink text-sm">3 Months Less 1 Day</span>
-                  <span className="text-muted text-[11px]">ACAS Early Conciliation deadline</span>
+                  <span className="font-bold text-ink text-sm">6 Months Less 1 Day</span>
+                  <span className="text-muted text-[11px]">From the last dismissal (3 months if before 1 Oct 2026)</span>
                 </div>
               </div>
 
@@ -394,7 +394,7 @@ export default function ProtectiveAwardGuide() {
                   <span className="w-7 h-7 rounded-full bg-ink text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
                   <div>
                     <p className="text-[15px] font-semibold text-ink mb-1">Start ACAS Early Conciliation</p>
-                    <p className="guide-body">You must start ACAS Early Conciliation within 3 months minus 1 day from your dismissal date.</p>
+                    <p className="guide-body">You must start ACAS Early Conciliation within 6 months less 1 day from the date the last dismissal took effect (3 months less 1 day if that was before 1 October 2026).</p>
                   </div>
                 </li>
                 <li className="flex gap-4">

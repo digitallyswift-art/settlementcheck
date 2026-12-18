@@ -459,7 +459,7 @@ export default function SettlementAgreementSickLeaveGuide() {
                     ['Tax advantages', 'Up to £30,000 tax-free under ITEPA s.403', 'No tax-free compensation package'],
                     ['Future reference', 'Agreed written reference schedule', 'Standard factual reference'],
                     ['Legal fees', 'Capped employer contribution (£350 to £500+ plus VAT upon completion)', 'You pay own legal costs if appealing'],
-                    ['Tribunal claims', 'Legal claims waived upon signing', 'Claims possible within 3 months less 1 day'],
+                    ['Tribunal claims', 'Legal claims waived upon signing', 'Claims possible within 6 months less 1 day (3 months if dismissed before 1 Oct 2026)'],
                   ].map(([feature, settlement, capability], i) => (
                     <tr key={feature} className={i % 2 === 0 ? 'bg-paper' : 'bg-white'}>
                       <td className="px-4 py-3 text-ink font-medium">{feature}</td>

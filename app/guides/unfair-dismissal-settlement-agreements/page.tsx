@@ -59,7 +59,7 @@ const FAQS = [
   },
   {
     q: 'What happens if I refuse to sign an unfair dismissal settlement agreement?',
-    a: 'If you decline the offer, you keep your right to bring an employment tribunal claim. You must notify ACAS to begin Early Conciliation before the standard time limit of three months minus one day from your effective date of termination.',
+    a: 'If you decline the offer, you keep your right to bring an employment tribunal claim. You must notify ACAS to begin Early Conciliation before the time limit of 6 months less one day from your effective date of termination (3 months less one day if it was before 1 October 2026).',
   },
 ]
 

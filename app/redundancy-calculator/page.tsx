@@ -95,7 +95,7 @@ const REDUNDANCY_FAQS: FaqItem[] = [
   },
   {
     q: 'What if my employer has used the wrong weekly pay cap?',
-    a: 'If your redundancy date falls on or after 6 April 2026 and your employer has calculated your statutory pay using the old 2025 cap of £719 rather than the current £751, they have underpaid you. You can raise this in writing. If it is not resolved, an Employment Tribunal claim is available, but it must be brought within three months of the date payment was due. A solicitor can help you draft the letter or advise on next steps.',
+    a: 'If your redundancy date falls on or after 6 April 2026 and your employer has calculated your statutory pay using the old 2025 cap of £719 rather than the current £751, they have underpaid you. You can raise this in writing. If it is not resolved, an Employment Tribunal claim is available, but you should start ACAS Early Conciliation within 6 months less 1 day of the date payment was due (3 months less 1 day if that was before 1 October 2026). A solicitor can help you draft the letter or advise on next steps.',
   },
 ]
 

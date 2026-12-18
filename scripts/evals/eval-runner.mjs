@@ -1323,6 +1323,35 @@ console.log('\n--- Protective Award 180-Day Regime (S.I. 2026/323) ---');
   assert(verdict.protectiveAwardMax === Math.round(1000 * (180 / 7)), 'Main calculator protectiveAwardMax uses the 180-day GB maximum');
 }
 
+// Tribunal time limits: 6 months less 1 day from 1 October 2026 (ERA 2025 s.152, Sch 12; S.I. 2026/954 regs 3-4)
+console.log('\n--- Tribunal Time Limit 6-Month Regime (S.I. 2026/954) ---');
+{
+  const { getTribunalTimeLimitMonths, calculateTribunalDeadline, TRIBUNAL_TIME_LIMIT_MONTHS } = await import('../../lib/statutory-rates.ts');
+  const { evaluateSraLeadTriage } = await import('../../lib/leads/triage-contract.ts');
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  assert(TRIBUNAL_TIME_LIMIT_MONTHS === 6, 'Primary tribunal time limit constant is 6 months');
+  assert(
+    getTribunalTimeLimitMonths('2026-10-01').months === 6 && getTribunalTimeLimitMonths('2026-09-30').months === 3,
+    'Relevant date 1 October 2026 gets 6 months; 30 September 2026 keeps 3 months (S.I. 2026/954 reg 4)'
+  );
+  assert(getTribunalTimeLimitMonths().months === 6, 'Time limit defaults to 6 months with no relevant date');
+  assert(ymd(calculateTribunalDeadline('2026-10-15').deadline) === '2027-04-14', 'EDT 15 Oct 2026 gives a limitation date of 14 Apr 2027');
+  assert(ymd(calculateTribunalDeadline('2026-09-30').deadline) === '2026-12-29', 'EDT 30 Sep 2026 (transitional) gives 29 Dec 2026');
+  assert(ymd(calculateTribunalDeadline('2026-11-01').deadline) === '2027-04-30', 'EDT on the 1st ends on the last day of the 5th month after (30 Apr 2027)');
+  assert(ymd(calculateTribunalDeadline('2026-08-31').deadline) === '2026-11-29' && ymd(calculateTribunalDeadline('2027-03-31').deadline) === '2027-09-29', 'Month-end (cautious reading): EDT 31 Aug 2026 gives 29 Nov 2026; EDT 31 Mar 2027 gives 29 Sep 2027');
+  assert(calculateTribunalDeadline('not-a-date') === null, 'Invalid relevant date returns null');
+
+  const base = { firstName: 'Eval', email: 'eval@example.co.uk', phone: '07700900000', isStillEmployed: false };
+  const t = (terminationDate, asOf) => evaluateSraLeadTriage({ ...base, terminationDate, asOf }).regulatoryLimitation.limitationRisk;
+  assert(t('2026-11-01', '2026-12-18') === 'STANDARD', 'Lead triage: November 2026 termination is not urgent in December (6-month limit)');
+  assert(t('2026-10-15', '2027-03-20') === 'URGENT_UNDER_30_DAYS', 'Lead triage: urgent when 30 days or fewer remain before the deadline');
+  assert(t('2026-10-15', '2027-04-14') === 'URGENT_UNDER_30_DAYS' && t('2026-10-15', '2027-04-15') === 'OUT_OF_TIME_RISK', 'Lead triage: out of time only after the primary limitation date');
+  assert(t('2026-08-01', '2026-12-18') === 'OUT_OF_TIME_RISK', 'Lead triage: pre-October 2026 terminations keep the 3-month limit');
+  const unknown = evaluateSraLeadTriage({ firstName: 'Eval', email: 'eval@example.co.uk', phone: '07700900000' }).regulatoryLimitation.statutoryDeadlineNotice;
+  assert(/not captured/i.test(unknown) && !/Employment active/i.test(unknown), 'Lead triage: uncaptured employment status is not reported to solicitors as "Employment active"');
+}
+
 // Summary Report
 console.log('\n====================================================');
 console.log(` Eval Results: ${passedTests}/${totalTests} Passed (${Math.round((passedTests / totalTests) * 100)}%)`);

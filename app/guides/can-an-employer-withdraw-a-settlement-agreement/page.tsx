@@ -468,7 +468,7 @@ export default function CanEmployerWithdrawSettlementGuide() {
             </div>
 
             <div className="bg-[#FBF0EE] border border-[#F3C4BC] rounded-xl p-4 text-xs text-[#A8341F] mb-6">
-              <strong>Critical Tribunal Deadline:</strong> In UK employment law, you have <strong>3 months minus 1 day</strong> from dismissal or the last discriminatory act to start ACAS Early Conciliation. Missing this deadline can prevent a tribunal from hearing your claim.
+              <strong>Critical Tribunal Deadline:</strong> In UK employment law, you have <strong>6 months less 1 day</strong> from dismissal or the last discriminatory act to start ACAS Early Conciliation, where that date is on or after 1 October 2026 (3 months less 1 day if it was earlier). Missing this deadline can prevent a tribunal from hearing your claim.
             </div>
           </div>
         </section>

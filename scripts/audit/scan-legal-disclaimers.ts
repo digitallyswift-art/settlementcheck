@@ -211,6 +211,14 @@ const FORBIDDEN_LEGAL_PHRASES: Array<{
     severity: 'P0',
     issue: 'Trap 6: the Fair Work Agency launched on 7 April 2026.',
   },
+  {
+    phrase: '3-month tribunal time limit without transitional date',
+    regulator: 'LEGISLATIVE_CURRENCY',
+    regex: /\b(?:3|three)[ -]months?(?:[ -](?:less|minus)[ -](?:1|one)[ -]day|\s*-\s*1 day|[ -](?:tribunal|limitation|time[ -]limit|deadline|clock|window|rule))/i,
+    unlessLine: /(1 Oct(?:ober)? 2026|before 1 Oct)/i,
+    severity: 'P0',
+    issue: 'Trap 6: since 1 October 2026 the primary tribunal time limit is 6 months less 1 day (ERA 2025 Sch 12; S.I. 2026/954). 3 months applies only where the relevant date was before 1 October 2026, and must say so on the same line.',
+  },
 ];
 
 interface LegalFinding {
@@ -224,8 +232,8 @@ interface LegalFinding {
   issue: string;
 }
 
-const DIRS_TO_SCAN = ['app', 'components', 'data'];
-const EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx'];
+const DIRS_TO_SCAN = ['app', 'components', 'data', 'public'];
+const EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.txt'];
 
 function getAllFiles(dir: string, fileList: string[] = []): string[] {
   if (!fs.existsSync(dir)) return fileList;

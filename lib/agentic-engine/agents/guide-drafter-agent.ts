@@ -137,7 +137,7 @@ function buildDeterministicFallbackDraft(brief: GuideResearchBrief): GuideDraftD
             keyPoints: [
               'A settlement agreement is only binding once certified by an independent relevant adviser.',
               'ACAS guidance recommends at least 10 calendar days to consider a written offer.',
-              'Ordinary negotiations do not pause the 3-month minus 1 day tribunal time limit.',
+              'Ordinary negotiations do not pause the tribunal time limit (6 months less 1 day since 1 October 2026).',
             ],
           },
         ].slice(0, 4);
@@ -176,7 +176,7 @@ function buildDeterministicFallbackDraft(brief: GuideResearchBrief): GuideDraftD
     },
     {
       q: 'Do settlement negotiations pause my Employment Tribunal time limit?',
-      a: 'No. Ordinary settlement discussions do not pause the strict 3-month minus 1 day Employment Tribunal time limit. Only formal ACAS Early Conciliation stops the statutory clock.',
+      a: 'No. Ordinary settlement discussions do not pause the Employment Tribunal time limit (6 months less 1 day from a relevant date on or after 1 October 2026, 3 months less 1 day if earlier). Only formal ACAS Early Conciliation stops the statutory clock.',
     },
   ];
 
@@ -196,7 +196,7 @@ function buildDeterministicFallbackDraft(brief: GuideResearchBrief): GuideDraftD
       `Benchmark any offer against the April 2026 statutory weekly cap of £${STATUTORY_RATES_2026_27.weeklyCapGB} (GB) and £${STATUTORY_RATES_2026_27.weeklyCapNI} (NI).`,
       `Genuine ex-gratia termination pay is tax-free up to £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')} under s.403 ITEPA 2003; contractual notice and PENP (s.402D) are taxable.`,
       'Section 203(3) ERA 1996 requires independent legal advice for the agreement to be legally binding.',
-      'Settlement talks do not pause the 3-month minus 1 day tribunal time limit without ACAS Early Conciliation.',
+      'Settlement talks do not pause the tribunal time limit (6 months less 1 day since 1 October 2026) without ACAS Early Conciliation.',
     ],
     sections,
     faqs,

@@ -371,7 +371,7 @@ export default function SettlementAgreementVsTribunalGuide() {
                 You can <Link href="/calculator/" className="text-coral underline hover:text-ink transition-colors font-semibold">check your offer now</Link>, inspect regional hearing delays in our{' '}
                 <Link href="/tribunal-backlog-tracker/" className="text-coral underline hover:text-ink transition-colors font-semibold">UK Employment Tribunal backlog tracker</Link>, compare{' '}
                 <Link href="/guides/employment-tribunal-average-awards-uk/" className="text-coral underline hover:text-ink transition-colors font-semibold">Employment Tribunal awards (MoJ tables)</Link>, or review how{' '}
-                <Link href="/guides/acas-early-conciliation-timeline/" className="text-coral underline hover:text-ink transition-colors font-semibold">ACAS Early Conciliation pauses the 3-month limitation clock</Link>.
+                <Link href="/guides/acas-early-conciliation-timeline/" className="text-coral underline hover:text-ink transition-colors font-semibold">ACAS Early Conciliation pauses the tribunal limitation clock</Link>.
               </p>
             </div>
           </div>
@@ -425,7 +425,7 @@ export default function SettlementAgreementVsTribunalGuide() {
                   {
                     href: '/guides/acas-early-conciliation-timeline/',
                     title: 'ACAS Early Conciliation Timeline',
-                    description: 'See how Early Conciliation works and how it affects the 3-month clock.',
+                    description: 'See how Early Conciliation works and how it affects the tribunal time limit.',
                     tag: 'Tribunal Process',
                   },
                   {

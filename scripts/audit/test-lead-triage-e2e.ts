@@ -82,12 +82,53 @@ const testCases: TestCase[] = [
       verdict: 'WITHIN_RANGE',
       employerLegalFeeOffered: 500,
       isStillEmployed: false,
-      terminationDate: new Date(Date.now() - 75 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 75 days ago
+      terminationDate: '2026-10-15', // 6-month regime: primary limitation date 14 April 2027
+      asOf: '2027-03-20', // 25 days left
     },
     expectedTier: 'STANDARD_STATUTORY',
     expectedTenure: 'QUALIFIED_2_PLUS_YEARS',
     expectedFeeStatus: 'STANDARD_COVERED',
     expectedLimitation: 'URGENT_UNDER_30_DAYS',
+  },
+  {
+    name: 'Terminated November 2026: 6-Month Limit, Not Urgent at 47 Days',
+    input: {
+      firstName: 'Priya',
+      email: 'priya.s@example.co.uk',
+      phone: '07700900456',
+      salary: 48000,
+      monthsService: 60,
+      offerAmount: 15000,
+      verdict: 'WITHIN_RANGE',
+      employerLegalFeeOffered: 500,
+      isStillEmployed: false,
+      terminationDate: '2026-11-01', // primary limitation date 30 April 2027
+      asOf: '2026-12-18',
+    },
+    expectedTier: 'STANDARD_STATUTORY',
+    expectedTenure: 'QUALIFIED_2_PLUS_YEARS',
+    expectedFeeStatus: 'STANDARD_COVERED',
+    expectedLimitation: 'STANDARD',
+  },
+  {
+    name: 'Terminated Before 1 October 2026: Transitional 3-Month Limit Passed',
+    input: {
+      firstName: 'Tom',
+      email: 'tom.b@example.co.uk',
+      phone: '07700900789',
+      salary: 41000,
+      monthsService: 40,
+      offerAmount: 9000,
+      verdict: 'BELOW_TYPICAL',
+      employerLegalFeeOffered: 500,
+      isStillEmployed: false,
+      terminationDate: '2026-08-01', // 3-month regime: primary limitation date 31 October 2026
+      asOf: '2026-12-18',
+    },
+    expectedTier: 'STANDARD_STATUTORY',
+    expectedTenure: 'QUALIFIED_2_PLUS_YEARS',
+    expectedFeeStatus: 'STANDARD_COVERED',
+    expectedLimitation: 'OUT_OF_TIME_RISK',
   },
 ]
 

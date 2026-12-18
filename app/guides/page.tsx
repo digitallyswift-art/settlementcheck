@@ -40,8 +40,8 @@ const GUIDES = [
   {
     href: '/guides/settlement-agreement-time-limits/',
     eyebrow: 'Time Limits & Tribunal Rules',
-    title: 'Settlement Agreement Time Limits: 3-Month Tribunal Rule (2026)',
-    description: 'Understand settlement agreement time limits, the ACAS 10-day consideration rule, and why negotiations do not pause the 3-month tribunal deadline.',
+    title: 'Settlement Agreement Time Limits: 6-Month Tribunal Rule (2026)',
+    description: 'Understand settlement agreement time limits, the ACAS 10-day consideration rule, and why negotiations do not pause the 6-month tribunal deadline.',
     readTime: '8 min read',
   },
   {
@@ -265,14 +265,14 @@ const GUIDES = [
     href: '/guides/acas-statutory-timeline/',
     eyebrow: 'ACAS Code 4 & Deadlines',
     title: 'ACAS Statutory Timeline & 10-Day Limitation Calculator',
-    description: 'Calculate ACAS Code 4 10-calendar-day consideration windows and 3-month-less-one-day tribunal deadlines under s.111(2) ERA 1996.',
+    description: 'Calculate ACAS Code 4 10-calendar-day consideration windows and 6-month-less-one-day tribunal deadlines under s.111(2) ERA 1996.',
     readTime: '7 min read',
   },
   {
     href: '/guides/acas-early-conciliation-timeline/',
     eyebrow: 'Section 18A ETA 1996',
     title: 'ACAS Early Conciliation & Settlement Agreement Timeline',
-    description: 'Understand how Section 18A Employment Tribunals Act 1996 pauses the 3-month tribunal limitation clock during settlement negotiations.',
+    description: 'Understand how Section 18A Employment Tribunals Act 1996 pauses the tribunal limitation clock during settlement negotiations.',
     readTime: '8 min read',
   },
   {

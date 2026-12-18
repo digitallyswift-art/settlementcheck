@@ -355,7 +355,7 @@ export default function RejectSettlementAgreementGuide() {
                 {
                   href: '/guides/acas-statutory-timeline/',
                   title: 'ACAS Statutory Timeline & 10-Day Rule',
-                  description: 'Check ACAS 10-calendar-day guidance and 3-month tribunal limitation dates.',
+                  description: 'Check ACAS 10-calendar-day guidance and 6-month tribunal limitation dates.',
                   tag: 'Deadlines',
                 },
                 {

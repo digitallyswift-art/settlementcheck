@@ -62,7 +62,7 @@ const FAQS = [
   },
   {
     q: 'Does negotiating a settlement agreement pause my employment tribunal deadline?',
-    a: 'No. Settlement discussions do not pause your employment tribunal limitation clock. Under Section 18A of the Employment Tribunals Act 1996, you have strictly three months minus one day from dismissal to contact Acas for Early Conciliation. If negotiations stall near the deadline, you must register with Acas to protect your legal claims.',
+    a: 'No. Settlement discussions do not pause your employment tribunal limitation clock. Under Section 111(2) ERA 1996, you have 6 months less one day from a dismissal on or after 1 October 2026 (3 months less one day if earlier) to contact Acas for Early Conciliation under Section 18A of the Employment Tribunals Act 1996. If negotiations stall near the deadline, you must register with Acas to protect your legal claims.',
   },
 ]
 
@@ -442,10 +442,10 @@ export default function SettlementAgreementTimelineGuide() {
                     <AlertIcon />
                     <div>
                       <h3 className="font-serif text-[17px] font-bold text-ink mb-1">
-                        1. The 3-month minus 1 day tribunal limitation trap
+                        1. The tribunal limitation trap
                       </h3>
                       <p className="text-[14px] text-muted leading-relaxed">
-                        Under Section 18A of the Employment Tribunals Act 1996, an employee has strictly three months minus one day from dismissal to initiate Acas Early Conciliation. Settlement talks do not pause this clock. Notifying Acas freezes the limitation period if discussions run close to the deadline.
+                        Under Section 111(2) ERA 1996, an employee has 6 months less one day from a dismissal on or after 1 October 2026 (3 months less one day if earlier) to initiate Acas Early Conciliation. Settlement talks do not pause this clock. Notifying Acas freezes the limitation period if discussions run close to the deadline.
                       </p>
                     </div>
                   </div>
