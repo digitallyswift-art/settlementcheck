@@ -207,11 +207,12 @@ npx tsc --noEmit     # 0 TypeScript type errors
 - **dc70356**: Fair Work Agency guide rewritten (launched 7 Apr 2026, Employment Rights Act 2025). New homepage meta description (CTR test). Retitled `/redundancy-calculator/` ("Redundancy Pay Calculator UK 2026"), `/calculator/` and the negotiation guide. Linked redundancy calculator to PENP calculator; NHS guide CTA now points to `/nhs-mars-calculator/`.
 - **b5a4869**: Protective award maximum 90 → 180 days for GB dismissals taking effect on or after 6 Apr 2026 (TULRCA s.189(4); SI 2026/323). Calculator, guide and site-wide copy updated; guardrails and evals corrected.
 - **8d4a822**: conversion-copywriter and legal-compliance-auditor skills now carry a legislative-currency gate (Trap 6), a commencement ledger and LEGISLATIVE_CURRENCY scanner rules.
-- **Open follow-up:** TULRCA s.189(5) time limits amended 1 Oct 2026 (SI 2026/954). "3 months minus 1 day" claims are unverified.
+- **2f9c750**: Tribunal time limits 3 → 6 months less 1 day for relevant dates on or after 1 Oct 2026 (ERA 2025 Sch 12; SI 2026/954 regs 3-4; verified on legislation.gov.uk). `/guides/settlement-agreement-time-limits/` retitled "6-Month Rule"; ACAS timeline calculator, both ACAS guides, protective award pages and about 15 other guides updated. Lead triage now works from the real deadline. Also fixed 90-day protective award text in `public/widget.js` and `llms.txt`.
 
 **GSC annotation (user to add):**
 ```text
 2026-12-18: FWA facts fixed, protective award 180-day update, homepage meta CTR test, redundancy calc retitle.
+2026-12-18: Tribunal time limit 6-month update; time-limits guide retitled "6-Month Rule".
 ```
 
-**Checkpoint:** 1 Jan 2027 (14 days). Compare homepage CTR on "calculate settlement agreement", "settlement agreement calculator" and "settlement agreement calculator gov"; `/redundancy-calculator/` clicks on "redundancy calculator uk"; FWA guide position for "fair work agency".
+**Checkpoint:** 1 Jan 2027 (14 days). Compare homepage CTR on "calculate settlement agreement", "settlement agreement calculator" and "settlement agreement calculator gov"; `/redundancy-calculator/` clicks on "redundancy calculator uk"; FWA guide position for "fair work agency". Time-limits guide CTR and position on "settlement agreement time limit" and "employment tribunal time limit" queries.
