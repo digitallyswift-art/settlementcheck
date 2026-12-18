@@ -40,6 +40,8 @@ next-env.d.ts
 # Claude Code local settings (not for commit)
 .claude/settings.local.json
 .claude/settings.json
+# Local link to .agents/skills so Claude Code can load them
+.claude/skills/
 .vscode/
 
 # Scratch directory
