@@ -25,7 +25,15 @@ For schema templates, competitor intelligence, keyword tiers, and audit checklis
 
 ## 2. Autonomous Multi-Agent SEO Worker Pipeline
 
-The autonomous SEO workflow is executed by four specialized workers conforming to the `AgenticWorker` contract:
+Graph 1 (`lib/agentic-engine/langgraph/consolidated-opportunity-subgraph.ts`) runs per opportunity: `seo_strategist_writer` -> `deterministic_safety_gate` (retry writer max 2x) -> `adversarial_seo_critic` -> gate re-check (post-critic failure REJECTS, never rewrites) -> `finalize_package`. Graph 2 (`langgraph/research-publisher/`) publishes new guides as review-required PRs (never auto-merged).
+
+**Two actuation paths (know which one you are touching):**
+- **Path A, runtime overlay**: Cockpit Apply -> `SeoActuatorService.applyPackage` -> Supabase `seo_autonomous_actions`. Human-gated. Watchdog can auto-roll back.
+- **Path B, source PR**: `sentinel-cron.yml` -> `apply-staged-to-pr.mjs` auto-merges `VALIDATED` + `LOW_RISK` packages on `app/guides|sectors|scenarios/` only, then `record-auto-merge-baselines.ts` writes a `SOURCE_PR` ledger entry with the merge SHA. On severe regression the watchdog opens a revert PR (never auto-merged).
+
+**Learning loop provenance rules:** only ledger entries with `source: 'live'`, a real Day 0 baseline, and a clean post-change checkpoint train `SeoStrategyLearner`. Seed/manual entries are history only. Never invent baselines or default metrics. Strategy weights stay neutral (1.0) until a strategy has outcomes on 2+ distinct pages. Verified leads outrank clicks, which outrank rank.
+
+The workers below conform to the `AgenticWorker` contract:
 
 1. **`seoOpportunityWorker`** (`lib/agentic-engine/workers/seo-opportunity-worker.ts`):
    - Ingests GSC query telemetry and identifies high-intent striking distance / low-CTR opportunities.
@@ -37,7 +45,7 @@ The autonomous SEO workflow is executed by four specialized workers conforming t
    - Audits copy against April 2026 statutory rates, Section 203(3) ERA 1996, and SRA boundaries.
    - Enforces ASA / CAP Code Rules 3.1 & 3.7 against unverified marketing claims.
 4. **`seoActuatorWorker`** (`lib/agentic-engine/workers/seo-actuator-worker.ts`):
-   - Deploys validated packages to disk/Supabase, manages rollbacks, and notifies the Google Indexing API.
+   - Deploys validated packages to Supabase, manages rollbacks, and pushes IndexNow. Google is NOT pinged (Indexing API is JobPosting/BroadcastEvent-only; the sitemap ping endpoint is retired): Google discovers changes via sitemap `<lastmod>`.
 
 ## 3. Automated Tooling & Terminal Commands
 
@@ -64,6 +72,6 @@ npm run test:evals
 5. **Root Domain Intent Protection (Anti-Decoupling Law)**: Never strip primary calculator keywords (`"Settlement Agreement Calculator UK"`) from the root domain (`/`) or pivot `/` to an abstract institutional hub. The homepage holds >95% PageRank; removing transactional intent destroys ranking and CTR instantly.
 6. **No Corporate SERP Jargon**: Never use administrative jargon in titles or meta descriptions (`Triage`, `Platform`, `Intake`, `Dossier`, `Audit`).
 7. **Interactive Tool Titling Invariant**: Interactive tools must always include `Calculator` or `Calculate` in the title. Never reduce an interactive tool snippet to a static statutory cap descriptor (e.g. avoid `Redundancy Pay Cap 2026 (£751/wk)` on `/redundancy-calculator/`).
-8. **Closed Learning Loop**: All algorithmic changes to core money pages must pass the 72-Hour GSC Degradation Watchdog. If a change causes >15% CTR degradation over 3 days, it must trigger an automatic rollback.
-9. **Next.js Absolute Title Rule**: Whenever a route title includes `| SettlementCheck`, define `title: { absolute: '...' }` in `metadata` to prevent root-layout `%s | SettlementCheck` double-branding overflow.
+8. **Closed Learning Loop**: Every applied change (path A or B) is measured by `seo-degradation-watchdog-worker.ts` against a clean 7-complete-day post-change GSC window (data lag excluded), compared with its Day 0 baseline. Alert: rank worse >= 15%, impressions -20% (without rank gain), or CTR -15% (>= 50 window impressions). Rollback (path A) / revert PR (path B): rank worse >= 25%, impressions -30%, or CTR -30% with clicks down (>= 100 window impressions). No decision before 7 complete post-change days; missing data is `DATA_MISSING`, never healthy. Site-wide alerts (`seo-anomaly-sentinel.ts`) compare 7 vs 7 complete days and escalate only on statistically significant click changes; a CTR fall with growing impressions is `MIX_SHIFT`, not a drop.
+9. **Next.js Title Rule**: The root layout template is currently `'%s'`, so plain-string titles that already include `| SettlementCheck` are not double-branded. If the template ever becomes `'%s | SettlementCheck'`, every branded route title must switch to `title: { absolute: '...' }` first.
 10. **Post-Bulk-Edit SEO Regression Gate**: After any multi-page copy or UX rewrite, run `npm run check:links`, verify title/meta char and pixel budgets (`lib/agentic-engine/tools/serp-pixel-calculator.ts`), confirm `sitemap.ts` vs `robots` (`noindex`) parity, and trigger re-indexation.

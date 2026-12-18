@@ -10,6 +10,7 @@
  */
 
 import { END, interrupt, START, StateGraph } from '@langchain/langgraph';
+import { STATUTORY_RATES_2026_27 } from '@/lib/statutory-rates';
 import { AdversarialSeoHeadAgent } from '../agents/adversarial-seo-head-agent';
 import { ConversionCopywriterAgent } from '../agents/conversion-copywriter-agent';
 import { SeoArchitectAgent, type SeoAuditContext } from '../agents/seo-architect-agent';
@@ -199,18 +200,19 @@ async function seoStrategistWriterNode(
             ? '/reports/uk-settlement-index-2026/'
             : '/tribunal-backlog-tracker/';
 
+      // Zero-fabrication: only statute-backed figures from lib/statutory-rates.ts. Tribunal wait-time
+      // figures must be quoted from the linked MoJ source asset at pitch time, never hard-coded here.
+      const rates = STATUTORY_RATES_2026_27;
       digitalPrPitch = {
         pitchAngle:
-          'MoJ Employment Tribunal wait times (48+ weeks) making pre-tribunal settlement agreements the commercial standard in 2026',
+          'Rising statutory caps from 6 April 2026 and Employment Tribunal waiting times (cite the latest MoJ quarterly statistics) are pushing more disputes to settle before a hearing',
         targetJournalists:
           'Legal & HR Correspondents at Personnel Today, People Management, Law Society Gazette, Employment Law Journal',
-        hookHeadline:
-          'UK Employment Tribunal Backlog Reaches 500+ Day Delays as April 2026 Statutory Rates Rise to £751/wk',
-        keyStatSummary:
-          'MoJ data reveals multi-year delays across regional tribunals; statutory weekly redundancy cap reaches £751 and compensatory cap £123,543 from 6 April 2026.',
+        hookHeadline: `April 2026: Statutory Redundancy Cap Rises to £${rates.weeklyCapGB}/wk and Unfair Dismissal Cap to £${rates.compensatoryAwardLimitGB.toLocaleString('en-GB')}`,
+        keyStatSummary: `From 6 April 2026 the statutory weekly pay cap is £${rates.weeklyCapGB} (GB) / £${rates.weeklyCapNI} (NI) and the compensatory award cap is £${rates.compensatoryAwardLimitGB.toLocaleString('en-GB')} (ERA 1996 s.124). Tribunal wait-time figures: quote verbatim from the MoJ Tribunal Statistics Quarterly linked in ${asset}.`,
         sourceDataAsset: asset,
         recommendedOutreachCopy:
-          'Pitch exclusive data from SettlementCheck tracking MoJ backlog delays to legal journalists, demonstrating why employers and employees are actively settling prior to tribunal claims.',
+          'Offer journalists SettlementCheck\'s statutory rates history and tribunal timeline data, with every figure cited to legislation.gov.uk or the MoJ Tribunal Statistics Quarterly.',
       };
     } else if (actionType === 'CONTENT_DEPTH_UPGRADE' || actionType === 'STATUTORY_CASE_STUDY') {
       const toolToEmbed =
@@ -227,8 +229,7 @@ async function seoStrategistWriterNode(
             : 'INTERACTIVE_CALCULATOR_CARD',
         targetSectionH2: 'Calculate Your Statutory Baseline Under April 2026 Rates',
         interactiveToolToEmbed: toolToEmbed,
-        proposedTableSummary:
-          'Official 3-tier comparison matrix: Tier 1 Statutory Redundancy (ERA 1996 s.162, £751/wk cap) vs Tier 2 Notice Pay PILON (taxable under s.402D) vs Tier 3 Genuine Compensation (tax-free up to £30k under s.403 ITEPA 2003)',
+        proposedTableSummary: `Official 3-tier comparison matrix: Tier 1 Statutory Redundancy (ERA 1996 s.162, £${STATUTORY_RATES_2026_27.weeklyCapGB}/wk cap) vs Tier 2 Notice Pay PILON (taxable under s.402D) vs Tier 3 Genuine Compensation (tax-free up to £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')} under s.403 ITEPA 2003)`,
         expectedUserValueBenefit:
           'Delivers immediate self-service mathematical clarity to stressed employees, drastically reducing bounce rate and proving experiential depth to search engines.',
       };
@@ -426,29 +427,30 @@ async function deterministicSafetyGateNode(
     };
   }
 
-  // Post-critic re-check: enforce full passesAllGates (including CRITICAL_RISK)
-  if (!passesAllGates && state.revisionCount < state.subMaxRevisions) {
-    const newFeedback = [
+  // Post-critic re-check: enforce full passesAllGates (including CRITICAL_RISK).
+  // Never route back to the writer here: a rewrite would discard the critic's counter-proposal
+  // and reach finalize without any adversarial review (criticReviewed stays true). Reject with
+  // reasons instead so the failure is visible and the opportunity is retried on a future run.
+  if (!passesAllGates) {
+    const rejectReasons = [
       ...validation.errors,
       ...(pkg.statutoryAudit.isCompliant ? [] : pkg.statutoryAudit.issues),
       ...(pkg.antiAiQuality.isLowEffort ? ['Anti-AI guard flagged copy as low effort'] : []),
       ...(pkg.deploymentRisk === 'CRITICAL_RISK' ? blastRadius.riskReasons : []),
     ];
-
     return {
       statutoryAudit,
       antiAiQuality,
       blastRadius,
       currentPackage: pkg,
       validationResult: validation,
-      revisionCount: state.revisionCount + 1,
-      revisionFeedback: newFeedback,
-      gateDecision: 'RETRY_WRITER',
+      revisionFeedback: rejectReasons,
+      gateDecision: 'FAIL_MAX_RETRIES',
       traceEvents: [
         makeTrace('deterministic_safety_gate', state, startedAt, {
           deploymentRisk: pkg.deploymentRisk,
           actuationScope: pkg.actuationScope,
-          routingDecision: `RETRY (${state.revisionCount + 1}/${state.subMaxRevisions}) -> seo_strategist_writer`,
+          routingDecision: `POST_CRITIC_FAIL -> finalize_package (REJECTED: ${rejectReasons.slice(0, 2).join(' | ').slice(0, 160)})`,
         }),
       ],
     };
@@ -608,7 +610,11 @@ async function hitlRiskGateNode(
   };
 
   const response = interrupt<HitlInterruptPayload, HitlResumePayload>(payload);
-  const decision: HitlDecision = response?.decision || 'approve';
+  // Fail-safe: a missing or malformed human decision rejects the package (never silently approves).
+  const decision: HitlDecision =
+    response?.decision === 'approve' || response?.decision === 'downgrade_to_additive' || response?.decision === 'reject'
+      ? response.decision
+      : 'reject';
 
   return {
     hitlDecision: decision,

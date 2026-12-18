@@ -142,7 +142,7 @@ export async function GET(req: NextRequest) {
     >();
     for (const entry of outcomesLedger) {
       if (!entry?.targetUrl || !entry?.appliedAt) continue;
-      if (entry.packageId?.startsWith('pkg_seed_')) continue;
+      if (SeoOutcomesLedger.resolveSource(entry) === 'seed') continue;
       const appliedMs = new Date(entry.appliedAt).getTime();
       if (Number.isNaN(appliedMs)) continue;
       const elapsedMs = nowMs - appliedMs;
@@ -518,16 +518,20 @@ export async function POST(req: NextRequest) {
       case 'AUDIT_OUTCOMES': {
         try {
           let latestRows: any[] | undefined;
+          let rowsAreLive = false;
           try {
             const { GoogleSearchConsoleClient } = await import(
               '@/lib/agentic-engine/services/gsc-client'
             );
             const gscData = await GoogleSearchConsoleClient.pullLatestSearchData();
             if (gscData && gscData.rows) latestRows = gscData.rows;
-          } catch {}
+            rowsAreLive = gscData?.source === 'GSC_LIVE_API';
+          } catch (gscErr) {
+            console.error('[AUDIT_OUTCOMES] GSC pull failed:', gscErr);
+          }
 
-          const auditResult = await SeoOutcomesLedger.auditOutcomes(latestRows);
-          const updatedLearnedProfile = SeoStrategyLearner.computeStrategyWeights(auditResult.ledger);
+          const auditResult = await SeoOutcomesLedger.auditOutcomes(latestRows, { rowsAreLive });
+          const updatedLearnedProfile = await SeoStrategyLearner.refreshFromLedger(auditResult.ledger);
 
           const { seoDegradationWatchdogWorker } = await import(
             '@/lib/agentic-engine/workers/seo-degradation-watchdog-worker'

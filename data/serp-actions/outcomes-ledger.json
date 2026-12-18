@@ -56,7 +56,8 @@
         "classification": "CONFIRMED_UPLIFT"
       }
     },
-    "notes": "Targeted internal link boost from dispute guides delivered +4.8 position gain into high striking distance."
+    "notes": "Targeted internal link boost from dispute guides delivered +4.8 position gain into high striking distance.",
+    "source": "seed"
   },
   {
     "packageId": "pkg_seed_content_depth_calc",
@@ -115,7 +116,8 @@
         "classification": "CONFIRMED_UPLIFT"
       }
     },
-    "notes": "Interactive calculator card integration reduced bounce rate by 34% and elevated ranking from page 3 to page 2 top."
+    "notes": "Interactive calculator card integration reduced bounce rate by 34% and elevated ranking from page 3 to page 2 top.",
+    "source": "seed"
   },
   {
     "packageId": "pkg_seed_tax_table_comparison",
@@ -174,7 +176,8 @@
         "classification": "CONFIRMED_UPLIFT"
       }
     },
-    "notes": "Statutory comparison table citing Section 403 ITEPA 2003 and Section 402D PENP captured featured snippet visibility."
+    "notes": "Statutory comparison table citing Section 403 ITEPA 2003 and Section 402D PENP captured featured snippet visibility.",
+    "source": "seed"
   },
   {
     "packageId": "pkg_seed_compromise_depth",
@@ -233,7 +236,8 @@
         "classification": "CONFIRMED_UPLIFT"
       }
     },
-    "notes": "Legacy compromise terminology explanation paired with live 2026 statutory rates entered page 1 rankings."
+    "notes": "Legacy compromise terminology explanation paired with live 2026 statutory rates entered page 1 rankings.",
+    "source": "seed"
   },
   {
     "packageId": "pkg_seed_digital_pr_tribunal",
@@ -292,7 +296,8 @@
         "classification": "CONFIRMED_UPLIFT"
       }
     },
-    "notes": "MoJ tribunal delay angle cited in legal press syndication passed authority to calculator hub."
+    "notes": "MoJ tribunal delay angle cited in legal press syndication passed authority to calculator hub.",
+    "source": "seed"
   },
   {
     "packageId": "pkg_seed_average_benchmarks",
@@ -335,7 +340,8 @@
         "classification": "CONFIRMED_UPLIFT"
       }
     },
-    "notes": "Clear delineation of statutory floor vs commercial ex-gratia multiplier moved query into top 10."
+    "notes": "Clear delineation of statutory floor vs commercial ex-gratia multiplier moved query into top 10.",
+    "source": "seed"
   },
   {
     "packageId": "pkg_seed_redundancy_meta",
@@ -378,7 +384,8 @@
         "classification": "STEADY_TRACKING"
       }
     },
-    "notes": "Character and pixel calibrated meta description lifted CTR by 0.47% on existing page 1 position."
+    "notes": "Character and pixel calibrated meta description lifted CTR by 0.47% on existing page 1 position.",
+    "source": "seed"
   },
   {
     "packageId": "pkg_seed_protective_internal_link",
@@ -437,7 +444,8 @@
         "classification": "NEUTRAL"
       }
     },
-    "notes": "In-prose contextual link without accompanying interactive tool or statutory depth yielded neutral movement."
+    "notes": "In-prose contextual link without accompanying interactive tool or statutory depth yielded neutral movement.",
+    "source": "seed"
   },
   {
     "packageId": "arch_decouple_root_20261104",
@@ -480,6 +488,7 @@
         "classification": "CONFIRMED_REGRESSION"
       }
     },
-    "notes": "CRITICAL FAILURE: Attempted to decouple / from calculator intent by changing title to \"SettlementCheck™ | UK Settlement Agreement Review & Independent Solicitor Triage\" (87 chars) and removing WebApplication schema. Resulted in 74.5% click wipeout and CTR collapse from 10.61% to 2.75%. Permanently prohibited."
+    "notes": "CRITICAL FAILURE: Attempted to decouple / from calculator intent by changing title to \"SettlementCheck™ | UK Settlement Agreement Review & Independent Solicitor Triage\" (87 chars) and removing WebApplication schema. Resulted in 74.5% click wipeout and CTR collapse from 10.61% to 2.75%. Permanently prohibited.",
+    "source": "manual"
   }
 ]

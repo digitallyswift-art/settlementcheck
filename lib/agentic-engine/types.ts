@@ -780,7 +780,27 @@ export interface CheckpointRecord {
   impressionsDelta: number;
   ctrDelta: number;
   classification: OutcomeClassification;
+  /** Post-change measurement window (clean, excludes pre-change days). Absent on legacy checkpoints. */
+  windowStart?: string;
+  windowEnd?: string;
+  windowDays?: number;
+  /** Raw (un-normalised) metrics for the window; `metrics` holds the 28-day-equivalent values. */
+  rawWindowMetrics?: SeoMetricSnapshot;
+  /** OTP-verified commercial leads first-landing on the target page in the window. `null` = telemetry unavailable (never 0). */
+  verifiedLeads?: number | null;
+  /** `verifiedLeads` scaled to a 28-day equivalent for comparison with `baselineVerifiedLeads`. */
+  verifiedLeads28dEq?: number | null;
 }
+
+/**
+ * Provenance of a ledger entry. Only `live` entries with a real baseline may train the
+ * strategy learner. `seed` entries are illustrative fixtures and `manual` entries are
+ * hand-recorded incidents; both are kept for history but never learned from.
+ */
+export type OutcomesLedgerSource = 'live' | 'seed' | 'manual';
+
+/** How the change reached the site. */
+export type OutcomesActuationPath = 'RUNTIME_OVERLAY' | 'SOURCE_PR';
 
 export interface OutcomesLedgerEntry {
   packageId: string;
@@ -789,7 +809,19 @@ export interface OutcomesLedgerEntry {
   strategy: SeoActionType | string;
   appliedAt: string;
   lastAuditedAt?: string;
-  status: 'APPLIED' | 'CANARY' | 'PERMANENT' | 'ROLLED_BACK';
+  status: 'APPLIED' | 'CANARY' | 'PERMANENT' | 'ROLLED_BACK' | 'REVERT_RECOMMENDED';
+  source?: OutcomesLedgerSource;
+  actuation?: OutcomesActuationPath;
+  /** Merge commit SHA for SOURCE_PR changes (used to open a revert PR on regression). */
+  commitSha?: string;
+  /** Files changed by a SOURCE_PR actuation. */
+  files?: string[];
+  /** True when no real Day 0 metrics existed at application time. Never learned from. */
+  baselineMissing?: boolean;
+  /** True when the latest audit found the query/page absent from live GSC. */
+  latestDataMissing?: boolean;
+  /** Verified leads first-landing on the target page in the 28 days before the change. `null` = unavailable. */
+  baselineVerifiedLeads?: number | null;
   baseline: SeoMetricSnapshot;
   latestMetrics?: SeoMetricSnapshot;
   rankImprovementPct?: number;
@@ -828,6 +860,8 @@ export interface StrategyPerformanceStats {
   winRatePct: number;
   avgRankImprovementPct: number;
   avgClickDelta: number;
+  /** Mean change in verified leads per 28 days vs baseline; `null` when lead telemetry is unavailable. */
+  avgVerifiedLeadDelta?: number | null;
   weight: number;
   confidence: 'HIGH' | 'MEDIUM' | 'LOW' | 'EMERGING';
   recommendation: string;
@@ -836,6 +870,10 @@ export interface StrategyPerformanceStats {
 export interface LearnedStrategyProfile {
   generatedAt: string;
   totalOutcomesAnalysed: number;
+  /** Ledger entries that were eligible to train weights (live, real baseline, >= 1 clean checkpoint). */
+  learnableOutcomes?: number;
+  /** Entries excluded from learning, by reason (seed, manual, baseline_missing, no_checkpoint). */
+  excludedFromLearning?: Record<string, number>;
   topPerformingStrategy: SeoActionType | string;
   lowestPerformingStrategy: SeoActionType | string;
   strategyWeights: Record<string, number>;

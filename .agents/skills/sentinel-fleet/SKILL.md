@@ -38,9 +38,10 @@ Both background agents are exposed as secure serverless cron endpoints:
 ## 4. Drop-Recovery Verification Runbook
 
 When diagnosing a ranking or click drop:
-1. Inspect `docs/incidents/` (e.g., `2026-11-18-critical_drop.md`) and `data/serp-actions/applied-actions.json`.
-2. Check `lib/agentic-engine/workers/seo-degradation-watchdog-worker.ts` and latest GSC snapshots (`npm run cro:data` / `npm run sentinel:serp`) to verify whether post-fix CTR and impressions recovered.
-3. Verify affected routes still have `title: { absolute: '...' }`, valid canonicals, zero `noindex`/sitemap conflicts, and recent IndexNow/Google Indexing submission.
+1. **Check the alert is real first.** Incident dossiers written before 2026-12-18 used 3-day windows that included incomplete GSC days and escalated on CTR alone. Many of those "CRITICAL_DROP"s were query-mix shifts (impressions up, clicks flat or up). Current alerts compare 7 vs 7 complete days with a click z-score; `MIX_SHIFT` in the summary means no action is needed.
+2. A "candidate commit" only counts if it changed SERP-rendered files (`app/**/page.tsx|layout.tsx`, `app/sitemap.ts`, `app/robots.ts`, `components/seo/`, `lib/seo/`, `next.config.js`) inside the comparison window. Scripts, docs, data and agent code cannot move rankings.
+3. Inspect `docs/incidents/`, `data/serp-actions/outcomes-ledger.json` (per-change outcomes) and `data/serp-actions/watchdog/revert-candidates.json`.
+4. Verify affected routes have valid canonicals, no `noindex`/sitemap conflicts, and a recent IndexNow submission. Google has no push channel here: it relies on sitemap `<lastmod>`.
 
 ## 5. A/B Experiment Digest & Telemetry Health Watchdog
 

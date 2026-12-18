@@ -14,6 +14,7 @@ import { SeoPolicyRegistry } from '../services/seo-policy-registry';
 import { calculateSerpPixelWidth, SERP_PIXEL_BUDGETS } from '../tools/serp-pixel-calculator';
 import { readLivePage } from '../tools/live-page-reader';
 import { ConversionCopyPackage, SeoTechnicalBrief, StatutoryWorkedCaseStudy, StatutoryComparisonTableData, InProseLinkPlacement } from '../types';
+import { STATUTORY_RATES_2026_27 } from '@/lib/statutory-rates';
 
 export class ConversionCopywriterAgent {
   private static readonly BANNED_US_TERMS = ['severance', 'at-will', 'attorney', 'layoff', 'labor court'];
@@ -183,8 +184,8 @@ export class ConversionCopywriterAgent {
    */
   public static craftCalibratedMetaDescription(
     query: string,
-    statutoryCap: number = 751,
-    taxFreeThreshold: number = 30000,
+    statutoryCap: number = STATUTORY_RATES_2026_27.weeklyCapGB,
+    taxFreeThreshold: number = STATUTORY_RATES_2026_27.taxFreeLimit,
     intent?: string
   ): string {
     const q = query.toLowerCase().trim();
@@ -255,8 +256,8 @@ export class ConversionCopywriterAgent {
   public static craftAnswerFirstFaq(
     query: string,
     intent?: string,
-    weeklyCap: number = 751,
-    taxFreeThreshold: number = 30000
+    weeklyCap: number = STATUTORY_RATES_2026_27.weeklyCapGB,
+    taxFreeThreshold: number = STATUTORY_RATES_2026_27.taxFreeLimit
   ): { question: string; answer: string } {
     const q = query.toLowerCase().trim();
     const isPilon = q.includes('pilon') || q.includes('notice pay');
@@ -294,7 +295,7 @@ export class ConversionCopywriterAgent {
     if (isRedundancy) {
       return {
         question: 'What is the statutory redundancy pay cap in a 2026 settlement agreement?',
-        answer: `Under the Employment Rights Act 1996, the statutory redundancy weekly pay cap is £${weeklyCap} per week in Great Britain (£783 in Northern Ireland), capped at 20 years service. Any fair settlement agreement offer should exceed this statutory floor, which forms the mandatory statutory baseline.`,
+        answer: `Under the Employment Rights Act 1996, the statutory redundancy weekly pay cap is £${weeklyCap} per week in Great Britain (£${STATUTORY_RATES_2026_27.weeklyCapNI} in Northern Ireland), capped at 20 years service. Any fair settlement agreement offer should exceed this statutory floor, which forms the mandatory statutory baseline.`,
       };
     }
 
@@ -406,7 +407,7 @@ export class ConversionCopywriterAgent {
           element: 'Statutory Redundancy Pay',
           statutoryBasis: 'ERA 1996 s.162',
           standardCapGB: `£${weeklyCap}/week (max £${(weeklyCap * 30).toLocaleString('en-GB')})`,
-          standardCapNI: '£783/week',
+          standardCapNI: `£${STATUTORY_RATES_2026_27.weeklyCapNI}/week`,
           taxTreatment: 'Tax-free (within £30,000 exemption)',
           eligibilityRule: '2+ years continuous service',
         },
@@ -526,7 +527,7 @@ export class ConversionCopywriterAgent {
         },
         {
           question: 'How does the April 2026 £751 weekly cap affect statutory settlement calculations?',
-          answer: `From 6 April 2026, the statutory redundancy weekly pay cap is £${weeklyCap} in Great Britain (£783 in Northern Ireland), with up to £${taxFree.toLocaleString('en-GB')} of genuine ex-gratia compensation remaining tax-free under Section 403 of ITEPA 2003. Independent SRA-regulated solicitor advice is required under Section 203(3) ERA 1996.`,
+          answer: `From 6 April 2026, the statutory redundancy weekly pay cap is £${weeklyCap} in Great Britain (£${STATUTORY_RATES_2026_27.weeklyCapNI} in Northern Ireland), with up to £${taxFree.toLocaleString('en-GB')} of genuine ex-gratia compensation remaining tax-free under Section 403 of ITEPA 2003. Independent SRA-regulated solicitor advice is required under Section 203(3) ERA 1996.`,
         },
         {
           question: 'How are PILON notice payments separated from the £30,000 tax exemption?',

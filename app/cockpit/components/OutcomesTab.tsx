@@ -45,9 +45,12 @@ export default function OutcomesTab({
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  // Exclude synthetic pkg_seed_* entries so only real empirical deployments are reported
+  // Exclude seed fixtures (tagged `source: 'seed'` by SeoOutcomesLedger.getLedger) so only real deployments are reported
   const realLedger = outcomesLedger.filter(
-    entry => entry.packageId && !entry.packageId.startsWith('pkg_seed_')
+    entry =>
+      entry.packageId &&
+      entry.source !== 'seed' &&
+      !entry.packageId.startsWith('pkg_seed_')
   );
 
   const totalTracked = realLedger.length;

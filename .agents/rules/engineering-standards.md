@@ -48,6 +48,9 @@ Strict operational rules for all AI coding and architecting in SettlementCheck:
 ## 9. Telemetry, A/B Experiment & Cron Invariants
 - **No Silent Fallbacks in Telemetry or Digests**: Never swallow Supabase query/insert errors or missing credentials into empty fallback arrays (`[]`) without logging `console.error`/`console.warn` and surfacing a visible diagnostic warning in the email/report output.
 - **Consent-Gated Effects Must Subscribe to `CONSENT_CHANGED_EVENT`**: Any client-side `useEffect` gated by `hasAnalyticsConsent()` must also listen for `CONSENT_CHANGED_EVENT` (`sc:consent-changed`) and deduplicate once per session (e.g. `sessionStorage.getItem('sc_calc_enrolled_sent')`) so mid-session cookie opt-ins are captured without double-counting.
+- **Ledger & Learning Provenance**: Never seed, default or back-fill SEO outcome metrics. Missing Day 0 baselines are flagged `baselineMissing`; absent GSC rows are `DATA_MISSING`; only `source: 'live'` ledger entries with clean post-change checkpoints may train `SeoStrategyLearner`. Measure only from `GSC_LIVE_API` data, never archive fallbacks.
+- **Statutory Figures in Agent Code**: Agent prompts, templates, PR checklists and copy generators must import caps from `lib/statutory-rates.ts` (`STATUTORY_RATES_2026_27`), never type them as literals. `npm run test:evals` fails on stale weekly-cap literals.
+- **Schema Drift Is a Silent Failure**: If a Supabase write logs an error, check the live table columns against `supabase/migrations/` before assuming the code is wrong. `create table if not exists` never adds columns to an existing table.
 - **Preserve Experiment Splits & Paginate Queries**: Never hardcode a single variant when refactoring experiment entry points (`CalculatorClient.tsx`). Always paginate Supabase `.from('experiment_events')` queries with `.range()` to avoid silent 1,000-row PostgREST truncation.
 
 

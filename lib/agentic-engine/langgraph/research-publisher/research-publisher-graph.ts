@@ -17,6 +17,7 @@
 
 import path from 'path';
 import { BaseCheckpointSaver, END, interrupt, MemorySaver, Send, START, StateGraph } from '@langchain/langgraph';
+import { STATUTORY_RATES_2026_27 } from '@/lib/statutory-rates';
 import {
   createDurableCheckpointer,
   loadGraph2SubgraphResumeState,
@@ -251,7 +252,10 @@ function buildPrMetadata(runId: string, readyOutcomes: TopicPublisherOutcome[]):
   }
 
   lines.push('### Human Reviewer Checklist (SRA / CMA / UK Statute)');
-  lines.push('- [ ] Verify statutory figures match April 2026 caps (£751/wk GB, £772/wk NI, £30,000 s.403 ITEPA 2003).');
+  const rates = STATUTORY_RATES_2026_27;
+  lines.push(
+    `- [ ] Verify statutory figures match April 2026 caps (£${rates.weeklyCapGB}/wk GB, £${rates.weeklyCapNI}/wk NI, £${rates.taxFreeLimit.toLocaleString('en-GB')} s.403 ITEPA 2003, £${rates.compensatoryAwardLimitGB.toLocaleString('en-GB')} compensatory cap GB).`
+  );
   lines.push('- [ ] Confirm no implied legal advice, no guaranteed payout claims, and accurate s.203(3) ERA 1996 framing.');
   lines.push('- [ ] Check UK English tone, zero em dashes, and internal trailing-slash links.');
   lines.push('- [ ] Edit copy directly on this branch if needed (Loop 2 will learn from your diff after merge).');

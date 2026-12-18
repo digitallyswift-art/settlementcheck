@@ -1,7 +1,9 @@
 /**
  * Autonomous SEO Macro Anomaly Sentinel & Contextual Root-Cause Diagnostic Engine
  *
- * Continuously evaluates macro domain search performance velocity (3-day and 7-day rolling windows).
+ * Evaluates macro domain search performance: latest 7 complete days vs the prior 7 (GSC data lag excluded),
+ * escalating only on statistically significant click changes (Poisson z-score). CTR-only falls with
+ * growing impressions are labelled MIX_SHIFT and never escalate.
  * When a statistically significant anomaly occurs (traffic collapse or traffic surge):
  * 1. Automatically diagnoses root cause across 4 independent vectors:
  *    - Vector 1: Codebase & Git Commit History (titles, meta, schema, redirects)
@@ -17,7 +19,8 @@ import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
 import { GoogleSearchConsoleClient, GscDailyTimeseries } from './gsc-client';
-import { GoogleIndexingClient } from './google-indexing-client';
+import { STATUTORY_RATES_2026_27 } from '@/lib/statutory-rates';
+import { auditSerpPixelBudgets } from '../tools/serp-pixel-calculator';
 import { legalComplianceWorker } from '../workers/legal-compliance-worker';
 import { AntiAiQualityGuard } from '../guardrails/anti-ai-quality-guard';
 import { resend } from '@/lib/resend';
@@ -44,6 +47,12 @@ export interface AnomalyWindowComparison {
   currentPosition: number;
   priorPosition: number;
   positionDelta: number;
+  /** Complete days per window (data-lagged days excluded). */
+  windowDays: number;
+  /** Poisson z-score of the click change: (current - prior) / sqrt(current + prior). */
+  clickZScore: number;
+  /** CTR fell mainly because impressions grew (new low-CTR queries), not because clicks fell. */
+  mixShift: boolean;
 }
 
 export interface CodebaseCommitFinding {
@@ -67,7 +76,7 @@ export interface QueryAttributionDelta {
   currentPos: number;
   priorCtr: number;
   currentCtr: number;
-  anomalyType: 'SNIPPET_DEGRADATION' | 'RANK_COLLAPSE' | 'ZERO_CLICK_AIO' | 'BREAKOUT_CLIMBER';
+  anomalyType: 'SNIPPET_DEGRADATION' | 'RANK_COLLAPSE' | 'ZERO_CLICK_AIO' | 'BREAKOUT_CLIMBER' | 'ABSENT_FROM_GSC';
 }
 
 export interface EcosystemAnalysis {
@@ -120,6 +129,15 @@ export class SeoAnomalySentinel {
   private static readonly CRITICAL_DROP_THRESHOLD_PCT = -25;
   private static readonly WARNING_DROP_THRESHOLD_PCT = -15;
   private static readonly SURGE_THRESHOLD_PCT = 35;
+  /** 7-vs-7 complete days: 3-day windows of ~70 clicks are dominated by day-of-week noise. */
+  public static readonly WINDOW_DAYS = 7;
+  /** GSC's most recent days are incomplete; including them manufactures "drops". */
+  public static readonly DATA_LAG_DAYS = 3;
+  /** |z| thresholds on the Poisson click difference. */
+  public static readonly CRITICAL_Z = 2.5;
+  public static readonly WARNING_Z = 1.96;
+  /** Minimum prior-window clicks before a CRITICAL can be declared. */
+  public static readonly MIN_PRIOR_CLICKS_FOR_CRITICAL = 30;
 
   /**
    * Main Entrypoint: Pulls daily telemetry from GSC API, assesses anomalies,
@@ -134,16 +152,12 @@ export class SeoAnomalySentinel {
 
     // 1. Fetch 30-Day Daily Timeseries from GSC API
     const dailyData = await this.fetchDailyTimeseries();
-    if (dailyData.length < 8) {
-      throw new Error(`Insufficient daily GSC data points (${dailyData.length} days returned, minimum 8 required).`);
-    }
-
-    // 2. Compute 3-day and 7-day velocity windows
+    // 2. Compute 7-vs-7 complete-day windows (throws if fewer than 14 complete days)
     const comparison = this.computeWindowComparison(dailyData);
     const severity = this.classifyAnomalySeverity(comparison);
 
     // 3. Multi-Vector Root-Cause Diagnosis
-    const codebaseFindings = this.analyzeCodebaseVector(comparison.currentWindowStart, comparison.priorWindowStart);
+    const codebaseFindings = this.analyzeCodebaseVector(comparison.currentWindowStart, comparison.priorWindowStart, comparison.currentWindowEnd);
     const queryFindings = await this.analyzeQueryAttributionVector(
       comparison.priorWindowStart,
       comparison.priorWindowEnd,
@@ -162,12 +176,13 @@ export class SeoAnomalySentinel {
       status: 'MONITORING_ONLY',
       summary: 'No active intervention needed; traffic velocity within normal parameters.',
       packagesStagedCount: 0,
+      // Nothing was generated, so nothing was verified (never report unperformed checks as passed).
       complianceVerified: {
-        statutoryApril2026: true,
-        sraRule51AndSection203: true,
-        capCodeClaimsSubstantiated: true,
-        brandZeroEmDashes: true,
-        serpTitlePixelBudget: true,
+        statutoryApril2026: false,
+        sraRule51AndSection203: false,
+        capCodeClaimsSubstantiated: false,
+        brandZeroEmDashes: false,
+        serpTitlePixelBudget: false,
       },
     };
 
@@ -222,7 +237,7 @@ export class SeoAnomalySentinel {
       id,
       timestamp,
       severity,
-      summary: `${severity}: ${comparison.clickDeltaPct >= 0 ? '+' : ''}${comparison.clickDeltaPct.toFixed(1)}% click change (${comparison.priorClicks} -> ${comparison.currentClicks} clicks)`,
+      summary: `${severity}: ${comparison.clickDeltaPct >= 0 ? '+' : ''}${comparison.clickDeltaPct.toFixed(1)}% click change (${comparison.priorClicks} -> ${comparison.currentClicks} clicks, ${comparison.windowDays}d vs ${comparison.windowDays}d, z=${comparison.clickZScore})${comparison.mixShift ? ' | MIX_SHIFT: CTR fell because impressions grew; clicks stable' : ''}`,
       windowComparison: comparison,
       primaryDiagnosis,
       codebaseVector: codebaseFindings,
@@ -288,18 +303,19 @@ export class SeoAnomalySentinel {
       let calibratedMeta = '';
       let targetUrl = 'https://settlementcheck.co.uk/';
 
+      const cap = STATUTORY_RATES_2026_27.weeklyCapGB;
       if (lower.includes('redundancy')) {
         targetUrl = 'https://settlementcheck.co.uk/redundancy-calculator/';
         calibratedTitle = 'Redundancy Pay Calculator UK 2026 | SettlementCheck';
-        calibratedMeta = 'Calculate your statutory redundancy entitlement under April 2026 rates (£751/wk cap). Instant check based on ERA 1996 s.162. Free, no email required.';
+        calibratedMeta = `Calculate your statutory redundancy entitlement under April 2026 rates (£${cap}/wk cap). Instant check based on ERA 1996 s.162. Free, no email required.`;
       } else if (lower.includes('tax') || lower.includes('30000')) {
         targetUrl = 'https://settlementcheck.co.uk/settlement-agreement-tax-calculator/';
         calibratedTitle = 'Settlement Agreement Tax Calculator | SettlementCheck';
-        calibratedMeta = 'Calculate your tax-free settlement split under April 2026 rates (£751/wk cap) & £30k exemption under ITEPA 2003 s.403. Free 60s check, no email required.';
+        calibratedMeta = `Calculate your tax-free settlement split under April 2026 rates (£${cap}/wk cap) & £30k exemption under ITEPA 2003 s.403. Free 60s check, no email required.`;
       } else {
         targetUrl = 'https://settlementcheck.co.uk/';
         calibratedTitle = 'Settlement Agreement Calculator UK (2026) | SettlementCheck';
-        calibratedMeta = 'Free UK settlement agreement calculator based on April 2026 statutory rates (£751/wk cap) & £30k tax exemption. Calculate your payout in 60s. Instant check.';
+        calibratedMeta = `Free UK settlement agreement calculator based on April 2026 statutory rates (£${cap}/wk cap) & £30k tax exemption. Calculate your payout in 60s. Instant check.`;
       }
 
       calibratedTitle = calibratedTitle.replace(/—/g, " - ");
@@ -316,10 +332,10 @@ export class SeoAnomalySentinel {
         metaLength: calibratedMeta.length,
         statutoryCitations: [
           'Employment Rights Act 1996 Section 203(3) (Independent Legal Advice)',
-          'Employment Rights Act 1996 Section 162 (April 2026 £751/wk cap)',
+          `Employment Rights Act 1996 Section 162 (April 2026 £${STATUTORY_RATES_2026_27.weeklyCapGB}/wk cap)`,
           'ITEPA 2003 Section 403 (£30,000 tax-free exemption)',
         ],
-        complianceVerified: true,
+        complianceVerified: false, // templated draft: requires Graph 1 gates or human review before use
         stagedAt: new Date().toISOString(),
       };
 
@@ -333,24 +349,29 @@ export class SeoAnomalySentinel {
     const stagingFile = path.join(stagingDir, `anomaly-${id}-active-packages.json`);
     SafeFs.writeFileSyncSafe(stagingFile, JSON.stringify(stagedPackages, null, 2));
 
-    let status: 'ACTIVE_INTERVENTION_STAGED' | 'MONITORING_ONLY' | 'REVERSION_VERIFIED' = 'ACTIVE_INTERVENTION_STAGED';
-    if (codebaseFindings.probableCulpritCommit) {
-      status = 'REVERSION_VERIFIED';
-      try {
-        await GoogleIndexingClient.notifyUrlUpdated('https://settlementcheck.co.uk/');
-      } catch {}
-    }
+    // Report only checks this function actually performs. Legal/claims review of templated
+    // copy is NOT performed here, so those flags are false until a human or Graph 1 reviews it.
+    const rates = STATUTORY_RATES_2026_27;
+    const allCopy = stagedPackages.map(p => `${p.calibratedTitle} ${p.calibratedMetaDescription}`).join(' ');
+    const noEmDashes = !/[\u2014]/.test(allCopy);
+    const pixelOk = stagedPackages.every(p => {
+      const px = auditSerpPixelBudgets(p.calibratedTitle, p.calibratedMetaDescription);
+      return px.isTitleWithinPixelBudget && p.calibratedTitle.length >= 50 && p.calibratedTitle.length <= 60;
+    });
+    const ratesCurrent = stagedPackages.every(
+      p => !/£7\d\d/.test(p.calibratedMetaDescription) || p.calibratedMetaDescription.includes(`£${rates.weeklyCapGB}`)
+    );
 
     return {
-      status,
-      summary: `Autonomous agents activated: ${stagedPackages.length} calibrated packages formulated and validated against legal and brand invariants.`,
+      status: 'ACTIVE_INTERVENTION_STAGED' as const,
+      summary: `${stagedPackages.length} templated draft package(s) staged for human review (not applied). Deterministic checks: rates ${ratesCurrent ? 'current' : 'STALE'}, em dashes ${noEmDashes ? 'none' : 'FOUND'}, title budget ${pixelOk ? 'ok' : 'FAILED'}.${codebaseFindings.probableCulpritCommit ? ` Candidate commit ${codebaseFindings.probableCulpritCommit.hash} flagged for review (not reverted).` : ''}`,
       packagesStagedCount: stagedPackages.length,
       complianceVerified: {
-        statutoryApril2026: true,
-        sraRule51AndSection203: true,
-        capCodeClaimsSubstantiated: true,
-        brandZeroEmDashes: true,
-        serpTitlePixelBudget: true,
+        statutoryApril2026: ratesCurrent,
+        sraRule51AndSection203: false,
+        capCodeClaimsSubstantiated: false,
+        brandZeroEmDashes: noEmDashes,
+        serpTitlePixelBudget: pixelOk,
       },
     };
   }
@@ -378,13 +399,21 @@ export class SeoAnomalySentinel {
   }
 
   /**
-   * Compares the most recent rolling 3 days with the preceding 3-day baseline
+   * Compares the latest 7 COMPLETE days with the preceding 7 complete days.
+   * The most recent `DATA_LAG_DAYS` are excluded because GSC back-fills them for 2-3 days;
+   * including them systematically undercounts the current window and fabricates drops.
    */
-  private static computeWindowComparison(dailyData: GscDailyTimeseries[]): AnomalyWindowComparison {
-    // Take the latest 6 complete days (exclude today as partial)
-    const validDays = dailyData.slice(-7, -1);
-    const currentWindow = validDays.slice(-3);
-    const priorWindow = validDays.slice(0, 3);
+  public static computeWindowComparison(dailyData: GscDailyTimeseries[], now = Date.now()): AnomalyWindowComparison {
+    const cutoff = new Date(now - this.DATA_LAG_DAYS * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const completeDays = dailyData.filter(d => d.date && d.date <= cutoff);
+    const n = this.WINDOW_DAYS;
+    if (completeDays.length < n * 2) {
+      throw new Error(
+        `Insufficient complete GSC days (${completeDays.length}); need ${n * 2} days ending ${cutoff}.`
+      );
+    }
+    const currentWindow = completeDays.slice(-n);
+    const priorWindow = completeDays.slice(-n * 2, -n);
 
     const currentClicks = currentWindow.reduce((acc, d) => acc + d.clicks, 0);
     const priorClicks = priorWindow.reduce((acc, d) => acc + d.clicks, 0);
@@ -394,8 +423,13 @@ export class SeoAnomalySentinel {
     const currentCtr = currentImpressions > 0 ? (currentClicks / currentImpressions) * 100 : 0;
     const priorCtr = priorImpressions > 0 ? (priorClicks / priorImpressions) * 100 : 0;
 
-    const currentPos = currentWindow.reduce((acc, d) => acc + d.position, 0) / (currentWindow.length || 1);
-    const priorPos = priorWindow.reduce((acc, d) => acc + d.position, 0) / (priorWindow.length || 1);
+    // Impression-weighted average position (a plain daily mean over-weights low-traffic days)
+    const weightedPos = (days: GscDailyTimeseries[]) => {
+      const impr = days.reduce((acc, d) => acc + d.impressions, 0);
+      return impr > 0 ? days.reduce((acc, d) => acc + d.position * d.impressions, 0) / impr : 0;
+    };
+    const currentPos = weightedPos(currentWindow);
+    const priorPos = weightedPos(priorWindow);
 
     const clickDelta = currentClicks - priorClicks;
     const clickDeltaPct = priorClicks > 0 ? ((clickDelta / priorClicks) * 100) : 0;
@@ -406,7 +440,15 @@ export class SeoAnomalySentinel {
     const ctrDeltaPct = priorCtr > 0 ? (((currentCtr - priorCtr) / priorCtr) * 100) : 0;
     const positionDelta = currentPos - priorPos; // positive = rank worsened
 
+    const clickZScore =
+      currentClicks + priorClicks > 0 ? clickDelta / Math.sqrt(currentClicks + priorClicks) : 0;
+    // CTR down while impressions grew and clicks held: new, lower-CTR queries entered the mix.
+    const mixShift = ctrDeltaPct <= -15 && impressionDeltaPct >= 20 && clickZScore > -this.WARNING_Z;
+
     return {
+      windowDays: n,
+      clickZScore: Number(clickZScore.toFixed(2)),
+      mixShift,
       currentWindowStart: currentWindow[0]?.date || '',
       currentWindowEnd: currentWindow[currentWindow.length - 1]?.date || '',
       priorWindowStart: priorWindow[0]?.date || '',
@@ -431,14 +473,26 @@ export class SeoAnomalySentinel {
   /**
    * Classifies severity based on mathematical velocity thresholds
    */
-  private static classifyAnomalySeverity(cmp: AnomalyWindowComparison): AnomalySeverity {
-    if (cmp.clickDeltaPct <= this.CRITICAL_DROP_THRESHOLD_PCT || (cmp.ctrDeltaPct <= -30 && cmp.priorClicks >= 15)) {
+  public static classifyAnomalySeverity(cmp: AnomalyWindowComparison): AnomalySeverity {
+    // Clicks are the business outcome. CTR alone never escalates: a CTR fall with growing
+    // impressions and stable clicks is a query-mix shift, not a drop.
+    if (
+      cmp.clickDeltaPct <= this.CRITICAL_DROP_THRESHOLD_PCT &&
+      cmp.clickZScore <= -this.CRITICAL_Z &&
+      cmp.priorClicks >= this.MIN_PRIOR_CLICKS_FOR_CRITICAL
+    ) {
       return 'CRITICAL_DROP';
     }
-    if (cmp.clickDeltaPct <= this.WARNING_DROP_THRESHOLD_PCT || cmp.impressionDeltaPct <= -25) {
+    if (
+      (cmp.clickDeltaPct <= this.WARNING_DROP_THRESHOLD_PCT && cmp.clickZScore <= -this.WARNING_Z) ||
+      (cmp.impressionDeltaPct <= -25 && cmp.priorImpressions >= 500)
+    ) {
       return 'WARNING_DROP';
     }
-    if (cmp.clickDeltaPct >= this.SURGE_THRESHOLD_PCT || cmp.impressionDeltaPct >= 50) {
+    if (
+      (cmp.clickDeltaPct >= this.SURGE_THRESHOLD_PCT && cmp.clickZScore >= this.WARNING_Z) ||
+      (cmp.impressionDeltaPct >= 50 && cmp.priorImpressions >= 500)
+    ) {
       return 'SURGE_OPPORTUNITY';
     }
     return 'NORMAL';
@@ -447,7 +501,7 @@ export class SeoAnomalySentinel {
   /**
    * Vector 1: Codebase & Git Commit History Sensor
    */
-  private static analyzeCodebaseVector(currentStart: string, priorStart: string) {
+  private static analyzeCodebaseVector(currentStart: string, priorStart: string, currentEnd?: string) {
     const commits: CodebaseCommitFinding[] = [];
     let culprit: CodebaseCommitFinding | undefined;
 
@@ -475,20 +529,35 @@ export class SeoAnomalySentinel {
         const flaggedSignals: string[] = [];
         let score = 0;
 
-        const isCoreRoute = affectedFiles.some(f => f.includes('app/page.tsx') || f.includes('app/calculator/page.tsx'));
+        // Only files that change what Google renders can cause a ranking/CTR change.
+        // Scripts, docs, data, agent code and skills never reach the SERP.
+        const seoSurfaceFiles = affectedFiles.filter(f =>
+          /^app\/(.*\/)?(page|layout)\.tsx$/.test(f) ||
+          /^app\/(sitemap|robots)\.ts$/.test(f) ||
+          f.startsWith('components/seo/') ||
+          f.startsWith('lib/seo/') ||
+          f === 'next.config.js' ||
+          f === 'middleware.ts'
+        );
+        const isCoreRoute = seoSurfaceFiles.some(f => f === 'app/page.tsx' || f === 'app/calculator/page.tsx');
+        const inWindow = Boolean(date) && date >= priorStart && (!currentEnd || date <= currentEnd);
+
         if (isCoreRoute) {
           score += 40;
           flaggedSignals.push('Touches Core Money Route (app/page.tsx or app/calculator/page.tsx)');
-        }
-
-        if (/decouple|de-cannibaliz|title|meta|schema/i.test(message)) {
-          score += 35;
-          flaggedSignals.push(`Commit message suggests architectural SEO change: "${message}"`);
-        }
-
-        if (/triage|platform|intake|audit/i.test(message)) {
+        } else if (seoSurfaceFiles.length > 0) {
           score += 25;
-          flaggedSignals.push('Contains internal corporate/administrative terminology');
+          flaggedSignals.push(`Touches SERP-rendered files: ${seoSurfaceFiles.slice(0, 3).join(', ')}`);
+        }
+
+        if (seoSurfaceFiles.length > 0 && /decouple|de-cannibaliz|title|meta|schema|canonical|noindex|redirect/i.test(message)) {
+          score += 20;
+          flaggedSignals.push(`Commit message suggests an SEO-surface change: "${message}"`);
+        }
+
+        if (!inWindow) {
+          score = Math.min(score, 30);
+          flaggedSignals.push('Committed outside the comparison window');
         }
 
         const finding: CodebaseCommitFinding = {
@@ -503,7 +572,8 @@ export class SeoAnomalySentinel {
 
         commits.push(finding);
 
-        if (score >= 60 && !culprit) {
+        // A candidate needs file evidence (SERP-rendered files changed) inside the window.
+        if (score >= 45 && seoSurfaceFiles.length > 0 && inWindow && !culprit) {
           culprit = finding;
         }
       }
@@ -512,7 +582,7 @@ export class SeoAnomalySentinel {
     }
 
     const summary = culprit
-      ? `High-probability culprit commit detected: ${culprit.hash} ("${culprit.message}") modified core money pages and introduced architectural changes right before the anomaly window.`
+      ? `Candidate commit: ${culprit.hash} ("${culprit.message}") changed SERP-rendered files (${culprit.flaggedSignals[0]}) inside the comparison window. Correlation only; confirm with per-page GSC data before reverting.`
       : `Scanned ${commits.length} recent git commits. No single high-risk commit exceeded risk threshold.`;
 
     return {
@@ -561,7 +631,7 @@ export class SeoAnomalySentinel {
       let anomalyType: QueryAttributionDelta['anomalyType'] = 'BREAKOUT_CLIMBER';
       if (clickDiff < 0) {
         // Did rank drop substantially (>4 spots)?
-        if (cr.position - pr.position > 4.0) {
+        if (pr.position > 0 && cr.position - pr.position > 4.0) {
           anomalyType = 'RANK_COLLAPSE';
           rankCollapses++;
         } else if (pr.ctr >= 10.0 && cr.ctr <= 3.0) {
@@ -605,9 +675,9 @@ export class SeoAnomalySentinel {
           currentPos: 0,
           priorCtr: pr.ctr,
           currentCtr: 0,
-          anomalyType: 'RANK_COLLAPSE',
+          // Not in the current top rows: position unknown, not a measured collapse.
+          anomalyType: 'ABSENT_FROM_GSC',
         });
-        rankCollapses++;
       }
     });
 

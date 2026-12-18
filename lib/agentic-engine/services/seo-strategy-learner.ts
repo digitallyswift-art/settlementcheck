@@ -22,6 +22,11 @@ export class SeoStrategyLearner {
   private static readonly WEIGHTS_PATH = path.resolve('data/serp-actions/learned-strategy-weights.json');
   private static inMemoryProfile: LearnedStrategyProfile | null = null;
 
+  /** Cached profiles older than this are recomputed from the ledger. */
+  public static readonly MAX_PROFILE_AGE_MS = 24 * 60 * 60 * 1000;
+  /** A strategy's weight only moves away from neutral once it has outcomes on this many distinct pages. */
+  public static readonly MIN_DISTINCT_PAGES_FOR_WEIGHT = 2;
+
   // Base fallback strategies recognized by the system
   public static readonly KNOWN_STRATEGIES: SeoActionType[] = [
     'CONTENT_DEPTH_UPGRADE',
@@ -38,7 +43,7 @@ export class SeoStrategyLearner {
    * Retrieves current learned strategy profile, computing from outcomes ledger if not yet cached on disk.
    */
   public static async getLearnedProfile(): Promise<LearnedStrategyProfile> {
-    if (this.inMemoryProfile) {
+    if (this.inMemoryProfile && this.isFresh(this.inMemoryProfile)) {
       return this.inMemoryProfile;
     }
 
@@ -46,7 +51,15 @@ export class SeoStrategyLearner {
     if (raw) {
       try {
         const parsed: LearnedStrategyProfile = JSON.parse(raw);
-        if (parsed && parsed.strategyWeights && Object.keys(parsed.strategyWeights).length > 0) {
+        // Profiles written before provenance tracking (no `learnableOutcomes`) were trained on
+        // seed fixtures and must be recomputed, as must any profile older than 24h.
+        if (
+          parsed &&
+          parsed.strategyWeights &&
+          Object.keys(parsed.strategyWeights).length > 0 &&
+          typeof parsed.learnableOutcomes === 'number' &&
+          this.isFresh(parsed)
+        ) {
           this.inMemoryProfile = parsed;
           return parsed;
         }
@@ -55,27 +68,47 @@ export class SeoStrategyLearner {
       }
     }
 
-    // Compute fresh profile from ledger
-    const ledger = await SeoOutcomesLedger.getLedger();
-    const computed = this.computeStrategyWeights(ledger);
+    return this.refreshFromLedger();
+  }
+
+  /** Recomputes the learned profile from the current ledger and persists it. */
+  public static async refreshFromLedger(ledger?: OutcomesLedgerEntry[]): Promise<LearnedStrategyProfile> {
+    const entries = ledger ?? (await SeoOutcomesLedger.getLedger());
+    const computed = this.computeStrategyWeights(entries);
     this.saveLearnedProfileSafe(computed);
     return computed;
   }
 
+  private static isFresh(profile: LearnedStrategyProfile): boolean {
+    const generated = new Date(profile.generatedAt).getTime();
+    return Number.isFinite(generated) && Date.now() - generated < this.MAX_PROFILE_AGE_MS;
+  }
+
   /**
    * Computes statistical win rates, rank improvement %, and learned weights from ledger entries.
+   * Only learning-eligible entries (live provenance, real Day 0 baseline, >= 1 clean post-change
+   * checkpoint, or a real rollback) are counted. Strategies without eligible outcomes on at least
+   * `MIN_DISTINCT_PAGES_FOR_WEIGHT` pages keep a neutral 1.0 weight.
    */
   public static computeStrategyWeights(ledger: OutcomesLedgerEntry[]): LearnedStrategyProfile {
     const strategyBuckets = new Map<string, OutcomesLedgerEntry[]>();
+    const excludedFromLearning: Record<string, number> = {};
 
     // Initialise buckets for all known strategies
     for (const strat of this.KNOWN_STRATEGIES) {
       strategyBuckets.set(strat, []);
     }
 
-    // Group ledger entries by strategy
+    // Group learning-eligible ledger entries by strategy
+    let learnableOutcomes = 0;
     for (const entry of ledger) {
-      const s = entry.strategy || 'CONTENT_DEPTH_UPGRADE';
+      const eligibility = SeoOutcomesLedger.learningEligibility(entry);
+      if (!eligibility.eligible) {
+        excludedFromLearning[eligibility.reason] = (excludedFromLearning[eligibility.reason] || 0) + 1;
+        continue;
+      }
+      learnableOutcomes++;
+      const s = entry.strategy || 'META_RECALIBRATION';
       const list = strategyBuckets.get(s) || [];
       list.push(entry);
       strategyBuckets.set(s, list);
@@ -130,33 +163,53 @@ export class SeoStrategyLearner {
 
       const avgRankImprovementPct = sampleCount > 0 ? Number((totalRankImprovement / sampleCount).toFixed(2)) : 0;
       const avgClickDelta = sampleCount > 0 ? Number((totalClickDelta / sampleCount).toFixed(1)) : 0;
+      const distinctPages = new Set(entries.map(e => SeoOutcomesLedger.normaliseUrl(e.targetUrl))).size;
 
-      // Statistical confidence level based on longitudinal sample volume
+      // Business outcome: verified-lead delta (28-day equivalent) where lead telemetry exists.
+      const leadDeltas: number[] = [];
+      for (const e of entries) {
+        const cp = SeoOutcomesLedger.latestCleanCheckpoint(e);
+        if (
+          cp &&
+          typeof cp.verifiedLeads28dEq === 'number' &&
+          typeof e.baselineVerifiedLeads === 'number'
+        ) {
+          leadDeltas.push(cp.verifiedLeads28dEq - e.baselineVerifiedLeads);
+        }
+      }
+      const avgVerifiedLeadDelta =
+        leadDeltas.length > 0
+          ? Number((leadDeltas.reduce((a, b) => a + b, 0) / leadDeltas.length).toFixed(2))
+          : null;
+
+      // Statistical confidence level based on longitudinal sample volume and page diversity
       let confidence: 'HIGH' | 'MEDIUM' | 'LOW' | 'EMERGING' = 'EMERGING';
-      if (sampleCount >= 5) confidence = 'HIGH';
-      else if (sampleCount >= 3) confidence = 'MEDIUM';
+      if (sampleCount >= 5 && distinctPages >= 3) confidence = 'HIGH';
+      else if (sampleCount >= 3 && distinctPages >= this.MIN_DISTINCT_PAGES_FOR_WEIGHT) confidence = 'MEDIUM';
       else if (sampleCount >= 1) confidence = 'LOW';
 
-      // Weight multiplier formula: Base 1.0, adjusted by win rate and average rank uplift
-      // Scales between 0.40 (deprioritised) and 2.40 (strongly favoured)
+      // Weight multiplier formula: Base 1.0, adjusted by win rate and average rank uplift.
+      // Scales between 0.40 (deprioritised) and 2.40 (strongly favoured).
+      // Neutral 1.0 until the strategy has real outcomes on enough distinct pages (no invented priors).
       let calculatedWeight = 1.0;
-      if (sampleCount > 0) {
+      if (sampleCount > 0 && distinctPages >= this.MIN_DISTINCT_PAGES_FOR_WEIGHT) {
         const winComponent = ((winRatePct - 50) / 50) * 0.7; // -0.7 to +0.7
         const rankComponent = Math.min(0.7, Math.max(-0.5, (avgRankImprovementPct / 100) * 0.8));
-        calculatedWeight = Math.max(0.4, Math.min(2.4, Number((1.0 + winComponent + rankComponent).toFixed(2))));
-      } else {
-        // Emerging strategy default baseline weights
-        if (stratKey === 'CONTENT_DEPTH_UPGRADE') calculatedWeight = 1.3;
-        else if (stratKey === 'STATUTORY_COMPARISON_TABLE') calculatedWeight = 1.25;
-        else if (stratKey === 'DIGITAL_PR_PITCH') calculatedWeight = 1.1;
-        else if (stratKey === 'META_RECALIBRATION') calculatedWeight = 1.0;
-        else calculatedWeight = 0.9;
+        // Leads outrank clicks and rank: each extra verified lead per 28 days is worth +0.25 (capped).
+        const leadComponent =
+          avgVerifiedLeadDelta === null ? 0 : Math.min(0.8, Math.max(-0.4, avgVerifiedLeadDelta * 0.25));
+        calculatedWeight = Math.max(
+          0.4,
+          Math.min(2.4, Number((1.0 + winComponent + rankComponent + leadComponent).toFixed(2)))
+        );
       }
 
       // Generate actionable UK English recommendation
       let recommendation = '';
       if (sampleCount === 0) {
-        recommendation = 'Emerging strategy with zero longitudinal samples. Maintain baseline canary observation.';
+        recommendation = 'No live outcomes yet. Neutral weight (1.0); selection falls back to rule-based defaults.';
+      } else if (distinctPages < this.MIN_DISTINCT_PAGES_FOR_WEIGHT) {
+        recommendation = `Only ${sampleCount} outcome(s) on ${distinctPages} page. Neutral weight held until outcomes exist on ${this.MIN_DISTINCT_PAGES_FOR_WEIGHT}+ distinct pages.`;
       } else if (winRatePct >= 80 && avgRankImprovementPct > 15) {
         recommendation = `High statistical win rate (${winRatePct}%) with +${avgRankImprovementPct}% average rank improvement. Prioritise as primary intervention for striking-distance commercial queries.`;
       } else if (winRatePct >= 60) {
@@ -178,6 +231,7 @@ export class SeoStrategyLearner {
         winRatePct,
         avgRankImprovementPct,
         avgClickDelta,
+        avgVerifiedLeadDelta,
         weight: calculatedWeight,
         confidence,
         recommendation,
@@ -200,15 +254,22 @@ export class SeoStrategyLearner {
     const preferredStrategies = sortedByWeight.filter(([, w]) => w >= 1.15).map(([s]) => s);
     const deprioritizedStrategies = sortedByWeight.filter(([, w]) => w <= 0.85).map(([s]) => s);
 
-    const guidance: string[] = [
-      `Prioritise ${bestStrategy} (weight: ${strategyWeightsRecord[bestStrategy] || 1.3}x): Delivers highest confirmed rank uplift across live clusters.`,
-      `Use STATUTORY_COMPARISON_TABLE for all tax and PILON queries (Section 403 ITEPA 2003 vs Section 402D PENP clarity).`,
-      `Deprioritise isolated IN_PROSE_INTERNAL_LINK changes unless accompanied by interactive calculator cards or worked statutory examples.`,
-    ];
+    const hasEvidence = highestWinRate >= 0;
+    const guidance: string[] = hasEvidence
+      ? [
+          `Best observed strategy: ${bestStrategy} (weight ${strategyWeightsRecord[bestStrategy] ?? 1.0}x, ${strategyStatsRecord[bestStrategy]?.sampleCount ?? 0} live outcome(s), confidence ${strategyStatsRecord[bestStrategy]?.confidence ?? 'EMERGING'}).`,
+          `Weakest observed strategy: ${worstStrategy} (weight ${strategyWeightsRecord[worstStrategy] ?? 1.0}x).`,
+          `Rule-based routing still applies: STATUTORY_COMPARISON_TABLE for tax/PILON queries (s.403 vs s.402D ITEPA 2003).`,
+        ]
+      : [
+          `No learning-eligible live outcomes yet (${ledger.length} ledger entries, all excluded: ${JSON.stringify(excludedFromLearning)}). All weights neutral; strategy selection uses rule-based defaults only.`,
+        ];
 
     const profile: LearnedStrategyProfile = {
       generatedAt: new Date().toISOString(),
       totalOutcomesAnalysed: ledger.length,
+      learnableOutcomes,
+      excludedFromLearning,
       topPerformingStrategy: bestStrategy,
       lowestPerformingStrategy: worstStrategy,
       strategyWeights: strategyWeightsRecord,

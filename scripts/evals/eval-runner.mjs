@@ -1226,6 +1226,33 @@ const { estimateAiCostUsd } = await import('../../lib/ai/gateway.ts');
   }
 }
 
+// Agentic engine statutory-literal guard: weekly caps quoted in agent code must match
+// lib/statutory-rates.ts (catches drift such as the retired "£772/wk NI" PR checklist).
+console.log('\n--- Agentic Engine Statutory Literal Guard ---');
+{
+  const ratesSrc = fs.readFileSync(path.resolve('lib/statutory-rates.ts'), 'utf8');
+  const block = ratesSrc.slice(ratesSrc.indexOf('STATUTORY_RATES_2026_27'));
+  const gb = Number((block.match(/weeklyCapGB:\s*(\d+)/) || [])[1]);
+  const ni = Number((block.match(/weeklyCapNI:\s*(\d+)/) || [])[1]);
+  const allowed = new Set([gb, ni]);
+  const reWeeklyCap = /£(\d{3})(?=\s*\/\s*(?:wk|week)\b|\s+per week\b|\s+in Northern Ireland\b|\/wk NI\b|\s*\(NI\))/g;
+  const agentFiles = [
+    ...walkCodebase(path.resolve('lib/agentic-engine')),
+    ...walkCodebase(path.resolve('scripts/sentinel')),
+  ];
+  const offenders = [];
+  for (const f of agentFiles) {
+    const content = fs.readFileSync(f, 'utf8');
+    for (const m of content.matchAll(reWeeklyCap)) {
+      if (!allowed.has(Number(m[1]))) offenders.push(`${path.relative(process.cwd(), f)}: £${m[1]}`);
+    }
+  }
+  assert(
+    Number.isFinite(gb) && Number.isFinite(ni) && offenders.length === 0,
+    `Agent code weekly-cap literals match lib/statutory-rates.ts (GB £${gb}, NI £${ni})${offenders.length ? ` [stale: ${offenders.slice(0, 5).join('; ')}]` : ''}`
+  );
+}
+
 // Summary Report
 console.log('\n====================================================');
 console.log(` Eval Results: ${passedTests}/${totalTests} Passed (${Math.round((passedTests / totalTests) * 100)}%)`);

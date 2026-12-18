@@ -780,6 +780,34 @@ export class SeoActuatorService {
   }
 
   /**
+   * Notifies search engines of an updated URL with honest status reporting.
+   * IndexNow (Bing, Copilot, ChatGPT Search, Yandex) is the only active push; Google discovers
+   * the change via sitemap <lastmod> (its Indexing API is restricted to JobPosting/BroadcastEvent).
+   */
+  private static async notifySearchEnginesOfUpdate(
+    record: AppliedSeoRecord
+  ): Promise<{ success: boolean; indexNow: any; google: any; error?: string }> {
+    const url = record.targetCanonicalUrl;
+    let indexNow: any = null;
+    try {
+      indexNow = await IndexNowClient.notifyUrlUpdated(url);
+    } catch (err: any) {
+      indexNow = { success: false, error: err?.message || String(err) };
+    }
+    if (!indexNow?.success) {
+      console.error(`[SeoActuatorService] IndexNow submission failed for ${url}:`, indexNow?.error || indexNow?.httpStatus);
+    }
+    const google = await GoogleIndexingClient.notifyUrlUpdated(url);
+    record.indexingStatus = indexNow?.success ? 'INDEXNOW_SUBMITTED' : 'INDEXNOW_FAILED';
+    return {
+      success: Boolean(indexNow?.success),
+      indexNow,
+      google,
+      ...(indexNow?.success ? {} : { error: indexNow?.error || 'IndexNow submission failed' }),
+    };
+  }
+
+  /**
    * Applies an optimization package (supports CANARY 14-day observation or direct APPLIED)
    */
   public static async applyPackage(
@@ -866,17 +894,7 @@ export class SeoActuatorService {
     // 5. Safe Sitemap <lastmod> & Ping sync
     let indexingResult: any = null;
     if (options?.triggerIndexing !== false) {
-      try {
-        indexingResult = await GoogleIndexingClient.notifyUrlUpdated(enriched.targetCanonicalUrl);
-        // Real-time IndexNow push for Bing, Microsoft Copilot & Perplexity
-        IndexNowClient.notifyUrlUpdated(enriched.targetCanonicalUrl).catch(() => {});
-        if (indexingResult.success) {
-          enriched.googleIndexedAt = indexingResult.notifyTime || new Date().toISOString();
-          enriched.indexingStatus = 'SITEMAP_LASTMOD_SYNCED';
-        }
-      } catch (idxErr: any) {
-        indexingResult = { success: false, error: idxErr.message };
-      }
+      indexingResult = await this.notifySearchEnginesOfUpdate(enriched);
     }
 
     return {
@@ -1140,18 +1158,7 @@ export class SeoActuatorService {
       }
     }
 
-    let indexingResult: any = null;
-    try {
-      indexingResult = await GoogleIndexingClient.notifyUrlUpdated(enriched.targetCanonicalUrl);
-      // Real-time IndexNow push for Bing, Microsoft Copilot & Perplexity
-      IndexNowClient.notifyUrlUpdated(enriched.targetCanonicalUrl).catch(() => {});
-      if (indexingResult.success) {
-        enriched.googleIndexedAt = indexingResult.notifyTime || new Date().toISOString();
-        enriched.indexingStatus = 'SITEMAP_LASTMOD_SYNCED';
-      }
-    } catch (idxErr: any) {
-      indexingResult = { success: false, error: idxErr.message };
-    }
+    const indexingResult = await this.notifySearchEnginesOfUpdate(enriched);
 
     return {
       success: true,

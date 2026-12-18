@@ -108,6 +108,23 @@ jobs:
             gh pr merge "$PR_URL" --squash --delete-branch
             echo "Auto-PR merged into main: $PR_URL"
             echo "auto_merged=true" >> "$GITHUB_OUTPUT"
+
+            # Closed loop: record Day 0 baselines for auto-merged changes so the watchdog can
+            # measure them, the learner can learn from them, and a revert PR can be opened on regression.
+            MERGE_SHA=$(gh pr view "$PR_URL" --json mergeCommit --jq '.mergeCommit.oid')
+            if [ -n "$MERGE_SHA" ]; then
+              git checkout main
+              git pull --ff-only origin main
+              npx tsx scripts/sentinel/record-auto-merge-baselines.ts --sha="$MERGE_SHA"
+              git add data/serp-actions/outcomes-ledger.json
+              if ! git diff --staged --quiet; then
+                git commit -m "chore(ledger): record Day 0 baselines for auto-merged SEO changes (${MERGE_SHA:0:7})"
+                git pull --rebase origin main
+                git push origin main
+              fi
+            else
+              echo "::warning::Could not resolve merge commit SHA; auto-merged changes were NOT recorded in the outcomes ledger."
+            fi
           else
             echo "Auto-PR held for manual review: $PR_URL"
             echo "auto_merged=false" >> "$GITHUB_OUTPUT"

@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      pull-requests: write
 
     steps:
       - name: Checkout Repository
@@ -45,8 +46,14 @@ jobs:
           SEO_ALERT_EMAILS: ${{ secrets.SEO_ALERT_EMAILS }}
           NOTIFICATION_EMAIL: ${{ secrets.NOTIFICATION_EMAIL }}
           AUTO_ROLLBACK: ${{ github.event.inputs.auto_rollback || 'true' }}
+          # Auto-merged source changes that regress get a revert PR (never auto-merged)
+          OPEN_REVERT_PRS: 'true'
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          git config --global user.name "SettlementCheck Sentinel Fleet"
+          git config --global user.email "sentinel@settlementcheck.co.uk"
           npm run watchdog:seo
+          # Audits clean post-change checkpoints and retrains strategy weights from live outcomes only
           npx tsx scripts/sentinel/sync-outcomes-ledger.ts
 
       - name: Persist Watchdog Incident Dossiers & Outcomes Ledger
@@ -54,7 +61,7 @@ jobs:
           git config --global user.name "SettlementCheck Sentinel Fleet"
           git config --global user.email "sentinel@settlementcheck.co.uk"
 
-          git add docs/incidents/ data/serp-actions/outcomes-ledger.json data/serp-actions/learned-strategy-weights.json 2>/dev/null || true
+          git add docs/incidents/ data/serp-actions/outcomes-ledger.json data/serp-actions/learned-strategy-weights.json data/serp-actions/watchdog/ 2>/dev/null || true
           if git diff --staged --quiet; then
             echo "No incident dossiers or outcomes ledger updates to commit."
             exit 0

@@ -213,6 +213,19 @@ async function complianceAndCriticGateNode(
   state: TopicPublisherSubgraphStateType
 ): Promise<Partial<TopicPublisherSubgraphStateType>> {
   const startedAt = Date.now();
+  if (state.branchError) {
+    return {
+      traceEvents: [
+        {
+          node: 'compliance_and_critic_gate',
+          slug: state.topic.slug,
+          durationMs: Date.now() - startedAt,
+          routingDecision: 'SKIP_ON_BRANCH_ERROR -> reject_or_redirect_topic',
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    };
+  }
   if (!state.draft) {
     return {
       branchError: `Missing draft for slug "${state.topic.slug}"`,
@@ -424,11 +437,34 @@ async function patchDraftFieldsNode(
     source === 'verify' ? state.verifyPatchAttempts + 1 : state.verifyPatchAttempts;
   const nextAttempt = nextDetAttempts + nextCriticAttempts + nextVerifyAttempts;
 
-  const { draft: patchedDraft, providerUsed } = await GuideDrafterAgent.patchGuideDraftFields(
-    state.draft,
-    instructions,
-    state.memory
-  );
+  let patchedDraft: typeof state.draft;
+  let providerUsed: string;
+  try {
+    const patched = await GuideDrafterAgent.patchGuideDraftFields(state.draft, instructions, state.memory);
+    patchedDraft = patched.draft;
+    providerUsed = patched.providerUsed;
+  } catch (err: any) {
+    // Isolate LLM/provider failures to this topic so sibling Send branches still complete.
+    const errMsg = err?.message || String(err);
+    console.error(`[Graph2][patch_draft_fields] Isolated error for "${state.topic.slug}":`, errMsg);
+    return {
+      branchError: `patch_draft_fields failed: ${errMsg}`,
+      patchAttempts: nextAttempt,
+      deterministicPatchAttempts: nextDetAttempts,
+      criticPatchAttempts: nextCriticAttempts,
+      verifyPatchAttempts: nextVerifyAttempts,
+      traceEvents: [
+        {
+          node: 'patch_draft_fields',
+          slug: state.topic.slug,
+          durationMs: Date.now() - startedAt,
+          routingDecision: `ERROR: ${errMsg.slice(0, 120)}`,
+          patchAttempt: nextAttempt,
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    };
+  }
 
   return {
     draft: patchedDraft,
@@ -455,11 +491,30 @@ async function renderBundleNode(
   state: TopicPublisherSubgraphStateType
 ): Promise<Partial<TopicPublisherSubgraphStateType>> {
   const startedAt = Date.now();
-  if (!state.draft) {
-    throw new Error(`Missing draft at render_bundle for slug "${state.topic.slug}"`);
+  let bundle: ReturnType<typeof GuideTsxRenderer.renderBundle>;
+  try {
+    if (!state.draft) {
+      throw new Error(`Missing draft at render_bundle for slug "${state.topic.slug}"`);
+    }
+    bundle = GuideTsxRenderer.renderBundle(state.draft);
+  } catch (err: any) {
+    const errMsg = err?.message || String(err);
+    console.error(`[Graph2][render_bundle] Isolated error for "${state.topic.slug}":`, errMsg);
+    return {
+      branchError: `render_bundle failed: ${errMsg}`,
+      renderedBundle: null,
+      traceEvents: [
+        {
+          node: 'render_bundle',
+          slug: state.topic.slug,
+          durationMs: Date.now() - startedAt,
+          routingDecision: `ERROR: ${errMsg.slice(0, 120)}`,
+          patchAttempt: state.patchAttempts,
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    };
   }
-
-  const bundle = GuideTsxRenderer.renderBundle(state.draft);
 
   return {
     renderedBundle: bundle,

@@ -274,6 +274,7 @@ async function aggregateAndStageNode(
     aiGateway: getAiGatewayStats(),
   };
 
+  let persistSummary = 'persist=skipped(dry_run)';
   if (!state.dryRun) {
     SafeFs.writeFileSyncSafe(stagedJsonPath, JSON.stringify(sortedPackages, null, 2), 'utf-8');
     SafeFs.writeFileSyncSafe(stagedTelemetryPath, JSON.stringify(telemetry, null, 2), 'utf-8');
@@ -306,7 +307,7 @@ async function aggregateAndStageNode(
 
     const { SeoActuatorService } = await import('../services/seo-actuator-service');
     SeoActuatorService.stageRuntimePackages(sortedPackages);
-    await SeoStorageService.persistRun(
+    const persisted = await SeoStorageService.persistRun(
       state.runId,
       state.gscData.source,
       metrics,
@@ -314,6 +315,14 @@ async function aggregateAndStageNode(
       false,
       telemetry
     );
+    if (persisted.supabaseSuccess) {
+      persistSummary = 'persist=supabase_ok';
+    } else {
+      persistSummary = 'persist=SUPABASE_FAILED';
+      console.error(
+        `[Graph1][aggregate_and_stage] Supabase persistence FAILED for run ${state.runId}: ${sortedPackages.length} package(s) exist only in staging files. Check seo_autonomous_actions schema.`
+      );
+    }
   }
 
   // Graph 1 -> Graph 2 Handoff: detect unmapped UK "Missing topic" queries and enqueue into seo_topic_queue
@@ -362,7 +371,7 @@ async function aggregateAndStageNode(
         durationMs: aggregateDurationMs,
         routingDecision: state.dryRun
           ? `dry_run=true (${passedCount} VALIDATED, ${failedCount} REJECTED, ${handoffSummary})`
-          : `persisted (${passedCount} VALIDATED, ${failedCount} REJECTED, ${handoffSummary})`,
+          : `${persistSummary} (${passedCount} VALIDATED, ${failedCount} REJECTED, ${handoffSummary})`,
         timestamp: new Date().toISOString(),
       },
     ],
@@ -417,6 +426,15 @@ export async function executeLangGraphSeoWorkflow(
   gscData: GscFetchResult,
   options?: LangGraphSeoWorkflowOptions
 ): Promise<LangGraphSeoExecutionOutput> {
+  if (options?.enableHitl) {
+    // This non-interactive helper has no resume loop; an interrupt would leave `result` null.
+    // Interactive review: `npx tsx scripts/sentinel/run-seo-langgraph.ts --hitl`.
+    // Unattended runs: HIGH_RISK packages are never auto-applied (path B is LOW_RISK-only);
+    // the Cockpit Apply action is the human gate for everything else.
+    throw new Error(
+      'executeLangGraphSeoWorkflow does not support enableHitl. Use scripts/sentinel/run-seo-langgraph.ts --hitl for interactive review.'
+    );
+  }
   const checkpointer =
     options?.checkpointer ?? createDurableCheckpointer({ dryRun: options?.dryRun }).checkpointer;
   const graph = buildSeoWorkflowGraph(checkpointer);

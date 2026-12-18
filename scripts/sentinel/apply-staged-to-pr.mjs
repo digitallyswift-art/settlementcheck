@@ -56,9 +56,9 @@ function toJsxProse(text, hasNextLinkImport) {
   return text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, anchor, rawUrl) => {
     const href = normalizeTrailingSlash(rawUrl.trim());
     if (hasNextLinkImport) {
-      return `<Link href="${href}" className="text-[#D9603B] underline hover:opacity-80">${anchor}</Link>`;
+      return `<Link href="${href}" className="text-coral underline hover:opacity-80">${anchor}</Link>`;
     }
-    return `<a href="${href}" className="text-[#D9603B] underline hover:opacity-80">${anchor}</a>`;
+    return `<a href="${href}" className="text-coral underline hover:opacity-80">${anchor}</a>`;
   });
 }
 
@@ -122,7 +122,7 @@ function tryApplyInProseUpgrade(pkg) {
   if (occurrences > 1) {
     return {
       status: 'NEEDS_ATTENTION',
-      reason: `On the "${pageName}" guide, the phrase "${placement.anchorText}" appears ${occurrences} times—choose which one should link to "${targetRoute}".`,
+      reason: `On the "${pageName}" guide, the phrase "${placement.anchorText}" appears ${occurrences} timesâ€”choose which one should link to "${targetRoute}".`,
     };
   }
 
@@ -165,38 +165,41 @@ function tryApplyMetadataUpgrade(pkg) {
 
   const newTitle = pkg.copyPackage?.calibratedTitle;
   const newDesc = pkg.copyPackage?.calibratedMetaDescription;
-  if (!newTitle || !newDesc || newTitle.length > 65 || newDesc.length > 160) {
-    return { applied: false, reason: 'Calibrated title/description missing or exceeds safe length bounds.' };
+  // Mirrors SeoWorkflowOrchestrator.validateActionPackage (50-60 char title budget, engineering rule 7)
+  if (!newTitle || !newDesc || newTitle.length < 50 || newTitle.length > 60 || newDesc.length > 160) {
+    return { applied: false, reason: 'Calibrated title/description missing or outside the 50-60 char title / 160 char meta budget.' };
+  }
+  if (/[\u2014]/.test(newTitle) || /[\u2014]/.test(newDesc)) {
+    return { applied: false, reason: 'Calibrated copy contains an em dash (brand rule).' };
   }
 
   let content = fs.readFileSync(absPath, 'utf-8');
-  let changed = false;
 
-  const titleRegex = /(export\s+const\s+metadata[\s\S]*?title:\s*)(['"`])([^'"`]+)\2/;
-  const descRegex = /(export\s+const\s+metadata[\s\S]*?description:\s*)(['"`])([^'"`]+)\2/;
-
-  const safeTitle = newTitle.replace(/'/g, "\\'");
-  const safeDesc = newDesc.replace(/'/g, "\\'");
-
-  if (titleRegex.test(content)) {
-    const match = content.match(titleRegex);
-    if (match && match[3] !== newTitle) {
-      content = content.replace(titleRegex, `$1'${safeTitle}'`);
-      changed = true;
-    }
+  // Scope edits to the static `export const metadata = { ... };` block so page body titles are never touched.
+  const blockStart = content.search(/export\s+const\s+metadata\b/);
+  const blockEnd = blockStart >= 0 ? content.indexOf('\n};', blockStart) : -1;
+  if (blockStart < 0 || blockEnd < 0) {
+    return { applied: false, reason: `No static metadata block in \`${relPath}\` (dynamic generateMetadata?).` };
   }
+  const before = content.slice(0, blockStart);
+  const block = content.slice(blockStart, blockEnd);
+  const after = content.slice(blockEnd);
 
-  if (descRegex.test(content)) {
-    const match = content.match(descRegex);
-    if (match && match[3] !== newDesc) {
-      content = content.replace(descRegex, `$1'${safeDesc}'`);
-      changed = true;
-    }
-  }
+  const escapeForSingleQuotes = (s) => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const safeTitle = escapeForSingleQuotes(newTitle);
+  const safeDesc = escapeForSingleQuotes(newDesc);
 
-  if (!changed) {
-    return { applied: false, reason: `Metadata in \`${relPath}\` already matches or uses dynamic generateMetadata.` };
+  // Update root, openGraph and twitter titles/descriptions together so snippets stay consistent.
+  const titleRe = /(\b(?:title|absolute):\s*)(['"`])((?:(?!\2)[^\\]|\\.)*)\2/g;
+  const descRe = /(\bdescription:\s*)(['"`])((?:(?!\2)[^\\]|\\.)*)\2/g;
+  const updatedBlock = block
+    .replace(titleRe, (m, prefix, _q, value) => (value === newTitle ? m : `${prefix}'${safeTitle}'`))
+    .replace(descRe, (m, prefix, _q, value) => (value === newDesc ? m : `${prefix}'${safeDesc}'`));
+
+  if (updatedBlock === block) {
+    return { applied: false, reason: `Metadata in \`${relPath}\` already matches.` };
   }
+  content = before + updatedBlock + after;
 
   if (!DRY_RUN) {
     fs.writeFileSync(absPath, content, 'utf-8');
@@ -212,7 +215,7 @@ function tryApplyMetadataUpgrade(pkg) {
 
 function main() {
   console.log('================================================================');
-  console.log(` 🤖 SettlementCheck Auto-PR Applier ${DRY_RUN ? '(DRY RUN)' : ''}`);
+  console.log(` ðŸ¤– SettlementCheck Auto-PR Applier ${DRY_RUN ? '(DRY RUN)' : ''}`);
   console.log('================================================================\n');
 
   if (!fs.existsSync(STAGED_JSON_PATH)) {
@@ -226,23 +229,33 @@ function main() {
   const alreadyUpToDate = [];
 
   for (const pkg of packages) {
+    const isValidated = pkg.status === 'VALIDATED';
     const isLowRisk = pkg.deploymentRisk === 'LOW_RISK';
     const isCompliant =
       pkg.statutoryAudit?.isCompliant === true &&
       pkg.statutoryAudit?.sraBoundaryPassed === true &&
       pkg.antiAiQuality?.isLowEffort === false;
 
-    if (!isLowRisk || !isCompliant) {
+    if (!isValidated || !isLowRisk || !isCompliant) {
       needsAttention.push({
         query: pkg.query,
-        reason: `Held for manual review because this change is marked ${pkg.deploymentRisk} or needs a compliance check.`,
+        reason: !isValidated
+          ? `Held: package status is ${pkg.status} (only VALIDATED packages are auto-applied).`
+          : `Held for manual review because this change is marked ${pkg.deploymentRisk} or needs a compliance check.`,
       });
       continue;
     }
 
+    // Provenance for the outcomes ledger (SOURCE_PR baseline recorded after merge)
+    const provenance = {
+      packageId: pkg.id,
+      strategy: pkg.actionType,
+      targetCanonicalUrl: pkg.seoTechnicalBrief?.targetCanonicalUrl,
+    };
+
     const proseRes = tryApplyInProseUpgrade(pkg);
     if (proseRes.status === 'APPLIED') {
-      appliedActions.push({ query: pkg.query, priority: pkg.priority, ...proseRes });
+      appliedActions.push({ query: pkg.query, priority: pkg.priority, ...provenance, ...proseRes });
     } else if (proseRes.status === 'ALREADY_LIVE') {
       alreadyUpToDate.push({ query: pkg.query, reason: proseRes.reason });
     } else if (proseRes.status === 'NEEDS_ATTENTION') {
@@ -251,13 +264,13 @@ function main() {
 
     const metaRes = tryApplyMetadataUpgrade(pkg);
     if (metaRes.applied) {
-      appliedActions.push({ query: pkg.query, priority: pkg.priority, ...metaRes });
+      appliedActions.push({ query: pkg.query, priority: pkg.priority, ...provenance, ...metaRes });
     }
   }
 
   const timestamp = new Date().toISOString();
   const summaryLines = [
-    `## 🤖 Autonomous Sentinel Action Summary`,
+    `## ðŸ¤– Autonomous Sentinel Action Summary`,
     ``,
     `- **Run Timestamp (UTC):** ${timestamp}`,
     `- **Mode:** ${DRY_RUN ? 'Dry Run (no files modified)' : 'Auto-PR Branch'}`,
@@ -266,17 +279,17 @@ function main() {
     `- **Already Up to Date:** ${alreadyUpToDate.length}`,
     `- **Needs Your Attention:** ${needsAttention.length}`,
     ``,
-    `### ✅ Actions Applied`,
+    `### âœ… Actions Applied`,
     appliedActions.length > 0
       ? appliedActions.map((a) => `- **${a.type} ("${a.query}")**: ${a.detail}`).join('\n')
       : `- No new website edits were needed today (everything is already up to date).`,
     ``,
-    `### ⏭️ Skipped / Held for Review`,
+    `### â­ï¸ Skipped / Held for Review`,
     needsAttention.length > 0
       ? needsAttention.map((s) => `- **For "${s.query}"**: ${s.reason}`).join('\n')
       : `- Nothing needed from you today - all checks passed and eligible updates are already live.`,
     ``,
-    `### 🛡️ Deterministic Quality Gates`,
+    `### ðŸ›¡ï¸ Deterministic Quality Gates`,
     `- \`npm run verify\` (\`tsc\`, \`evals\`, \`audit:legal\`, \`audit:copy\`, \`audit:titles\`, \`check:links\`, \`lint:audit\`) must pass.`,
     ``,
   ];
@@ -299,7 +312,7 @@ function main() {
   }
 
   console.log(summaryMd);
-  console.log(`✅ Summary ${DRY_RUN ? 'previewed' : `written to ${path.relative(process.cwd(), PR_SUMMARY_PATH)}`}.`);
+  console.log(`âœ… Summary ${DRY_RUN ? 'previewed' : `written to ${path.relative(process.cwd(), PR_SUMMARY_PATH)}`}.`);
 }
 
 main();

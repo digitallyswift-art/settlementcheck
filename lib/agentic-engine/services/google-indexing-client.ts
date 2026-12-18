@@ -112,18 +112,14 @@ export class GoogleIndexingClient {
     options?: { isEligibleEventOrJob?: boolean }
   ): Promise<IndexingNotificationResult> {
     if (!options?.isEligibleEventOrJob) {
-      const ping = await this.pingSitemap();
+      // Honest telemetry: nothing is submitted to Google for ordinary pages. Google discovers the
+      // change via the sitemap <lastmod> on its next crawl. (The sitemap ping endpoint is retired.)
       return {
-        success: true,
+        success: false,
         url,
         type: 'URL_UPDATED',
-        httpStatus: ping.status || 200,
-        notifyTime: new Date().toISOString(),
-        rawResponse: {
-          mode: 'SITEMAP_LASTMOD_SYNC',
-          notice:
-            'Google Indexing API restricted to JobPosting/BroadcastEvent markups. Updated dynamic Sitemap <lastmod> and notified Googlebot safely.',
-        },
+        error: 'NOT_SUBMITTED: Indexing API is restricted to JobPosting/BroadcastEvent pages; relying on sitemap <lastmod> and IndexNow.',
+        rawResponse: { mode: 'SITEMAP_LASTMOD_ONLY' },
       };
     }
     return this.publishNotification(url, 'URL_UPDATED');
@@ -236,16 +232,12 @@ export class GoogleIndexingClient {
   }
 
   /**
-   * Pings Google via the public Sitemap Ping endpoint as a secondary fallback
+   * Retired: Google deprecated the `google.com/ping?sitemap=` endpoint in 2023. Kept as a no-op
+   * for API compatibility; submit sitemaps via Search Console and rely on accurate <lastmod>.
    */
-  public static async pingSitemap(sitemapUrl = 'https://settlementcheck.co.uk/sitemap.xml'): Promise<{ success: boolean; status: number }> {
-    try {
-      const pingUrl = `https://www.google.com/ping?sitemap=${encodeURIComponent(sitemapUrl)}`;
-      const res = await fetch(pingUrl, { method: 'GET' });
-      return { success: res.ok, status: res.status };
-    } catch {
-      return { success: false, status: 0 };
-    }
+  public static async pingSitemap(_sitemapUrl = 'https://settlementcheck.co.uk/sitemap.xml'): Promise<{ success: boolean; status: number }> {
+    console.warn('[GoogleIndexingClient] pingSitemap is a no-op: the Google sitemap ping endpoint is retired.');
+    return { success: false, status: 0 };
   }
 
   /**
