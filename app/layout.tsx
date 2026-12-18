@@ -78,8 +78,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: `(function(){
   window.dataLayer = window.dataLayer || [];
   function gtag(){
-    dataLayer.push(arguments);
-    if (arguments[0] === 'event' && typeof arguments[1] === 'string') {
+    // Event commands are pushed ONLY as a GTM Custom Event object. Pushing the raw
+    // gtag('event') arguments as well made GTM/GA4 count every custom event twice.
+    // GA4 receives them via the "GA4 - Event - Funnel & Calculator" tag, so new
+    // event names must be added to its trigger regex. consent/config/set still push raw.
+    if (arguments[0] !== 'event') {
+      dataLayer.push(arguments);
+      return;
+    }
+    if (typeof arguments[1] === 'string') {
       var evObj = { event: arguments[1] };
       if (arguments[2] && typeof arguments[2] === 'object') {
         for (var k in arguments[2]) {

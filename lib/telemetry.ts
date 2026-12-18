@@ -49,8 +49,8 @@ export function trackClientEvent(name: string, params?: Record<string, unknown>)
   if (typeof window === 'undefined') return;
   if (isSyntheticCanarySession()) return;
   const w = window as any;
-  // app/layout.tsx's gtag shim pushes both the gtag command and a GTM Custom Event
-  // object onto window.dataLayer; only push directly if gtag is unavailable.
+  // app/layout.tsx's gtag shim turns gtag('event') into a single GTM Custom Event
+  // object on window.dataLayer; only push directly if gtag is unavailable.
   if (typeof w.gtag === 'function') {
     w.gtag('event', name, params);
   } else if (Array.isArray(w.dataLayer)) {

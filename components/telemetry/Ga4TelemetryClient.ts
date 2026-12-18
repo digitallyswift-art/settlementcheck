@@ -144,8 +144,8 @@ export class Ga4TelemetryClient {
     }
 
     try {
-      // app/layout.tsx's gtag shim pushes both the gtag command and a GTM Custom Event
-      // object onto window.dataLayer; only push directly if gtag is unavailable.
+      // app/layout.tsx's gtag shim turns gtag('event') into a single GTM Custom Event
+      // object on window.dataLayer; only push directly if gtag is unavailable.
       if (typeof window.gtag === 'function') {
         window.gtag('event', eventName, sanitizedParams);
       } else if (typeof window !== 'undefined' && Array.isArray(window.dataLayer)) {
