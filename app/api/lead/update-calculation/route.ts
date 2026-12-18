@@ -154,7 +154,19 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    // Carry forward the employment status and leaving date saved by /api/lead/enrich/
+    const savedLimitation =
+      currentBenchmark.limitation_check && typeof currentBenchmark.limitation_check === 'object'
+        ? (currentBenchmark.limitation_check as { employment_status?: 'still_employed' | 'ended'; termination_date?: string })
+        : null
+
     const triage = evaluateSraLeadTriage({
+      ...(savedLimitation?.employment_status
+        ? {
+            isStillEmployed: savedLimitation.employment_status === 'still_employed',
+            terminationDate: savedLimitation.termination_date ?? null,
+          }
+        : {}),
       firstName: existing.first_name || 'Employee',
       email: existing.email,
       phone: existing.phone || '',
@@ -213,6 +225,7 @@ export async function POST(req: NextRequest) {
           triage,
           partnerCheck,
           conflictCheck,
+          limitationCheck: savedLimitation,
           messageId: dossierMessageId,
           disputeReason,
           hasDiscrimination,
@@ -233,6 +246,7 @@ export async function POST(req: NextRequest) {
           triage,
           partnerCheck,
           conflictCheck,
+          limitationCheck: savedLimitation,
           inReplyToMessageId: dossierMessageId,
           isUpdateReply: true,
           disputeReason,

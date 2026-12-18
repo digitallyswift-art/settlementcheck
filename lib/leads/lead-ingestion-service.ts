@@ -253,6 +253,12 @@ export interface ConflictCheckDetails {
   skipped?: boolean
 }
 
+/** Employment status and leaving date given in the optional post-submit question. */
+export interface LimitationCheckDetails {
+  employment_status?: 'still_employed' | 'ended'
+  termination_date?: string
+}
+
 export interface PreFlightDossierEmailSummary {
   dossierId: string
   strategicVerdict: string
@@ -279,6 +285,7 @@ export interface SolicitorDossierEmailParams {
   triage: SraTriageDossier
   partnerCheck: { verified: boolean; firmName?: string; targetEmail?: string }
   conflictCheck?: ConflictCheckDetails | null
+  limitationCheck?: LimitationCheckDetails | null
   preFlightSummary?: PreFlightDossierEmailSummary | null
   scheduledAt?: string
   inReplyToMessageId?: string
@@ -384,6 +391,32 @@ export function buildSolicitorDossierEmail(
         ? 'No'
         : 'Not specified'
 
+  const limitationCheck = params.limitationCheck ?? null
+  const NOT_ANSWERED =
+    'Not provided yet. Asked as an optional question after submission; if the employee answers, an update follows in this thread. Otherwise confirm on your first call.'
+  const employmentStatusDisplay =
+    limitationCheck?.employment_status === 'still_employed'
+      ? 'Still employed'
+      : limitationCheck?.employment_status === 'ended'
+        ? 'Employment ended, or leaving date agreed'
+        : NOT_ANSWERED
+  const leavingDateDisplay =
+    limitationCheck?.employment_status === 'still_employed'
+      ? 'Not applicable (still employed)'
+      : limitationCheck?.employment_status === 'ended' && limitationCheck.termination_date
+        ? (() => {
+            const [y, m, d] = limitationCheck.termination_date.split('-').map(Number)
+            return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+              timeZone: 'UTC',
+            })
+          })()
+        : limitationCheck?.employment_status === 'ended'
+          ? 'Not provided (confirm on first call)'
+          : 'Not provided yet'
+
   const baseSubject = `[${triage.matterTier}]${firmLabel} ${displayName} • SRA Triage (${triage.triageId})`
   const subject = isUpdateReply ? `Re: ${baseSubject}` : baseSubject
 
@@ -481,6 +514,8 @@ export function buildSolicitorDossierEmail(
     `Baseline Comparison: ${verdictSummary}`,
     `Tenure (ERA s.108): ${tenurePlain}`,
     `Fee Contribution (s.203): ${triage.commercialOffer.standardFeeBenchmark}`,
+    `Employment Status: ${employmentStatusDisplay}`,
+    `Leaving Date: ${leavingDateDisplay}`,
     `Limitation Status: ${triage.regulatoryLimitation.statutoryDeadlineNotice}`,
     ...preFlightTextLines,
     '',
@@ -599,6 +634,14 @@ export function buildSolicitorDossierEmail(
                 <tr>
                   <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Fee contribution (s.203)</td>
                   <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(triage.commercialOffer.standardFeeBenchmark)}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Employment status</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: ${limitationCheck?.employment_status ? '600' : '500'}; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(employmentStatusDisplay)}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Leaving date</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: ${limitationCheck?.termination_date ? '600' : '500'}; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(leavingDateDisplay)}</td>
                 </tr>
                 <tr>
                   <td style="padding: 8px 0; color: #5B6577; font-family: ${EMAIL_SANS};">Limitation status</td>

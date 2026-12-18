@@ -5,6 +5,20 @@ import { rateLimitRequest, getRateLimitHeaders } from '@/lib/security/rate-limit
 import { sendSolicitorDossierEmail } from '@/lib/leads/lead-ingestion-service';
 import { evaluateSraLeadTriage } from '@/lib/leads/triage-contract';
 
+const ALLOWED_EMPLOYMENT_STATUS = new Set(['still_employed', 'ended']);
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** Accepts YYYY-MM-DD within 2 years before and 1 year after today; otherwise undefined. */
+function parseTerminationDate(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return undefined;
+  const diffDays = (date.getTime() - Date.now()) / MS_PER_DAY;
+  if (diffDays < -731 || diffDays > 366) return undefined;
+  return value;
+}
+
 const ALLOWED_DEADLINES = new Set([
   'within_48h',
   'this_week',
@@ -42,6 +56,19 @@ async function handleEnrich(req: NextRequest) {
         : undefined;
     const hasDraftAgreement =
       typeof body.hasDraftAgreement === 'boolean' ? body.hasDraftAgreement : undefined;
+    const employmentStatus =
+      typeof body.employmentStatus === 'string' && ALLOWED_EMPLOYMENT_STATUS.has(body.employmentStatus)
+        ? (body.employmentStatus as 'still_employed' | 'ended')
+        : undefined;
+    const terminationDate =
+      employmentStatus === 'ended' ? parseTerminationDate(body.terminationDate) : undefined;
+
+    if (employmentStatus === 'ended' && !terminationDate) {
+      return NextResponse.json(
+        { success: false, error: 'Please enter a valid leaving date within the last 2 years or the next 12 months.' },
+        { status: 400 }
+      );
+    }
 
     if (!email) {
       return NextResponse.json(
@@ -50,7 +77,7 @@ async function handleEnrich(req: NextRequest) {
       );
     }
 
-    if (!skipped && !employerName && !signingDeadline && hasDraftAgreement === undefined) {
+    if (!skipped && !employerName && !signingDeadline && hasDraftAgreement === undefined && !employmentStatus) {
       return NextResponse.json(
         { success: false, error: 'Please provide at least one optional detail to save.' },
         { status: 400 }
@@ -66,6 +93,16 @@ async function handleEnrich(req: NextRequest) {
           purpose: 'sra_code_6_2_conflict_check',
           provided_at: new Date().toISOString(),
         };
+
+    // Employment status feeds the limitation check only; kept apart from the conflict-check payload.
+    const limitationInput =
+      !skipped && employmentStatus
+        ? {
+            employment_status: employmentStatus,
+            ...(terminationDate ? { termination_date: terminationDate } : {}),
+            provided_at: new Date().toISOString(),
+          }
+        : null;
 
     // Offline / dev fallback IDs succeed gracefully without DB mutation
     if (!leadId || leadId.startsWith('lead_offline_')) {
@@ -116,11 +153,28 @@ async function handleEnrich(req: NextRequest) {
       | undefined;
     const preFlightSummary = currentBenchmark.pre_flight_dossier || snapshot?.preFlightSummary || null;
 
+    // Answers arrive in separate saves (leaving date first, employer details later), so every
+    // email is built from everything saved so far, not just this request.
+    const storedConflict =
+      currentBenchmark.conflict_check && typeof currentBenchmark.conflict_check === 'object'
+        ? (currentBenchmark.conflict_check as Record<string, unknown>)
+        : {};
+    const mergedConflict = skipped ? storedConflict : { ...storedConflict, ...conflictPayload };
+    const conflictForEmail =
+      mergedConflict.employer_name || mergedConflict.signing_deadline || mergedConflict.has_draft_agreement !== undefined
+        ? mergedConflict
+        : null;
+    const storedLimitation =
+      currentBenchmark.limitation_check && typeof currentBenchmark.limitation_check === 'object'
+        ? (currentBenchmark.limitation_check as { employment_status?: 'still_employed' | 'ended'; termination_date?: string })
+        : null;
+    const effectiveLimitation = limitationInput ?? storedLimitation;
+
     let dispatchedNow = alreadyDispatched;
 
     if (resend && !currentBenchmark.is_test) {
       const displayName = snapshot?.displayName || existing.first_name || 'Employee';
-      const triage =
+      const baseTriage =
         snapshot?.triage ||
         evaluateSraLeadTriage({
           firstName: existing.first_name || 'Employee',
@@ -134,6 +188,19 @@ async function handleEnrich(req: NextRequest) {
           offerAmount: existing.offer_amount ?? null,
           verdict: existing.verdict || 'unknown',
         });
+      // Re-run the limitation check with the employment status and leaving date given so far.
+      const triage = effectiveLimitation?.employment_status
+        ? {
+            ...baseTriage,
+            regulatoryLimitation: evaluateSraLeadTriage({
+              firstName: existing.first_name || 'Employee',
+              email: existing.email,
+              phone: existing.phone || '',
+              isStillEmployed: effectiveLimitation.employment_status === 'still_employed',
+              terminationDate: effectiveLimitation.termination_date ?? null,
+            }).regulatoryLimitation,
+          }
+        : baseTriage;
       const partnerCheck = snapshot?.partnerCheck || { verified: false };
 
       let cancelledScheduled = false;
@@ -163,7 +230,8 @@ async function handleEnrich(req: NextRequest) {
           monthsNum: existing.months_service ?? null,
           triage,
           partnerCheck,
-          conflictCheck: skipped ? null : conflictPayload,
+          conflictCheck: conflictForEmail,
+          limitationCheck: effectiveLimitation,
           preFlightSummary,
           messageId: dossierMessageId,
           disputeReason: snapshot?.disputeReason ?? null,
@@ -185,7 +253,8 @@ async function handleEnrich(req: NextRequest) {
           monthsNum: existing.months_service ?? null,
           triage,
           partnerCheck,
-          conflictCheck: conflictPayload,
+          conflictCheck: conflictForEmail,
+          limitationCheck: effectiveLimitation,
           preFlightSummary,
           inReplyToMessageId: dossierMessageId,
           isUpdateReply: true,
@@ -206,6 +275,7 @@ async function handleEnrich(req: NextRequest) {
         ...conflictPayload,
       },
       ...(signingDeadline ? { signing_urgency: signingDeadline } : {}),
+      ...(limitationInput ? { limitation_check: limitationInput } : {}),
     };
 
     const { error: updateErr } = await supabase

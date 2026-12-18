@@ -217,7 +217,41 @@ const empPhone = buildEmployeeConfirmationEmail({
   recommendedGuides: [],
 })
 
+// Leaving date: answered (ended), answered (still employed), and not answered
+const baseDossier = {
+  leadId: 'test-456',
+  displayName: 'Sarah',
+  normalizedEmail: 'sarah@example.com',
+  rawPhone: '',
+  safeContactTime: 'Morning',
+  postcode: null,
+  postcodeRegion: null,
+  salaryNum: 55000,
+  offerNum: 12000,
+  monthsNum: 48,
+  partnerCheck: { verified: false },
+  disputeReason: 'redundancy',
+}
+const endedTriage = evaluateSraLeadTriage({ ...testCases[0].input, isStillEmployed: false, terminationDate: '2026-11-01', asOf: '2026-12-18' })
+const dossierEnded = buildSolicitorDossierEmail({
+  ...baseDossier,
+  triage: endedTriage,
+  limitationCheck: { employment_status: 'ended', termination_date: '2026-11-01' },
+})
+const dossierEmployed = buildSolicitorDossierEmail({
+  ...baseDossier,
+  triage: evaluateSraLeadTriage({ ...testCases[0].input, isStillEmployed: true }),
+  limitationCheck: { employment_status: 'still_employed' },
+})
+const dossierUnanswered = buildSolicitorDossierEmail({
+  ...baseDossier,
+  triage: evaluateSraLeadTriage({ firstName: 'Sarah', email: 'sarah@example.com', phone: '' }),
+})
+
 const emailChecks: Array<[string, boolean]> = [
+  ['Dossier shows leaving date and real deadline when answered', dossierEnded.text.includes('Leaving Date: 1 November 2026') && dossierEnded.text.includes('30 April 2027') && dossierEnded.html.includes('Leaving date')],
+  ['Dossier marks leaving date not applicable when still employed', dossierEmployed.text.includes('Employment Status: Still employed') && dossierEmployed.text.includes('Leaving Date: Not applicable (still employed)')],
+  ['Dossier says employment status not provided when unanswered', dossierUnanswered.text.includes('Employment Status: Not provided yet') && dossierUnanswered.text.includes('Limitation Status: Employment status and termination date not captured')],
   ['Client Contact appears before Employer & Conflict Check', clientIdx !== -1 && employerIdx !== -1 && clientIdx < employerIdx],
   ['Zero artificial "Client" surname in solicitor dossier', !dossierWithEmployer.text.includes('Sarah Client')],
   ['Zero raw QUALIFIED_2_PLUS_YEARS enum in solicitor dossier', !dossierWithEmployer.html.includes('QUALIFIED_2_PLUS_YEARS')],

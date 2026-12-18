@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { trackClientEvent } from '@/lib/telemetry';
 
 export type SigningDeadlineOption = 'within_48h' | 'this_week' | 'ten_plus_days' | 'no_deadline';
+export type EmploymentStatusOption = 'still_employed' | 'ended';
 
 interface PostSubmitConflictCardProps {
   leadId?: string;
@@ -18,7 +19,169 @@ const DEADLINE_OPTIONS: Array<{ id: SigningDeadlineOption; label: string }> = [
   { id: 'no_deadline', label: 'No deadline yet' },
 ];
 
-export default function PostSubmitConflictCard({
+function toYmd(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function formatUkDate(ymd: string): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/**
+ * One-tap leaving-date question, shown straight after a verified enquiry.
+ * Saves on its own so the solicitor dossier carries the tribunal limitation check.
+ */
+function EmploymentStatusQuestion({ leadId, email, source }: { leadId?: string; email: string; source: string }) {
+  const [choice, setChoice] = useState<EmploymentStatusOption | ''>('');
+  const [terminationDate, setTerminationDate] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [savedLabel, setSavedLabel] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const today = new Date();
+  const minDate = toYmd(new Date(today.getFullYear() - 2, today.getMonth(), today.getDate()));
+  const maxDate = toYmd(new Date(today.getFullYear() + 1, today.getMonth(), today.getDate()));
+
+  const save = async (status: EmploymentStatusOption, date?: string) => {
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/lead/enrich/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ leadId, email, employmentStatus: status, terminationDate: date }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Could not save this right now. You can share it on your call.');
+      }
+      setSavedLabel(status === 'still_employed' ? 'Still employed' : `Leaving date: ${formatUkDate(date as string)}`);
+      trackClientEvent('lead_employment_status_saved', { source, employment_status: status });
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Could not save this right now. You can share it on your call.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (savedLabel) {
+    return (
+      <div className="mt-4 rounded-xl bg-[#F7F4EE] border border-[#0B1F3A]/20 px-4 py-3 text-sm text-[#0B1F3A] flex items-center gap-2">
+        <span className="inline-flex w-5 h-5 rounded-full bg-[#0B1F3A] text-white items-center justify-center text-xs flex-shrink-0">✓</span>
+        <span>
+          <strong>{savedLabel}.</strong> Saved for your solicitor so they can check your tribunal time limit.
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className="mt-4 rounded-xl bg-white border border-[#E2DCCE] p-4 text-left"
+      onSubmit={e => {
+        e.preventDefault();
+        if (choice !== 'ended') return;
+        if (!terminationDate) {
+          setError('Add your last day of employment, or your agreed leaving date.');
+          return;
+        }
+        save('ended', terminationDate);
+      }}
+    >
+      <fieldset className="border-0 p-0 m-0">
+        <legend className="block text-[15px] font-semibold text-[#0B1F3A] mb-1">
+          One more thing for your solicitor: has your employment ended?
+        </legend>
+        <p className="text-xs text-[#0B1F3A]/70 leading-relaxed mt-0 mb-2.5">
+          Tribunal time limits run from your leaving date, so this lets your solicitor check yours before they call.
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            aria-pressed={choice === 'still_employed'}
+            disabled={saving}
+            onClick={() => {
+              setChoice('still_employed');
+              setTerminationDate('');
+              save('still_employed');
+            }}
+            className="min-h-[44px] px-3 py-2 rounded-xl text-sm font-medium border transition-colors cursor-pointer text-left bg-white text-[#0B1F3A] border-[#E2DCCE] hover:border-[#0B1F3A]/40 disabled:opacity-50"
+          >
+            Still employed
+          </button>
+          <button
+            type="button"
+            aria-pressed={choice === 'ended'}
+            aria-controls="sc-enrich-termination-wrap"
+            disabled={saving}
+            onClick={() => {
+              setChoice(choice === 'ended' ? '' : 'ended');
+              setError(null);
+            }}
+            className={`min-h-[44px] px-3 py-2 rounded-xl text-sm font-medium border transition-colors cursor-pointer text-left disabled:opacity-50 ${
+              choice === 'ended'
+                ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]'
+                : 'bg-white text-[#0B1F3A] border-[#E2DCCE] hover:border-[#0B1F3A]/40'
+            }`}
+          >
+            Ended, or leaving date agreed
+          </button>
+        </div>
+      </fieldset>
+
+      {choice === 'ended' && (
+        <div id="sc-enrich-termination-wrap" className="mt-3">
+          <label htmlFor="sc-enrich-termination" className="block text-sm font-semibold text-[#0B1F3A] mb-1.5">
+            Last day of employment (or agreed leaving date)
+          </label>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              id="sc-enrich-termination"
+              type="date"
+              value={terminationDate}
+              min={minDate}
+              max={maxDate}
+              onChange={e => setTerminationDate(e.target.value)}
+              className="flex-1 min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-[#E2DCCE] text-base text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]"
+            />
+            <button
+              type="submit"
+              disabled={saving}
+              className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#0B1F3A]/90 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {saving ? 'Saving' : 'Save date'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {saving && choice === 'still_employed' && (
+        <p className="text-xs text-[#0B1F3A]/70 mt-2 mb-0">Saving</p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm font-medium text-[#D9603B] mt-2 mb-0">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+export default function PostSubmitConflictCard(props: PostSubmitConflictCardProps) {
+  return (
+    <>
+      <EmploymentStatusQuestion
+        leadId={props.leadId}
+        email={props.email}
+        source={props.source ?? 'post_submit_card'}
+      />
+      <ConflictDetailsCard {...props} />
+    </>
+  );
+}
+
+function ConflictDetailsCard({
   leadId,
   email,
   source = 'post_submit_card',
@@ -203,7 +366,7 @@ export default function PostSubmitConflictCard({
         )}
 
         <p className="text-xs text-[#0B1F3A]/70 leading-relaxed m-0">
-          Strictly confidential under UK GDPR. Used solely for SRA conflict checking by your 1 matched solicitor. We never contact your employer.
+          Strictly confidential under UK GDPR. Used solely by your 1 matched solicitor for SRA conflict checking. We never contact your employer.
         </p>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-1">
