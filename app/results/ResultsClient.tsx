@@ -40,6 +40,16 @@ const REASON_LABELS: Record<string, string> = {
   other: 'Other / Unspecified',
 }
 
+// First visible field of the intake card for its current step (email at step 1,
+// name at step 2, code at step 3). Never falls back to the hidden honeypot input.
+function getVisibleIntakeInput(): HTMLInputElement | null {
+  for (const id of ['sc-personal-email', 'sc-first-name', 'sc-otp-code']) {
+    const input = document.getElementById(id) as HTMLInputElement | null
+    if (input) return input
+  }
+  return null
+}
+
 /* ── Compact Edit Inputs Drawer ─────────────────────────────────── */
 
 function InputsSummaryPanel({
@@ -297,15 +307,7 @@ function InputsSummaryPanel({
 
 /* ── 1. Verdict Hero Card (Top-Left on Desktop, 1st on Mobile) ──── */
 
-function VerdictHeroCard({
-  result,
-  offer,
-  yearsNum,
-}: {
-  result: VerdictResult
-  offer: number
-  yearsNum: number
-}) {
+function getVerdictCopy(result: VerdictResult, offer: number, yearsNum: number) {
   const typicalRangeText = result.typicalHighUncapped
     ? `${formatCurrency(result.typicalLow)}+ (uncapped)`
     : `${formatCurrency(result.typicalLow)} to ${formatCurrency(result.typicalHigh)}`
@@ -345,10 +347,20 @@ function VerdictHeroCard({
     summary = `Typical settlements for ${yearsNum} ${yearsNum === 1 ? 'year' : 'years'} of service sit around ${typicalRangeText}. First offers are often a starting point, and a solicitor can check if there is room to negotiate.`
   }
 
-  const hasAlerts =
-    result.taxableTermination > 0 ||
-    result.discriminationAsterisk ||
-    (result.collectiveRedundancy && result.protectiveAwardMax > 0)
+  return { typicalRangeText, pillText, headerBg, headerBorder, pillColor, headline, summary }
+}
+
+function VerdictHeroCard({
+  result,
+  offer,
+  yearsNum,
+}: {
+  result: VerdictResult
+  offer: number
+  yearsNum: number
+}) {
+  const { typicalRangeText, pillText, headerBg, headerBorder, pillColor, headline, summary } =
+    getVerdictCopy(result, offer, yearsNum)
 
   return (
     <section
@@ -440,6 +452,34 @@ function VerdictHeroCard({
           )}
         </div>
 
+        {/* Desktop: explanatory text stays in the hero. Mobile: it renders below the
+            intake card (VerdictDetailsMobile) so the card's first field sits higher. */}
+        <div className="hidden lg:block">
+          <VerdictDetails result={result} offer={offer} summary={summary} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ── 1b. Verdict explanatory text (summary, ACAS note, contextual flags) ── */
+
+function VerdictDetails({
+  result,
+  offer,
+  summary,
+}: {
+  result: VerdictResult
+  offer: number
+  summary: string
+}) {
+  const hasAlerts =
+    result.taxableTermination > 0 ||
+    result.discriminationAsterisk ||
+    (result.collectiveRedundancy && result.protectiveAwardMax > 0)
+
+  return (
+    <>
         <p className="text-body text-[#243247] max-w-[65ch] m-0">{summary}</p>
 
         {offer > 0 && (
@@ -469,7 +509,26 @@ function VerdictHeroCard({
             )}
           </div>
         )}
-      </div>
+    </>
+  )
+}
+
+function VerdictDetailsMobile({
+  result,
+  offer,
+  yearsNum,
+}: {
+  result: VerdictResult
+  offer: number
+  yearsNum: number
+}) {
+  const { summary } = getVerdictCopy(result, offer, yearsNum)
+  return (
+    <section
+      aria-label="What your figures mean"
+      className="bg-white border border-[#E2DCCE] rounded-xl p-4 shadow-sm"
+    >
+      <VerdictDetails result={result} offer={offer} summary={summary} />
     </section>
   )
 }
@@ -1007,8 +1066,7 @@ function ResultsContent() {
       if (el) {
         setTimeout(() => {
           el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-          const firstNameInput = document.getElementById('sc-first-name') as HTMLInputElement | null
-          firstNameInput?.focus({ preventScroll: true })
+          getVisibleIntakeInput()?.focus({ preventScroll: true })
         }, 120)
       }
     }
@@ -1083,11 +1141,7 @@ function ResultsContent() {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' })
       requestAnimationFrame(() => {
         setTimeout(() => {
-          const targetInput =
-            (document.getElementById('sc-first-name') as HTMLInputElement | null) ||
-            (document.getElementById('sc-phone') as HTMLInputElement | null) ||
-            el.querySelector<HTMLInputElement>('input:not([type="hidden"])')
-          targetInput?.focus({ preventScroll: true })
+          getVisibleIntakeInput()?.focus({ preventScroll: true })
         }, 450)
       })
     }
@@ -1258,6 +1312,16 @@ function ResultsContent() {
                     }}
                   />
                 )}
+              </div>
+
+              {/* 2b. Mobile only: verdict explanation sits below the intake card so the
+                  card's first field is reached sooner (desktop keeps it in the hero). */}
+              <div className="lg:hidden">
+                <VerdictDetailsMobile
+                  result={result}
+                  offer={offer}
+                  yearsNum={Math.floor(yearsNum)}
+                />
               </div>
 
               {/* 3. Detailed Breakdown & Legislation (Left on Desktop, 3rd on Mobile) */}

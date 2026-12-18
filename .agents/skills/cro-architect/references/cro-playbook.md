@@ -34,9 +34,12 @@ SettlementCheck's core user is a **UK employee under acute workplace exit pressu
 
 ## 3. Target Conversion Architecture (`/results/` & Lead Capture)
 
-1. **2-Step Low-Friction Intake (`InlineSolicitorIntakeCard`)**:
-   - **Step 1 (Micro-commitment)**: `First Name` + `Personal Email` → `"Check Solicitor Availability →"` (with 1-line confidentiality & standard employer fee contribution note within 20px).
-   - **Step 2 (Callback details)**: `Mobile Phone` + `Preferred Time` + explicit SRA Rule 5.1 & UK GDPR Art. 9 consent + concise DMCC Act 2024 cap/abortive-fee disclosure → `"Confirm Solicitor Match Request →"`.
+1. **3-Step Low-Friction Intake with OTP last (`InlineSolicitorIntakeCard`)**:
+   - **Step 1 (Micro-commitment)**: `Personal Email` only → `"Check Solicitor Availability →"` (with 1-line confidentiality & standard employer fee contribution note within 20px). The OTP code is emailed in the background as soon as this step completes, so it is already in the inbox by Step 3.
+   - **Step 2 (Callback details)**: `First Name` + optional `Mobile Phone` + `Preferred Time` + explicit SRA Rule 5.1 & UK GDPR Art. 9 consent + concise DMCC Act 2024 cap/abortive-fee disclosure → verdict-framed CTA.
+   - **Step 3 (Verification)**: 6-digit emailed code (`autocomplete="one-time-code"`, auto-submits at 6 digits). Hard stop: the lead is only written to Supabase after `/api/otp/verify` issues a signed token and `/api/lead` verifies it.
+   - **Mobile layout**: Verdict headline + 3-number strip stay above the card (value before commitment); the verdict summary, ACAS note and contextual flags render below the card on mobile only.
+   - **Funnel events**: `intake_step1_started` / `intake_step1_completed` / `intake_step2_completed` / `intake_otp_sent` / `intake_otp_verified` / `intake_otp_failed` / `lead_submitted`. The GTM Custom Event trigger must forward the `intake_` prefix. Synthetic canary sessions (`?canary=1` / `sc_canary_mode`) are excluded from all GA4 events in code.
 2. **Progressive Disclosure of Secondary Tools**:
    - Keep the 3-number strip + concise breakdown visible.
    - Collapse `NegotiationDraftsman`, `CaseBriefSection`, `OfficialBenchmarkCard`, `TribunalLimitationClock`, and `StatutoryProtectionsCard` into clean tabs/accordions so the page stays focused (`~2,200px` instead of `~9,700px`).

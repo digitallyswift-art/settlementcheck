@@ -95,7 +95,20 @@ export default function InlineSolicitorIntakeCard({
   saveParams,
   resultSummary,
 }: Props) {
-  const [step, setStep] = useState<1 | 2>(1)
+  // 1 = name + email, 2 = phone + consent, 3 = confirm emailed code (lead is only written after step 3)
+  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [otpCode, setOtpCode] = useState('')
+  const [otpSending, setOtpSending] = useState(false)
+  const [otpNotice, setOtpNotice] = useState<string | null>(null)
+  // Email address the current code was sent to. The code is sent in the background
+  // when step 1 completes, so it is usually waiting in the inbox by the code step.
+  const [otpSentFor, setOtpSentFor] = useState<string | null>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  const lastAutoSubmittedCodeRef = useRef<string | null>(null)
+  const pendingOtpSendRef = useRef<Promise<boolean> | null>(null)
+  // Signed token from /api/otp/verify. Kept so a failed /api/lead call can be retried
+  // without asking for a new code (the code itself is single-use).
+  const verificationTokenRef = useRef<string | null>(null)
   const [name, setName] = useState('')
   const [email, setEmail] = useState(initialEmail)
   const [phone, setPhone] = useState('')
@@ -134,7 +147,8 @@ export default function InlineSolicitorIntakeCard({
         if (parsed.contactTime === 'Morning' || parsed.contactTime === 'Afternoon' || parsed.contactTime === 'Evening') {
           setContactTime(parsed.contactTime)
         }
-        if (parsed.step === 2 && restoredName.trim() && effectiveEmail.trim()) {
+        // A restored step 3 goes back to step 2: any code sent earlier may have expired.
+        if ((parsed.step === 2 || parsed.step === 3) && effectiveEmail.trim()) {
           setStep(2)
         }
       }
@@ -192,6 +206,74 @@ export default function InlineSolicitorIntakeCard({
     }
   }
 
+  // silent: used for the background send after step 1, where a failure should not show
+  // an error; step 2 simply retries the send if no code went out.
+  async function sendOtp(options: { silent?: boolean } = {}): Promise<boolean> {
+    const targetEmail = email.trim().toLowerCase()
+    setOtpSending(true)
+    try {
+      const res = await fetch('/api/otp/send/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: targetEmail, form_type: 'employee' }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        if (!options.silent) {
+          setError(data.error || 'We could not send your code. Please try again in a moment.')
+        }
+        trackClientEvent('intake_otp_send_failed', { verdict, status: res.status, silent: Boolean(options.silent) })
+        return false
+      }
+      setOtpSentFor(targetEmail)
+      trackClientEvent('intake_otp_sent', { verdict, has_offer: offerNum > 0, early: Boolean(options.silent) })
+      return true
+    } catch {
+      if (!options.silent) {
+        setError('We could not send your code. Please check your connection and try again.')
+      }
+      trackClientEvent('intake_otp_send_failed', { verdict, status: 0, silent: Boolean(options.silent) })
+      return false
+    } finally {
+      setOtpSending(false)
+    }
+  }
+
+  function handleOtpChange(value: string) {
+    const digits = value.replace(/\D/g, '').slice(0, 6)
+    setOtpCode(digits)
+    // Auto-submit once 6 digits are typed or pasted (once per distinct code, so a
+    // wrong code is not resubmitted in a loop).
+    if (digits.length === 6 && !submitting && lastAutoSubmittedCodeRef.current !== digits) {
+      lastAutoSubmittedCodeRef.current = digits
+      setTimeout(() => formRef.current?.requestSubmit(), 0)
+    }
+  }
+
+  async function handleResendOtp() {
+    setError(null)
+    setOtpNotice(null)
+    verificationTokenRef.current = null
+    lastAutoSubmittedCodeRef.current = null
+    setOtpCode('')
+    const sent = await sendOtp()
+    if (sent) {
+      setOtpNotice(`New code sent to ${email.trim()}.`)
+      document.getElementById('sc-otp-code')?.focus()
+    }
+  }
+
+  function goToStep1() {
+    setError(null)
+    setOtpNotice(null)
+    setOtpCode('')
+    setOtpSentFor(null)
+    pendingOtpSendRef.current = null
+    verificationTokenRef.current = null
+    lastAutoSubmittedCodeRef.current = null
+    setStep(1)
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
@@ -201,13 +283,7 @@ export default function InlineSolicitorIntakeCard({
       return
     }
 
-    if (!name.trim()) {
-      setError('Please enter your first name.')
-      trackClientEvent('intake_validation_error', { field: 'firstName' })
-      document.getElementById('sc-first-name')?.focus()
-      return
-    }
-
+    // Step 1 asks for email only (smallest possible first commitment); name is step 2.
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!email.trim() || !emailRegex.test(email.trim())) {
       setError('Please enter a valid personal email address.')
@@ -219,9 +295,21 @@ export default function InlineSolicitorIntakeCard({
     if (step === 1) {
       trackClientEvent('intake_step1_completed', { verdict, has_offer: offerNum > 0 })
       setStep(2)
+      // Send the code now, in the background, so it is already in the inbox by the
+      // code step. Nothing is written to the leads table here.
+      if (otpSentFor !== email.trim().toLowerCase()) {
+        pendingOtpSendRef.current = sendOtp({ silent: true })
+      }
       setTimeout(() => {
-        document.getElementById('sc-phone')?.focus()
+        document.getElementById('sc-first-name')?.focus()
       }, 60)
+      return
+    }
+
+    if (!name.trim()) {
+      setError('Please enter your first name.')
+      trackClientEvent('intake_validation_error', { field: 'firstName' })
+      document.getElementById('sc-first-name')?.focus()
       return
     }
 
@@ -239,6 +327,62 @@ export default function InlineSolicitorIntakeCard({
       trackClientEvent('intake_validation_error', { field: 'consent' })
       document.getElementById('sc-consent')?.focus()
       return
+    }
+
+    if (step === 2) {
+      // Details are complete. Email a code; nothing is written to the leads table yet.
+      trackClientEvent('intake_step2_completed', { verdict, has_offer: offerNum > 0 })
+      verificationTokenRef.current = null
+      lastAutoSubmittedCodeRef.current = null
+      setOtpCode('')
+      setOtpNotice(null)
+      // Only send if the background send after step 1 did not succeed. If it is still
+      // in flight, wait for it: a second send would invalidate the first code.
+      const earlySend = pendingOtpSendRef.current
+      pendingOtpSendRef.current = null
+      const earlySent = earlySend ? await earlySend : false
+      const sent = earlySent || otpSentFor === email.trim().toLowerCase() || (await sendOtp())
+      if (sent) {
+        setStep(3)
+        setTimeout(() => {
+          document.getElementById('sc-otp-code')?.focus()
+        }, 60)
+      }
+      return
+    }
+
+    // Step 3: verify the code (unless already verified on an earlier attempt), then write the lead.
+    if (!verificationTokenRef.current) {
+      const cleanedCode = otpCode.replace(/\s/g, '')
+      if (!/^\d{6}$/.test(cleanedCode)) {
+        setError('Please enter the 6-digit code from your email.')
+        trackClientEvent('intake_validation_error', { field: 'otp_code' })
+        document.getElementById('sc-otp-code')?.focus()
+        return
+      }
+
+      setSubmitting(true)
+      try {
+        const verifyRes = await fetch('/api/otp/verify/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim().toLowerCase(), code: cleanedCode, form_type: 'employee' }),
+        })
+        const verifyData = await verifyRes.json().catch(() => ({}))
+        if (!verifyRes.ok || !verifyData.success || typeof verifyData.verificationToken !== 'string') {
+          setError(verifyData.message || verifyData.error || 'That code did not match. Please check it and try again.')
+          trackClientEvent('intake_otp_failed', { verdict })
+          document.getElementById('sc-otp-code')?.focus()
+          setSubmitting(false)
+          return
+        }
+        verificationTokenRef.current = verifyData.verificationToken
+        trackClientEvent('intake_otp_verified', { verdict })
+      } catch {
+        setError('We could not check your code. Please check your connection and try again.')
+        setSubmitting(false)
+        return
+      }
     }
 
     setSubmitting(true)
@@ -304,6 +448,7 @@ export default function InlineSolicitorIntakeCard({
             }
           : {}),
         ...(isCanarySubmission ? { isTest: true } : {}),
+        verificationToken: verificationTokenRef.current,
       }
 
       if (trimmedPhone.length > 0 && contactTime) {
@@ -317,6 +462,13 @@ export default function InlineSolicitorIntakeCard({
       })
 
       const data = await res.json()
+
+      if (res.status === 401 && data.code === 'OTP_REQUIRED') {
+        // Token expired (15-minute TTL) or was rejected: ask for a fresh code.
+        verificationTokenRef.current = null
+        setOtpCode('')
+        throw new Error('Your confirmation has expired. Please tap "Send a new code" and enter the new code.')
+      }
 
       if (!res.ok) {
         throw new Error(data.error || 'Could not save your details. Please try again.')
@@ -498,7 +650,7 @@ export default function InlineSolicitorIntakeCard({
             </div>
           )}
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-2.5">
+          <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-2.5">
             {/* Honeypot */}
             <input
               type="text"
@@ -513,26 +665,8 @@ export default function InlineSolicitorIntakeCard({
             {step === 1 ? (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#525D70]">
-                  <span>Step 1 of 2 · Your private details</span>
+                  <span>Step 1 of 3 · Your personal email</span>
                   <span className="text-[#C24D29]">£0 to enquire</span>
-                </div>
-
-                <div>
-                  <label htmlFor="sc-first-name" className="block text-[13.5px] font-semibold text-[#0B1F3A] mb-1">
-                    First name <span className="text-[#C24D29]">*</span>
-                  </label>
-                  <input
-                    id="sc-first-name"
-                    type="text"
-                    required
-                    autoComplete="given-name"
-                    enterKeyHint="next"
-                    placeholder="e.g. Sarah"
-                    value={name}
-                    onFocus={handleFormFocus}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#5E6A7D] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
-                  />
                 </div>
 
                 <div>
@@ -570,19 +704,37 @@ export default function InlineSolicitorIntakeCard({
                   <span>Check solicitor availability →</span>
                 </button>
               </>
-            ) : (
+            ) : step === 2 ? (
               <>
                 <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E2DCCE] text-[13px] text-[#0B1F3A]">
                   <span className="truncate">
-                    <strong className="text-[#C24D29]">Step 2 of 2:</strong> {name.trim()} ({email.trim()})
+                    <strong className="text-[#C24D29]">Step 2 of 3:</strong> {email.trim()}
                   </span>
                   <button
                     type="button"
-                    onClick={() => { setError(null); setStep(1) }}
+                    onClick={goToStep1}
                     className="min-h-[44px] min-w-[44px] inline-flex items-center justify-end text-[13px] font-semibold text-[#0B1F3A] underline underline-offset-2 bg-transparent border-0 px-1 cursor-pointer shrink-0"
                   >
                     Edit
                   </button>
+                </div>
+
+                <div>
+                  <label htmlFor="sc-first-name" className="block text-[13.5px] font-semibold text-[#0B1F3A] mb-1">
+                    First name <span className="text-[#C24D29]">*</span>
+                  </label>
+                  <input
+                    id="sc-first-name"
+                    type="text"
+                    required
+                    autoComplete="given-name"
+                    enterKeyHint="next"
+                    placeholder="e.g. Sarah"
+                    value={name}
+                    onFocus={handleFormFocus}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#5E6A7D] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
+                  />
                 </div>
 
                 <div>
@@ -665,6 +817,84 @@ export default function InlineSolicitorIntakeCard({
 
                 <button
                   type="submit"
+                  disabled={otpSending}
+                  className={`w-full min-h-[50px] py-3.5 px-5 rounded-xl text-white font-bold text-[16px] flex items-center justify-center gap-2 transition-[background-color,transform] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0 ${
+                    otpSending
+                      ? 'bg-[#E2DCCE] text-[#525D70] cursor-not-allowed'
+                      : 'bg-[#C24D29] hover:bg-[#A83E1E] shadow-[0_4px_16px_rgba(194,77,41,0.28)]'
+                  }`}
+                >
+                  <span>{otpSending ? 'Sending your code' : framing.ctaLabel}</span>
+                </button>
+                <p className="m-0 text-center text-[12px] text-[#525D70]">
+                  {otpSentFor === email.trim().toLowerCase()
+                    ? 'We have emailed you a 6-digit code. You will enter it next.'
+                    : 'Next: confirm your email with a 6-digit code'}{' '}· £0 to enquire
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E2DCCE] text-[13px] text-[#0B1F3A]">
+                  <span className="truncate">
+                    <strong className="text-[#C24D29]">Step 3 of 3:</strong> Confirm your email
+                  </span>
+                  <button
+                    type="button"
+                    onClick={goToStep1}
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-end text-[13px] font-semibold text-[#0B1F3A] underline underline-offset-2 bg-transparent border-0 px-1 cursor-pointer shrink-0"
+                  >
+                    Change email
+                  </button>
+                </div>
+
+                <p className="m-0 text-[14px] text-[#243247] leading-[1.5]">
+                  We have sent a 6-digit code to <strong className="text-[#0B1F3A]">{email.trim()}</strong>. Enter it below and we will pass your figures to the solicitor. If it has not arrived, check your spam folder.
+                </p>
+
+                <div>
+                  <label htmlFor="sc-otp-code" className="block text-[13.5px] font-semibold text-[#0B1F3A] mb-1">
+                    6-digit code <span className="text-[#C24D29]">*</span>
+                  </label>
+                  <input
+                    id="sc-otp-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    enterKeyHint="done"
+                    maxLength={6}
+                    pattern="[0-9]*"
+                    placeholder="123456"
+                    value={otpCode}
+                    onChange={(e) => handleOtpChange(e.target.value)}
+                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#D8D2C6] text-base tracking-[0.3em] tabular-nums text-[#0B1F3A] placeholder-[#5E6A7D] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
+                  />
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <span className="text-[13px] text-[#525D70]">The code expires in 10 minutes.</span>
+                    <button
+                      type="button"
+                      onClick={handleResendOtp}
+                      disabled={otpSending || submitting}
+                      className="min-h-[44px] inline-flex items-center text-[13px] font-semibold text-[#0B1F3A] underline underline-offset-2 bg-transparent border-0 px-1 cursor-pointer disabled:cursor-not-allowed disabled:text-[#525D70]"
+                    >
+                      {otpSending ? 'Sending' : 'Send a new code'}
+                    </button>
+                  </div>
+                </div>
+
+                {otpNotice && !error && (
+                  <div role="status" className="p-3 bg-[#FAF8F5] border border-[#E2DCCE] rounded-xl text-[14px] font-medium text-[#0B1F3A]">
+                    {otpNotice}
+                  </div>
+                )}
+
+                {error && (
+                  <div role="alert" className="p-3 bg-[#FBF0EE] border border-[#D9A99E] rounded-xl text-[14px] font-medium text-[#A8341F]">
+                    {error}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
                   disabled={submitting}
                   className={`w-full min-h-[50px] py-3.5 px-5 rounded-xl text-white font-bold text-[16px] flex items-center justify-center gap-2 transition-[background-color,transform] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0 ${
                     submitting
@@ -672,7 +902,7 @@ export default function InlineSolicitorIntakeCard({
                       : 'bg-[#C24D29] hover:bg-[#A83E1E] shadow-[0_4px_16px_rgba(194,77,41,0.28)]'
                   }`}
                 >
-                  <span>{submitting ? 'Sending your figures' : framing.ctaLabel}</span>
+                  <span>{submitting ? 'Sending your figures' : 'Confirm and send my figures →'}</span>
                 </button>
                 <p className="m-0 text-center text-[12px] text-[#525D70]">
                   £0 to enquire · Employer fee contribution standard upon completion

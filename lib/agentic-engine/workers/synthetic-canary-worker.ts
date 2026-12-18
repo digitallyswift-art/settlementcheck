@@ -2,7 +2,8 @@
  * Synthetic "Canary User" Funnel Heartbeat Worker
  *
  * Walks the full critical conversion path on both Desktop (1440x900) and Mobile (375x812):
- *   /calculator/ -> /results/ -> /get-matched/ (with is_test=true, no OTP)
+ *   /calculator/ -> /results/ -> /get-matched/ (with is_test=true; OTP calls answered
+ *   in-context with a signed token, so /api/lead's real OTP gate is still exercised)
  *
  * Verifies:
  *   1. Zero console errors or React hydration mismatches
@@ -15,6 +16,9 @@
  */
 
 import { resend } from '@/lib/resend';
+import { generateOtpSessionToken } from '@/lib/security/otp-tokens';
+
+const CANARY_EMAIL = 'canary@settlementcheck.co.uk';
 
 export interface CanaryViewportResult {
   viewport: 'desktop' | 'mobile';
@@ -171,6 +175,25 @@ async function runViewportCanary(
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
 
+  // The intake card requires an emailed OTP before /api/lead will write a lead.
+  // The canary cannot read the inbox, so it answers the two OTP calls inside its own
+  // browser context only, using a genuinely signed session token. /api/lead still runs
+  // its real verifyOtpSessionToken check, so this needs the same OTP_TOKEN_SECRET
+  // (or fallback secret) as the target deployment. No production bypass is added.
+  await page.route(/\/api\/otp\/send\/?(\?.*)?$/, (route: any) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true }) })
+  );
+  await page.route(/\/api\/otp\/verify\/?(\?.*)?$/, (route: any) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        verificationToken: generateOtpSessionToken(CANARY_EMAIL, 'employee'),
+      }),
+    })
+  );
+
   page.on('console', (msg: any) => {
     const text = msg.text();
     if (msg.type() === 'error') {
@@ -265,25 +288,26 @@ async function runViewportCanary(
     const verdict = resultsUrl.searchParams.get('verdict') || 'BELOW_TYPICAL';
     stepsCompleted.push('results:load');
 
-    // ── Step 3: /get-matched/ (2-step InlineSolicitorIntakeCard, canary=1) ──
+    // ── Step 3: /get-matched/ (3-step InlineSolicitorIntakeCard, canary=1) ──
     failedStep = 'get-matched:load';
     await page.goto(
       `${baseUrl}/get-matched/?verdict=${encodeURIComponent(verdict)}&offer=18000&salary=48000&months=76&canary=1`,
       { waitUntil: 'domcontentloaded' }
     );
     await dismissCookieBannerIfPresent(page);
-    await page.locator('#sc-first-name').waitFor({ state: 'visible' });
+    await page.locator('#sc-personal-email').waitFor({ state: 'visible' });
     stepsCompleted.push('get-matched:load');
 
-    // Step 1 of 2: First name + personal email
+    // Step 1 of 3: Personal email only
     failedStep = 'get-matched:step1-identity';
-    await page.locator('#sc-first-name').fill('Canary');
-    await page.locator('#sc-personal-email').fill('canary@settlementcheck.co.uk');
+    await page.locator('#sc-personal-email').fill(CANARY_EMAIL);
     await page.locator('#solicitor-intake-card button[type="submit"]').click();
     stepsCompleted.push('get-matched:step1-identity');
 
-    // Step 2 of 2: Phone + best time + UK GDPR consent -> Submit
+    // Step 2 of 3: First name + phone + best time + UK GDPR consent -> Send code
     failedStep = 'get-matched:step2-consent-submit';
+    await page.locator('#sc-first-name').waitFor({ state: 'visible' });
+    await page.locator('#sc-first-name').fill('Canary');
     await page.locator('#sc-phone').waitFor({ state: 'visible' });
     await page.locator('#sc-phone').fill('07700900000');
     const morningBtn = page.getByRole('button', { name: 'Morning', exact: true }).first();
@@ -293,12 +317,18 @@ async function runViewportCanary(
     const consentBox = page.locator('#sc-consent');
     await consentBox.waitFor({ state: 'visible' });
     await consentBox.check();
+    await page.locator('#solicitor-intake-card button[type="submit"]').click();
 
+    // Step 3 of 3: confirm emailed code (answered by the page.route handlers above)
+    failedStep = 'get-matched:step3-otp-submit';
+    await page.locator('#sc-otp-code').waitFor({ state: 'visible' });
+
+    // The card auto-submits once 6 digits are entered, so listen before filling.
     const [leadRes] = await Promise.all([
       page.waitForResponse((res: any) => res.url().includes('/api/lead') && res.request().method() === 'POST', {
         timeout: 20000,
       }),
-      page.locator('#solicitor-intake-card button[type="submit"]').click(),
+      page.locator('#sc-otp-code').fill('000000'),
     ]);
 
     const leadJson = await leadRes.json().catch(() => ({}));

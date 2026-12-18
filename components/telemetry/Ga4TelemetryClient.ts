@@ -8,6 +8,8 @@
  * - Silently falls back if ad blockers or network proxies intercept gtag
  */
 
+import { isSyntheticCanarySession } from '@/lib/telemetry';
+
 export type CohortClassification =
   | 'cohort_redundancy'
   | 'cohort_performance'
@@ -103,6 +105,8 @@ export class Ga4TelemetryClient {
    */
   public static emit(eventName: string, params: Record<string, any> = {}): void {
     if (typeof window === 'undefined') return;
+    // Synthetic canary runs must not inflate GA4 funnel or lead conversion counts.
+    if (isSyntheticCanarySession()) return;
 
     // Strict PII Filter: ensure no email, phone, name, or postcode ever leaks
     const sanitizedParams: Record<string, any> = {};

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { SraLeadTriageInput } from '@/lib/leads/triage-contract'
 import { rateLimitRequest, getRateLimitHeaders } from '@/lib/security/rate-limiter'
 import { ingestLead } from '@/lib/leads/lead-ingestion-service'
+import { verifyOtpSessionToken } from '@/lib/security/otp-tokens'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +25,12 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const body: SraLeadTriageInput & { website_hp?: string; hp_field?: string } = await req.json()
+    const body: SraLeadTriageInput & {
+      website_hp?: string
+      hp_field?: string
+      verificationToken?: string
+      verification_token?: string
+    } = await req.json()
 
     // ── 2. Honeypot check ───────────────────────────────────────────────────
     if (body.website_hp || body.hp_field) {
@@ -51,7 +57,27 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // ── 3. Unified Ingestion ────────────────────────────────────────────────
+    // ── 3. OTP Verification Gate (hard stop: no lead is written before OTP) ──
+    const authHeader = req.headers.get('authorization')
+    const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null
+    const candidateToken = body.verificationToken || body.verification_token || bearerToken
+
+    const isOtpVerified =
+      typeof candidateToken === 'string' &&
+      verifyOtpSessionToken(candidateToken, email.trim().toLowerCase(), 'employee')
+
+    if (!isOtpVerified) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Please confirm your email with the 6-digit code we sent you.',
+          code: 'OTP_REQUIRED',
+        },
+        { status: 401 }
+      )
+    }
+
+    // ── 4. Unified Ingestion ────────────────────────────────────────────────
     const result = await ingestLead({
       firstName: body.firstName,
       email: body.email,
@@ -68,6 +94,7 @@ export async function POST(req: NextRequest) {
       postcodeRegion: body.postcodeRegion,
       sourceUrl: body.sourceUrl,
       consent: true,
+      emailVerified: true,
     })
 
     return NextResponse.json({
