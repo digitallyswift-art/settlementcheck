@@ -1,8 +1,8 @@
-# The 5 Adversarial Legal Traps & Master Contrast Matrix
+# The 6 Adversarial Legal Traps & Master Contrast Matrix
 
-## 1. The 5 Adversarial Legal Traps (Mandatory Audit Checklist)
+## 1. The 6 Adversarial Legal Traps (Mandatory Audit Checklist)
 
-Every route, component, and AI-generated content block must be audited against these 5 traps:
+Every route, component, and AI-generated content block must be audited against these 6 traps:
 
 1. **Trap 1 - Offer Revocation & Deadlines (*Routledge v Grant (1828)* / *Hyde v Wrench (1840)*):**
    - *Forbidden:* Claiming or implying an employee has a mandatory *"legal right to 10 days"* or that an employer *"must provide 10 calendar days"* for the agreement to be binding.
@@ -23,6 +23,12 @@ Every route, component, and AI-generated content block must be audited against t
 
 ---
 
+6. **Trap 6 - Legislative Currency / Commencement Drift (Employment Rights Act 2025 & annual SIs):**
+   - *Forbidden:* Describing a commenced measure as proposed or future ("the Bill proposes", "not yet in force", "will launch", "once the FWA launches"). Stating a superseded figure as current law ("up to 90 days' gross pay" for a protective award). Citing "Employment Rights Bill 2024-25" as the source of current law. Vague time anchors ("currently", "new", "in 2026") in place of a commencement date. Guardrails, evals or prohibited-phrase lists that ban the current correct figure.
+   - *Required:* Check every statutory claim against `references/commencement-ledger.md` and legislation.gov.uk revised text. Anchor changed rules to their commencement and scope ("for dismissals taking effect on or after 6 April 2026"), and give the old rule with its date when readers may still fall under it. Say when the law is unsettled. Update the ledger, constants, evals, scanners and every page stating the figure in one change.
+
+---
+
 ## 2. Master Contrast Matrix (Prescriptive vs Descriptive)
 
 | Forbidden Prescriptive Phrasing (High Regulatory Risk) | Required Descriptive Replacement (Watertight) |
@@ -35,3 +41,7 @@ Every route, component, and AI-generated content block must be audited against t
 | `"Without Prejudice Proposal"` / `"Dear [HR / Manager]"` | `"Intake Agenda for Your Instructed Solicitor"` |
 | `"Demand a higher settlement"` | `"Exploring potential ex-gratia adjustments with an independent solicitor"` |
 | `"Non-Negotiable Statutory Floor"` | `"Calculated Statutory Baselines (Subject to Eligibility)"` |
+| `"Up to 90 days' gross pay"` (protective award, stated as current) | `"Up to 180 days' gross pay for dismissals taking effect on or after 6 April 2026 (90 days before then)"` |
+| `"The Employment Rights Bill proposes..."` (commenced measure) | `"The Employment Rights Act 2025 [changed X] from [date] (SI ref)"` |
+| `"Currently"` / `"the new rules"` / `"in 2026"` | `"Since 6 April 2026"` / `"for dismissals taking effect on or after [date]"` |
+| Silently choosing one reading of unsettled law | `"The law is unclear where [situation]. One view is [X]. An independent solicitor can confirm which applies."` |

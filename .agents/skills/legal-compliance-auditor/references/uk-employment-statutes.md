@@ -16,6 +16,17 @@
   5. The agreement must identify the adviser.
   6. The agreement must state that the conditions regulating settlement agreements under the Act are satisfied.
 
+### Trade Union and Labour Relations (Consolidation) Act 1992 (TULRCA 1992)
+- **Section 188**: Collective consultation where 20 or more redundancies are proposed at one establishment within 90 days. Consultation starts at least 30 days before the first dismissal (20 to 99) or 45 days (100+). The organisation-wide threshold under the Employment Rights Act 2025 is **not yet in force** (expected April 2027).
+- **Section 189(4)**: Protective award maximum of **180 days** for dismissals taking effect on or after 6 April 2026 (ERA 2025 ss.30(2), 159(3); SI 2026/323). Earlier dismissals: 90 days. Extent is E+W+S, so Northern Ireland is not covered. Where an exercise straddles 6 April 2026 the law is unsettled. Uncapped actual pay; taxed as earnings (ITEPA 2003 s.62), so the s.403 £30,000 exemption does not apply.
+- **Section 189(5)**: Time limits. Amended 1 October 2026 by SI 2026/954. **Unverified: check the current text before stating any time limit** (see the Commencement Ledger).
+
+### Employment Rights Act 1996: Insolvency (Part XII)
+- **Sections 184(1)(a), 184(2)(d) & 186**: When the employer is insolvent, the Insolvency Service pays a protective award as arrears of pay, limited to **8 weeks** at the weekly cap (£751 GB from 6 April 2026). Any balance is an unsecured debt.
+
+### Employment Rights Act 2025 (c. 36)
+- Royal Assent 18 December 2025. Commences in stages by SI. **Never cite the "Employment Rights Bill" as current law.** Check each provision's commencement in `commencement-ledger.md` before describing it.
+
 ### Income Tax (Earnings and Pensions) Act 2003 (ITEPA 2003)
 - **Sections 402A-402E**: Post-Employment Notice Pay (PENP). Any unworked basic notice pay calculated under the statutory PENP formula `((BP x D) / P) - T` is subject to Income Tax and Class 1 National Insurance Contributions regardless of how the settlement agreement labels the payment.
 - **Section 403**: Up to £30,000 of genuine non-contractual termination compensation (ex-gratia) is exempt from Income Tax and employee National Insurance, provided it is not PENP, contractual PILON, a restrictive covenant payment (s.225), or retirement benefits (s.393B).

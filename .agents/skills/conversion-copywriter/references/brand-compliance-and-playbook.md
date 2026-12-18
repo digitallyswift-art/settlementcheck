@@ -37,6 +37,9 @@ Before publishing or approving any guide page, verify:
 - [ ] **Primary Citations**: Links or cites exact UK statutes (`legislation.gov.uk` - ERA 1996, ITEPA 2003, SI 2026/310) and ACAS Code 4.
 - [ ] **Zero Fabricated Metrics**: No invented user counts, star ratings, or "average" marketing claims without verified data.
 - [ ] **Zero AI Slop**: No padded openings, no repetitive listicle transitions, and no summary sentences that repeat the previous line.
+- [ ] **Legislative Currency**: Every statutory figure, date and Act name matches the [Commencement Ledger](../../legal-compliance-auditor/references/commencement-ledger.md). No commenced measure is described as proposed or future, and no superseded figure appears without its transitional date.
+- [ ] **Site-Wide Consistency**: The same fact reads the same on the guide, the calculator, nav/footer labels, the sitemap page, meta descriptions and JSON-LD (FAQ schema arrays often duplicate on-page FAQs).
+- [ ] **Unsettled Law Disclosed**: Where the law is ambiguous, the copy says so descriptively and points to an independent solicitor.
 
 ---
 
