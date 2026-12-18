@@ -1253,6 +1253,38 @@ console.log('\n--- Agentic Engine Statutory Literal Guard ---');
   );
 }
 
+console.log('\n--- AEO Telemetry Guards (AI referrer + citation classification) ---');
+{
+  const { classifyAiReferrerSource } = await import('../../lib/agentic-engine/services/ga4-client.ts');
+  assert(
+    classifyAiReferrerSource('chatgpt.com') === 'ChatGPT' &&
+      classifyAiReferrerSource('www.perplexity.ai') === 'Perplexity' &&
+      classifyAiReferrerSource('gemini') === 'Gemini' &&
+      classifyAiReferrerSource('google') === null &&
+      classifyAiReferrerSource('notchatgpt.com.evil.io') === null &&
+      classifyAiReferrerSource('bing') === null,
+    'AI referrer classifier matches assistant hosts exactly and ignores search engines and lookalikes'
+  );
+
+  const { summariseCitations } = await import('../../lib/agentic-engine/services/aeo-citation-checker.ts');
+  const hit = summariseCitations(
+    'openai',
+    'test-model',
+    ['https://www.monacosolicitors.co.uk/x', 'https://settlementcheck.co.uk/calculator?utm_source=openai', 'https://settlementcheck.co.uk/calculator/'],
+    'Try the SettlementCheck calculator.',
+    '/calculator/'
+  );
+  assert(
+    hit.cited === true && hit.ourRank === 2 && hit.targetPageCited === true && hit.brandMentioned === true && hit.totalCitations === 2,
+    'Citation summary dedupes tracking params, ranks our first citation and detects the target page'
+  );
+  const miss = summariseCitations('gemini', 'test-model', ['https://fakesettlementcheck.co.uk/'], 'No mention here.', '/');
+  assert(
+    miss.cited === false && miss.ourRank === null && miss.brandMentioned === false,
+    'Citation summary does not count lookalike domains as ours'
+  );
+}
+
 // Summary Report
 console.log('\n====================================================');
 console.log(` Eval Results: ${passedTests}/${totalTests} Passed (${Math.round((passedTests / totalTests) * 100)}%)`);

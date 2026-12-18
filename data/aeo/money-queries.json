@@ -1,0 +1,16 @@
+{
+  "description": "Top 10 commercial money queries tracked weekly for AI-answer citation (AEO). Selected 2026-12-18 from live GSC (2026-11-17 to 2026-12-14) by impressions, one per distinct commercial intent. 'query' is the exact GSC string (used to join back to GSC). 'prompt' is the conversational form a UK user would type into an AI assistant. Keep this list stable so week-over-week results are comparable; change it deliberately and note the date.",
+  "selectedAt": "2026-12-18",
+  "queries": [
+    { "id": "settlement-calculator-uk", "query": "settlement agreement calculator uk", "targetPath": "/", "prompt": "What is the best free settlement agreement calculator in the UK?" },
+    { "id": "calculate-settlement", "query": "calculate settlement agreement", "targetPath": "/calculator/", "prompt": "How do I calculate what my settlement agreement should be worth in the UK?" },
+    { "id": "average-settlement-uk", "query": "average settlement agreement amount uk", "targetPath": "/guides/is-my-settlement-offer-fair/", "prompt": "What is the average settlement agreement amount in the UK?" },
+    { "id": "compromise-calculator", "query": "compromise agreement calculator", "targetPath": "/guides/compromise-agreement-calculator-uk/", "prompt": "Is there a compromise agreement calculator for UK employees?" },
+    { "id": "redundancy-calculator", "query": "redundancy pay calculator", "targetPath": "/redundancy-calculator/", "prompt": "Is there a calculator for statutory redundancy pay in the UK for 2026?" },
+    { "id": "settlement-tax-uk", "query": "settlement agreement tax calculator uk", "targetPath": "/settlement-agreement-tax-calculator/", "prompt": "How is a UK settlement agreement taxed, and how do I calculate the tax on it?" },
+    { "id": "unfair-dismissal-payout", "query": "average payout for unfair dismissal uk", "targetPath": "/unfair-dismissal-calculator/", "prompt": "What is the average payout for unfair dismissal in the UK?" },
+    { "id": "constructive-dismissal-payout", "query": "constructive dismissal payout", "targetPath": "/constructive-dismissal-calculator/", "prompt": "How much compensation can I get for constructive dismissal in the UK?" },
+    { "id": "protective-award", "query": "protective award claim calculator", "targetPath": "/protective-award-calculator/", "prompt": "How do I calculate a protective award claim for collective redundancy in the UK?" },
+    { "id": "pilon-calculator", "query": "pilon calculator", "targetPath": "/guides/pilon-tax-treatment-2026/", "prompt": "How do I calculate pay in lieu of notice (PILON) and the tax on it in the UK?" }
+  ]
+}

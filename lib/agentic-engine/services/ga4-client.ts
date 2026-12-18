@@ -90,6 +90,70 @@ export interface Ga4ConnectionCheck {
   activationUrl?: string;
 }
 
+/**
+ * Referrer hostnames of AI assistants / answer engines. GA4 records these as `sessionSource`
+ * (ChatGPT also appends `utm_source=chatgpt.com`, which lands in the same dimension).
+ * Matching is on the full hostname or a subdomain of it; bare names (e.g. `gemini`) cover UTM-tagged links.
+ */
+export const AI_REFERRER_SOURCES: ReadonlyArray<{ label: string; hosts: string[] }> = [
+  { label: 'ChatGPT', hosts: ['chatgpt.com', 'chat.openai.com', 'openai.com', 'chatgpt'] },
+  { label: 'Perplexity', hosts: ['perplexity.ai', 'perplexity'] },
+  { label: 'Copilot', hosts: ['copilot.microsoft.com', 'copilot.com', 'edgeservices.bing.com', 'copilot'] },
+  { label: 'Gemini', hosts: ['gemini.google.com', 'bard.google.com', 'gemini'] },
+  { label: 'Claude', hosts: ['claude.ai'] },
+  { label: 'DeepSeek', hosts: ['chat.deepseek.com', 'deepseek.com'] },
+  { label: 'Meta AI', hosts: ['meta.ai'] },
+  { label: 'Grok', hosts: ['grok.com'] },
+  { label: 'Mistral', hosts: ['chat.mistral.ai'] },
+  { label: 'You.com', hosts: ['you.com'] },
+  { label: 'Phind', hosts: ['phind.com'] },
+  { label: 'Poe', hosts: ['poe.com'] },
+];
+
+/** Returns the AI assistant label for a GA4 sessionSource value, or null if it is not an AI referrer. */
+export function classifyAiReferrerSource(sessionSource: string): string | null {
+  const src = String(sessionSource || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
+  if (!src) return null;
+  for (const entry of AI_REFERRER_SOURCES) {
+    if (entry.hosts.some((h) => src === h || src.endsWith(`.${h}`))) return entry.label;
+  }
+  return null;
+}
+
+export interface Ga4AiReferralSourceRow {
+  assistant: string;
+  sessionSources: string[];
+  sessions: number;
+  engagedSessions: number;
+  keyEvents: number;
+  /** Max unique users across calculator events (multi-step progression is not double-counted). */
+  calculatorUsers: number;
+  /** Max unique users across lead events (generate_lead / qualify_lead / lead_completed). */
+  leadEventUsers: number;
+}
+
+export interface Ga4AiReferralLandingRow {
+  assistant: string;
+  landingPath: string;
+  sessions: number;
+  keyEvents: number;
+}
+
+export type Ga4AiReferralReport =
+  | {
+      available: true;
+      propertyId: string;
+      startDate: string;
+      endDate: string;
+      totalSiteSessions: number;
+      aiSessions: number;
+      /** AI sessions as a % of all site sessions, 2dp. Null when the site had 0 sessions. */
+      aiShareOfSessionsPct: number | null;
+      bySource: Ga4AiReferralSourceRow[];
+      topLandingPages: Ga4AiReferralLandingRow[];
+    }
+  | { available: false; reason: string };
+
 export class GoogleAnalytics4Client {
   private static cachedToken: { token: string; expiresAt: number } | null = null;
 
@@ -748,6 +812,161 @@ export class GoogleAnalytics4Client {
     } catch (err) {
       console.warn('[GA4] getGuideCommercialFunnelByLandingPage exception:', err);
       return null;
+    }
+  }
+
+  /**
+   * AEO telemetry: sessions, engagement, calculator starts and lead events from AI assistant
+   * referrers (ChatGPT, Perplexity, Copilot, Gemini, Claude, ...) for an explicit date window.
+   *
+   * Never returns fabricated zeros: when GA4 is unconfigured or a query fails it returns
+   * `{ available: false, reason }` (and logs), so callers can surface the gap. A verified
+   * `0` sessions only appears when GA4 answered and recorded none.
+   */
+  public static async getAiReferralReport(window: {
+    startDate: string;
+    endDate: string;
+  }): Promise<Ga4AiReferralReport> {
+    if (!this.isConfigured()) {
+      const reason = 'GA4 not configured (GA4_PROPERTY_ID and service account credentials required).';
+      console.warn(`[GA4] getAiReferralReport: ${reason}`);
+      return { available: false, reason };
+    }
+    const propId = this.getPropertyId() as string;
+
+    try {
+      const token = await this.getAccessToken();
+      const endpoint = `https://analyticsdata.googleapis.com/v1beta/properties/${propId}:runReport`;
+      const dateRanges = [{ startDate: window.startDate, endDate: window.endDate }];
+
+      const hostPattern = AI_REFERRER_SOURCES.flatMap((s) => s.hosts)
+        .map((h) => h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+        .join('|');
+      const aiSourceFilter = {
+        filter: {
+          fieldName: 'sessionSource',
+          stringFilter: { matchType: 'PARTIAL_REGEXP', value: `(${hostPattern})`, caseSensitive: false },
+        },
+      };
+
+      const runQuery = async (label: string, body: Record<string, unknown>) => {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) {
+          const text = await res.text().catch(() => '');
+          throw new Error(`GA4 ${label} query failed (${res.status}): ${text.slice(0, 300)}`);
+        }
+        return res.json();
+      };
+
+      const calcEvents = ['calc_step_viewed', 'calc_completed', 'calculator_start'];
+      const leadEvents = ['generate_lead', 'qualify_lead', 'lead_completed'];
+
+      const [totalsRaw, sourcesRaw, landingRaw, eventsRaw] = await Promise.all([
+        runQuery('totals', { dateRanges, metrics: [{ name: 'sessions' }] }),
+        runQuery('sources', {
+          dateRanges,
+          dimensions: [{ name: 'sessionSource' }],
+          metrics: [{ name: 'sessions' }, { name: 'engagedSessions' }, { name: 'keyEvents' }],
+          dimensionFilter: aiSourceFilter,
+          limit: 200,
+        }),
+        runQuery('landing', {
+          dateRanges,
+          dimensions: [{ name: 'sessionSource' }, { name: 'landingPagePlusQueryString' }],
+          metrics: [{ name: 'sessions' }, { name: 'keyEvents' }],
+          dimensionFilter: aiSourceFilter,
+          orderBys: [{ metric: { metricName: 'sessions' }, desc: true }],
+          limit: 200,
+        }),
+        runQuery('events', {
+          dateRanges,
+          dimensions: [{ name: 'sessionSource' }, { name: 'eventName' }],
+          metrics: [{ name: 'totalUsers' }],
+          dimensionFilter: {
+            andGroup: {
+              expressions: [
+                aiSourceFilter,
+                { filter: { fieldName: 'eventName', inListFilter: { values: [...calcEvents, ...leadEvents] } } },
+              ],
+            },
+          },
+          limit: 500,
+        }),
+      ]);
+
+      const int = (v: unknown) => parseInt(String(v ?? '0'), 10) || 0;
+      const totalSiteSessions = int(totalsRaw?.rows?.[0]?.metricValues?.[0]?.value);
+
+      const bySourceMap = new Map<string, Ga4AiReferralSourceRow>();
+      const rowFor = (assistant: string) => {
+        let row = bySourceMap.get(assistant);
+        if (!row) {
+          row = { assistant, sessionSources: [], sessions: 0, engagedSessions: 0, keyEvents: 0, calculatorUsers: 0, leadEventUsers: 0 };
+          bySourceMap.set(assistant, row);
+        }
+        return row;
+      };
+
+      for (const r of sourcesRaw?.rows || []) {
+        const source = String(r.dimensionValues?.[0]?.value || '');
+        const assistant = classifyAiReferrerSource(source);
+        if (!assistant) continue; // regex is partial; exact host classification decides
+        const row = rowFor(assistant);
+        if (!row.sessionSources.includes(source)) row.sessionSources.push(source);
+        row.sessions += int(r.metricValues?.[0]?.value);
+        row.engagedSessions += int(r.metricValues?.[1]?.value);
+        row.keyEvents += int(r.metricValues?.[2]?.value);
+      }
+
+      // Users per (assistant, event): max across event names, summed across that assistant's sources.
+      const calcBySource = new Map<string, number>();
+      const leadBySource = new Map<string, number>();
+      for (const r of eventsRaw?.rows || []) {
+        const source = String(r.dimensionValues?.[0]?.value || '');
+        if (!classifyAiReferrerSource(source)) continue;
+        const eventName = String(r.dimensionValues?.[1]?.value || '');
+        const users = int(r.metricValues?.[0]?.value);
+        const target = calcEvents.includes(eventName) ? calcBySource : leadEvents.includes(eventName) ? leadBySource : null;
+        if (target) target.set(source, Math.max(target.get(source) || 0, users));
+      }
+      for (const [source, users] of calcBySource) rowFor(classifyAiReferrerSource(source) as string).calculatorUsers += users;
+      for (const [source, users] of leadBySource) rowFor(classifyAiReferrerSource(source) as string).leadEventUsers += users;
+
+      const landingMap = new Map<string, Ga4AiReferralLandingRow>();
+      for (const r of landingRaw?.rows || []) {
+        const assistant = classifyAiReferrerSource(String(r.dimensionValues?.[0]?.value || ''));
+        if (!assistant) continue;
+        const raw = String(r.dimensionValues?.[1]?.value || '/').split('?')[0].split('#')[0].toLowerCase() || '/';
+        const landingPath = raw === '(not set)' || raw.endsWith('/') ? raw : `${raw}/`;
+        const key = `${assistant}|${landingPath}`;
+        const cur = landingMap.get(key) || { assistant, landingPath, sessions: 0, keyEvents: 0 };
+        cur.sessions += int(r.metricValues?.[0]?.value);
+        cur.keyEvents += int(r.metricValues?.[1]?.value);
+        landingMap.set(key, cur);
+      }
+
+      const bySource = [...bySourceMap.values()].sort((a, b) => b.sessions - a.sessions);
+      const aiSessions = bySource.reduce((s, r) => s + r.sessions, 0);
+
+      return {
+        available: true,
+        propertyId: propId,
+        startDate: window.startDate,
+        endDate: window.endDate,
+        totalSiteSessions,
+        aiSessions,
+        aiShareOfSessionsPct: totalSiteSessions > 0 ? Math.round((aiSessions / totalSiteSessions) * 10000) / 100 : null,
+        bySource,
+        topLandingPages: [...landingMap.values()].sort((a, b) => b.sessions - a.sessions).slice(0, 15),
+      };
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      console.error('[GA4] getAiReferralReport failed:', reason);
+      return { available: false, reason };
     }
   }
 }

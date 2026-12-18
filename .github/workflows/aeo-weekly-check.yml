@@ -1,0 +1,66 @@
+name: AEO Weekly Check (AI referrals + AI answer citations)
+
+on:
+  schedule:
+    # Weekly: Monday at 07:00 UTC
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Print the report without committing the snapshot or log section'
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  aeo-weekly-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run AEO Weekly Check
+        env:
+          GSC_CLIENT_EMAIL: ${{ secrets.GSC_CLIENT_EMAIL }}
+          GSC_PRIVATE_KEY: ${{ secrets.GSC_PRIVATE_KEY }}
+          GA4_PROPERTY_ID: ${{ secrets.GA4_PROPERTY_ID }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            npx tsx scripts/sentinel/run-aeo-weekly-check.ts
+          else
+            npx tsx scripts/sentinel/run-aeo-weekly-check.ts --write
+          fi
+
+      - name: Persist AEO Snapshot & Performance Log
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          git config --global user.name "SettlementCheck Sentinel Fleet"
+          git config --global user.email "sentinel@settlementcheck.co.uk"
+
+          git add data/aeo/ data/PERFORMANCE_LOG.md
+          if git diff --staged --quiet; then
+            echo "No AEO changes to commit."
+            exit 0
+          fi
+
+          git commit -m "chore(aeo): weekly AI referral and citation check"
+          git pull --rebase origin main
+          git push --no-verify origin main

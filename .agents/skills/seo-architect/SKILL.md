@@ -61,7 +61,17 @@ npm run audit:claims
 
 # Run statutory invariant & brand compliance evals
 npm run test:evals
+
+# AEO weekly check (print only; add -- --write to persist)
+npm run aeo:weekly
 ```
+
+### AEO measurement loop
+- **Weekly job:** `.github/workflows/aeo-weekly-check.yml` (Monday 07:00 UTC) runs `scripts/sentinel/run-aeo-weekly-check.ts --write`. It saves `data/aeo/snapshots/<date>.json` and a dated `## AEO Weekly Check` section in `data/PERFORMANCE_LOG.md`.
+- **AI referrals:** `GoogleAnalytics4Client.getAiReferralReport()` segments GA4 `sessionSource` by `AI_REFERRER_SOURCES` (ChatGPT, Perplexity, Copilot, Gemini, Claude and others). It reports sessions, calculator users and lead-event users, this week against last week.
+- **Citations:** `aeo-citation-checker.ts` asks OpenAI, Gemini and Claude (with live web search) the 10 questions in `data/aeo/money-queries.json`. For each it records whether settlementcheck.co.uk is cited, at what rank, whether it is the target page, and which competitor domains are cited instead.
+- **Reading it:** `n/a` means not measured (missing key, quota, error), never "not cited". These are API answers, a proxy for consumer assistants, and do not cover Google AI Overviews. One sample per query per week, so act on multi-week trends.
+- **Changing the query list:** keep it stable so weeks stay comparable. If you change it, update `selectedAt` and choose queries from live GSC impressions, not guesses.
 
 ## 4. Core Directives
 
