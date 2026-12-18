@@ -19,6 +19,21 @@ const DEADLINE_OPTIONS: Array<{ id: SigningDeadlineOption; label: string }> = [
   { id: 'no_deadline', label: 'No deadline yet' },
 ];
 
+/*
+ * These render as sections of the success card in InlineSolicitorIntakeCard, so they use
+ * its divider and serif sub-heading pattern rather than drawing cards of their own.
+ */
+const SECTION = 'mt-5 pt-4 border-t border-[#EFEAE0]';
+const SECTION_HEADING = 'font-serif text-[17px] font-bold text-[#0B1F3A] m-0 leading-snug';
+const SECTION_BODY = 'text-[14.5px] text-[#5B6577] leading-[1.6] m-0';
+const ERROR_TEXT = 'text-[14px] font-medium text-[#A64120] m-0';
+const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F3A] focus-visible:ring-offset-2';
+const CHOICE_BASE = `min-h-[44px] px-3.5 py-2 rounded-lg text-[14.5px] font-medium border text-left cursor-pointer transition-colors disabled:opacity-60 disabled:cursor-default ${FOCUS}`;
+const CHOICE_ON = 'bg-[#0B1F3A] text-white border-[#0B1F3A]';
+const CHOICE_OFF = 'bg-white text-[#0B1F3A] border-[#E2DCCE] hover:border-[#0B1F3A]/50';
+const TEXT_BUTTON_BASE = `min-h-[44px] inline-flex items-center text-[14px] font-semibold underline underline-offset-2 hover:text-[#0B1F3A] bg-transparent border-0 p-0 cursor-pointer ${FOCUS}`;
+const TEXT_BUTTON = `${TEXT_BUTTON_BASE} text-[#A64120]`;
+
 function toYmd(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
@@ -28,15 +43,40 @@ function formatUkDate(ymd: string): string {
   return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+function CheckIcon() {
+  return (
+    <span className="w-6 h-6 rounded-full bg-[#0B1F3A] flex items-center justify-center shrink-0" aria-hidden="true">
+      <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+      </svg>
+    </span>
+  );
+}
+
+/** A saved answer collapsed to one line, with a way back in. */
+function SavedLine({ children, onChange, changeLabel }: { children: React.ReactNode; onChange?: () => void; changeLabel?: string }) {
+  return (
+    <div className="flex items-start gap-3" role="status">
+      <CheckIcon />
+      <p className="text-[14.5px] text-[#0B1F3A] leading-[1.5] m-0 pt-0.5 flex-1 min-w-0">{children}</p>
+      {onChange && (
+        <button type="button" onClick={onChange} className={`${TEXT_BUTTON} -mt-2.5 shrink-0`} aria-label={changeLabel}>
+          Change
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
- * One-tap leaving-date question, shown straight after a verified enquiry.
- * Saves on its own so the solicitor dossier carries the tribunal limitation check.
+ * Leaving-date question, shown first on the success screen. One tap for "still employed";
+ * "yes" reveals a date field. Feeds the tribunal time-limit check in the solicitor dossier.
  */
-function EmploymentStatusQuestion({ leadId, email, source }: { leadId?: string; email: string; source: string }) {
+function LeavingDateSection({ leadId, email, source }: { leadId?: string; email: string; source: string }) {
   const [choice, setChoice] = useState<EmploymentStatusOption | ''>('');
   const [terminationDate, setTerminationDate] = useState('');
   const [saving, setSaving] = useState(false);
-  const [savedLabel, setSavedLabel] = useState<string | null>(null);
+  const [savedAs, setSavedAs] = useState<{ status: EmploymentStatusOption; date?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const today = new Date();
@@ -53,139 +93,137 @@ function EmploymentStatusQuestion({ leadId, email, source }: { leadId?: string; 
         body: JSON.stringify({ leadId, email, employmentStatus: status, terminationDate: date }),
       });
       const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Could not save this right now. You can share it on your call.');
-      }
-      setSavedLabel(status === 'still_employed' ? 'Still employed' : `Leaving date: ${formatUkDate(date as string)}`);
+      if (!res.ok || !data.success) throw new Error(data.error || '');
+      setSavedAs({ status, date });
       trackClientEvent('lead_employment_status_saved', { source, employment_status: status });
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Could not save this right now. You can share it on your call.');
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "We couldn't save this. Try again, or tell your solicitor on the call."
+      );
     } finally {
       setSaving(false);
     }
   };
 
-  if (savedLabel) {
-    return (
-      <div className="mt-4 rounded-xl bg-[#F7F4EE] border border-[#0B1F3A]/20 px-4 py-3 text-sm text-[#0B1F3A] flex items-center gap-2">
-        <span className="inline-flex w-5 h-5 rounded-full bg-[#0B1F3A] text-white items-center justify-center text-xs flex-shrink-0">✓</span>
-        <span>
-          <strong>{savedLabel}.</strong> Saved for your solicitor so they can check your tribunal time limit.
-        </span>
-      </div>
-    );
-  }
-
   return (
-    <form
-      className="mt-4 rounded-xl bg-white border border-[#E2DCCE] p-4 text-left"
-      onSubmit={e => {
-        e.preventDefault();
-        if (choice !== 'ended') return;
-        if (!terminationDate) {
-          setError('Add your last day of employment, or your agreed leaving date.');
-          return;
-        }
-        save('ended', terminationDate);
-      }}
-    >
-      <fieldset className="border-0 p-0 m-0">
-        <legend className="block text-[15px] font-semibold text-[#0B1F3A] mb-1">
-          One more thing for your solicitor: has your employment ended?
-        </legend>
-        <p className="text-xs text-[#0B1F3A]/70 leading-relaxed mt-0 mb-2.5">
-          Tribunal time limits run from your leaving date, so this lets your solicitor check yours before they call.
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            aria-pressed={choice === 'still_employed'}
-            disabled={saving}
-            onClick={() => {
-              setChoice('still_employed');
-              setTerminationDate('');
-              save('still_employed');
-            }}
-            className="min-h-[44px] px-3 py-2 rounded-xl text-sm font-medium border transition-colors cursor-pointer text-left bg-white text-[#0B1F3A] border-[#E2DCCE] hover:border-[#0B1F3A]/40 disabled:opacity-50"
-          >
-            Still employed
-          </button>
-          <button
-            type="button"
-            aria-pressed={choice === 'ended'}
-            aria-controls="sc-enrich-termination-wrap"
-            disabled={saving}
-            onClick={() => {
-              setChoice(choice === 'ended' ? '' : 'ended');
-              setError(null);
-            }}
-            className={`min-h-[44px] px-3 py-2 rounded-xl text-sm font-medium border transition-colors cursor-pointer text-left disabled:opacity-50 ${
-              choice === 'ended'
-                ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]'
-                : 'bg-white text-[#0B1F3A] border-[#E2DCCE] hover:border-[#0B1F3A]/40'
-            }`}
-          >
-            Ended, or leaving date agreed
-          </button>
-        </div>
-      </fieldset>
+    <section className={SECTION} aria-labelledby="sc-leaving-heading">
+      {savedAs ? (
+        <SavedLine
+          changeLabel="Change your leaving date answer"
+          onChange={() => {
+            setSavedAs(null);
+            setChoice(savedAs.status);
+          }}
+        >
+          {savedAs.status === 'still_employed' ? (
+            <><strong>Still employed.</strong> Your solicitor will check your time limit with you if you leave.</>
+          ) : (
+            <><strong>Leaving date: {formatUkDate(savedAs.date as string)}.</strong> Your solicitor will check your tribunal time limit before they call.</>
+          )}
+        </SavedLine>
+      ) : (
+        <form
+          noValidate
+          onSubmit={e => {
+            e.preventDefault();
+            if (!terminationDate) {
+              setError('Enter your leaving date to save it.');
+              return;
+            }
+            save('ended', terminationDate);
+          }}
+        >
+          <fieldset className="border-0 p-0 m-0 min-w-0">
+            <legend id="sc-leaving-heading" className={`${SECTION_HEADING} p-0`}>
+              Has your employment ended?
+            </legend>
+            <p className={`${SECTION_BODY} mt-1 mb-3`}>
+              Tribunal time limits run from your leaving date, so your solicitor can check yours before they call.
+            </p>
+            {/* Side by side when both labels fit on one line, stacked full width when they do not. */}
+            <div className="flex flex-wrap gap-2 [&>button]:flex-1 [&>button]:basis-[11.5rem]">
+              <button
+                type="button"
+                aria-pressed={choice === 'ended'}
+                aria-expanded={choice === 'ended'}
+                aria-controls="sc-leaving-date-field"
+                disabled={saving}
+                onClick={() => {
+                  setChoice(choice === 'ended' ? '' : 'ended');
+                  setError(null);
+                }}
+                className={`${CHOICE_BASE} ${choice === 'ended' ? CHOICE_ON : CHOICE_OFF}`}
+              >
+                Yes, or date agreed
+              </button>
+              <button
+                type="button"
+                aria-pressed={choice === 'still_employed'}
+                disabled={saving}
+                onClick={() => {
+                  setChoice('still_employed');
+                  setTerminationDate('');
+                  save('still_employed');
+                }}
+                className={`${CHOICE_BASE} ${choice === 'still_employed' ? CHOICE_ON : CHOICE_OFF}`}
+              >
+                No, still employed
+              </button>
+            </div>
+          </fieldset>
 
-      {choice === 'ended' && (
-        <div id="sc-enrich-termination-wrap" className="mt-3">
-          <label htmlFor="sc-enrich-termination" className="block text-sm font-semibold text-[#0B1F3A] mb-1.5">
-            Last day of employment (or agreed leaving date)
-          </label>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              id="sc-enrich-termination"
-              type="date"
-              value={terminationDate}
-              min={minDate}
-              max={maxDate}
-              onChange={e => setTerminationDate(e.target.value)}
-              className="flex-1 min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-[#E2DCCE] text-base text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]"
-            />
-            <button
-              type="submit"
-              disabled={saving}
-              className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#0B1F3A]/90 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {saving ? 'Saving' : 'Save date'}
-            </button>
-          </div>
-        </div>
-      )}
+          {choice === 'ended' && (
+            <div id="sc-leaving-date-field" className="mt-4">
+              <label htmlFor="sc-enrich-termination" className="block text-[14.5px] font-semibold text-[#0B1F3A]">
+                Leaving date
+              </label>
+              <p id="sc-enrich-termination-hint" className="text-[13.5px] text-[#5B6577] leading-[1.5] mt-0.5 mb-2">
+                Your last day of employment, or the date you have agreed to leave.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  id="sc-enrich-termination"
+                  type="date"
+                  value={terminationDate}
+                  min={minDate}
+                  max={maxDate}
+                  aria-describedby={`sc-enrich-termination-hint${error ? ' sc-leaving-error' : ''}`}
+                  aria-invalid={Boolean(error)}
+                  onChange={e => {
+                    setTerminationDate(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  className="sm:flex-1 min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-[#E2DCCE] text-base text-[#0B1F3A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F3A]"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className={`min-h-[46px] px-5 py-2.5 rounded-lg bg-[#0B1F3A] hover:bg-[#1A2F4E] text-white text-[14.5px] font-semibold cursor-pointer transition-colors disabled:opacity-60 disabled:cursor-default ${FOCUS}`}
+                >
+                  {saving ? 'Saving' : 'Save date'}
+                </button>
+              </div>
+            </div>
+          )}
 
-      {saving && choice === 'still_employed' && (
-        <p className="text-xs text-[#0B1F3A]/70 mt-2 mb-0">Saving</p>
+          {saving && choice === 'still_employed' && (
+            <p className="text-[13.5px] text-[#5B6577] mt-2 mb-0" role="status">Saving</p>
+          )}
+          {error && (
+            <p id="sc-leaving-error" role="alert" className={`${ERROR_TEXT} mt-2`}>
+              {error}
+            </p>
+          )}
+        </form>
       )}
-      {error && (
-        <p role="alert" className="text-sm font-medium text-[#D9603B] mt-2 mb-0">
-          {error}
-        </p>
-      )}
-    </form>
+    </section>
   );
 }
 
-export default function PostSubmitConflictCard(props: PostSubmitConflictCardProps) {
-  return (
-    <>
-      <EmploymentStatusQuestion
-        leadId={props.leadId}
-        email={props.email}
-        source={props.source ?? 'post_submit_card'}
-      />
-      <ConflictDetailsCard {...props} />
-    </>
-  );
-}
-
-function ConflictDetailsCard({
-  leadId,
-  email,
-  source = 'post_submit_card',
-}: PostSubmitConflictCardProps) {
+/** Optional employer details for the solicitor's conflict check. Collapsed by default. */
+function EmployerDetailsSection({ leadId, email, source }: { leadId?: string; email: string; source: string }) {
   const [employerName, setEmployerName] = useState('');
   const [signingDeadline, setSigningDeadline] = useState<SigningDeadlineOption | ''>('');
   const [hasDraftAgreement, setHasDraftAgreement] = useState(false);
@@ -195,34 +233,10 @@ function ConflictDetailsCard({
   const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (skipped) {
-    return (
-      <div className="mt-4 rounded-xl bg-[#F7F4EE] border border-[#E2DCCE] px-4 py-3 text-sm text-[#0B1F3A]/80">
-        No problem. Your matched solicitor will run the brief conflict check with you on your first call.
-      </div>
-    );
-  }
-
-  if (saved) {
-    return (
-      <div className="mt-4 rounded-xl bg-[#F7F4EE] border border-[#0B1F3A]/20 p-4 text-left space-y-1">
-        <div className="flex items-center gap-2 text-sm font-bold text-[#0B1F3A]">
-          <span className="inline-flex w-5 h-5 rounded-full bg-[#0B1F3A] text-white items-center justify-center text-xs">
-            ✓
-          </span>
-          Saved confidentially for your matched solicitor
-        </div>
-        <p className="text-sm text-[#0B1F3A]/75 leading-relaxed m-0">
-          Your solicitor can now complete their SRA conflict check before calling you. We never contact your employer.
-        </p>
-      </div>
-    );
-  }
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!employerName.trim() && !signingDeadline && !hasDraftAgreement) {
-      setError('Add your employer name, deadline, or draft status, or tap Skip below.');
+      setError("Add your employer's name or a deadline, or choose Skip.");
       return;
     }
 
@@ -241,9 +255,7 @@ function ConflictDetailsCard({
         }),
       });
       const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Could not save details. You can still share this on your call.');
-      }
+      if (!res.ok || !data.success) throw new Error(data.error || '');
 
       setSaved(true);
       trackClientEvent('lead_conflict_enriched', {
@@ -254,9 +266,9 @@ function ConflictDetailsCard({
       });
     } catch (err: unknown) {
       setError(
-        err instanceof Error
+        err instanceof Error && err.message
           ? err.message
-          : 'Could not save details right now. You can share this on your call.'
+          : "We couldn't save these details. Try again, or share them on the call."
       );
     } finally {
       setSaving(false);
@@ -270,122 +282,131 @@ function ConflictDetailsCard({
       fetch('/api/lead/enrich/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          leadId,
-          email,
-          skipped: true,
-        }),
+        body: JSON.stringify({ leadId, email, skipped: true }),
       }).catch(() => {});
     }
   };
 
-  if (!expanded) {
+  if (skipped) {
     return (
-      <div className="mt-4 rounded-xl bg-[#F7F4EE] border border-[#E2DCCE] p-4 text-left space-y-2.5">
-        <p className="text-[13.5px] text-[#0B1F3A]/85 leading-relaxed m-0">
-          Optional: SRA-regulated solicitors run a quick conflict check before advising you. You can share your employer&apos;s name now to save time on your first call, or leave it until you speak. Your employer is never contacted.
-        </p>
-        <button
-          type="button"
-          aria-expanded={false}
-          onClick={() => setExpanded(true)}
-          className="min-h-[44px] inline-flex items-center text-[13.5px] font-semibold text-[#C24D29] hover:text-[#0B1F3A] underline underline-offset-2 bg-transparent border-0 p-0 cursor-pointer"
-        >
-          Add conflict-check details (optional) →
-        </button>
-      </div>
+      <section className={SECTION}>
+        <p className={SECTION_BODY}>No problem. Your solicitor will ask for your employer&apos;s name on the first call.</p>
+      </section>
+    );
+  }
+
+  if (saved) {
+    return (
+      <section className={SECTION}>
+        <SavedLine>
+          <strong>Employer details saved.</strong> Your solicitor can run their conflict check before they call.
+        </SavedLine>
+      </section>
     );
   }
 
   return (
-    <div className="mt-5 rounded-xl bg-[#F7F4EE] border border-[#E2DCCE] p-4 sm:p-5 text-left">
-      <h4 className="font-serif text-lg font-bold text-[#0B1F3A] m-0 leading-snug">
-        Save 15 minutes on your first call
+    <section className={SECTION} aria-labelledby="sc-employer-heading">
+      <h4 id="sc-employer-heading" className={SECTION_HEADING}>
+        Your employer&apos;s details <span className="font-sans text-[14px] font-normal text-[#5B6577]">(optional)</span>
       </h4>
-      <p className="text-sm text-[#0B1F3A]/80 leading-relaxed mt-1 mb-4">
-        SRA-regulated solicitors must run a quick conflict check before advising you. Sharing your employer&apos;s name now lets your matched solicitor clear that check before they ring.
+      <p className={`${SECTION_BODY} mt-1`}>
+        Solicitors must check for conflicts of interest before advising you. Adding your employer&apos;s name now saves time on the first call. We never contact your employer.
       </p>
 
-      <form onSubmit={handleSave} className="space-y-4">
-        <div>
-          <label htmlFor="sc-enrich-employer" className="block text-sm font-semibold text-[#0B1F3A] mb-1.5">
-            Employer name <span className="font-normal text-[#0B1F3A]/65">(optional)</span>
-          </label>
-          <input
-            id="sc-enrich-employer"
-            type="text"
-            value={employerName}
-            onChange={e => setEmployerName(e.target.value)}
-            placeholder="Your current employer's name"
-            autoComplete="organization"
-            className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-[#E2DCCE] text-base text-[#0B1F3A] placeholder:text-[#647084] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]"
-          />
-        </div>
-
-        <div>
-          <span className="block text-sm font-semibold text-[#0B1F3A] mb-2">
-            Employer signing deadline <span className="font-normal text-[#0B1F3A]/65">(optional)</span>
-          </span>
-          <div className="grid grid-cols-2 gap-2">
-            {DEADLINE_OPTIONS.map(opt => {
-              const selected = signingDeadline === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setSigningDeadline(selected ? '' : opt.id)}
-                  className={`min-h-[42px] px-3 py-2 rounded-xl text-sm font-medium border transition-colors cursor-pointer text-left ${
-                    selected
-                      ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]'
-                      : 'bg-white text-[#0B1F3A] border-[#E2DCCE] hover:border-[#0B1F3A]/40'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+      {!expanded ? (
+        <button
+          type="button"
+          aria-expanded={false}
+          aria-controls="sc-employer-form"
+          onClick={() => setExpanded(true)}
+          className={`${TEXT_BUTTON} mt-1`}
+        >
+          Add employer details
+        </button>
+      ) : (
+        <form id="sc-employer-form" onSubmit={handleSave} className="mt-4 space-y-4">
+          <div>
+            <label htmlFor="sc-enrich-employer" className="block text-[14.5px] font-semibold text-[#0B1F3A] mb-1.5">
+              Employer name
+            </label>
+            <input
+              id="sc-enrich-employer"
+              type="text"
+              value={employerName}
+              onChange={e => setEmployerName(e.target.value)}
+              autoComplete="organization"
+              className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-[#E2DCCE] text-base text-[#0B1F3A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F3A]"
+            />
           </div>
-        </div>
 
-        <label className="flex items-start gap-2.5 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={hasDraftAgreement}
-            onChange={e => setHasDraftAgreement(e.target.checked)}
-            className="mt-1 w-4 h-4 accent-[#0B1F3A] rounded"
-          />
-          <span className="text-sm text-[#0B1F3A]/85 leading-snug">
-            I already have a written draft settlement agreement ready to review
-          </span>
-        </label>
+          <fieldset className="border-0 p-0 m-0 min-w-0">
+            <legend className="block text-[14.5px] font-semibold text-[#0B1F3A] mb-2 p-0">
+              When does your employer want you to sign?
+            </legend>
+            <div className="grid grid-cols-2 gap-2">
+              {DEADLINE_OPTIONS.map(opt => {
+                const selected = signingDeadline === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setSigningDeadline(selected ? '' : opt.id)}
+                    className={`${CHOICE_BASE} ${selected ? CHOICE_ON : CHOICE_OFF}`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
 
-        {error && (
-          <p role="alert" className="text-sm font-medium text-[#D9603B] m-0">
-            {error}
+          <label className="flex items-start gap-2.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={hasDraftAgreement}
+              onChange={e => setHasDraftAgreement(e.target.checked)}
+              className="mt-1 w-4 h-4 accent-[#0B1F3A] rounded"
+            />
+            <span className="text-[14.5px] text-[#0B1F3A] leading-snug">
+              I have a written draft settlement agreement
+            </span>
+          </label>
+
+          {error && (
+            <p role="alert" className={ERROR_TEXT}>
+              {error}
+            </p>
+          )}
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-x-5 gap-y-1 pt-1">
+            <button
+              type="submit"
+              disabled={saving}
+              className={`min-h-[46px] px-5 py-2.5 rounded-lg bg-[#0B1F3A] hover:bg-[#1A2F4E] text-white text-[14.5px] font-semibold cursor-pointer transition-colors disabled:opacity-60 disabled:cursor-default ${FOCUS}`}
+            >
+              {saving ? 'Saving' : 'Save details'}
+            </button>
+            <button type="button" onClick={handleSkip} className={`${TEXT_BUTTON_BASE} self-start sm:self-auto text-[#5B6577]`}>
+              Skip, I&apos;ll share this on the call
+            </button>
+          </div>
+
+          <p className="text-[13px] text-[#5B6577] leading-[1.55] m-0">
+            Confidential under UK GDPR. Only your matched solicitor sees this, for their conflict check.
           </p>
-        )}
+        </form>
+      )}
+    </section>
+  );
+}
 
-        <p className="text-xs text-[#0B1F3A]/70 leading-relaxed m-0">
-          Strictly confidential under UK GDPR. Used solely by your 1 matched solicitor for SRA conflict checking. We never contact your employer.
-        </p>
-
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-1">
-          <button
-            type="submit"
-            disabled={saving}
-            className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#0B1F3A]/90 text-white text-sm sm:text-base font-semibold transition-colors cursor-pointer disabled:opacity-50"
-          >
-            {saving ? 'Saving' : 'Save for my solicitor →'}
-          </button>
-          <button
-            type="button"
-            onClick={handleSkip}
-            className="min-h-[44px] px-3 py-2 text-sm font-medium text-[#0B1F3A]/75 hover:text-[#0B1F3A] underline underline-offset-2 bg-transparent border-0 cursor-pointer"
-          >
-            Close, I will share this on the call
-          </button>
-        </div>
-      </form>
-    </div>
+export default function PostSubmitConflictCard({ leadId, email, source = 'post_submit_card' }: PostSubmitConflictCardProps) {
+  return (
+    <>
+      <LeavingDateSection leadId={leadId} email={email} source={source} />
+      <EmployerDetailsSection leadId={leadId} email={email} source={source} />
+    </>
   );
 }

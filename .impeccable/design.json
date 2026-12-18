@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-07T23:30:00Z",
+  "generatedAt": "2026-12-18T23:55:39.930Z",
   "title": "Design System: SettlementCheck",
   "extensions": {
     "colorMeta": {
@@ -327,7 +327,7 @@
       "Do reserve #C24D29 (coral-action) and #A64120 (coral-text) exclusively for primary CTAs, brand anchors, and interactive links so action hierarchy stays unmistakable.",
       "Do flatten multi-item breakdowns into single bordered cards divided by 1px solid #EFEAE0 hairlines rather than stacking separate bordered sub-cards.",
       "Do guard hover micro-interactions inside @media (hover: hover) and (pointer: fine) and disable transform/scroll animations under @media (prefers-reduced-motion: reduce).",
-      "Do enforce 44x44px minimum interactive hit areas on mobile navigation buttons, close icons, and secondary controls, and wait for resolved cookie consent before revealing bottom sticky bars.",
+      "Do enforce 44×44px minimum interactive hit areas on mobile navigation buttons, close icons, and secondary controls, and wait for resolved cookie consent before revealing bottom sticky bars.",
       "Do use font-variant-numeric: tabular-nums and plain UK English statutory terms across every figure, label, and error message."
     ],
     "donts": [
