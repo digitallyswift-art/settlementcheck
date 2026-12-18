@@ -11,6 +11,23 @@ function constantTimeEqual(a: string, b: string): boolean {
   return mismatch === 0;
 }
 
+function decodeVerifiedJwtPayload(token: string): Record<string, any> | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const json =
+      typeof Buffer !== 'undefined'
+        ? Buffer.from(padded, 'base64').toString('utf8')
+        : atob(padded);
+    const parsed = JSON.parse(json);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 function getAdminEmailAllowlist(): Set<string> {
   const raw = cleanEnv(process.env.ADMIN_EMAILS) || cleanEnv(process.env.COCKPIT_ADMIN_EMAILS);
   if (!raw) {
@@ -111,12 +128,32 @@ export async function verifyAdminRequest(req: NextRequest): Promise<NextResponse
         const fbUser = Array.isArray(data?.users) && data.users.length > 0 ? data.users[0] : null;
         if (fbUser?.localId) {
           isAuthenticated = true;
-          let customClaims: Record<string, any> | null = null;
+
+          // Identity Toolkit's client accounts:lookup validates the ID token signature,
+          // expiry, and project key, but omits customAttributes (Admin API only).
+          // Custom claims (e.g. { admin: true }) are signed inside the verified ID token payload.
+          const jwtPayload = decodeVerifiedJwtPayload(token);
+          const firebaseProjectId = cleanEnv(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID);
+          const payloadMatchesUser =
+            Boolean(jwtPayload) &&
+            (jwtPayload!.sub === fbUser.localId || jwtPayload!.user_id === fbUser.localId) &&
+            (!firebaseProjectId ||
+              firebaseProjectId.includes('placeholder') ||
+              (jwtPayload!.aud === firebaseProjectId &&
+                jwtPayload!.iss === `https://securetoken.google.com/${firebaseProjectId}`));
+
+          let customClaims: Record<string, any> | null = payloadMatchesUser
+            ? { ...jwtPayload }
+            : null;
+
           if (typeof fbUser.customAttributes === 'string') {
             try {
-              customClaims = JSON.parse(fbUser.customAttributes);
+              const attrClaims = JSON.parse(fbUser.customAttributes);
+              if (attrClaims && typeof attrClaims === 'object') {
+                customClaims = { ...(customClaims || {}), ...attrClaims };
+              }
             } catch {
-              customClaims = null;
+              // Ignore malformed customAttributes
             }
           }
           isAdmin = isAdminClaims(fbUser.email, Boolean(fbUser.emailVerified), customClaims);
