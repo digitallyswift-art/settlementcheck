@@ -197,3 +197,21 @@ npx tsc --noEmit     # 0 TypeScript type errors
 
 
 
+
+---
+
+## 9. 2026-12-18: SEO Audit Quick Wins & Employment Rights Act 2025 Corrections
+
+*Basis: GSC pull for 20 Nov to 18 Dec 2026 vs 27 Oct to 24 Nov. Impressions 18,378 → 26,181 (+42%). Clicks 232 → 152 (-34%). Homepage at positions 3 to 7 on about 3,000 impressions with 1.5% CTR.*
+
+- **dc70356**: Fair Work Agency guide rewritten (launched 7 Apr 2026, Employment Rights Act 2025). New homepage meta description (CTR test). Retitled `/redundancy-calculator/` ("Redundancy Pay Calculator UK 2026"), `/calculator/` and the negotiation guide. Linked redundancy calculator to PENP calculator; NHS guide CTA now points to `/nhs-mars-calculator/`.
+- **b5a4869**: Protective award maximum 90 → 180 days for GB dismissals taking effect on or after 6 Apr 2026 (TULRCA s.189(4); SI 2026/323). Calculator, guide and site-wide copy updated; guardrails and evals corrected.
+- **8d4a822**: conversion-copywriter and legal-compliance-auditor skills now carry a legislative-currency gate (Trap 6), a commencement ledger and LEGISLATIVE_CURRENCY scanner rules.
+- **Open follow-up:** TULRCA s.189(5) time limits amended 1 Oct 2026 (SI 2026/954). "3 months minus 1 day" claims are unverified.
+
+**GSC annotation (user to add):**
+```text
+2026-12-18: FWA facts fixed, protective award 180-day update, homepage meta CTR test, redundancy calc retitle.
+```
+
+**Checkpoint:** 1 Jan 2027 (14 days). Compare homepage CTR on "calculate settlement agreement", "settlement agreement calculator" and "settlement agreement calculator gov"; `/redundancy-calculator/` clicks on "redundancy calculator uk"; FWA guide position for "fair work agency".
