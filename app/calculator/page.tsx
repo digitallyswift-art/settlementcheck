@@ -165,7 +165,7 @@ const JSON_LD = {
           name: 'Is a compromise agreement calculator the same as a settlement agreement calculator?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Yes. Under Section 111A of the Employment Rights Act 1996, the Enterprise and Regulatory Reform Act officially renamed compromise agreements to settlement agreements in July 2013. The statutory calculation principles (notice pay, statutory redundancy capped at £751 per week, and the £30,000 tax-free threshold under ITEPA 2003 s.403) apply identically to both.',
+            text: 'Yes. Section 23 of the Enterprise and Regulatory Reform Act 2013 replaced "compromise" with "settlement" in several enactments, including section 203 of the Employment Rights Act 1996, from 29 July 2013. It changed the terminology only. The statutory calculations apply to both: notice pay, statutory redundancy pay (capped at £751 a week in Great Britain and £783 in Northern Ireland, subject to qualifying service and section 141 of the Employment Rights Act 1996), and the £30,000 threshold under section 403 of ITEPA 2003. Payment in lieu of notice is taxable as earnings under ITEPA 2003 section 402D and is not covered by the £30,000 threshold.',
           },
         },
         {
