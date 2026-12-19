@@ -175,7 +175,7 @@ export default function HmrctaxReturnDeclarationGuide() {
               disputeType="tax_split"
               statutoryPills={[
                 { label: 'Exemption Limit', value: '£30,000 Shield', statute: 'ITEPA 2003 s.403' },
-                { label: 'Notice Pay (PENP)', value: 'Taxed as earnings (s.402D formula)', statute: 'ITEPA 2003 s.402D' },
+                { label: 'Notice Pay (PENP)', value: 'Taxed as earnings (s.402D formula)', statute: 'ITEPA 2003 ss.402B, 402D' },
                 { label: 'Employee NI', value: '0% on Compensation', statute: 'SSCBA 1992' },
               ]}
               initialSalary={60000}
@@ -354,7 +354,7 @@ export default function HmrctaxReturnDeclarationGuide() {
         <section className="py-8 bg-paper border-b border-rule">
           <div className="max-w-2xl mx-auto px-5 text-xs text-muted leading-relaxed">
             <p className="mb-2">
-              <strong>HMRC &amp; Regulatory Notice:</strong> SettlementCheck provides general guidance based on HMRC Employment Income Manual (EIM13750) and ITEPA 2003 statutory rules. We are an independent technology platform and introducer, not chartered tax advisers or a law firm. Under Section 203(3) ERA 1996, independent legal advice from an SRA-regulated solicitor is required to execute a valid settlement. Employers standardly contribute £350 to £500 + VAT or higher toward independent legal advice upon completion; abortive costs or work exceeding the agreed cap remain subject to your solicitor&apos;s engagement terms.
+              <strong>HMRC &amp; Regulatory Notice:</strong> SettlementCheck provides general guidance based on HMRC Employment Income Manual (EIM13750) and ITEPA 2003 statutory rules. We are an independent technology platform and introducer, not chartered tax advisers or a law firm. Under Section 203(3) ERA 1996, independent legal advice from an SRA-regulated solicitor is required to execute a valid settlement. Employers typically contribute a capped amount of £350 to £500 + VAT or higher toward independent legal advice upon completion; abortive costs or work exceeding the agreed cap remain subject to your solicitor&apos;s engagement terms.
             </p>
           </div>
         </section>
