@@ -46,7 +46,7 @@ const TAX_STEPS: StepItem[] = [
   {
     n: '01',
     t: 'Separate compensation from notice pay',
-    d: 'Under UK tax law, genuine compensation for loss of employment qualifies for the £30,000 exemption. In contrast, notice pay (PILON) is treated as earnings and taxed in full under PENP rules. The calculator splits them automatically.',
+    d: 'Under UK tax law, genuine compensation for loss of employment qualifies for the £30,000 exemption. In contrast, notice pay within the PENP rules is treated as earnings under s.402B. The calculator splits them automatically.',
   },
   {
     n: '02',
@@ -67,7 +67,7 @@ const TAX_FAQS: FaqItem[] = [
   },
   {
     q: 'How is PILON (Payment in Lieu of Notice) taxed?',
-    a: 'Under ITEPA 2003 s.402D, post-employment notice pay (PENP) is calculated from your basic pay for the notice period. That amount is taxed as earnings, so income tax and employee Class 1 National Insurance apply. Any payment above it is split under s.402A.',
+    a: 'Under ITEPA 2003 s.402D, post-employment notice pay (PENP) is calculated from your basic pay for the notice period. That amount is treated as earnings under s.402B (applied by s.402C) where the PENP rules apply, so income tax and employee Class 1 National Insurance apply. Any payment above it is split under s.402A.',
   },
   {
     q: 'Do I pay National Insurance on settlement agreement payments?',
@@ -83,7 +83,7 @@ const TAX_FAQS: FaqItem[] = [
   },
   {
     q: 'Are settlement agreements taxable, and what counts as an ex-gratia payment?',
-    a: 'Under Section 403 of ITEPA 2003, up to £30,000 of genuine ex-gratia compensation for loss of employment is free of income tax and employee National Insurance. Contractual payments such as notice pay (PILON/PENP), accrued holiday, and earned bonuses remain taxable as earnings.',
+    a: 'Under Section 403 of ITEPA 2003, up to £30,000 of genuine ex-gratia compensation for loss of employment is free of income tax and employee National Insurance. Contractual payments such as notice pay within the PENP rules, accrued holiday, and earned bonuses are taxable as earnings.',
   },
   {
     q: 'When do you need to declare a settlement agreement to HMRC?',
