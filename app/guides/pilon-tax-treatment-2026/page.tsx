@@ -34,8 +34,8 @@ export const metadata: Metadata = {
 
 const FAQS = [
   {
-    q: 'Is PILON always taxable?',
-    a: 'Yes, PILON is always fully taxable. You pay income tax and National Insurance contributions on any notice pay you receive.',
+    q: 'Is PILON taxable?',
+    a: 'PILON that falls within the PENP rules is taxed as earnings under ITEPA 2003 s.402D. Income tax and employee National Insurance then apply to it.',
   },
   {
     q: 'Can I use the £30,000 tax-free limit for my notice pay?',
@@ -47,7 +47,7 @@ const FAQS = [
   },
   {
     q: 'What happens if my contract has no PILON clause?',
-    a: 'Post-employment notice pay (PENP) is calculated under ITEPA 2003 s.402D and treated as earnings under s.402B. Whether a payment falls within the PENP rules depends on your contract and the termination facts.',
+    a: 'Post-employment notice pay (PENP) is calculated under ITEPA 2003 s.402D and taxed as earnings. Whether a payment falls within the PENP rules depends on your contract and the termination facts.',
   },
 ]
 
@@ -168,7 +168,7 @@ export default function PilonTaxTreatmentGuide() {
               subtitle="Compare your PILON and garden leave pay against the £30,000 ex-gratia exemption under April 2026 UK rates."
               disputeType="pilon_tax"
               statutoryPills={[
-                { label: 'Notice Tax Rule', value: '100% Taxable', statute: 'ITEPA 2003 s.402D' },
+                { label: 'Notice Tax Rule', value: 'Taxed as earnings', statute: 'ITEPA 2003 s.402D' },
                 { label: 'Ex-Gratia Shield', value: 'First £30,000 Free', statute: 'ITEPA 2003 s.403' },
                 { label: 'Weekly Pay Cap', value: '£751/week', statute: 'SI 2026/310' },
               ]}
@@ -203,7 +203,7 @@ export default function PilonTaxTreatmentGuide() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-rule text-xs">
                 <div className="flex flex-col gap-0.5 p-2.5 rounded bg-paper">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px]">Notice Pay Tax Status</span>
-                  <span className="font-bold text-ink text-sm">100% Taxable as Earnings</span>
+                  <span className="font-bold text-ink text-sm">Taxed as earnings (PENP)</span>
                   <span className="text-muted text-[11px]">Subject to Income Tax + National Insurance</span>
                 </div>
                 <div className="flex flex-col gap-0.5 p-2.5 rounded bg-paper">
@@ -219,7 +219,7 @@ export default function PilonTaxTreatmentGuide() {
                 <div className="flex flex-col gap-0.5 p-2.5 rounded bg-paper">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px]">Employer Legal Contribution</span>
                   <span className="font-bold text-ink text-sm">100% Tax-Exempt</span>
-                  <span className="text-muted text-[11px]">£350 to £500+ plus VAT upon completion</span>
+                  <span className="text-muted text-[11px]">£350 to £500 + VAT or higher upon completion</span>
                 </div>
               </div>
 
@@ -269,7 +269,7 @@ export default function PilonTaxTreatmentGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">Is Pay in Lieu of Notice (PILON) taxable?</h2>
             <div className="sc-body mb-6 bg-paper p-5 rounded-xl border border-rule font-medium">
-              Pay in Lieu of Notice (PILON) is taxable in the UK to the extent it is post-employment notice pay. Under ITEPA 2003 s.402D, the PENP amount is calculated from basic pay for the notice period and treated as earnings under s.402B, so income tax and employee National Insurance apply to it.
+              Pay in Lieu of Notice (PILON) is taxable in the UK to the extent it is post-employment notice pay. Under ITEPA 2003 s.402D, the PENP amount is calculated from basic pay for the notice period and taxed as earnings, so income tax and employee National Insurance apply to it.
             </div>
             <p className="sc-body mb-4">
               Your notice period is the time between being told your role will end and your final day. Sometimes an employer asks you to leave immediately or places you on garden leave instead. If they pay a lump sum rather than having you work, that payment is PILON.
@@ -300,12 +300,9 @@ export default function PilonTaxTreatmentGuide() {
               <li className="sc-body text-sm">
                 Ex-gratia payments, which are discretionary compensation payments for loss of office.
               </li>
-              <li className="sc-body text-sm">
-                Statutory redundancy pay is exempt under s.309 and does not use up this limit. It is listed here only for context.
-              </li>
             </ul>
             <p className="sc-body">
-              Other payments are taxed as wages. These include accrued holiday pay and contractual bonuses. Your employer deducts tax from these before paying you.
+              Statutory redundancy pay is exempt under s.309 and sits outside this list. Other payments are taxed as wages. These include accrued holiday pay and contractual bonuses. Your employer deducts tax from these before paying you.
             </p>
           </div>
         </section>
@@ -399,7 +396,7 @@ export default function PilonTaxTreatmentGuide() {
                   points: [
                     'You are redundant and leave immediately. Your employer pays £4,000 in lieu of notice.',
                     'You also receive a £10,000 ex-gratia payment and £5,000 statutory redundancy pay.',
-                    'Your £4,000 PILON is fully taxable. Your employer deducts tax and National Insurance from it.',
+                    'Your £4,000 PILON is taxed as earnings if it falls within the PENP rules. Your employer deducts tax and National Insurance from it.',
                     'The £10,000 ex-gratia sum and £5,000 redundancy pay total £15,000. This £15,000 is paid tax-free under the £30,000 limit.',
                   ],
                 },
@@ -407,7 +404,7 @@ export default function PilonTaxTreatmentGuide() {
                   title: 'Example 3: Settlement Agreement Exceeding the £30,000 Limit',
                   points: [
                     'You sign a settlement agreement with £5,000 PILON and £35,000 as ex-gratia compensation.',
-                    'Your £5,000 PILON is fully taxable. Your employer deducts tax and National Insurance.',
+                    'Your £5,000 PILON is taxed as earnings if it falls within the PENP rules. Your employer deducts tax and National Insurance.',
                     'The first £30,000 of the ex-gratia payment is tax-free. The remaining £5,000 is subject to income tax.',
                   ],
                 },
@@ -454,7 +451,7 @@ export default function PilonTaxTreatmentGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">Who pays the legal fees for a settlement agreement?</h2>
             <p className="sc-body mb-4">
-              Employers standardly provide a capped contribution (typically £350 to £500+ plus VAT) directly to your solicitor upon completion. Under Section 203(3) of the Employment Rights Act 1996, the agreement is only binding once an independent solicitor advises you.
+              Employers standardly provide a capped contribution (typically £350 to £500 + VAT or higher) directly to your solicitor upon completion. Under Section 203(3) of the Employment Rights Act 1996, the agreement is only binding once an independent solicitor advises you.
             </p>
             <p className="sc-body">
               This contribution is tax-exempt under ITEPA 2003 s.413A and does not use up your £30,000 limit. Abortive costs or work beyond the agreed cap remain subject to your solicitor&apos;s engagement terms.
@@ -520,7 +517,7 @@ export default function PilonTaxTreatmentGuide() {
               </Link>
             </div>
             <p className="text-white/60 text-[12px] mt-4">
-              Free, confidential, no email required · Employers standardly contribute £350 to £500+ plus VAT toward independent legal advice upon completion
+              Free, confidential, no email required · Employers standardly contribute £350 to £500 + VAT or higher toward independent legal advice upon completion
             </p>
           </div>
         </section>
