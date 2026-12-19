@@ -1083,6 +1083,121 @@ export function buildEmployeeCalculationUpdatedEmail(params: {
 }
 
 /**
+ * Template 3 (day 5): no solicitor has accepted the request.
+ * Area-agnostic on purpose: the offer went to every active panel firm, not one region.
+ * VERIFY before the NO_MATCH_EMAIL_ENABLED flag is switched on in production:
+ * the Acas helpline number (0300 123 1100) and the Law Society link.
+ */
+export function buildNoSolicitorFoundEmail(params: { firstName: string; calculationUrl: string }) {
+  const { firstName, calculationUrl } = params
+  const safeFirstName = escapeHtml(firstName)
+  const safeCalcUrl = escapeHtml(calculationUrl)
+  const subject = 'An update on your request - SettlementCheck'
+
+  const text = [
+    `Hi ${firstName},`,
+    '',
+    "We're sorry, but we couldn't find an SRA-regulated employment solicitor to take your request this time. We have not passed your name or contact details to any firm.",
+    '',
+    'Here are other ways to get help:',
+    '- Law Society, Find a Solicitor: search for employment solicitors near you. https://solicitors.lawsociety.org.uk/',
+    '- Acas helpline (England, Scotland and Wales): free, impartial information about your rights at work. 0300 123 1100.',
+    '- Citizens Advice: free, confidential advice. https://www.citizensadvice.org.uk/work/problems-at-work/settlement-agreements/',
+    '- Northern Ireland: Labour Relations Agency and Advice NI.',
+    '',
+    'For a settlement agreement to stop you bringing most employment tribunal claims, you must first get advice on it from an independent adviser, such as a qualified solicitor (s.203(3) ERA 1996). If your employer has set a deadline, you can ask them for more time while you find a solicitor. Time limits for employment tribunal claims keep running during settlement talks.',
+    '',
+    `Your figures are still here: ${calculationUrl}`,
+    '',
+    'SettlementCheck is an introduction service, not a law firm. We connect you with SRA-regulated solicitors. We do not provide legal advice.',
+    'SettlementCheck • United Kingdom • team@settlementcheck.co.uk',
+  ].join('\n')
+
+  const linkStyle = 'color: #D9603B; text-decoration: none; font-weight: 600;'
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+</head>
+<body style="margin: 0; padding: 0; background-color: #ffffff;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #ffffff;">
+    <tr>
+      <td align="center" style="padding: 32px 20px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 540px; text-align: left; font-family: ${EMAIL_SANS};">
+          <tr>
+            <td style="padding-bottom: 24px; border-bottom: 1px solid #E2DCCE;">
+              <span style="font-family: ${EMAIL_SERIF}; font-size: 18px; font-weight: 700; color: #0B1F3A;">SettlementCheck</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding-top: 28px;">
+              <h1 style="font-family: ${EMAIL_SERIF}; font-size: 24px; font-weight: 700; color: #0B1F3A; margin: 0 0 14px; line-height: 1.25;">An update on your request</h1>
+              <p style="color: #1A2F4E; font-size: 16px; line-height: 1.6; margin: 0 0 16px;">Hi ${safeFirstName},</p>
+              <p style="color: #1A2F4E; font-size: 15px; line-height: 1.6; margin: 0 0 20px;">We're sorry, but we couldn't find an SRA-regulated employment solicitor to take your request this time. We have not passed your name or contact details to any firm.</p>
+              <p style="color: #0B1F3A; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 8px;">Other ways to get help</p>
+              <ul style="margin: 0 0 20px; padding-left: 18px; color: #1A2F4E; font-size: 14px; line-height: 1.6;">
+                <li style="margin-bottom: 6px;"><strong>Law Society, Find a Solicitor:</strong> search for employment solicitors near you. <a href="https://solicitors.lawsociety.org.uk/" style="${linkStyle}">solicitors.lawsociety.org.uk</a></li>
+                <li style="margin-bottom: 6px;"><strong>Acas helpline</strong> (England, Scotland and Wales): free, impartial information about your rights at work. 0300 123 1100.</li>
+                <li style="margin-bottom: 6px;"><strong>Citizens Advice:</strong> free, confidential advice. <a href="https://www.citizensadvice.org.uk/work/problems-at-work/settlement-agreements/" style="${linkStyle}">Settlement agreements guide</a></li>
+                <li><strong>Northern Ireland:</strong> Labour Relations Agency and Advice NI.</li>
+              </ul>
+              <p style="color: #1A2F4E; font-size: 14px; line-height: 1.6; margin: 0 0 16px;">For a settlement agreement to stop you bringing most employment tribunal claims, you must first get advice on it from an independent adviser, such as a qualified solicitor (s.203(3) ERA 1996). If your employer has set a deadline, you can ask them for more time while you find a solicitor. Time limits for employment tribunal claims keep running during settlement talks.</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 28px;">
+                <tr>
+                  <td align="center" style="background-color: #D9603B; border-radius: 8px;">
+                    <a href="${safeCalcUrl}" style="display: inline-block; padding: 12px 24px; font-size: 15px; font-weight: 700; color: #ffffff !important; text-decoration: none; border-radius: 8px;">
+                      <span style="color: #ffffff;">Revisit your calculation &rarr;</span>
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding-top: 16px; border-top: 1px solid #E2DCCE;">
+              <p style="color: #8A93A3; font-size: 12px; line-height: 1.6; margin: 0 0 8px;">SettlementCheck is an introduction service, not a law firm. We connect you with SRA-regulated solicitors. We do not provide legal advice.</p>
+              <p style="color: #8A93A3; font-size: 11px; line-height: 1.5; margin: 0;">SettlementCheck &bull; United Kingdom &bull; team@settlementcheck.co.uk</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`
+
+  return { subject, text, html }
+}
+
+/** Sends template 3. Throws on a Resend error so the caller can count the failure. */
+export async function sendNoSolicitorFoundEmail(params: {
+  to: string
+  firstName: string
+  calculationUrl: string
+}): Promise<{ emailId: string | null }> {
+  const { subject, text, html } = buildNoSolicitorFoundEmail({
+    firstName: params.firstName,
+    calculationUrl: params.calculationUrl,
+  })
+
+  const res = await resend.emails.send({
+    from: 'SettlementCheck <team@settlementcheck.co.uk>',
+    replyTo: 'team@settlementcheck.co.uk',
+    to: params.to,
+    subject,
+    text,
+    html,
+  })
+
+  if (res?.error) {
+    throw new Error(`No-match follow-up email failed: ${res.error.message ?? 'unknown Resend error'}`)
+  }
+
+  return { emailId: res?.data?.id ?? null }
+}
+
+/**
  * Unified Lead Ingestion Service:
  * Handles validation, SRA triage evaluation, Supabase storage with schema fallbacks,
  * and dual email notifications (solicitor dossier + employee confirmation).
