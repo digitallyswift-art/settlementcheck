@@ -110,6 +110,8 @@ export interface HomeProps {
   howItWorksTitle?: string;
   howItWorksLead?: string;
   taxSectionTitle?: string;
+  /** Optional page-specific section that replaces the generic tax explainer. Unset on every other page. */
+  workedExamples?: React.ReactNode;
 }
 
 export default function HomeClient({
@@ -127,6 +129,7 @@ export default function HomeClient({
   howItWorksTitle = 'Three steps. Sixty seconds. Free to check.',
   howItWorksLead = 'From an unread draft in your inbox to clear numbers. Free to calculate, with a standard capped employer fee contribution if a solicitor completes your agreement.',
   taxSectionTitle = 'How much tax will you pay on your employment settlement?',
+  workedExamples,
 }: HomeProps = {}) {
   return (
     <>
@@ -370,6 +373,7 @@ export default function HomeClient({
         </section>
 
         {/* ── TAX EXPLANATION ───────────────────────────────────── */}
+        {workedExamples ?? (
         <section className="py-section bg-paper-2 border-y border-rule">
           <div className="sc-container">
             <div className="grid grid-cols-1 gap-10 md:gap-20 lg:grid-cols-[1fr_1.2fr]">
@@ -402,6 +406,7 @@ export default function HomeClient({
             </div>
           </div>
         </section>
+        )}
 
         {/* ── TRUST ─────────────────────────────────────────────── */}
         <section id="about" className="py-section bg-card border-b border-rule">
