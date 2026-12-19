@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T19:30:34.047Z",
+  "generatedAt": "2026-12-19T11:42:34.554Z",
   "totalOutcomesAnalysed": 9,
   "learnableOutcomes": 0,
   "excludedFromLearning": {
@@ -30,6 +30,7 @@
       "winRatePct": 50,
       "avgRankImprovementPct": 0,
       "avgClickDelta": 0,
+      "avgVerifiedLeadDelta": null,
       "weight": 1,
       "confidence": "EMERGING",
       "recommendation": "No live outcomes yet. Neutral weight (1.0); selection falls back to rule-based defaults."
@@ -45,6 +46,7 @@
       "winRatePct": 50,
       "avgRankImprovementPct": 0,
       "avgClickDelta": 0,
+      "avgVerifiedLeadDelta": null,
       "weight": 1,
       "confidence": "EMERGING",
       "recommendation": "No live outcomes yet. Neutral weight (1.0); selection falls back to rule-based defaults."
@@ -60,6 +62,7 @@
       "winRatePct": 50,
       "avgRankImprovementPct": 0,
       "avgClickDelta": 0,
+      "avgVerifiedLeadDelta": null,
       "weight": 1,
       "confidence": "EMERGING",
       "recommendation": "No live outcomes yet. Neutral weight (1.0); selection falls back to rule-based defaults."
@@ -75,6 +78,7 @@
       "winRatePct": 50,
       "avgRankImprovementPct": 0,
       "avgClickDelta": 0,
+      "avgVerifiedLeadDelta": null,
       "weight": 1,
       "confidence": "EMERGING",
       "recommendation": "No live outcomes yet. Neutral weight (1.0); selection falls back to rule-based defaults."
@@ -90,6 +94,7 @@
       "winRatePct": 50,
       "avgRankImprovementPct": 0,
       "avgClickDelta": 0,
+      "avgVerifiedLeadDelta": null,
       "weight": 1,
       "confidence": "EMERGING",
       "recommendation": "No live outcomes yet. Neutral weight (1.0); selection falls back to rule-based defaults."
@@ -105,6 +110,7 @@
       "winRatePct": 50,
       "avgRankImprovementPct": 0,
       "avgClickDelta": 0,
+      "avgVerifiedLeadDelta": null,
       "weight": 1,
       "confidence": "EMERGING",
       "recommendation": "No live outcomes yet. Neutral weight (1.0); selection falls back to rule-based defaults."
@@ -120,6 +126,7 @@
       "winRatePct": 50,
       "avgRankImprovementPct": 0,
       "avgClickDelta": 0,
+      "avgVerifiedLeadDelta": null,
       "weight": 1,
       "confidence": "EMERGING",
       "recommendation": "No live outcomes yet. Neutral weight (1.0); selection falls back to rule-based defaults."
@@ -135,6 +142,7 @@
       "winRatePct": 50,
       "avgRankImprovementPct": 0,
       "avgClickDelta": 0,
+      "avgVerifiedLeadDelta": null,
       "weight": 1,
       "confidence": "EMERGING",
       "recommendation": "No live outcomes yet. Neutral weight (1.0); selection falls back to rule-based defaults."
