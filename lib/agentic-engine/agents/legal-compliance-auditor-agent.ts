@@ -17,6 +17,7 @@
 import { STATUTORY_RATES_2026_27, PROTECTIVE_AWARD_MAX_DAYS } from '@/lib/statutory-rates';
 import { sanitizeAdvicePhrasing, auditRegulatoryAndAdversarialTraps } from '../guardrails/sra-boundary-guard';
 import { auditClaimsAndSubstantiation } from '../guardrails/cap-code-claims-guard';
+import { findLegislativeCurrencyIssues } from '@/lib/legal/legislative-currency-rules';
 import { StatutoryAuditVerdict, ConversionCopyPackage, SeoTechnicalBrief } from '../types';
 
 export class LegalComplianceAuditorAgent {
@@ -29,8 +30,8 @@ export class LegalComplianceAuditorAgent {
   ];
 
   public static readonly PROHIBITED_LEGAL_PHRASES = [
-    'employment rights bill 2024-25', // Stale: the Bill became the Employment Rights Act 2025 (Royal Assent 18 Dec 2025)
-    'maximum protective award is 90 days', // Stale since 6 April 2026: GB maximum is 180 days (S.I. 2026/323)
+    // Stale ERA 2025 figures (Bill name, 90-day protective award, 3-month time limit) are checked
+    // with their date qualifiers by findLegislativeCurrencyIssues, shared with npm run audit:legal.
     'pilon is tax-free',          // Contradicts ITEPA 2003 s.402D PENP
     'we recommend seeking legal advice', // Deflective hedging
     'it depends on your circumstances',  // Uninformative evasion
@@ -99,6 +100,18 @@ export class LegalComplianceAuditorAgent {
       }
     }
 
+    // 4b. Legislative currency (Trap 6): superseded figures must carry their transitional date or
+    // jurisdiction, e.g. "90 days for dismissals before 6 April 2026 or in Northern Ireland".
+    for (const rule of findLegislativeCurrencyIssues(fullText)) {
+      issues.push(`Legislative currency (${rule.severity}): ${rule.issue}`);
+    }
+    if (lower.includes('protective award')) {
+      governingLegislation.push('TULRCA 1992 s.189(4) as amended by ERA 2025 (S.I. 2026/323)');
+    }
+    if (/time limit|limitation|tribunal deadline/.test(lower)) {
+      governingLegislation.push('ERA 2025 Sch 12 (S.I. 2026/954): 6 months less 1 day from 1 October 2026');
+    }
+
     // 5. Discrimination / Vento Band Verification
     if (lower.includes('discrimination') || lower.includes('harassment') || lower.includes('victimisation')) {
       governingLegislation.push('Equality Act 2010 (Vento Guidance 2026/27)');
@@ -144,6 +157,7 @@ export class LegalComplianceAuditorAgent {
         weeklyCapNI: STATUTORY_RATES_2026_27.weeklyCapNI,
         taxFreeThreshold: expectedTaxFree,
         unfairDismissalCap: expectedCompensatory,
+        // Current GB maximum. Pre-6 April 2026 and NI figures (90) are enforced in step 4b.
         protectiveAwardDays: PROTECTIVE_AWARD_MAX_DAYS,
       },
       sraBoundaryPassed: sraPassed,

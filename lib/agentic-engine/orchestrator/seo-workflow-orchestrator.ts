@@ -8,6 +8,7 @@
 import path from 'path';
 import { SeoArchitectAgent, SeoAuditContext } from '../agents/seo-architect-agent';
 import { LegalComplianceAuditorAgent } from '../agents/legal-compliance-auditor-agent';
+import { findLegislativeCurrencyIssues } from '@/lib/legal/legislative-currency-rules';
 import { AdversarialSeoHeadAgent } from '../agents/adversarial-seo-head-agent';
 import { AntiAiQualityGuard } from '../guardrails/anti-ai-quality-guard';
 import {
@@ -272,6 +273,11 @@ export class SeoWorkflowOrchestrator {
       if (lowerAllText.includes(phrase)) {
         errors.push(`Prohibited phrasing detected: "${phrase}"`);
       }
+    }
+
+    // 8b. Legislative currency (shared with npm run audit:legal)
+    for (const rule of findLegislativeCurrencyIssues(allText)) {
+      errors.push(`Legislative currency (${rule.severity}): ${rule.issue}`);
     }
 
     // 9. Self-referential internal link check (prevent anchor spam on host page)

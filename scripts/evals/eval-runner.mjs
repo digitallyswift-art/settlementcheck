@@ -1352,6 +1352,21 @@ console.log('\n--- Tribunal Time Limit 6-Month Regime (S.I. 2026/954) ---');
   assert(/not captured/i.test(unknown) && !/Employment active/i.test(unknown), 'Lead triage: uncaptured employment status is not reported to solicitors as "Employment active"');
 }
 
+// Legislative currency: shared rules used by npm run audit:legal and the runtime legal agent
+{
+  const { findLegislativeCurrencyIssues } = await import('../../lib/legal/legislative-currency-rules.ts');
+  const { LegalComplianceAuditorAgent } = await import('../../lib/agentic-engine/agents/legal-compliance-auditor-agent.ts');
+  const flags = (t) => findLegislativeCurrencyIssues(t).length > 0;
+  assert(flags('The maximum protective award is 90 days of gross pay.'), 'Currency: undated 90-day protective award is flagged');
+  assert(!flags('The maximum protective award is 180 days for dismissals from 6 April 2026, and 90 days before then.'), 'Currency: dated 90-day protective award passes');
+  assert(!flags('In Northern Ireland the protective award is capped at 90 days.'), 'Currency: NI 90-day protective award passes');
+  assert(flags('You have 3 months less 1 day to claim.') && !flags('You have 6 months less 1 day (3 months where the dismissal was before 1 October 2026).'), 'Currency: 3-month limit needs its 1 October 2026 date');
+  const pkg = (answer) => ({ calibratedTitle: 'Protective award', calibratedMetaDescription: 'Speak to a solicitor.', answerFirstFaq: { question: 'How much?', answer }, contextualInternalLinkBlock: { surroundingText: '' } });
+  const stale = LegalComplianceAuditorAgent.auditCopy(pkg('The maximum protective award is 90 days pay.'), {});
+  const current = LegalComplianceAuditorAgent.auditCopy(pkg('The maximum protective award is 180 days pay for dismissals from 6 April 2026 (90 days before then or in Northern Ireland).'), {});
+  assert(stale.issues.some((i) => i.startsWith('Legislative currency')) && !current.issues.some((i) => i.startsWith('Legislative currency')), 'Runtime legal agent: flags undated 90 days, accepts dated 180/90 wording');
+}
+
 // Summary Report
 console.log('\n====================================================');
 console.log(` Eval Results: ${passedTests}/${totalTests} Passed (${Math.round((passedTests / totalTests) * 100)}%)`);
