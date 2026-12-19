@@ -244,7 +244,7 @@ export function calcPipExit({
   // Recommended settlement package (Notice + Ex-Gratia median)
   const recommendedSettlementTarget = contractualNoticePay + Math.round((benchmarkedExGratiaMin + benchmarkedExGratiaMax) / 2);
 
-  // Tax treatment: Notice is 100% taxable (ITEPA s.402D), ex-gratia is tax-free up to £30k (s.403)
+  // Tax treatment: Notice within the PENP rules is taxable as earnings (ITEPA s.402D), ex-gratia is tax-free up to £30k (s.403)
   const targetExGratia = Math.max(0, recommendedSettlementTarget - contractualNoticePay);
   const taxFreeExGratia = Math.min(targetExGratia, TAX_FREE_FLOOR);
   const taxableExGratia = Math.max(0, targetExGratia - TAX_FREE_FLOOR);

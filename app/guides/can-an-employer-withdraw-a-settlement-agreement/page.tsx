@@ -326,7 +326,7 @@ export default function CanEmployerWithdrawSettlementGuide() {
               <div className="p-4 rounded-xl border border-rule bg-paper">
                 <h3 className="font-semibold text-ink text-sm mb-2">1. Ask for clarification rather than rejecting</h3>
                 <p className="sc-body text-muted mb-0">
-                  Under <em>Stevenson v McLean</em>, asking a question or requesting a breakdown does not reject the original offer. Asking how notice pay, holiday pay, and sums taxed as wages were calculated keeps the offer open.
+                  Under <em>Stevenson v McLean</em>, asking a question or requesting a breakdown does not reject the original offer. Asking how notice pay, holiday pay, and sums taxed as earnings were calculated keeps the offer open.
                 </p>
               </div>
 
@@ -462,7 +462,7 @@ export default function CanEmployerWithdrawSettlementGuide() {
               <div className="p-4 rounded-xl border border-rule bg-paper">
                 <h3 className="font-semibold text-ink text-sm mb-1">Scenario C: Dismissal</h3>
                 <p className="sc-body text-muted mb-0">
-                  If dismissal follows, your employer must pay contractual or statutory notice pay, whichever is greater (usually taxed as wages). Employees who meet the qualifying period under Section 108 ERA 1996 (six months of continuous service where employment in Great Britain ends on or after 1 January 2027, or two years for earlier terminations) may challenge an unfair dismissal at an employment tribunal. Statutory redundancy pay under Section 155 still needs two years of service.
+                  If dismissal follows, your employer must pay contractual or statutory notice pay, whichever is greater (usually taxed as earnings). Employees who meet the qualifying period under Section 108 ERA 1996 (six months of continuous service where employment in Great Britain ends on or after 1 January 2027, or two years for earlier terminations) may challenge an unfair dismissal at an employment tribunal. Statutory redundancy pay under Section 155 still needs two years of service.
                 </p>
               </div>
             </div>

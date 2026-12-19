@@ -185,7 +185,7 @@ export default function SettlementAgreementSickLeaveGuide() {
                   'Under the statutory one-week rule (Sections 87 to 91 ERA 1996), you may be entitled to full normal notice pay even on Statutory Sick Pay.',
                   'Section 111A confidentiality covers ordinary unfair dismissal only. It does not apply to disability discrimination or whistleblowing.',
                   'ACAS Code 4 recommends 10 calendar days as guidance to consider terms, though an employer can withdraw an unaccepted offer before signature.',
-                  'Ex-gratia termination payments are tax-free up to £30,000 under Section 403 ITEPA 2003, while notice pay is taxed as wages under Section 402D.',
+                  'Ex-gratia termination payments are tax-free up to £30,000 under Section 403 ITEPA 2003, while notice pay is taxed as earnings under Section 402D.',
                   'Statutory holiday continues to accrue during sick leave and must be paid out in full upon termination.',
                   'Employers standardly provide a capped contribution (£350 to £500+ plus VAT) toward independent legal advice upon completion; excess or abortive fees depend on your solicitor\'s terms.',
                 ].map((item) => (
@@ -496,7 +496,7 @@ export default function SettlementAgreementSickLeaveGuide() {
                 <span className="px-2 py-0.5 rounded text-xs font-semibold bg-[#FBF0EE] text-[#A8341F] block w-fit mb-2">Tax-Free up to £30,000</span>
                 <h3 className="text-sm font-semibold text-ink mb-2">Ex-Gratia Termination Payment</h3>
                 <p className="text-[14px] text-muted leading-relaxed mb-2">
-                  Under Section 403 ITEPA 2003, genuine compensation for loss of employment (combined with any eligible statutory redundancy pay under s.141 ERA 1996) is tax-free up to £30,000 <sup>12</sup>.
+                  Under Section 403 ITEPA 2003, genuine compensation for loss of employment is tax-free up to £30,000 <sup>12</sup>. Statutory redundancy pay is exempt under s.309 and does not use that limit, subject to qualifying service and s.141 ERA 1996.
                 </p>
                 <p className="text-[14px] text-muted leading-relaxed">
                   Amounts above £30,000 are subject to Income Tax and Employer Class 1A NIC.
@@ -510,7 +510,7 @@ export default function SettlementAgreementSickLeaveGuide() {
                   Under Section 402D ITEPA 2003, Pay in Lieu of Notice is Post-Employment Notice Pay (PENP) <sup>13</sup>.
                 </p>
                 <p className="text-[14px] text-muted leading-relaxed">
-                  Unworked notice pay is always taxed as wages with Income Tax and Class 1 National Insurance deducted.
+                  Unworked notice pay is taxed as earnings under the PENP rules where they apply, with Income Tax and Class 1 National Insurance deducted.
                 </p>
               </div>
             </div>
@@ -528,7 +528,7 @@ export default function SettlementAgreementSickLeaveGuide() {
             <div className="rounded-xl border border-rule bg-white p-5 flex gap-3">
               <InfoIcon />
               <p className="text-[14px] text-muted leading-relaxed">
-                Compensation paid solely for pre-termination disability discrimination (wholly unconnected with the exit) falls outside s.401 ITEPA 2003 and is tax-free outside the £30,000 limit. Termination-related injury to feelings counts toward the £30,000 limit, and s.406(2) excludes non-psychiatric injury. Read our guide to the <Link href="/guides/tax-free-settlement-30000/" className="underline hover:text-ink text-ink">£30,000 settlement tax exemption</Link>.
+                Compensation paid solely for pre-termination disability discrimination (wholly unconnected with the exit) may fall outside s.401 ITEPA 2003, and a solicitor should confirm its tax treatment. Termination-related injury to feelings counts toward the £30,000 limit. Section 406 does not clearly exempt injury to feelings. Read our guide to the <Link href="/guides/tax-free-settlement-30000/" className="underline hover:text-ink text-ink">£30,000 settlement tax exemption</Link>.
               </p>
             </div>
           </div>

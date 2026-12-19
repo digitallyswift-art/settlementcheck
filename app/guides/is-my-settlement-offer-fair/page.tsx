@@ -192,7 +192,7 @@ export default function IsMyOfferFairGuide() {
                 <ul className="list-disc pl-4 text-[14px] text-muted space-y-2">
                   <li>Statutory redundancy pay (subject to 2 years&apos; service and s.141 ERA 1996 eligibility).</li>
                   <li>Contractual notice pay or garden leave, plus accrued untaken holiday.</li>
-                  <li>Notice pay and holiday pay are always taxed as wages.</li>
+                  <li>Notice pay within the PENP rules and holiday pay are taxed as earnings.</li>
                 </ul>
               </div>
               <div className="border border-rule rounded-lg p-5 bg-paper-2/40">
@@ -278,7 +278,7 @@ export default function IsMyOfferFairGuide() {
                 },
                 {
                   title: 'Notice pay or holiday is bundled into the tax-free sum',
-                  detail: 'Contractual notice, garden leave, and accrued holiday pay are always taxed as wages. They should be listed separately from any tax-free ex-gratia compensation.',
+                  detail: 'Contractual notice pay within the PENP rules, garden leave salary, and accrued holiday pay are taxed as earnings. They should be listed separately from any tax-free ex-gratia compensation.',
                 },
                 {
                   title: 'New non-compete or confidentiality restrictions',

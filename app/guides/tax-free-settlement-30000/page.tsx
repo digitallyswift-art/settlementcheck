@@ -43,7 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const FAQS = [
   {
     q: 'Is a settlement agreement always tax-free up to £30,000?',
-    a: 'No. The £30,000 exemption only applies to genuine compensation for losing your job, such as statutory redundancy pay or ex-gratia payments. Notice pay, holiday pay, and garden leave are taxed as wages.',
+    a: 'No. The £30,000 exemption only applies to genuine compensation for losing your job, such as statutory redundancy pay or ex-gratia payments. Notice pay, holiday pay, and garden leave are taxed as earnings.',
   },
   {
     q: 'Do I pay National Insurance on settlement payments over £30,000?',
@@ -162,7 +162,7 @@ export default function TaxFreeSettlementGuide() {
               Updated for April 2026 UK statutory rates · Checked against ITEPA 2003 &amp; HMRC EIM
             </p>
             <p className="sc-lead">
-              Checking how much of your settlement agreement you will actually keep? Under Section 403 of ITEPA 2003, up to £30,000 of genuine termination compensation is tax-free, while notice pay and holiday pay are taxed as wages. Check your tax split in 60 seconds with no email required before speaking to a solicitor.
+              Checking how much of your settlement agreement you will actually keep? Under Section 403 of ITEPA 2003, up to £30,000 of genuine termination compensation is tax-free, while notice pay and holiday pay are taxed as earnings. Check your tax split in 60 seconds with no email required before speaking to a solicitor.
             </p>
           </div>
         </section>
@@ -177,7 +177,7 @@ export default function TaxFreeSettlementGuide() {
               disputeType="tax_30000"
               statutoryPills={[
                 { label: 'Ex-Gratia Shield', value: 'First £30,000 Free', statute: 'ITEPA 2003 s.403' },
-                { label: 'Notice Pay (PENP)', value: '100% Taxable', statute: 'ITEPA 2003 s.402D' },
+                { label: 'Notice Pay (PENP)', value: 'Taxed as earnings', statute: 'ITEPA 2003 s.402D' },
                 { label: 'Employee NICs', value: '0% Exemption', statute: 'SSCBA 1992' },
               ]}
               initialSalary={55000}
@@ -204,7 +204,7 @@ export default function TaxFreeSettlementGuide() {
                 How is a settlement agreement taxed in the UK?
               </h2>
               <p className="sc-body text-[14px] text-ink mb-4 leading-relaxed">
-                Under Section 403 of ITEPA 2003, the first £30,000 of genuine compensation is tax-free with zero employee National Insurance. Notice pay (PILON), holiday pay, and garden leave are taxed as wages under Section 402D. Your employer&apos;s legal fee contribution is also tax-free under HMRC rules.
+                Under Section 403 of ITEPA 2003, the first £30,000 of genuine compensation is tax-free with zero employee National Insurance. Notice pay (PILON), holiday pay, and garden leave are taxed as earnings under Section 402D. Your employer&apos;s legal fee contribution is also tax-free under HMRC rules.
               </p>
 
               {/* Structured Metrics Grid */}
@@ -269,7 +269,7 @@ export default function TaxFreeSettlementGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">What qualifies for the £30,000 tax-free exemption?</h2>
             <p className="sc-body mb-6">
-              Only payments made strictly for losing your job qualify for the £30,000 shield. Contractual pay and benefits are always taxed as wages.
+              Only payments made strictly for losing your job qualify for the £30,000 shield. Contractual pay is taxed as earnings.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
@@ -345,7 +345,7 @@ export default function TaxFreeSettlementGuide() {
                   {[
                     [
                       <Link key="srp" href="/guides/redundancy-pay-cap-2026/" className="underline hover:text-ink">Statutory Redundancy</Link>,
-                      'Tax-free up to £30,000',
+                      'Exempt under s.309, outside the £30,000 limit',
                       'No employee NICs. Employer Class 1A on excess over £30,000.',
                       'ITEPA 2003 s.403 ¹',
                     ],
@@ -381,8 +381,8 @@ export default function TaxFreeSettlementGuide() {
                     ],
                     [
                       'Injury to Feelings (Pre-termination)',
-                      'Tax-free up to £30,000',
-                      'Exempt under s.406 rules.',
+                      'Solicitor to confirm',
+                      'Solicitor to confirm (s.406 does not clearly extend to injury to feelings).',
                       'ITEPA 2003 s.406 ⁶',
                     ],
                   ].map(([component, tax, ni, basis], i) => (
@@ -430,7 +430,7 @@ export default function TaxFreeSettlementGuide() {
                   title: 'Example 3: Settlement with notice pay (PILON)',
                   points: [
                     'You receive £5,000 PILON and a £28,000 ex-gratia payment, totalling £33,000.',
-                    'The £5,000 PILON is taxed as wages with Income Tax and National Insurance deducted.',
+                    'The £5,000 PILON is taxed as earnings with Income Tax and National Insurance deducted.',
                     'The £28,000 ex-gratia sum is separate and sits below £30,000, so it is paid tax-free.',
                   ],
                 },
@@ -487,7 +487,7 @@ export default function TaxFreeSettlementGuide() {
                 {
                   n: 2,
                   title: 'Post-Employment Notice Pay (PENP) check',
-                  body: 'Under ITEPA 2003 s.402D, any unworked notice period is calculated and taxed as wages before the £30,000 shield applies.',
+                  body: 'Under ITEPA 2003 s.402D, any unworked notice period is calculated and taxed as earnings before the £30,000 shield applies.',
                 },
                 {
                   n: 3,
@@ -567,7 +567,7 @@ export default function TaxFreeSettlementGuide() {
                   {
                     href: '/guides/pilon-tax-treatment-2026/',
                     title: 'PILON Tax Treatment 2026',
-                    description: 'Notice pay is taxed as wages under Section 402D. Learn how PILON separates from redundancy.',
+                    description: 'Notice pay is taxed as earnings under Section 402D. Learn how PILON separates from redundancy.',
                     tag: 'Tax Guide',
                   },
                   {

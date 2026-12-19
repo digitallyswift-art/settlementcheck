@@ -320,7 +320,7 @@ export default function SettlementAgreementVsTribunalGuide() {
             <div className="rounded-xl border border-rule bg-[#FFF8F6] p-5 flex gap-3">
               <AlertIcon />
               <div className="sc-body text-sm text-ink leading-relaxed">
-                <strong>Tax treatment check:</strong> Under Section 403 of ITEPA 2003, the first £30,000 of genuine termination compensation is <Link href="/guides/tax-free-settlement-30000/" className="underline hover:text-ink">paid tax-free up to £30,000</Link> <sup>6</sup>. Notice pay (PILON), holiday pay, and garden leave are always taxed as wages under Section 402D <sup>7</sup> (see our <Link href="/guides/pilon-tax-treatment-2026/" className="underline hover:text-ink">PILON tax guide</Link>).
+                <strong>Tax treatment check:</strong> Under Section 403 of ITEPA 2003, the first £30,000 of genuine termination compensation is <Link href="/guides/tax-free-settlement-30000/" className="underline hover:text-ink">paid tax-free up to £30,000</Link> <sup>6</sup>. Notice pay within the PENP rules, holiday pay, and garden leave salary are taxed as earnings under ITEPA 2003 ss.402A to 402E <sup>7</sup> (see our <Link href="/guides/pilon-tax-treatment-2026/" className="underline hover:text-ink">PILON tax guide</Link>).
               </div>
             </div>
           </div>
@@ -338,7 +338,7 @@ export default function SettlementAgreementVsTribunalGuide() {
                 {
                   n: 1,
                   title: 'Check your calculated statutory baseline',
-                  body: 'Compare the offer against your statutory redundancy, notice pay, and accrued holiday pay. Ensure contractual sums taxed as wages are separated from tax-free compensation.',
+                  body: 'Compare the offer against your statutory redundancy, notice pay, and accrued holiday pay. Ensure contractual sums taxed as earnings are separated from tax-free compensation.',
                 },
                 {
                   n: 2,
@@ -437,7 +437,7 @@ export default function SettlementAgreementVsTribunalGuide() {
                   {
                     href: '/guides/tax-free-settlement-30000/',
                     title: '£30,000 Tax-Free Settlement Rule',
-                    description: 'Separate tax-free compensation from notice pay taxed as wages.',
+                    description: 'Separate tax-free compensation from notice pay taxed as earnings.',
                     tag: 'Tax Rules',
                   },
                   {

@@ -739,7 +739,7 @@ function BreakdownCard({
                 <a href="https://www.legislation.gov.uk/ukpga/2003/1/section/403" target="_blank" rel="noopener noreferrer" className="underline text-[#0B1F3A]">
                   ITEPA 2003 s.403
                 </a>
-                . Notice pay (PILON) is always taxable under{' '}
+                . Notice pay (PILON) within the PENP rules is taxable under{' '}
                 <a href="https://www.legislation.gov.uk/ukpga/2003/1/section/402D" target="_blank" rel="noopener noreferrer" className="underline text-[#0B1F3A]">
                   ITEPA 2003 s.402D
                 </a>

@@ -260,7 +260,7 @@ export default function AcasStatutoryTimelinePage() {
                 </div>
               </div>
               <p className="guide-body">
-                When reviewing draft terms, check how notice pay, garden leave, and non-compete clauses are treated. Contractual notice, holiday pay, and garden leave are always taxed as wages, while up to £30,000 of genuine ex-gratia compensation may qualify for tax-free treatment under ITEPA 2003 s.403.
+                When reviewing draft terms, check how notice pay, garden leave, and non-compete clauses are treated. Contractual notice pay within the PENP rules, holiday pay, and garden leave salary are taxed as earnings, while up to £30,000 of genuine ex-gratia compensation may qualify for tax-free treatment under ITEPA 2003 s.403.
               </p>
               <p className="guide-body">
                 If redundancy applies and you have two years&apos; continuous service under Section 141 ERA 1996, verify your calculated statutory baseline before accepting or making a counter-proposal (which rejects the original offer under <em>Hyde v Wrench</em>).

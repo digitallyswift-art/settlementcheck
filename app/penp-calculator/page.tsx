@@ -92,7 +92,7 @@ const penpSchema = {
           name: 'Are settlement agreement payments above PENP tax-free?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Yes. Once PENP is carved out and taxed as normal earnings under PAYE and Class 1 NICs, the remaining ex-gratia compensation and statutory redundancy pay qualify for the £30,000 exemption under Section 403 ITEPA 2003. Any balance exceeding £30,000 attracts income tax and employer Class 1A NICs, but is exempt from employee Class 1 NICs.',
+            text: 'Yes. Once PENP is carved out and taxed as normal earnings under PAYE and Class 1 NICs, the remaining ex-gratia compensation qualifies for the £30,000 exemption under Section 403 ITEPA 2003. Statutory redundancy pay is exempt under s.309 and does not use that limit. Any balance exceeding £30,000 attracts income tax and employer Class 1A NICs, but is exempt from employee Class 1 NICs.',
           },
         },
         {

@@ -210,7 +210,7 @@ export default function RejectSettlementAgreementGuide() {
                 </Link>. The basic award is capped at £22,530.⁷
               </p>
               <p className="guide-body">
-                By contrast, up to £30,000 of genuine ex-gratia compensation in a settlement agreement can be paid tax-free under ITEPA 2003 s.403.⁸ Contractual notice, holiday pay, and garden leave are always taxed as wages.
+                By contrast, up to £30,000 of genuine ex-gratia compensation in a settlement agreement can be paid tax-free under ITEPA 2003 s.403.⁸ Contractual notice pay within the PENP rules, holiday pay, and garden leave salary are taxed as earnings.
               </p>
 
               {/* Comparison table */}

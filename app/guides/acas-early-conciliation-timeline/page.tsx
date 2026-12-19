@@ -228,7 +228,7 @@ export default function AcasEarlyConciliationTimelineGuide() {
                 Many employees assume that active settlement discussions freeze their employment tribunal time limit. Under UK law, they do not.
               </p>
               <p className="guide-body">
-                While you review garden leave terms, non-compete clauses, or whether notice pay is taxed as wages, the tribunal clock keeps running. If negotiations pass that date without an ACAS notification, you lose the right to bring a claim.
+                While you review garden leave terms, non-compete clauses, or whether notice pay is taxed as earnings, the tribunal clock keeps running. If negotiations pass that date without an ACAS notification, you lose the right to bring a claim.
               </p>
               <p className="guide-body">
                 Note also that Section 111A ERA 1996 confidentiality applies only to ordinary unfair dismissal claims, not discrimination or whistleblowing. Unreviewed correspondence can also waive common law privilege if no genuine dispute yet exists.

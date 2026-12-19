@@ -229,7 +229,7 @@ export default function PipSettlementGuide() {
                   'Employers propose an exit to avoid months of management time, grievance delays, and tribunal exposure.',
                   'ACAS Code of Practice 4 recommends 10 calendar days as general guidance to consider written terms, though it is not a binding legal lock.',
                   'If performance dips relate to mental health, neurodiversity, or disability, employers have a duty to make reasonable adjustments under Equality Act 2010 s.20.',
-                  'Genuine compensation for loss of employment is tax-free up to £30,000 under ITEPA 2003 s.403, while notice pay is taxed as wages.',
+                  'Genuine compensation for loss of employment is tax-free up to £30,000 under ITEPA 2003 s.403, while notice pay is taxed as earnings.',
                   'Employers standardly provide a capped contribution (£350 to £500+ plus VAT) directly to your solicitor upon completion; excess or abortive costs depend on your solicitor\'s terms.',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
@@ -504,7 +504,7 @@ export default function PipSettlementGuide() {
               {[
                 {
                   title: '1. Notice Pay in Full',
-                  desc: 'Paid as PILON or served on garden leave. Notice pay is always taxed as wages under ITEPA 2003 s.402D (PENP).',
+                  desc: 'Paid as PILON or served on garden leave. Notice pay within the PENP rules is taxed as earnings under ITEPA 2003 ss.402B and 402D.',
                 },
                 {
                   title: '2. Ex-Gratia Compensation',

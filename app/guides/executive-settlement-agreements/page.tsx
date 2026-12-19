@@ -271,7 +271,7 @@ export default function ExecutiveSettlementAgreementsGuide() {
             <div className="space-y-4">
               <h2 className="guide-h2">4. What does a senior director settlement breakdown look like?</h2>
               <p className="guide-body">
-                The table below shows an illustrative statutory and contractual breakdown for a departing director (Age 48, 7 complete years of service, £140,000 base salary, 3-month notice). Contractual notice and holiday pay are always taxed as wages, while qualifying termination sums up to £30,000 are exempt under ITEPA 2003 s.403.
+                The table below shows an illustrative statutory and contractual breakdown for a departing director (Age 48, 7 complete years of service, £140,000 base salary, 3-month notice). Contractual notice pay within the PENP rules and holiday pay are taxed as earnings, while qualifying termination sums up to £30,000 are exempt under ITEPA 2003 s.403.
               </p>
 
               <div className="rounded-xl border border-rule overflow-x-auto">

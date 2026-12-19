@@ -109,7 +109,7 @@ export default function HowItWorks() {
                 ),
                 bullets: [
                   'Calculated statutory baseline (subject to qualifying service, absence of gross misconduct, and ERA 1996 s.141 suitable alternative employment rules).',
-                  'Tax split showing notice pay or garden leave taxed as wages versus the £30,000 exemption under ITEPA 2003 s.403.',
+                  'Tax split showing notice pay or garden leave taxed as earnings versus the £30,000 exemption under ITEPA 2003 s.403.',
                   'Separate flag for discrimination or whistleblowing, which sit outside Section 111A ERA 1996 confidentiality and are uncapped under the Equality Act 2010.',
                 ],
                 footerNote: (

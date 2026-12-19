@@ -263,7 +263,7 @@ export function PipExitCalculator() {
             {formatGBP(result.contractualNoticePay)}
           </span>
           <span className="text-[11px] text-[#0B1F3A]/60 mt-1 block">
-            100% Taxable (ITEPA s.402D)
+            Taxed as earnings (ITEPA s.402D)
           </span>
         </div>
 

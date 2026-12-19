@@ -51,7 +51,7 @@ const FAQS = [
   },
   {
     q: 'Is my unfair dismissal settlement payment taxable?',
-    a: 'The first £30,000 of compensation for loss of office is exempt from income tax and National Insurance under ITEPA 2003 s.403. Any contractual earnings, accrued holiday pay, garden leave salary, and Pay in Lieu of Notice (PILON) under ITEPA 2003 s.402D are taxed as wages.',
+    a: 'The first £30,000 of compensation for loss of office is exempt from income tax and National Insurance under ITEPA 2003 s.403. Any contractual earnings, accrued holiday pay, garden leave salary, and Pay in Lieu of Notice (PILON) under ITEPA 2003 s.402D are taxed as earnings.',
   },
   {
     q: 'What is a Polkey reduction and how does it affect my settlement value?',
@@ -212,7 +212,7 @@ export default function UnfairDismissalSettlementAgreementGuide() {
                 <li className="flex items-start gap-3">
                   <CheckIcon />
                   <span className="sc-body text-sm">
-                    <strong>Tax exemption:</strong> The first £30,000 of genuine compensation is tax-free under ITEPA 2003 s.403. Notice pay and garden leave are taxed as wages.
+                    <strong>Tax exemption:</strong> The first £30,000 of genuine compensation is tax-free under ITEPA 2003 s.403. Notice pay and garden leave are taxed as earnings.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
@@ -384,7 +384,7 @@ export default function UnfairDismissalSettlementAgreementGuide() {
               Under Section 403 of the Income Tax (Earnings and Pensions) Act 2003 (ITEPA), the first £30,000 of genuine termination compensation is free of income tax and employee National Insurance.
             </p>
             <p className="sc-body mb-4">
-              Notice pay, garden leave salary, and Pay in Lieu of Notice (PILON) are taxed as wages under Section 402D of ITEPA 2003. Even without a PILON clause, the Post-Employment Notice Pay (PENP) formula taxes unworked notice as regular earnings.
+              Notice pay, garden leave salary, and Pay in Lieu of Notice (PILON) are taxed as earnings under Section 402D of ITEPA 2003. Even without a PILON clause, the Post-Employment Notice Pay (PENP) formula taxes unworked notice as regular earnings.
             </p>
             <div className="rounded-xl border border-rule bg-paper p-4 flex gap-3 my-6">
               <InfoIcon />

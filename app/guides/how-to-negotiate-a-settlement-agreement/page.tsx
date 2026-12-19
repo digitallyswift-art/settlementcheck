@@ -158,7 +158,7 @@ export default function HowToNegotiateGuide() {
                 </li>
                 <li className="flex items-start gap-3">
                   <CheckIcon />
-                  <span className="text-[15px] text-ink leading-relaxed">Up to £30,000 of genuine ex-gratia compensation is usually tax-free under ITEPA 2003 s.403. Contractual notice and holiday pay are always taxed as wages.</span>
+                  <span className="text-[15px] text-ink leading-relaxed">Up to £30,000 of genuine ex-gratia compensation is usually tax-free under ITEPA 2003 s.403. Contractual notice pay within the PENP rules and holiday pay are taxed as earnings.</span>
                 </li>
               </ul>
             </div>
@@ -299,7 +299,7 @@ export default function HowToNegotiateGuide() {
                 <li className="flex items-start gap-3">
                   <span className="mt-1 w-1.5 h-1.5 rounded-full bg-coral flex-shrink-0" />
                   <span className="text-[15px] text-ink">
-                    <strong>Notice Pay (PILON, Garden Leave, or PENP):</strong> Pay for your contractual notice period, whether worked on garden leave or paid as a lump sum. Contractual PILON and Post-Employment Notice Pay (PENP) under ITEPA 2003 s.402D are taxed as wages (see our guide on{' '}
+                    <strong>Notice Pay (PILON, Garden Leave, or PENP):</strong> Pay for your contractual notice period, whether worked on garden leave or paid as a lump sum. Contractual PILON and Post-Employment Notice Pay (PENP) under ITEPA 2003 s.402D are taxed as earnings (see our guide on{' '}
                     <Link href="/guides/pilon-tax-treatment-2026/" className="text-coral underline underline-offset-2 hover:text-ink">
                       PILON tax treatment
                     </Link>).

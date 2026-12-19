@@ -737,7 +737,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
               Under Section 403 ITEPA 2003, qualifying compensation up to £30,000 is tax-free. This includes redundancy and ex-gratia sums.
             </p>
             <p className="sc-body mb-4">
-              Notice pay and Post-Employment Notice Pay (PENP) are taxed as wages under Section 402D ITEPA 2003. Notice pay is subject to income tax and employee National Insurance.
+              Notice pay and Post-Employment Notice Pay (PENP) are taxed as earnings under Section 402D ITEPA 2003. Notice pay is subject to income tax and employee National Insurance.
             </p>
             <p className="sc-body mb-4">
               For payments over £30,000, your employer pays Class 1A employer NICs at 15.0%. Employees pay no employee National Insurance on amounts exceeding £30,000.

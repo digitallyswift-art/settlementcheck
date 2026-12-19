@@ -49,7 +49,7 @@ const FAQS = [
   },
   {
     q: 'Is injury to feelings compensation taxable in a settlement agreement?',
-    a: 'Under ITEPA 2003 s.406, compensation for injury to feelings related to discrimination occurring before termination is entirely tax-free with no £30,000 cap. If the injury to feelings relates directly to the dismissal itself, it falls under s.403 and counts towards the standard £30,000 exemption.',
+    a: 'Section 406 of ITEPA 2003 does not clearly extend to injury to feelings, so the tax treatment of compensation for discrimination before termination needs solicitor review. Injury to feelings that relates directly to the dismissal falls under s.403 and counts towards the £30,000 exemption.',
   },
   {
     q: 'Can my employer keep settlement discussions secret if discrimination occurred?',
@@ -183,7 +183,7 @@ export default function DiscriminationSettlementAgreementsGuide() {
                   'You do not need two years of continuous service. Protection applies from day one of your employment or recruitment.',
                   'Injury to feelings compensation follows the Ninth Addendum Vento bands, ranging from £1,300 to more than £62,900.',
                   'Section 111A protected conversation rules do not apply to discrimination. Employers cannot keep discriminatory discussions confidential.',
-                  'Pre-termination injury to feelings awards are 100% tax-free under ITEPA 2003 s.406, outside the standard £30,000 limit.',
+                  'Pre-termination injury to feelings awards need solicitor review, as ITEPA 2003 s.406 does not clearly extend to injury to feelings.',
                   'Employers standardly provide a capped contribution (typically £350 to £500+ plus VAT) towards independent legal advice upon completion.',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
@@ -345,7 +345,7 @@ export default function DiscriminationSettlementAgreementsGuide() {
                   <h3 className="text-sm font-semibold text-ink">Pre-Termination Injury to Feelings</h3>
                 </div>
                 <p className="sc-body mb-3">
-                  Under Section 406 of ITEPA 2003, compensation for injury to feelings related to discrimination occurring <em>before</em> and distinct from dismissal is 100% tax-free <sup>4</sup>.
+                  Section 406 of ITEPA 2003 does not clearly extend to injury to feelings, so compensation for discrimination occurring <em>before</em> and distinct from dismissal needs solicitor review <sup>4</sup>.
                 </p>
                 <p className="sc-body text-muted">
                   There is no £30,000 threshold. It is exempt from income tax and National Insurance contributions.
@@ -367,12 +367,12 @@ export default function DiscriminationSettlementAgreementsGuide() {
             </div>
 
             <div className="rounded-xl border border-rule bg-paper p-5 mb-6">
-              <h3 className="text-sm font-semibold text-ink mb-2">Notice Pay (PILON) Is Always Taxed as Wages</h3>
+              <h3 className="text-sm font-semibold text-ink mb-2">Notice Pay (PILON) Is Taxed as Earnings Where PENP Applies</h3>
               <p className="sc-body mb-2">
-                Under Section 402D of ITEPA 2003, Payment in Lieu of Notice (PILON) or garden leave is classified as Post-Employment Notice Pay (PENP) <sup>6</sup>.
+                Under ITEPA 2003 ss.402A to 402E, Payment in Lieu of Notice (PILON) can be classified as Post-Employment Notice Pay (PENP) <sup>6</sup>.
               </p>
               <p className="sc-body">
-                It is taxed as wages through PAYE and Class 1 National Insurance, and cannot be disguised as tax-free compensation. See our guide on <Link href="/guides/pilon-tax-treatment-2026/" className="underline hover:text-ink">PILON tax treatment</Link>.
+                Where PENP applies, it is taxed as earnings through PAYE and Class 1 National Insurance, and it cannot be treated as tax-free compensation. See our guide on <Link href="/guides/pilon-tax-treatment-2026/" className="underline hover:text-ink">PILON tax treatment</Link>.
               </p>
             </div>
 

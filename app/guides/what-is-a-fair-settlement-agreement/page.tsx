@@ -420,9 +420,9 @@ export default function WhatIsAFairSettlementAgreementGuide() {
                 </thead>
                 <tbody>
                   {[
-                    ['Statutory redundancy pay', 'Tax-free within £30,000 combined limit', 'ITEPA 2003 s.403'],
+                    ['Statutory redundancy pay', 'Exempt under s.309, outside the £30,000 limit', 'ITEPA 2003 s.309'],
                     ['Ex-gratia compensation', 'Tax-free within £30,000 combined limit', 'ITEPA 2003 s.403'],
-                    ['PILON & garden leave pay', 'Always taxed as wages (PAYE & NIC)', 'ITEPA 2003 s.402D'],
+                    ['PILON & garden leave pay', 'Taxed as earnings (PAYE & NIC)', 'ITEPA 2003 ss.402A to 402E'],
                     ['Accrued holiday pay', 'Taxed as wages (PAYE & NIC)', 'Standard employment income'],
                     ['Amount above £30,000 limit', 'Taxed as earnings at your marginal rate', 'ITEPA 2003 s.403'],
                   ].map(([type, treatment, source], i) => (
@@ -436,7 +436,7 @@ export default function WhatIsAFairSettlementAgreementGuide() {
               </table>
             </div>
             <p className="text-[14px] text-muted">
-              Payment in lieu of notice (PILON) and garden leave are always taxed as wages under ITEPA 2003 s.402D. They sit outside the £30,000 exemption.
+              Payment in lieu of notice (PILON) within the PENP rules is taxed as earnings under ITEPA 2003 ss.402A to 402E, and garden leave salary is ordinary earnings. Neither sits inside the £30,000 exemption.
             </p>
           </div>
         </section>

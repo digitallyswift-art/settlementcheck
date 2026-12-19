@@ -102,7 +102,7 @@ const faqSchema = {
       name: 'Are settlement agreement payments tax-free in the UK?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Under Section 403 of ITEPA 2003, genuine ex-gratia termination compensation and statutory redundancy payments up to £30,000 are exempt from income tax and National Insurance. Amounts over £30,000 are subject to income tax and employer Class 1A NIC (15.0% in 2026/27), while employee NIC remains 0%. Payment in lieu of notice (PILON / PENP under s.402D), accrued holiday pay, and separate consideration for restrictive covenants (s.225) are always taxable as normal earnings.',
+        text: 'Under Section 403 of ITEPA 2003, genuine ex-gratia termination compensation up to £30,000 is exempt from income tax and National Insurance. Statutory redundancy pay is exempt under s.309 and does not use that limit. Amounts over £30,000 are subject to income tax and employer Class 1A NIC (15.0% in 2026/27), while employee NIC remains 0%. Payment in lieu of notice within the PENP rules (ITEPA 2003 ss.402A to 402E), accrued holiday pay, and separate consideration for restrictive covenants (s.225) are taxed as earnings.',
       },
     },
   ],

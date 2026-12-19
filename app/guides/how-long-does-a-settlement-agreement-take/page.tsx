@@ -404,7 +404,7 @@ export default function SettlementAgreementTimelineGuide() {
                     Payout release and payroll schedule
                   </h3>
                   <p className="text-[14px] text-muted leading-relaxed">
-                    Your employer releases your settlement funds according to the payment clause (typically within 14 to 28 days of the EDT or signature). Compensation up to £30,000 is paid free of tax under Section 403 ITEPA 2003. Any payment in lieu of notice (PILON) is taxed as wages under post-employment notice pay rules.
+                    Your employer releases your settlement funds according to the payment clause (typically within 14 to 28 days of the EDT or signature). Compensation up to £30,000 is paid free of tax under Section 403 ITEPA 2003. Any payment in lieu of notice (PILON) is taxed as earnings under post-employment notice pay rules.
                   </p>
                 </div>
               </div>

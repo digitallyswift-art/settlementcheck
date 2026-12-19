@@ -253,7 +253,7 @@ export default function NhsSettlementAgreements() {
                 <div className="border border-rule rounded-lg p-5 bg-paper-2/40">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px] block mb-1">Tax-Free Exemption</span>
                   <span className="font-bold text-ink text-sm block mb-1">First £30,000 Tax-Free</span>
-                  <span className="text-muted text-[12px]">ITEPA 2003 s.403 (notice pay taxed as wages)</span>
+                  <span className="text-muted text-[12px]">ITEPA 2003 s.403 (notice pay taxed as earnings)</span>
                 </div>
               </div>
             </div>
@@ -316,7 +316,7 @@ export default function NhsSettlementAgreements() {
                 A <strong>Special Severance Payment (SSP)</strong> is any payment made to a departing public sector employee that exceeds their statutory or contractual entitlements. In the NHS, this includes ex-gratia sums and discretionary notice pay, all of which require HM Treasury approval.
               </div>
               <p className="guide-body">
-                These payments are scrutinised because they involve public funds. Common examples include ex-gratia sums and discretionary notice pay (<Link href="/guides/pilon-tax-treatment-2026/" className="underline hover:text-ink">PILON</Link>, which is taxed as wages under ITEPA 2003 s.402D). They also include voluntary exit payments exceeding standard Agenda for Change limits.
+                These payments are scrutinised because they involve public funds. Common examples include ex-gratia sums and discretionary notice pay (<Link href="/guides/pilon-tax-treatment-2026/" className="underline hover:text-ink">PILON</Link>, which is taxed as earnings under ITEPA 2003 s.402D). They also include voluntary exit payments exceeding standard Agenda for Change limits.
               </p>
 
               <div className="bg-[#FFF8F6] border border-coral/20 rounded-lg p-5 mt-2 flex items-start gap-3">
@@ -447,7 +447,7 @@ export default function NhsSettlementAgreements() {
                   {
                     step: '5',
                     title: 'Agreement execution and payout',
-                    desc: 'Once signed and approved, your exit payment is processed. The first £30,000 of qualifying compensation is exempt under ITEPA 2003 s.403, while notice pay and garden leave remain taxed as wages.',
+                    desc: 'Once signed and approved, your exit payment is processed. The first £30,000 of qualifying compensation is exempt under ITEPA 2003 s.403, while notice pay and garden leave remain taxed as earnings.',
                   },
                 ].map(({ step, title, desc }) => (
                   <div key={step} className="flex items-start gap-4 p-4 rounded-xl border border-rule bg-white">

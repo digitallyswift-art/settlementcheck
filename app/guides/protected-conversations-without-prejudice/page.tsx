@@ -537,7 +537,7 @@ export default function ProtectedConversationsGuide() {
               </div>
 
               <div className="rounded-xl border border-rule bg-card p-5">
-                <h3 className="font-serif text-[17px] font-[460] text-ink mb-1.5">Notice Pay and Garden Leave Are Taxed as Wages</h3>
+                <h3 className="font-serif text-[17px] font-[460] text-ink mb-1.5">Notice Pay and Garden Leave Are Taxed as earnings</h3>
                 <p className="sc-body">
                   Under{' '}
                   <a
@@ -548,7 +548,7 @@ export default function ProtectedConversationsGuide() {
                   >
                     Section 402D of ITEPA 2003
                   </a>
-                  , Post-Employment Notice Pay (PILON), holiday pay, and garden leave are taxed as wages. Your employer deducts Income Tax and Class 1 National Insurance from those sums.
+                  , Post-Employment Notice Pay (PILON), holiday pay, and garden leave are taxed as earnings. Your employer deducts Income Tax and Class 1 National Insurance from those sums.
                 </p>
               </div>
 

@@ -11,7 +11,7 @@ export interface VerdictResult {
   redundancy: number;           // statutory redundancy pay (ERA 1996 ss.162-163)
   basicAward: number;           // basic award for unfair dismissal (ERA 1996 ss.118-119)
   notice: number;               // kept for ResultsClient compat - same as pilon
-  pilon: number;                // payment in lieu of notice (ITEPA 2003 s.402D - always taxable)
+  pilon: number;                // payment in lieu of notice (ITEPA 2003 s.402D - taxable as earnings under the PENP rules)
   noticeWeeksUsed: number;
   noticeIsContractual: boolean;
   discriminationFlag: boolean;  // true for 'yes' or 'not_sure'

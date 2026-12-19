@@ -199,7 +199,7 @@ const STATUTORY_WP_CARDS = [
       { label: 'Tax-Free Exemption', value: `£${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')}` },
       { label: 'Employer Class 1A NIC', value: `${(STATUTORY_RATES_2026_27.employerClass1ANICRate * 100).toFixed(1)}% (>£30k)` },
       { label: 'Employee NIC (>£30k)', value: '0% (Exempt)' },
-      { label: 'PILON / PENP Tax', value: '100% Taxable' },
+      { label: 'PILON / PENP Tax', value: 'Taxed as earnings' },
     ],
     wpClause: `Under ITEPA 2003 s.403, genuinely ex-gratia termination compensation up to £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')} may be paid free of income tax and NIC, whereas Post-Employment Notice Pay (PENP) under s.402D must be separated and taxed as earnings. Termination payments above £30,000 attract Employer Class 1A NIC at ${(STATUTORY_RATES_2026_27.employerClass1ANICRate * 100).toFixed(1)}%, making employer pension contributions an efficient structuring option where agreed.`,
   },

@@ -213,7 +213,7 @@ export default function RedundancyVsSettlementGuide() {
                 <div className="flex flex-col gap-0.5 p-2.5 rounded bg-paper">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px]">Notice Pay (PILON)</span>
                   <span className="font-bold text-ink text-sm">Contractual or Statutory</span>
-                  <span className="text-muted text-[11px]">Taxed as wages under PENP rules</span>
+                  <span className="text-muted text-[11px]">Taxed as earnings under PENP rules</span>
                 </div>
                 <div className="flex flex-col gap-0.5 p-2.5 rounded bg-paper">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px]">Commercial Starting Range</span>
@@ -261,7 +261,7 @@ export default function RedundancyVsSettlementGuide() {
             <div className="space-y-4">
               <h2 className="guide-h2">2. How does a settlement offer compare to your statutory baseline?</h2>
               <p className="guide-body">
-                Where qualifying criteria are met under Section 135 ERA 1996 (and no forfeiture applies under Section 141 for unreasonably refusing suitable alternative employment), statutory redundancy is your calculated statutory baseline. Contractual notice, holiday pay, and any period on garden leave are taxed as wages.
+                Where qualifying criteria are met under Section 135 ERA 1996 (and no forfeiture applies under Section 141 for unreasonably refusing suitable alternative employment), statutory redundancy is your calculated statutory baseline. Contractual notice, holiday pay, and any period on garden leave are taxed as earnings.
               </p>
               <p className="guide-body">
                 Check your statutory figure first with our{' '}

@@ -199,7 +199,7 @@ export default function ConstructiveDismissalGuide() {
                   'You need six months of continuous service to pursue a standard constructive dismissal case where your employment in Great Britain ends on or after 1 January 2027 (two years for earlier terminations).',
                   'In Great Britain, where your employment ends on or after 1 January 2027, there is no cap on the compensatory award. For earlier terminations it is capped at the lower of £123,543 or 52 weeks of gross pay.',
                   'Whistleblowing and discrimination cases have no service requirements and offer uncapped compensation.',
-                  'Genuine ex-gratia compensation is tax-free up to £30,000, while notice pay and holiday pay are taxed as wages.',
+                  'Genuine ex-gratia compensation is tax-free up to £30,000, while notice pay and holiday pay are taxed as earnings.',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
                     <CheckIcon />
@@ -355,7 +355,7 @@ export default function ConstructiveDismissalGuide() {
             </p>
             <h3 className="text-sm font-semibold text-ink mt-6 mb-3">Pay in Lieu of Notice (PILON) and Garden Leave</h3>
             <p className="sc-body mb-4">
-              Notice pay, accrued holiday pay, and salary paid during garden leave are always taxed as wages <sup>4</sup>. Under Section 402D of ITEPA 2003, Post-Employment Notice Pay (PENP) is subject to income tax and National Insurance.
+              Contractual notice pay, accrued holiday pay, and salary paid during garden leave are taxed as earnings <sup>4</sup>. Under Section 402D of ITEPA 2003, Post-Employment Notice Pay (PENP) is subject to income tax and National Insurance.
             </p>
             <p className="sc-body mb-4">
               This applies even if your total settlement is under £30,000. Read more in our <Link href="/guides/pilon-tax-treatment-2026/" className="underline hover:text-ink">PILON tax guide</Link>.

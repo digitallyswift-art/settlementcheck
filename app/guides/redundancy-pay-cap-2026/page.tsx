@@ -54,7 +54,7 @@ const FAQS = [
   },
   {
     q: 'Is statutory redundancy pay taxable?',
-    a: 'Statutory redundancy pay is tax-free up to the £30,000 combined threshold under ITEPA 2003 s.403. If your total termination payment (redundancy plus other compensation, excluding PILON) exceeds £30,000, the excess is taxable.',
+    a: 'Statutory redundancy pay is exempt under ITEPA 2003 s.309 and does not count towards the £30,000 threshold under s.403. Other termination payments, excluding PILON, count towards that threshold, and any excess above £30,000 is taxable.',
   },
 ]
 
@@ -453,7 +453,7 @@ export default function RedundancyPayCapGuide() {
               The weekly pay cap applies only to the statutory redundancy formula. It does not limit what your employer can offer in a settlement agreement, and it does not affect notice pay or holiday pay.
             </p>
             <p className="sc-body mb-4">
-              A settlement agreement normally separates statutory redundancy pay, notice pay or <Link href="/guides/pilon-tax-treatment-2026/" className="underline hover:text-ink">PILON</Link> (taxed as wages under ITEPA 2003 s.402D <sup>6</sup>), and accrued holiday pay. The weekly cap touches only the first element.
+              A settlement agreement normally separates statutory redundancy pay, notice pay or <Link href="/guides/pilon-tax-treatment-2026/" className="underline hover:text-ink">PILON</Link> (taxed as earnings under ITEPA 2003 s.402D <sup>6</sup>), and accrued holiday pay. The weekly cap touches only the first element.
             </p>
             <p className="sc-body mb-4">
               Employers may also offer an ex-gratia payment above the statutory amount. Any genuine redundancy or ex-gratia sum is <Link href="/guides/tax-free-settlement-30000/" className="underline hover:text-ink">tax-free up to £30,000</Link> under ITEPA 2003 s.403 <sup>4</sup>.

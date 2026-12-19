@@ -158,7 +158,7 @@ export default function PressuredToSignGuide() {
                 <li className="flex items-start gap-3">
                   <CheckIcon />
                   <span className="text-[15px] text-ink leading-relaxed">
-                    Short deadlines make it harder to check notice pay, garden leave, non-compete clauses, and what is taxed as wages. Employers standardly contribute £350 to £500+ plus VAT toward independent legal advice upon completion, with excess or abortive work subject to solicitor engagement terms.
+                    Short deadlines make it harder to check notice pay, garden leave, non-compete clauses, and what is taxed as earnings. Employers standardly contribute £350 to £500+ plus VAT toward independent legal advice upon completion, with excess or abortive work subject to solicitor engagement terms.
                   </span>
                 </li>
               </ul>
@@ -269,7 +269,7 @@ export default function PressuredToSignGuide() {
                   <div className="absolute w-6 h-6 bg-ink rounded-full text-white text-[12px] font-bold flex items-center justify-center -left-[12px] top-0 border-[3px] border-card">3</div>
                   <h3 className="text-[17px] font-serif font-[460] text-ink mb-1">Check the offer against your statutory baseline</h3>
                   <p className="text-[15px] text-muted leading-relaxed">
-                    Check your notice pay, garden leave, non-compete clauses, and which sums are taxed as wages versus tax-free compensation. Compare the package using our{' '}
+                    Check your notice pay, garden leave, non-compete clauses, and which sums are taxed as earnings versus tax-free compensation. Compare the package using our{' '}
                     <Link href="/calculator/" className="text-coral underline underline-offset-2 hover:text-ink font-medium">
                       Check my offer now →
                     </Link>{' '}

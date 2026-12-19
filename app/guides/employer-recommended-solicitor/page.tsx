@@ -237,7 +237,7 @@ export default function EmployerRecommendedSolicitor() {
               <div className="space-y-4 mt-2">
                 <div className="border-l-2 border-coral pl-4 py-1">
                   <strong className="text-ink block text-[16px]">Honest assessment of the offer</strong>
-                  <span className="text-muted text-[15px]">An independent solicitor checks your offer against your calculated statutory baseline, garden leave terms, and whether notice pay is taxed as wages.</span>
+                  <span className="text-muted text-[15px]">An independent solicitor checks your offer against your calculated statutory baseline, garden leave terms, and whether notice pay is taxed as earnings.</span>
                 </div>
                 <div className="border-l-2 border-coral pl-4 py-1">
                   <strong className="text-ink block text-[16px]">Clear advice on negotiation risks</strong>

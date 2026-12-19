@@ -264,7 +264,7 @@ export default function ReviewClient() {
         id: 'tax',
         status: 'watch',
         title: 'Termination Payment Above £30,000 Tax-Free Cap',
-        detail: `Under ITEPA 2003 s.403, the first £30,000 of genuine ex-gratia compensation and statutory redundancy pay is exempt from income tax and National Insurance (subject to PENP rules). Amounts above £30,000 are subject to income tax at your marginal rate and employer Class 1A NIC (${(STATUTORY_RATES_2026_27.employerClass1ANICRate * 100).toFixed(1)}% in 2026/27), while employee NIC remains 0%. Discuss tax allocation and any employer pension contribution options with your solicitor.`,
+        detail: `Under ITEPA 2003 s.403, genuine ex-gratia compensation up to £30,000 is exempt from income tax and National Insurance (subject to PENP rules). Statutory redundancy pay is exempt under s.309 and does not use that limit. Amounts above £30,000 are subject to income tax at your marginal rate and employer Class 1A NIC (${(STATUTORY_RATES_2026_27.employerClass1ANICRate * 100).toFixed(1)}% in 2026/27), while employee NIC remains 0%. Discuss tax allocation and any employer pension contribution options with your solicitor.`,
         legislation: 'ITEPA 2003 s.403',
       })
     } else {

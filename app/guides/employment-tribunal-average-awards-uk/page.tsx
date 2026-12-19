@@ -47,7 +47,7 @@ const FAQS = [
   },
   {
     q: 'Why can a settlement agreement differ from a tribunal award?',
-    a: 'Tribunals only award proven financial loss after deducting earnings from a new job. In a settlement agreement, an employer pays an agreed ex-gratia sum to close off legal risk, management time, and public hearing costs. Notice pay and holiday pay remain taxed as wages, while up to £30,000 of genuine compensation is usually tax-free under ITEPA 2003 s.403.',
+    a: 'Tribunals only award proven financial loss after deducting earnings from a new job. In a settlement agreement, an employer pays an agreed ex-gratia sum to close off legal risk, management time, and public hearing costs. Notice pay and holiday pay remain taxed as earnings, while up to £30,000 of genuine compensation is usually tax-free under ITEPA 2003 s.403.',
   },
   {
     q: 'What is the maximum compensation an employment tribunal can award in 2026?',
@@ -416,7 +416,7 @@ export default function TribunalAverageAwardsGuide() {
                       <td className="p-3.5 sm:p-4 font-medium">Tax Treatment</td>
                       <td className="p-3.5 sm:p-4 text-muted">Earnings awards taxed as wages</td>
                       <td className="p-3.5 sm:p-4 font-semibold">
-                        First £30,000 tax-free (ITEPA 2003 s.403); notice &amp; holiday taxed as wages
+                        First £30,000 tax-free (ITEPA 2003 s.403); notice &amp; holiday taxed as earnings
                       </td>
                     </tr>
                     <tr className="hover:bg-paper/50">

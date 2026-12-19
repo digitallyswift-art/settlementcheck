@@ -508,7 +508,7 @@ export default function GrievanceSettlementGuide() {
                 Post-employment notice pay cannot be wrapped into the £30,000 exemption. Under ITEPA 2003 ss.402A to 402E, unworked contractual notice pay that falls within the PENP rules is taxed as earnings, with Income Tax and Class 1 NIC deducted.
               </p>
               <p className="sc-body mb-4">
-                Compensation paid solely for pre-termination discrimination injury to feelings (wholly unconnected with the exit) falls outside s.401 ITEPA 2003 and can be paid tax-free without using the £30,000 limit. Termination-related injury to feelings counts toward the £30,000 threshold, and s.406(2) provides that injured feelings are not &apos;injury&apos; for that exemption.
+                Compensation for pre-termination discrimination injury to feelings (wholly unconnected with the exit) may fall outside s.401 ITEPA 2003, but s.406 does not clearly exempt injury to feelings, so a solicitor should confirm its treatment. Termination-related injury to feelings counts toward the £30,000 threshold.
               </p>
             </div>
 

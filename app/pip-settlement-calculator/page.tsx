@@ -108,7 +108,7 @@ const pipSchema = {
           name: 'Is a PIP settlement payout tax-free?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Ex-gratia compensation for loss of office up to £30,000 is exempt from income tax and employee National Insurance under Section 403 of ITEPA 2003. Contractual notice pay (PILON) and accrued holiday pay are always taxed as ordinary employment earnings.',
+            text: 'Ex-gratia compensation for loss of office up to £30,000 is exempt from income tax and employee National Insurance under Section 403 of ITEPA 2003. Contractual notice pay within the PENP rules and accrued holiday pay are taxed as ordinary employment earnings.',
           },
         },
         {

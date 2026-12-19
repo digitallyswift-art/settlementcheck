@@ -625,8 +625,8 @@ export default function MaternityRedundancySettlementGuide() {
 
               <div className="border border-rule rounded-lg p-5 bg-paper-2/40">
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-info-tint text-info">100% Tax-Free</span>
-                  <h3 className="text-sm font-semibold text-ink">Injury to Feelings (s.406)</h3>
+                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-info-tint text-info">Tax treatment to be confirmed</span>
+                  <h3 className="text-sm font-semibold text-ink">Injury to Feelings</h3>
                 </div>
                 <p className="sc-body mb-2">
                   Section 406 of ITEPA 2003 does not clearly extend to injury to feelings, so the tax treatment of any injury to feelings sum needs solicitor review.
