@@ -458,7 +458,7 @@ export default function GrievanceSettlementGuide() {
                     <tr>
                       <td className="p-3 font-medium text-ink">Injury to Feelings (Vento)</td>
                       <td className="p-3">Ninth Addendum (£1,300 to £62,900+)</td>
-                      <td className="p-3">Outside s.401 if pre-termination and unconnected with exit; termination-related counts toward £30,000 limit (s.406(2) excludes non-psychiatric injury)</td>
+                      <td className="p-3">Outside s.401 if pre-termination and unconnected with exit; termination-related counts toward £30,000 limit (s.406(2) provides that injured feelings are not &apos;injury&apos;)</td>
                     </tr>
                   </tbody>
                 </table>
@@ -508,7 +508,7 @@ export default function GrievanceSettlementGuide() {
                 Post-employment notice pay cannot be wrapped into the £30,000 exemption. Under ITEPA 2003 ss.402A to 402E, unworked contractual notice pay that falls within the PENP rules is taxed as earnings, with Income Tax and Class 1 NIC deducted.
               </p>
               <p className="sc-body mb-4">
-                Compensation paid solely for pre-termination discrimination injury to feelings (wholly unconnected with the exit) falls outside s.401 ITEPA 2003 and can be paid tax-free without using the £30,000 limit. Termination-related injury to feelings counts toward the £30,000 threshold, and s.406(2) excludes non-psychiatric injury from the statutory disability exemption.
+                Compensation paid solely for pre-termination discrimination injury to feelings (wholly unconnected with the exit) falls outside s.401 ITEPA 2003 and can be paid tax-free without using the £30,000 limit. Termination-related injury to feelings counts toward the £30,000 threshold, and s.406(2) provides that injured feelings are not &apos;injury&apos; for that exemption.
               </p>
             </div>
 
