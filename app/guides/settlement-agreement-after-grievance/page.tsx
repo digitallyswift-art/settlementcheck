@@ -433,12 +433,12 @@ export default function GrievanceSettlementGuide() {
                     <tr>
                       <td className="p-3 font-medium text-ink">Contractual Notice Pay (PILON)</td>
                       <td className="p-3">Contract / ERA 1996 s.86 (can be lost in gross misconduct)</td>
-                      <td className="p-3">Taxed as earnings (ss.402A to 402E PENP)</td>
+                      <td className="p-3">Taxed as earnings where within the PENP rules (ss.402A to 402E)</td>
                     </tr>
                     <tr>
                       <td className="p-3 font-medium text-ink">Accrued Untaken Holiday</td>
                       <td className="p-3">Working Time Regulations 1998 reg.14</td>
-                      <td className="p-3">Taxed as wages</td>
+                      <td className="p-3">Taxed as earnings</td>
                     </tr>
                     <tr>
                       <td className="p-3 font-medium text-ink">Calculated Statutory Redundancy Baseline (Subject to Eligibility)</td>
@@ -448,7 +448,7 @@ export default function GrievanceSettlementGuide() {
                     <tr>
                       <td className="p-3 font-medium text-ink">Ex-Gratia Compensation</td>
                       <td className="p-3">Commercial negotiation (unfair dismissal uncapped where employment in Great Britain ends on or after 1 January 2027, otherwise capped at lower of £123,543 or 52 weeks&apos; pay; discrimination and whistleblowing uncapped)</td>
-                      <td className="p-3 text-ink font-semibold">Tax-free up to £30,000 (s.403)</td>
+                      <td className="p-3 text-ink font-semibold">Tax-free up to combined £30,000 limit (s.403)</td>
                     </tr>
                     <tr>
                       <td className="p-3 font-medium text-ink">ACAS Code 1 Adjustment</td>
@@ -505,7 +505,7 @@ export default function GrievanceSettlementGuide() {
                 Under Section 309 ITEPA 2003, statutory redundancy pay is exempt from income tax. Under Section 403, genuine non-contractual termination compensation is tax-free up to £30,000. Amounts over £30,000 attract Income Tax and Employer Class 1A NIC (15.0% in 2026/27), though they remain exempt from Employee Class 1 NIC.
               </p>
               <p className="sc-body mb-4">
-                Post-employment notice pay cannot be wrapped into the £30,000 exemption. Under ITEPA 2003 ss.402A to 402E, unworked contractual notice pay that falls within the PENP rules is taxed as earnings, with Income Tax and Class 1 NIC deducted, whether paid as PILON or served on garden leave.
+                Post-employment notice pay cannot be wrapped into the £30,000 exemption. Under ITEPA 2003 ss.402A to 402E, unworked contractual notice pay that falls within the PENP rules is taxed as earnings, with Income Tax and Class 1 NIC deducted.
               </p>
               <p className="sc-body mb-4">
                 Compensation paid solely for pre-termination discrimination injury to feelings (wholly unconnected with the exit) falls outside s.401 ITEPA 2003 and can be paid tax-free without using the £30,000 limit. Termination-related injury to feelings counts toward the £30,000 threshold, and s.406(2) excludes non-psychiatric injury from the statutory disability exemption.
