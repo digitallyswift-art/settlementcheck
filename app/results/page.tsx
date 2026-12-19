@@ -4,7 +4,7 @@ import ResultsClient from './ResultsClient'
 export const metadata: Metadata = {
   title: 'Your Settlement Agreement Estimate | SettlementCheck',
   description:
-    'Your personalised settlement agreement estimate and breakdown. Get matched with a vetted independent SRA employment solicitor. Free calculation, standard employer fee contribution applies upon completion.',
+    'Your free settlement agreement estimate and breakdown. Ask to be introduced to an SRA-regulated solicitor. Employer fee contributions are capped.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/results/',
   },

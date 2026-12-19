@@ -291,7 +291,7 @@ export default function SettlementAgreementTimelineGuide() {
                 <li className="flex items-start gap-3">
                   <CheckIcon />
                   <span className="text-[15px] text-ink leading-relaxed">
-                    <strong>Solicitor availability:</strong> Appointing an experienced employment solicitor ensures advice is completed within 24 to 48 hours.
+                    <strong>Solicitor availability:</strong> Timing depends on the solicitor's availability and how complex the terms are.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
@@ -759,7 +759,7 @@ export default function SettlementAgreementTimelineGuide() {
               </li>
             </ol>
             <div className="mt-8 pt-6 border-t border-rule text-xs text-muted leading-relaxed">
-              <strong>Disclaimer:</strong> SettlementCheck is an independent informational resource and solicitor matching platform. We are not a law firm and we do not provide legal advice. All solicitors on our panel are independently regulated by the Solicitors Regulation Authority (SRA). This guide provides factual legal and commercial information regarding UK settlement agreement timeframes and does not constitute formal legal counsel.
+              <strong>Disclaimer:</strong> SettlementCheck is an independent informational resource and solicitor matching platform. We are not a law firm and we do not provide legal advice. Solicitors we introduce are independently regulated by the Solicitors Regulation Authority (SRA). This guide provides factual legal and commercial information regarding UK settlement agreement timeframes and does not constitute formal legal counsel.
             </div>
           </div>
         </section>

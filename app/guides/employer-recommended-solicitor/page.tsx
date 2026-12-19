@@ -487,7 +487,7 @@ export default function EmployerRecommendedSolicitor() {
               </li>
             </ol>
             <div className="mt-8 pt-6 border-t border-rule text-xs text-muted leading-relaxed">
-              <strong>Disclaimer:</strong> SettlementCheck is an independent introduction service. We are not a law firm and we do not provide legal advice. All solicitors on our panel are independently SRA-regulated. This guide provides factual information regarding the choice of legal representative and does not constitute legal counsel.
+              <strong>Disclaimer:</strong> SettlementCheck is an independent introduction service. We are not a law firm and we do not provide legal advice. Solicitors we introduce are independently SRA-regulated. This guide provides factual information regarding the choice of legal representative and does not constitute legal counsel.
             </div>
           </div>
         </section>

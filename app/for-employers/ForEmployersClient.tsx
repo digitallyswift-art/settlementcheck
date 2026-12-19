@@ -143,7 +143,7 @@ ${companyName}`
     },
     {
       q: 'How does SettlementCheck streamline the Section 203 sign-off process for employers?',
-      a: 'Rather than coordinating with dozens of disparate law firms, SettlementCheck enables employers to dispatch standard Section 203 review instructions directly to our nationwide network of verified SRA-regulated employment solicitors. Employees receive independent advice within 48 hours, and employers benefit from fixed-fee billing and unified compliance tracking.',
+      a: 'Rather than coordinating with dozens of disparate law firms, SettlementCheck enables employers to dispatch standard Section 203 review instructions to independent SRA-regulated employment solicitors, checked on the SRA register. Timing depends on solicitor availability in your area, and employers benefit from fixed-fee billing and unified compliance tracking.',
     },
   ]
 
@@ -171,7 +171,7 @@ ${companyName}`
               </h1>
 
               <p className="text-base md:text-lg text-muted leading-relaxed mb-8">
-                Model collective redundancy settlement budgets, generate statutory Section 111A protected conversation packs, and dispatch employee independent legal advice to our vetted SRA solicitor panel with rapid 48-hour panel turnaround standards.
+                Model collective redundancy settlement budgets, generate statutory Section 111A protected conversation packs, and dispatch employee independent legal advice to independent SRA-regulated employment solicitors.
               </p>
 
               {/* Navigation Tabs */}
@@ -704,7 +704,7 @@ ${companyName}`}
                         </div>
                         <div className="p-3.5 bg-paper rounded-xl border border-rule">
                           <strong className="block text-ink mb-1">Target 48-Hour SLA</strong>
-                          <span className="text-muted">Specialist employment solicitors assigned and consultation scheduled within 48 hours.</span>
+                          <span className="text-muted">Independent SRA-regulated employment solicitors introduced, subject to availability in your area.</span>
                         </div>
                         <div className="p-3.5 bg-paper rounded-xl border border-rule">
                           <strong className="block text-ink mb-1">Single Consolidated Invoicing</strong>

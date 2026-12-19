@@ -39,7 +39,7 @@ function getVerdictFraming(
       heading: 'Speak with an independent employment solicitor',
       subtext: 'Connect privately with 1 SRA-regulated employment solicitor. No call centres.',
       benefit1: 'Check your £30,000 tax split, notice pay, and restrictive covenants',
-      ctaLabel: 'Connect with a specialist solicitor →',
+      ctaLabel: 'Request a solicitor review →',
     }
   }
   if (offerNum <= 0) {
@@ -47,7 +47,7 @@ function getVerdictFraming(
       heading: 'Expecting an offer? Protect your position first',
       subtext: 'Know what to look for with 1 SRA-regulated solicitor before terms hit your inbox.',
       benefit1: 'Understand your statutory baseline and tax split before HR tables a figure',
-      ctaLabel: 'Connect with a specialist solicitor →',
+      ctaLabel: 'Request a solicitor review →',
     }
   }
   if (verdict === 'BELOW_MINIMUM') {
@@ -59,9 +59,7 @@ function getVerdictFraming(
         : 'Why is your offer below your calculated statutory baseline?',
       subtext: 'Have 1 independent SRA-regulated employment solicitor review your notice pay and baseline.',
       benefit1: 'Spot missing notice pay, holiday pay, or redundancy shortfalls before replying to HR',
-      ctaLabel: formattedShortfall
-        ? `Review my ${formattedShortfall} shortfall with a solicitor →`
-        : 'Review my shortfall with a solicitor →',
+      ctaLabel: 'Request a solicitor review →',
     }
   }
   if (verdict === 'BELOW_TYPICAL') {
@@ -69,14 +67,14 @@ function getVerdictFraming(
       heading: 'Below typical UK payouts. Worth a solicitor review?',
       subtext: 'First offers are often a starting point. Speak privately with 1 SRA-regulated solicitor.',
       benefit1: 'Check if tax on notice pay (PILON) or missing clauses are reducing your payout',
-      ctaLabel: 'Connect with a specialist solicitor →',
+      ctaLabel: 'Request a solicitor review →',
     }
   }
   return {
-    heading: 'Strong numbers. Could the fine print still cost you?',
-    subtext: "A settlement isn't binding until signed off by an independent solicitor (s.203 ERA 1996).",
-    benefit1: 'Catch non-compete clauses or tax traps on your £30,000 exemption before signing',
-    ctaLabel: 'Arrange my s.203 solicitor sign-off →',
+    heading: 'Your figures look in range. A solicitor can check the terms.',
+    subtext: "A settlement agreement only stops most tribunal claims if you get independent advice first (s.203(3) ERA 1996).",
+    benefit1: 'A solicitor reviews restrictions such as non-compete clauses, and how the £30,000 tax-free amount is applied',
+    ctaLabel: 'Request a solicitor review →',
   }
 }
 
@@ -524,7 +522,7 @@ export default function InlineSolicitorIntakeCard({
       attachedSummaryParts.push(`£${Math.round(resultSummary.estimatedNet).toLocaleString('en-GB')} est. net`)
     }
   } else if (resultSummary && resultSummary.minimum > 0) {
-    attachedSummaryParts.push(`£${Math.round(resultSummary.minimum).toLocaleString('en-GB')} legal minimum`)
+    attachedSummaryParts.push(`£${Math.round(resultSummary.minimum).toLocaleString('en-GB')} statutory baseline`)
   }
   if (disputeReasonLabel) {
     attachedSummaryParts.push(disputeReasonLabel)
@@ -553,24 +551,14 @@ export default function InlineSolicitorIntakeCard({
                   Request received, {name}.
                 </h3>
                 <p className="text-[15.5px] text-[#5B6577] leading-[1.6] m-0">
-                  {phone.trim() ? (
-                    <>
-                      Your summary has been passed to <strong>one</strong> SRA-regulated employment solicitor. Expect a confidential call on{' '}
-                      <strong className="text-[#0B1F3A]">{phone.trim()}</strong>
-                      {contactTime ? (
-                        <>
-                          {' '}during your preferred <strong>{contactTime.toLowerCase()}</strong> window.
-                        </>
-                      ) : (
-                        '.'
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      Your summary has been passed to <strong>one</strong> SRA-regulated employment solicitor. They will review your figures and contact you confidentially at{' '}
-                      <strong className="text-[#0B1F3A]">{email}</strong>.
-                    </>
-                  )}
+                  We&apos;ll pass your figures to <strong>one</strong> SRA-regulated employment solicitor who covers your area. We&apos;ll email you at{' '}
+                  <strong className="text-[#0B1F3A]">{email}</strong> within <strong className="text-[#0B1F3A]">5 working days</strong>, either with your solicitor&apos;s details or to let you know if we couldn&apos;t find one in your area.
+                </p>
+                <p className="text-[14.5px] text-[#5B6577] leading-[1.6] m-0">
+                  If your employer has given you a deadline, reply to our email with the date so we can prioritise your request. You are free to contact any solicitor yourself in the meantime.
+                </p>
+                <p className="text-[13px] text-[#5B6577] leading-[1.55] m-0">
+                  Solicitor firms may pay SettlementCheck a fee for introductions. The solicitor will tell you about this arrangement.
                 </p>
               </div>
             </div>
@@ -701,7 +689,7 @@ export default function InlineSolicitorIntakeCard({
                   type="submit"
                   className="w-full min-h-[48px] py-3 px-5 rounded-xl text-white font-bold text-[16px] flex items-center justify-center gap-2 transition-[background-color,transform] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0 bg-[#C24D29] hover:bg-[#A83E1E] shadow-[0_4px_16px_rgba(194,77,41,0.28)]"
                 >
-                  <span>Check solicitor availability →</span>
+                  <span>Request a solicitor review →</span>
                 </button>
               </>
             ) : step === 2 ? (

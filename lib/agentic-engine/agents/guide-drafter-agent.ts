@@ -136,7 +136,7 @@ function buildDeterministicFallbackDraft(brief: GuideResearchBrief): GuideDraftD
             statutoryAnchor: 'Employment Rights Act 1996 s.203(3)',
             keyPoints: [
               'A settlement agreement is only binding once certified by an independent relevant adviser.',
-              'ACAS guidance recommends at least 10 calendar days to consider a written offer.',
+              'The Acas Code of Practice on settlement agreements says that, as a general rule, at least 10 calendar days should be allowed to consider the written terms and get advice, unless both sides agree otherwise. It is guidance, not a legal right, and employers can set deadlines or withdraw an offer before it is accepted.',
               'Ordinary negotiations do not pause the tribunal time limit (6 months less 1 day since 1 October 2026).',
             ],
           },
@@ -168,7 +168,7 @@ function buildDeterministicFallbackDraft(brief: GuideResearchBrief): GuideDraftD
     },
     {
       q: 'Do I have to accept the first settlement agreement offer?',
-      a: 'No. A settlement agreement is a voluntary contract under Section 203 ERA 1996. ACAS guidance recommends a minimum 10 calendar day consideration period so you can review the terms with an independent solicitor and negotiate where appropriate.',
+      a: 'No. A settlement agreement is a voluntary contract under Section 203 ERA 1996. The Acas Code of Practice on settlement agreements says that, as a general rule, at least 10 calendar days should be allowed to consider the written terms and get advice, unless both sides agree otherwise. It is guidance, not a legal right, and employers can set deadlines or withdraw an offer before it is accepted.',
     },
     {
       q: 'Who pays my solicitor fees for reviewing a settlement agreement?',

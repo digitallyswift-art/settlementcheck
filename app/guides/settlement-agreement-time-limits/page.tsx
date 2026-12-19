@@ -945,7 +945,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
                 Need an independent solicitor to review your agreement?
               </h3>
               <p className="text-[14px] text-muted max-w-md mx-auto mb-4 leading-relaxed">
-                Connect with an SRA-regulated employment solicitor from our panel. Employers standardly provide a capped legal fee contribution upon completion.
+                Request an introduction to an SRA-regulated employment solicitor who covers your area. Employers standardly provide a capped legal fee contribution upon completion.
               </p>
               <div className="mb-4">
                 <Link

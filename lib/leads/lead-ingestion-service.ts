@@ -772,13 +772,22 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
   const safeCalcUrl = escapeHtml(calculationUrl)
   const safeHeaderLogoUrl = escapeHtml(headerLogoUrl)
 
-  const preheaderText = phoneProvided
-    ? `An independent SRA-regulated solicitor will call you within 24 hours (${safeContactTime.toLowerCase()}). Your employer is never notified.`
-    : 'An independent SRA-regulated solicitor will reply by private email within 24 hours. Your employer is never notified.'
+  // Promise only what SettlementCheck controls: an update within 5 working days, either way.
+  // Solicitor response times are not promised (leads are matched to a firm after verification).
+  const preheaderText =
+    "We'll email you within 5 working days, either with your solicitor's details or to let you know if we couldn't find one in your area. Your employer is never notified."
 
-  const contactSentence = phoneProvided
-    ? `we have received your request and are connecting you with an independent SRA-regulated employment solicitor. Expect a phone call within 24 hours (${safeContactTime.toLowerCase()}).`
-    : 'we have received your request and are connecting you with an independent SRA-regulated employment solicitor. Expect a private email reply within 24 hours.'
+  const contactSentence =
+    'We have received your request. We will pass your figures to one SRA-regulated employment solicitor who covers your area, and email you within 5 working days, either with your solicitor\'s details or to let you know if we could not find one in your area.' +
+    (phoneProvided
+      ? ` Once a solicitor accepts, we ask them to contact you by phone (your preferred time: ${safeContactTime.toLowerCase()}).`
+      : ' Once a solicitor accepts, we ask them to contact you by private email.')
+
+  const deadlineSentence =
+    'If your employer has given you a deadline, reply to this email with the date so we can prioritise your request. You are free to contact any solicitor yourself in the meantime.'
+
+  const feeDisclosure =
+    'Solicitor firms may pay SettlementCheck a fee for introductions. The solicitor will tell you about this arrangement.'
 
   const guidesTextBlock = recommendedGuides
     .map((g) => {
@@ -828,10 +837,13 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
   const text = [
     `Hi ${firstName},`,
     '',
-    `Your solicitor introduction is confirmed: ${contactSentence}`,
+    contactSentence,
+    '',
+    deadlineSentence,
     '',
     'What to expect next:',
-    '- One independent solicitor: Only 1 SRA-regulated employment solicitor receives your details (never a call centre, and never shared with your employer).',
+    '- One firm only: Only one firm receives your name and contact details (never a call centre, and never your employer). To find it, we may describe your situation in general terms (no name, employer or contact details) to a few firms.',
+    `- ${feeDisclosure}`,
     '- What to have handy: Your draft settlement agreement or offer email, plus your notice period or recent payslip if available.',
     '- Before replying to HR: Hold off on sending a counter-proposal until your solicitor reviews your terms so your without-prejudice position stays protected.',
     '',
@@ -847,7 +859,7 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
     'SettlementCheck is an introduction service, not a law firm. We connect you with SRA-regulated solicitors. We do not provide legal advice.',
   ].join('\n')
 
-  const subject = 'Your solicitor introduction is confirmed - SettlementCheck'
+  const subject = 'We have received your request - SettlementCheck'
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -888,8 +900,9 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
           <!-- Main Body -->
           <tr>
             <td style="padding-top: 32px;">
-              <h1 style="font-family: ${EMAIL_SERIF}; font-size: 26px; font-weight: 700; color: #0B1F3A; margin: 0 0 16px; letter-spacing: -0.02em; line-height: 1.25;">Your solicitor introduction is confirmed</h1>
-              <p style="color: #1A2F4E; font-size: 16px; line-height: 1.6; margin: 0 0 24px;">Hi ${safeFirstName}, ${escapeHtml(contactSentence)}</p>
+              <h1 style="font-family: ${EMAIL_SERIF}; font-size: 26px; font-weight: 700; color: #0B1F3A; margin: 0 0 16px; letter-spacing: -0.02em; line-height: 1.25;">We have received your request</h1>
+              <p style="color: #1A2F4E; font-size: 16px; line-height: 1.6; margin: 0 0 12px;">Hi ${safeFirstName}. ${escapeHtml(contactSentence)}</p>
+              <p style="color: #1A2F4E; font-size: 15px; line-height: 1.6; margin: 0 0 24px;">${escapeHtml(deadlineSentence)}</p>
 
               <!-- Scannable Contact Summary -->
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #F7F4EE; border: 1px solid #E2DCCE; border-radius: 10px; margin-bottom: 24px;">
@@ -897,8 +910,8 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
                   <td style="padding: 16px 20px;">
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size: 14px; line-height: 1.5;">
                       <tr>
-                        <td style="padding: 4px 0; color: #5B6577; width: 48%;">Expected contact</td>
-                        <td style="padding: 4px 0; color: #0B1F3A; font-weight: 600; text-align: right;">${phoneProvided ? 'Phone call within 24 hours' : 'Private email reply within 24 hours'}</td>
+                        <td style="padding: 4px 0; color: #5B6577; width: 48%;">Update from us</td>
+                        <td style="padding: 4px 0; color: #0B1F3A; font-weight: 600; text-align: right;">Within 5 working days</td>
                       </tr>
                       ${phoneProvided ? `<tr>
                         <td style="padding: 8px 0 4px; color: #5B6577; border-top: 1px solid #E2DCCE;">Preferred call time</td>
@@ -917,7 +930,8 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
               <div style="border-left: 3px solid #D9603B; padding: 4px 0 4px 16px; margin-bottom: 28px;">
                 <p style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #5B6577; margin: 0 0 8px;">What to expect next</p>
                 <ul style="margin: 0; padding-left: 18px; color: #1A2F4E; font-size: 14px; line-height: 1.6;">
-                  <li style="margin-bottom: 6px;"><strong>One independent solicitor:</strong> Only 1 SRA-regulated specialist receives your details (no call centres).</li>
+                  <li style="margin-bottom: 6px;"><strong>One firm only:</strong> Only one firm receives your name and contact details (no call centres). To find it, we may describe your situation in general terms, without your name, employer or contact details, to a few firms.</li>
+                  <li style="margin-bottom: 6px;">${escapeHtml(feeDisclosure)}</li>
                   <li style="margin-bottom: 6px;"><strong>What to have handy:</strong> Your draft settlement agreement or offer email, plus your notice period if available.</li>
                   <li><strong>Before replying to HR:</strong> Hold off on sending a counter-proposal until your solicitor reviews your terms.</li>
                 </ul>

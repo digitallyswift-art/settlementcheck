@@ -255,9 +255,10 @@ const emailChecks: Array<[string, boolean]> = [
   ['Client Contact appears before Employer & Conflict Check', clientIdx !== -1 && employerIdx !== -1 && clientIdx < employerIdx],
   ['Zero artificial "Client" surname in solicitor dossier', !dossierWithEmployer.text.includes('Sarah Client')],
   ['Zero raw QUALIFIED_2_PLUS_YEARS enum in solicitor dossier', !dossierWithEmployer.html.includes('QUALIFIED_2_PLUS_YEARS')],
-  ['Email-only confirmation does not promise a phone call', !empEmailOnly.html.includes('Phone call within 24 hours') && !empEmailOnly.text.includes('Expect a phone call')],
-  ['Email-only confirmation promises private email reply', empEmailOnly.html.includes('Private email reply within 24 hours')],
-  ['Phone confirmation promises phone call with preferred time', empPhone.html.includes('Phone call within 24 hours') && empPhone.html.includes('Afternoon')],
+  ['Email-only confirmation does not promise a phone call', !/by phone/.test(empEmailOnly.text) && !empEmailOnly.html.includes('Preferred call time')],
+  ['Confirmations promise only a 5-working-day update, never a 24-hour solicitor response', [empEmailOnly, empPhone].every(e => e.text.includes('within 5 working days') && e.html.includes('Within 5 working days') && !/24 hours/.test(e.text + e.html))],
+  ['Confirmations ask for the employer deadline', [empEmailOnly, empPhone].every(e => e.text.includes('reply to this email with the date'))],
+  ['Phone confirmation mentions phone contact with preferred time', empPhone.text.includes('contact you by phone') && empPhone.html.includes('Afternoon')],
   ['Zero "matching" wording in employee confirmation emails', !/matching/i.test(empEmailOnly.text) && !/matching/i.test(empPhone.text)],
   ['Zero em dashes in solicitor & employee emails', !/—|&mdash;/.test(dossierWithEmployer.html + dossierWithEmployer.text + empEmailOnly.html + empEmailOnly.text + empPhone.html + empPhone.text)],
 ]
