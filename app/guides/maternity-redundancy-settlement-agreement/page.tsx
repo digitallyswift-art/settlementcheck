@@ -472,7 +472,7 @@ export default function MaternityRedundancySettlementGuide() {
                   Calculated based on your age, length of service, and weekly pay up to the 2026 statutory cap of £751 per week (SI 2026/310). This amount forms the calculated statutory baseline (subject to eligibility under Section 141 ERA 1996).
                 </p>
                 <p className="sc-body text-muted">
-                  Under Section 403 of ITEPA 2003, statutory redundancy pay is 100% tax-free.
+                  Under Section 309 of ITEPA 2003, statutory redundancy pay is exempt from income tax.
                 </p>
               </div>
 
@@ -495,7 +495,7 @@ export default function MaternityRedundancySettlementGuide() {
                   <span className="text-xs font-mono font-bold text-coral-ink">Contractual Notice</span>
                 </div>
                 <p className="sc-body mb-2">
-                  Payment in Lieu of Notice (PILON) or garden leave is based on your full normal contractual salary, not reduced maternity pay. Under Section 402D of ITEPA 2003, notice pay is taxed as wages through PAYE as Post-Employment Notice Pay.
+                  Payment in Lieu of Notice (PILON) or garden leave is based on your full normal contractual salary, not reduced maternity pay. Under ITEPA 2003 s.402D, post-employment notice pay is calculated from basic pay for the notice period and treated as earnings under s.402B, so it is taxed through PAYE.
                 </p>
                 <p className="sc-body text-muted">
                   Accrued, untaken annual leave is also paid in full and taxed as wages.
@@ -616,7 +616,7 @@ export default function MaternityRedundancySettlementGuide() {
                   <h3 className="text-sm font-semibold text-ink">£30,000 Exemption (s.403)</h3>
                 </div>
                 <p className="sc-body mb-2">
-                  Under Section 403 of ITEPA 2003, genuine compensation for loss of employment and statutory redundancy pay are tax-free up to £30,000.
+                  Under Section 403 of ITEPA 2003, genuine compensation for loss of employment is tax-free up to £30,000. Statutory redundancy pay is exempt under Section 309 and does not count towards that limit.
                 </p>
                 <p className="sc-body text-muted">
                   Any ex-gratia compensation exceeding £30,000 is subject to income tax at your marginal rate.
