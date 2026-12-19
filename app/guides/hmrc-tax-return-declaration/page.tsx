@@ -160,7 +160,7 @@ export default function HmrctaxReturnDeclarationGuide() {
               Updated for 2026/27 UK tax year · Checked against ITEPA 2003 &amp; HMRC EIM13750
             </p>
             <p className="sc-lead leading-relaxed">
-              Received a settlement agreement over £30,000, or already file a Self Assessment tax return? Termination awards are reported separately from notice pay taxed as wages. Check your tax split in 60 seconds with no email required, see which SA102 boxes apply, and review indemnity terms with an independent solicitor.
+              Received a settlement agreement over £30,000, or already file a Self Assessment tax return? Termination awards are reported separately from post-employment notice pay (PENP), which is taxed as earnings. Check your tax split in 60 seconds with no email required, see which SA102 boxes apply, and review indemnity terms with an independent solicitor.
             </p>
           </div>
         </section>
@@ -171,7 +171,7 @@ export default function HmrctaxReturnDeclarationGuide() {
             <EmbeddedCalculatorCard
               badge="April 2026 Statutory Check"
               title="How much of your settlement is tax-free versus taxable?"
-              subtitle="Split your package into SA102 Box 5 (£30,000 exempt), Box 9 (taxable excess), and notice pay taxed as wages."
+              subtitle="Split your package into SA102 Box 5 (£30,000 exempt), Box 9 (taxable excess), and post-employment notice pay (PENP) taxed as earnings."
               disputeType="tax_split"
               statutoryPills={[
                 { label: 'Exemption Limit', value: '£30,000 Shield', statute: 'ITEPA 2003 s.403' },
@@ -394,7 +394,7 @@ export default function HmrctaxReturnDeclarationGuide() {
                   {
                     href: '/guides/tax-free-settlement-30000/',
                     title: 'The £30,000 Tax-Free Settlement Rule',
-                    description: 'Learn how redundancy pay, PILON, and ex-gratia sums are taxed under ITEPA 2003 s.403.',
+                    description: 'Learn how redundancy pay, PILON, and ex-gratia sums are taxed under ITEPA 2003 ss.309, 402A to 402E and 403.',
                     tag: 'Tax Guide',
                   },
                   {
