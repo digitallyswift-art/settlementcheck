@@ -30,6 +30,7 @@ $$\text{File: } \texttt{docs/audit/phase-0<id>-<title>.md} \quad \longleftrighta
 | **09** | **Qualitative Forum Demand & Anxiety Matrix** | [`phase-09-forum-demand-matrix.md`](file:///c:/settlementcheck/docs/audit/phase-09-forum-demand-matrix.md) | [`data/audit/forum-demand.json`](file:///c:/settlementcheck/data/audit/forum-demand.json) | `forum-demand-researcher` | **Complete** |
 | **10A** | **Prioritised Remediation Backlog (HITL Dashboard)** | [`phase-10a-prioritised-remediation-backlog.md`](file:///c:/settlementcheck/docs/audit/phase-10a-prioritised-remediation-backlog.md) | [`data/audit/remediation-backlog.json`](file:///c:/settlementcheck/data/audit/remediation-backlog.json) | Master Orchestrator | **Complete** |
 | **10B** | **Final Executive Summary & Business MOAT Review** | [`phase-10b-executive-summary.md`](file:///c:/settlementcheck/docs/audit/phase-10b-executive-summary.md) | Executive Summary Deck | Master Orchestrator | **Complete** |
+| **11** | **Design & Conversion Journey Audit** | [`phase-11-design-conversion-audit.md`](file:///c:/settlementcheck/docs/audit/phase-11-design-conversion-audit.md) | Design & Funnel Audit | frontend-design | **Complete** |
 
 ---
 
