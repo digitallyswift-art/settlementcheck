@@ -384,7 +384,7 @@ export default function UnfairDismissalSettlementAgreementGuide() {
               Under Section 403 of the Income Tax (Earnings and Pensions) Act 2003 (ITEPA), the first £30,000 of genuine termination compensation is free of income tax and employee National Insurance.
             </p>
             <p className="sc-body mb-4">
-              Notice pay, garden leave salary, and Pay in Lieu of Notice (PILON) are taxed as earnings under Section 402D of ITEPA 2003. Even without a PILON clause, the Post-Employment Notice Pay (PENP) formula taxes unworked notice as regular earnings.
+              Notice pay and PILON within the PENP rules are taxed as earnings under Section 402D of ITEPA 2003, and garden leave salary is ordinary earnings. Even without a PILON clause, the Post-Employment Notice Pay (PENP) formula taxes unworked notice as regular earnings.
             </p>
             <div className="rounded-xl border border-rule bg-paper p-4 flex gap-3 my-6">
               <InfoIcon />

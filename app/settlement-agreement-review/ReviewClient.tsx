@@ -273,7 +273,7 @@ export default function ReviewClient() {
         status: 'info',
         title: '£30,000 Tax-Free Cap (ITEPA 2003 s.403)',
         detail:
-          'Genuine termination compensation and statutory redundancy pay up to the £30,000 statutory cap are exempt from income tax and National Insurance, provided contractual earnings, accrued holiday pay, PENP (s.402D), and any separate restrictive covenant payments (s.225) are taxed separately.',
+          'Genuine termination compensation up to the £30,000 statutory cap is exempt from income tax and National Insurance. Statutory redundancy pay is exempt under s.309 and does not use that cap. Contractual earnings, accrued holiday pay, PENP (ss.402A to 402E), and any separate restrictive covenant payments (s.225) are taxed separately.',
         legislation: 'ITEPA 2003 s.403',
       })
     }

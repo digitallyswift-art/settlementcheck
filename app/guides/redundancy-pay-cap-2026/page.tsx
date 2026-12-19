@@ -54,7 +54,7 @@ const FAQS = [
   },
   {
     q: 'Is statutory redundancy pay taxable?',
-    a: 'Statutory redundancy pay is exempt under ITEPA 2003 s.309 and does not count towards the £30,000 threshold under s.403. Other termination payments, excluding PILON, count towards that threshold, and any excess above £30,000 is taxable.',
+    a: 'Statutory redundancy pay is exempt under ITEPA 2003 s.309 and does not count towards the £30,000 threshold under s.403. Other termination payments count towards that threshold, except PILON within the PENP rules, and any excess above £30,000 is taxable.',
   },
 ]
 

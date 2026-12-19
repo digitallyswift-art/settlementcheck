@@ -58,7 +58,7 @@ const FAQS = [
   },
   {
     q: 'How are whistleblowing settlement payments taxed in 2026?',
-    a: 'Under Section 403 of ITEPA 2003, the first £30,000 of genuine ex-gratia compensation for loss of employment is tax-free. Pre-dismissal injury to feelings under Section 47B needs solicitor review, as Section 406 does not clearly extend to injury to feelings. Notice pay, garden leave, and PILON are taxed as earnings under Section 402D.',
+    a: 'Under Section 403 of ITEPA 2003, the first £30,000 of genuine ex-gratia compensation for loss of employment is tax-free. Pre-dismissal injury to feelings under Section 47B needs solicitor review, because Section 406(2) of ITEPA 2003 excludes injured feelings from the injury exemption. Notice pay, garden leave, and PILON are taxed as earnings under Section 402D.',
   },
   {
     q: 'Does my employer pay for my independent legal advice?',
@@ -613,13 +613,13 @@ export default function WhistleblowingSettlementAgreementsGuide() {
               <li className="flex items-start gap-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-coral flex-shrink-0 mt-2"></span>
                 <span>
-                  <strong>Notice Pay &amp; Garden Leave (£16,250):</strong> Taxed as earnings under Post-Employment Notice Pay (PENP) rules (Section 402D ITEPA 2003), with income tax and National Insurance deducted.
+                  <strong>Notice Pay &amp; Garden Leave (£16,250):</strong> Post-employment notice pay (PENP) is taxed as earnings under ITEPA 2003 ss.402B to 402D, and garden leave salary is ordinary earnings, with income tax and National Insurance deducted.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-coral flex-shrink-0 mt-2"></span>
                 <span>
-                  <strong>Pre-Dismissal Injury to Feelings (£18,000):</strong> Section 406 ITEPA 2003 does not clearly extend to injury to feelings, so the tax treatment of compensation allocated to pre-termination detriment needs solicitor review.
+                  <strong>Pre-Dismissal Injury to Feelings (£18,000):</strong> Section 406(2) ITEPA 2003 excludes injured feelings from the injury exemption, so the tax treatment of compensation allocated to pre-termination detriment needs solicitor review.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">

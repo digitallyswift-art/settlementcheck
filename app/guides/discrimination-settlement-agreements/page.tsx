@@ -49,7 +49,7 @@ const FAQS = [
   },
   {
     q: 'Is injury to feelings compensation taxable in a settlement agreement?',
-    a: 'Section 406 of ITEPA 2003 does not clearly extend to injury to feelings, so the tax treatment of compensation for discrimination before termination needs solicitor review. Injury to feelings that relates directly to the dismissal falls under s.403 and counts towards the £30,000 exemption.',
+    a: 'Section 406(2) of ITEPA 2003 provides that injury does not include injured feelings, so the s.406 exemption does not cover injury to feelings. Whether pre-termination injury to feelings is taxable depends on whether it is connected with the termination (s.401), so a solicitor should review it. Injury to feelings that relates directly to the dismissal falls under s.403 and counts towards the £30,000 exemption.',
   },
   {
     q: 'Can my employer keep settlement discussions secret if discrimination occurred?',
@@ -183,7 +183,7 @@ export default function DiscriminationSettlementAgreementsGuide() {
                   'You do not need two years of continuous service. Protection applies from day one of your employment or recruitment.',
                   'Injury to feelings compensation follows the Ninth Addendum Vento bands, ranging from £1,300 to more than £62,900.',
                   'Section 111A protected conversation rules do not apply to discrimination. Employers cannot keep discriminatory discussions confidential.',
-                  'Pre-termination injury to feelings awards need solicitor review, as ITEPA 2003 s.406 does not clearly extend to injury to feelings.',
+                  'Pre-termination injury to feelings awards need solicitor review, as ITEPA 2003 s.406(2) excludes injured feelings from the injury exemption.',
                   'Employers standardly provide a capped contribution (typically £350 to £500+ plus VAT) towards independent legal advice upon completion.',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
@@ -345,7 +345,7 @@ export default function DiscriminationSettlementAgreementsGuide() {
                   <h3 className="text-sm font-semibold text-ink">Pre-Termination Injury to Feelings</h3>
                 </div>
                 <p className="sc-body mb-3">
-                  Section 406 of ITEPA 2003 does not clearly extend to injury to feelings, so compensation for discrimination occurring <em>before</em> and distinct from dismissal needs solicitor review <sup>4</sup>.
+                  Section 406(2) of ITEPA 2003 excludes injured feelings from the injury exemption, so compensation for discrimination occurring <em>before</em> and distinct from dismissal needs solicitor review <sup>4</sup>.
                 </p>
                 <p className="sc-body text-muted">
                   There is no £30,000 threshold. It is exempt from income tax and National Insurance contributions.

@@ -528,7 +528,7 @@ export default function SettlementAgreementSickLeaveGuide() {
             <div className="rounded-xl border border-rule bg-white p-5 flex gap-3">
               <InfoIcon />
               <p className="text-[14px] text-muted leading-relaxed">
-                Compensation paid solely for pre-termination disability discrimination (wholly unconnected with the exit) may fall outside s.401 ITEPA 2003, and a solicitor should confirm its tax treatment. Termination-related injury to feelings counts toward the £30,000 limit. Section 406 does not clearly exempt injury to feelings. Read our guide to the <Link href="/guides/tax-free-settlement-30000/" className="underline hover:text-ink text-ink">£30,000 settlement tax exemption</Link>.
+                Compensation paid solely for pre-termination disability discrimination (wholly unconnected with the exit) may fall outside s.401 ITEPA 2003, and a solicitor should confirm its tax treatment. Termination-related injury to feelings counts toward the £30,000 limit. Section 406(2) excludes injured feelings from the injury exemption. Read our guide to the <Link href="/guides/tax-free-settlement-30000/" className="underline hover:text-ink text-ink">£30,000 settlement tax exemption</Link>.
               </p>
             </div>
           </div>

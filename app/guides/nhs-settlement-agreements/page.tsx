@@ -253,7 +253,7 @@ export default function NhsSettlementAgreements() {
                 <div className="border border-rule rounded-lg p-5 bg-paper-2/40">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px] block mb-1">Tax-Free Exemption</span>
                   <span className="font-bold text-ink text-sm block mb-1">First £30,000 Tax-Free</span>
-                  <span className="text-muted text-[12px]">ITEPA 2003 s.403 (notice pay taxed as earnings)</span>
+                  <span className="text-muted text-[12px]">ITEPA 2003 ss.402B and 402D (notice pay taxed as earnings)</span>
                 </div>
               </div>
             </div>

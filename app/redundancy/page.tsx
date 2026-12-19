@@ -50,7 +50,7 @@ const FAQS: FaqItem[] = [
   },
   {
     q: 'Is redundancy pay taxable in the UK?',
-    a: 'Statutory redundancy pay is exempt under Section 309 of ITEPA 2003 and does not use the £30,000 limit. Genuine ex-gratia compensation for loss of office is tax-free up to £30,000 under Section 403. Any termination payment exceeding £30,000 is subject to income tax at your marginal rate, and employer Class 1A National Insurance contributions (15.0% for 2026/27). However, payments in lieu of notice (PILON) within the PENP rules, and accrued holiday pay, are taxed as earnings under ITEPA 2003 ss.402A to 402E.',
+    a: 'Statutory redundancy pay is exempt under Section 309 of ITEPA 2003 and does not use the £30,000 limit. Genuine ex-gratia compensation for loss of office is tax-free up to £30,000 under Section 403. Any termination payment exceeding £30,000 is subject to income tax at your marginal rate, and employer Class 1A National Insurance contributions (15.0% for 2026/27). However, payments in lieu of notice (PILON) within the PENP rules and accrued holiday pay are taxed as earnings.',
   },
   {
     q: 'What happens if I reject an offer of suitable alternative employment?',

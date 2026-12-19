@@ -43,7 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const FAQS = [
   {
     q: 'Is a settlement agreement always tax-free up to £30,000?',
-    a: 'No. The £30,000 exemption only applies to genuine compensation for losing your job, such as statutory redundancy pay or ex-gratia payments. Notice pay, holiday pay, and garden leave are taxed as earnings.',
+    a: 'No. The £30,000 exemption only applies to genuine compensation for losing your job, such as enhanced redundancy or ex-gratia payments. Statutory redundancy pay is exempt under s.309 and does not use that threshold. Notice pay within the PENP rules, holiday pay, and garden leave salary are taxed as earnings.',
   },
   {
     q: 'Do I pay National Insurance on settlement payments over £30,000?',
@@ -204,7 +204,7 @@ export default function TaxFreeSettlementGuide() {
                 How is a settlement agreement taxed in the UK?
               </h2>
               <p className="sc-body text-[14px] text-ink mb-4 leading-relaxed">
-                Under Section 403 of ITEPA 2003, the first £30,000 of genuine compensation is tax-free with zero employee National Insurance. Notice pay (PILON), holiday pay, and garden leave are taxed as earnings under Section 402D. Your employer&apos;s legal fee contribution is also tax-free under HMRC rules.
+                Under Section 403 of ITEPA 2003, the first £30,000 of genuine compensation is tax-free with zero employee National Insurance. PILON within the PENP rules is taxed as earnings under Section 402D. Holiday pay and garden leave salary are ordinary earnings. Your employer&apos;s legal fee contribution is also tax-free under HMRC rules.
               </p>
 
               {/* Structured Metrics Grid */}
@@ -382,7 +382,7 @@ export default function TaxFreeSettlementGuide() {
                     [
                       'Injury to Feelings (Pre-termination)',
                       'Solicitor to confirm',
-                      'Solicitor to confirm (s.406 does not clearly extend to injury to feelings).',
+                      'Solicitor to confirm (s.406(2) excludes injured feelings from the injury exemption).',
                       'ITEPA 2003 s.406 ⁶',
                     ],
                   ].map(([component, tax, ni, basis], i) => (
