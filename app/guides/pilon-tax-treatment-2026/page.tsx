@@ -11,14 +11,14 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: 'PILON Tax 2026 | Is Notice Pay Tax Free? | SettlementCheck',
   description:
-    'Understand PILON tax treatment for 2026. All notice pay is taxable (no £30k exemption). Use our free tool to check your take-home pay. No email.',
+    'Understand PILON tax treatment for 2026. PENP notice pay is taxable (no £30k exemption). Use our free tool to check your take-home pay. No email.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/guides/pilon-tax-treatment-2026/',
   },
   openGraph: {
     title: 'PILON Tax 2026 | Is Notice Pay Tax Free? | SettlementCheck',
     description:
-      'Understand PILON tax treatment for 2026. All notice pay is taxable (no £30k exemption). Use our free tool to check your take-home pay. No email.',
+      'Understand PILON tax treatment for 2026. PENP notice pay is taxable (no £30k exemption). Use our free tool to check your take-home pay. No email.',
     url: 'https://settlementcheck.co.uk/guides/pilon-tax-treatment-2026/',
     type: 'website',
     locale: 'en_GB',
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'PILON Tax 2026 | Is Notice Pay Tax Free? | SettlementCheck',
     description:
-      'Understand PILON tax treatment for 2026. All notice pay is taxable (no £30k exemption). Use our free tool to check your take-home pay. No email.',
+      'Understand PILON tax treatment for 2026. PENP notice pay is taxable (no £30k exemption). Use our free tool to check your take-home pay. No email.',
   },
 }
 
@@ -154,7 +154,7 @@ export default function PilonTaxTreatmentGuide() {
               Updated for April 2026 UK statutory rates · Checked against ITEPA 2003 s.402D &amp; s.403
             </p>
             <p className="sc-lead leading-relaxed">
-              Got a draft settlement agreement with a Pay in Lieu of Notice (PILON) clause? Unlike genuine redundancy or ex-gratia sums, notice pay is taxed as wages under ITEPA 2003 s.402D. Check your statutory baseline and tax split in 60 seconds with no email required, whether you are on garden leave or leaving immediately.
+              Got a draft settlement agreement with a Pay in Lieu of Notice (PILON) clause? Unlike genuine ex-gratia sums, post-employment notice pay is taxed as earnings under ITEPA 2003 ss.402A to 402E. Check your statutory baseline and tax split in 60 seconds with no email required, whether you are on garden leave or leaving immediately.
             </p>
           </div>
         </section>
@@ -251,7 +251,7 @@ export default function PilonTaxTreatmentGuide() {
               <ul className="flex flex-col gap-3">
                 {[
                   'Post-employment notice pay is taxable as earnings under ITEPA 2003 ss.402A to 402E.',
-                  'The £30,000 tax-free exemption does not apply to notice payments.',
+                  'The £30,000 tax-free exemption does not apply to notice pay within the PENP rules.',
                   'Employers calculate tax using the Post-Employment Notice Pay formula.',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
@@ -275,7 +275,7 @@ export default function PilonTaxTreatmentGuide() {
               Your notice period is the time between being told your role will end and your final day. Sometimes an employer asks you to leave immediately or places you on garden leave instead. If they pay a lump sum rather than having you work, that payment is PILON.
             </p>
             <p className="sc-body mb-4">
-              All notice pay is taxed as wages. You pay income tax and National Insurance on the full sum, whether your contract includes a PILON clause or not.
+              Pay in lieu of notice that falls within the PENP rules is taxed as earnings under ITEPA 2003 ss.402A to 402E. Income tax and employee National Insurance then apply to that amount.
             </p>
             <p className="sc-body">
               This rule comes from Section 402D of the Income Tax (Earnings and Pensions) Act 2003 <sup>1</sup>. HMRC calls this Post-Employment Notice Pay (PENP). It ensures employees pay the same tax on notice whether they work it or not.
@@ -288,10 +288,10 @@ export default function PilonTaxTreatmentGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">Which payments qualify for the £30,000 tax-free limit?</h2>
             <p className="sc-body mb-6">
-              UK law allows you to receive up to £30,000 of genuine termination compensation tax-free <sup>2</sup>. However, you cannot apply this exemption to PILON.
+              UK law allows you to receive up to £30,000 of genuine termination compensation tax-free <sup>2</sup>. However, you cannot apply this exemption to PILON that falls within the PENP rules.
             </p>
             <p className="sc-body mb-4">
-              Only certain parts of a settlement agreement qualify for the £30,000 tax-free limit. These include:
+              Only certain parts of a settlement agreement qualify for the £30,000 tax-free limit under s.403. These include:
             </p>
             <ul className="list-disc pl-5 mb-6 flex flex-col gap-2">
               <li className="sc-body text-sm">
@@ -299,6 +299,9 @@ export default function PilonTaxTreatmentGuide() {
               </li>
               <li className="sc-body text-sm">
                 Ex-gratia payments, which are discretionary compensation payments for loss of office.
+              </li>
+              <li className="sc-body text-sm">
+                Statutory redundancy pay is exempt under s.309 and does not use up this limit. It is listed here only for context.
               </li>
             </ul>
             <p className="sc-body">
