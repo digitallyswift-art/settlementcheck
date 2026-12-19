@@ -246,7 +246,7 @@ export default function HmrctaxReturnDeclarationGuide() {
                   Box 5: Lump sums or other benefits up to £30,000
                 </h3>
                 <p className="text-[14px] text-muted mt-1 leading-relaxed">
-                  Enter the compensation qualifying for the £30,000 exemption under Section 403 of ITEPA 2003. This includes statutory redundancy pay and non-contractual ex-gratia sums. If your qualifying compensation was £25,000, enter £25,000 here.
+                  Enter the compensation qualifying for the £30,000 exemption under Section 403 of ITEPA 2003. This includes non-contractual ex-gratia sums. Statutory redundancy pay is exempt under ITEPA 2003 s.309 and does not count towards this limit. If your qualifying compensation was £25,000, enter £25,000 here.
                 </p>
               </div>
 
@@ -400,7 +400,7 @@ export default function HmrctaxReturnDeclarationGuide() {
                   {
                     href: '/guides/pilon-tax-treatment-2026/',
                     title: 'PILON Tax Treatment UK 2026',
-                    description: 'Why notice pay is taxed as wages under ITEPA 2003 s.402D and how PENP works.',
+                    description: 'Why notice pay is taxed as wages under ITEPA 2003 ss.402A to 402E and how PENP works.',
                     tag: 'Tax Guide',
                   },
                   {
@@ -412,7 +412,7 @@ export default function HmrctaxReturnDeclarationGuide() {
                   {
                     href: '/penp-calculator/',
                     title: 'PENP Calculator UK',
-                    description: 'Calculate your Post-Employment Notice Pay under ITEPA 2003 s.402D.',
+                    description: 'Calculate your Post-Employment Notice Pay under ITEPA 2003 ss.402A to 402E.',
                     tag: 'Calculator',
                   },
                   {
