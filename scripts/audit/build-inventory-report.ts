@@ -49,7 +49,7 @@ md += `# Phase 02 — Complete Website & Route Inventory Report (\`phase-02-webs
 md += `**Project:** SettlementCheck (settlementcheck.co.uk)  \n`;
 md += `**Audit Phase:** Phase 02 (Website Inventory & Route Architecture)  \n`;
 md += `**Date of Audit:** 2026-10-18  \n`;
-md += `**Auditor Protocol:** Antigravity Zero-Assumption Protocol & Mandatory Evidence Standard  \n`;
+md += `**Auditor Protocol:** Zero-Assumption Protocol & Mandatory Evidence Standard  \n`;
 md += `**Primary Source Register:** [\`docs/audit/phase-01a-source-register.md\`](file:///c:/settlementcheck/docs/audit/phase-01a-source-register.md)  \n`;
 md += `**Machine-Readable Dataset:** [\`data/audit/website-inventory.json\`](file:///c:/settlementcheck/data/audit/website-inventory.json)  \n\n`;
 

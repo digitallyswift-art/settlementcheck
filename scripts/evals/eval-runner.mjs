@@ -154,7 +154,7 @@ assert(testMeta.length >= 140 && testMeta.length <= 155, `Meta description stric
 
 // Test 5D: Zero em dashes invariant
 const combinedCopy = `${testTitle} ${testMeta} ${testFaq}`;
-assert(!combinedCopy.includes('—'), 'Generated copy contains 0 em dashes (strict BRAND.md compliance)');
+assert(!combinedCopy.includes('—'), 'Generated copy contains 0 em dashes (strict brand-standards.md §2.1 compliance)');
 
 // Test 5E: Zero banned US terms
 let bannedFound = false;

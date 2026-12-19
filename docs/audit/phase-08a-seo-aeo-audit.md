@@ -25,7 +25,7 @@ Phase 08A provides a rigorous, empirical evaluation of **SettlementCheck.co.uk's
 | **Meta Description (140–155 chars)** | 44 Page Descriptions | 16 optimal (36%), 20 oversized (>155 chars), 8 undersized (<140 chars) | **36%** |
 | **Schema.org JSON-LD Markup** | 44 Page Routes | 34 `FAQPage`, 20 `Article`, 8 `WebApplication`; 9 pages with 0 schema | **79%** |
 | **AEO & Direct-Answer Structure** | 24 Guide Articles | FAQs present; introductory H2s bury statutory numbers behind narrative copy | **55%** |
-| **SERP Rank Velocity & Telemetry** | 25 GSC Tracked Queries | 1,443 impressions, 13 clicks; 8 striking distance queries (Pos 4–20) | **Active** |
+| **SERP Rank Velocity & Telemetry** | 438 GSC Tracked Queries | 7,597 impressions, 92 clicks over 90 days (§8); 94 striking distance queries (Pos 4–20) | **Active** |
 
 ---
 
@@ -126,9 +126,9 @@ Google SERP displays truncate title tags exceeding **60 characters** (approx. 58
 
 | Route | Length | Current Truncated Description | Calibrated Answer-First Description (140–155 chars) | Char Count |
 | :--- | :---: | :--- | :--- | :---: |
-| `/for-solicitors/` | **188** | `Receive exclusive, pre-calculated settlement agreement instructions from UK employees. Complete statutory redundancy dossiers, PILON splits, and direct employer legal fees. SRA firms only.` | `Receive exclusive, pre-calculated settlement agreement instructions from UK employees. Vetted pre-flight dossiers and employer legal fees. SRA firms only.` | 154 |
-| `/how-it-works/` | **185** | `Three steps: check your offer with our free calculator, get matched with a vetted SRA-regulated employment solicitor within 24 hours, and get honest advice. Your employer pays the fees.` | `Check your offer in 60s, get matched with a vetted SRA employment solicitor within 24 hours, and sign with confidence. Your employer covers the fees.` | 150 |
-| `/settlement-agreement-review/` | **184** | `Check your UK employment settlement agreement clauses and offer amount. Instant confidential check of statutory redundancy caps (£751/week), £30,000 tax rules, and employer legal fees.` | `Check your UK settlement agreement clauses and offer value. Free confidential audit of statutory caps (£751/wk), tax exemptions, and employer legal fees.` | 153 |
+| `/for-solicitors/` | **188** | `Receive exclusive, pre-calculated settlement agreement instructions from UK employees. Complete statutory redundancy dossiers, PILON splits, and direct employer legal fees. SRA firms only.` | `Receive pre-calculated settlement instructions from UK employees. Each lead includes statutory figures and a capped fee contribution. SRA firms only.` | 149 |
+| `/how-it-works/` | **185** | `Three steps: check your offer with our free calculator, get matched with a vetted SRA-regulated employment solicitor within 24 hours, and get honest advice. Your employer pays the fees.` | `Check your offer in 60s, get matched with a vetted SRA solicitor within 24 hours. Employers usually make a capped fee contribution on completion.` | 145 |
+| `/settlement-agreement-review/` | **184** | `Check your UK employment settlement agreement clauses and offer amount. Instant confidential check of statutory redundancy caps (£751/week), £30,000 tax rules, and employer legal fees.` | `Check your settlement agreement clauses and offer value. Free check of statutory caps (£751/wk), tax exemptions, and typical employer fee contributions.` | 152 |
 | `/` (Homepage) | **172** | `Calculate your employee settlement payout in 60s. Free calculator based on April 2026 statutory rates (£751/wk cap) and the £30,000 tax-free exemption. Zero email required.` | `Calculate your employee settlement payout in 60s. Free calculator based on April 2026 statutory rates (£751/wk cap) and £30,000 tax exemption. Instant check.` | 155 |
 | `/guides/what-is-a-fair-settlement-agreement/` | **168** | `A fair settlement agreement pays more than your statutory minimum. Understand the £751 weekly cap, multiplier ranges, and the red flags that signal an offer is too low.` | `A fair UK settlement pays more than your statutory redundancy minimum. Check the £751 weekly cap, multiplier benchmarks, and low-offer warning signs.` | 152 |
 | `/guides/fair-work-agency/` | **166** | `The Fair Work Agency is a new UK enforcement body under the Employment Rights Bill 2024-25. Not yet operational. Learn what it will do and how it impacts settlements.` | `The Fair Work Agency is a new UK enforcement body under the Employment Rights Bill. Learn its remit, enforcement powers, and impact on settlement talks.` | 154 |
@@ -358,6 +358,8 @@ Real-time telemetry extracted directly from the connected **Google Search Consol
 - **Total Organic Impressions**: **7,597 impressions**
 - **Total Organic Clicks**: **92 clicks** (Site-wide CTR: 1.2%)
 - **Striking Distance Queries (Positions 4.0 to 20.0)**: **94 high-opportunity queries**
+
+> **Data note (added 2026-12-19):** These §8 totals come from an earlier pull. The current `data/audit/live-gsc-performance.json` (pulled 2026-11-30, covering 2026-09-01 to 2026-11-30) shows 15,533 impressions, 329 clicks and 500 queries. Regenerate §8 from that file before relying on these totals.
 
 ### B. Top Organic Landing Pages by Clicks & Impressions
 

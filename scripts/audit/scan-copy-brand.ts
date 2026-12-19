@@ -24,7 +24,7 @@ const COPY_RULES: CopyRule[] = [
     name: 'EM_DASH_DETECTED',
     regex: /—/g,
     severity: 'P1',
-    guideline: 'Strict BRAND.md non-negotiable: 0 em dashes allowed. Use hyphens with spaces or restructure into shorter sentences.',
+    guideline: 'Strict brand rule (.agents/rules/brand-standards.md §2.1): 0 em dashes in user-facing copy. Use hyphens with spaces or restructure into shorter sentences.',
   },
   {
     name: 'BANNED_BUZZWORD_DONT_WORRY',
@@ -72,7 +72,7 @@ const COPY_RULES: CopyRule[] = [
     name: 'FORBIDDEN_GREEN_PALETTE_TOKEN',
     regex: /(?:text-emerald-|bg-emerald-|border-emerald-|#4F7060|#16a34a|#86EFAC)/i,
     severity: 'P1',
-    guideline: 'Brand Hard Stop (AGENTS.md Section 3): Never use green on consumer routes. Use Navy (#0B1F3A), Coral (#D9603B), or Off-white (#F7F4EE).',
+    guideline: 'Brand Hard Stop (AGENTS.md Global Rules, Brand; .agents/rules/brand-standards.md §7): Never use green on consumer routes. Use Navy (#0B1F3A), Coral (#D9603B), or Off-white (#F7F4EE).',
   },
   {
     name: 'PRESCRIPTIVE_LEGAL_ADVICE_DETECTED',

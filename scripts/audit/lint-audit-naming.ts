@@ -163,7 +163,7 @@ function runNamingLint(): void {
   if (errors.length > 0) {
     console.error('\n❌ NAMING CONVENTION / STRUCTURE VIOLATIONS DETECTED:');
     errors.forEach((err, idx) => console.error(`  ${idx + 1}. ${err}`));
-    console.error('\nFix the above violations to satisfy the Antigravity Zero-Assumption Protocol.\n');
+    console.error('\nFix the above violations to satisfy the Zero-Assumption Protocol (.agents/rules/audit-naming-standards.md).\n');
     process.exit(1);
   }
 

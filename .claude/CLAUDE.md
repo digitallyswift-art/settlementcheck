@@ -70,3 +70,7 @@ git add <files> && git commit -m "..." && git push origin main
 Engineering rules (SEO titles, ACAS wording, forms, telemetry), also imported:
 
 @../.agents/rules/engineering-standards.md
+
+Brand and copy rules (tone, em dashes, CTAs, tokens), also imported:
+
+@../.agents/rules/brand-standards.md
