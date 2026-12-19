@@ -1367,6 +1367,26 @@ console.log('\n--- Tribunal Time Limit 6-Month Regime (S.I. 2026/954) ---');
   assert(stale.issues.some((i) => i.startsWith('Legislative currency')) && !current.issues.some((i) => i.startsWith('Legislative currency')), 'Runtime legal agent: flags undated 90 days, accepts dated 180/90 wording');
 }
 
+// ERA 2025 s.25 (S.I. 2026/559): unfair dismissal qualifying period and compensatory cap by EDT
+{
+  const { getUnfairDismissalRules } = await import('../../lib/statutory-rates.ts');
+  const { findLegislativeCurrencyIssues } = await import('../../lib/legal/legislative-currency-rules.ts');
+  const pre = getUnfairDismissalRules('2026-12-31');
+  const post = getUnfairDismissalRules('2027-01-01');
+  const unknown = getUnfairDismissalRules();
+  assert(pre.qualifyingMonths === 24 && pre.compensatoryCap === 123543, 'Unfair dismissal: EDT 31 Dec 2026 keeps two years and the £123,543 cap');
+  assert(post.qualifyingMonths === 6 && post.compensatoryCap === null && !post.assumed, 'Unfair dismissal: EDT 1 Jan 2027 gives six months and no compensatory cap');
+  assert(unknown.qualifyingMonths === 6 && unknown.assumed, 'Unfair dismissal: unknown EDT assumes the ERA 2025 regime and says so');
+  const flags = (t) => findLegislativeCurrencyIssues(t).length > 0;
+  assert(flags('The compensatory award is capped at £123,543.') && !flags('Before 1 January 2027 the compensatory award was capped at £123,543.'), 'Currency: £123,543 cap needs its 1 January 2027 date');
+  assert(flags('You need two years of service to claim unfair dismissal.') && !flags('You need six months of service to claim unfair dismissal where employment ends on or after 1 January 2027.'), 'Currency: two-year unfair dismissal rule needs its 1 January 2027 date');
+  assert(!flags('Statutory redundancy pay needs two years of continuous service.'), 'Currency: two-year statutory redundancy rule is not flagged');
+  const { calcBasicAward, calcRedundancy } = await import('../../lib/calculations.ts');
+  assert(calcBasicAward(39052, 18, 30, 751) === 751 && calcRedundancy(39052, 18, 30, 751) === 0, 'Basic award: 18 months earns one year (six-month qualifying period) while redundancy pay stays at 0');
+  assert(calcBasicAward(39052, 5, 30, 751) === 0, 'Basic award: under six months earns nothing');
+  assert(calcBasicAward(39052, 18, 30, 751, 24) === 0, 'Basic award: pre-2027 two-year qualifying period still gates 18 months');
+}
+
 // Summary Report
 console.log('\n====================================================');
 console.log(` Eval Results: ${passedTests}/${totalTests} Passed (${Math.round((passedTests / totalTests) * 100)}%)`);

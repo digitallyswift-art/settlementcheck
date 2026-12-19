@@ -100,7 +100,7 @@ const JSON_LD = {
         availability: 'https://schema.org/InStock',
       },
       description:
-        'Free UK ill-health dismissal and settlement calculator. Estimates statutory notice pay, unfair dismissal baselines (£123,543 cap), Vento bands, and £30,000 tax exemptions for 2026.',
+        'Free UK ill-health dismissal and settlement calculator. Estimates statutory notice pay, unfair dismissal baselines, Vento bands, and £30,000 tax exemptions for 2026.',
       publisher: SETTLEMENT_CHECK_PUBLISHER,
       creator: {
         '@type': 'Organization',

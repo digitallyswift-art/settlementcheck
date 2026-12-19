@@ -7,7 +7,9 @@
  * - Section 203(3) ERA 1996 (Independent SRA solicitor advice requirement)
  * - ITEPA 2003 s.403 (£30,000 tax-free termination exemption threshold)
  * - ITEPA 2003 s.402D (PILON taxable earnings under PENP)
- * - ERA 1996 s.124 (£123,543 unfair dismissal compensatory cap)
+ * - ERA 1996 s.108/s.124 as amended by ERA 2025 s.25 (S.I. 2026/559): six-month qualifying period and no
+ *   compensatory cap where the effective date of termination is on or after 1 January 2027 (£123,543 or
+ *   52 weeks' pay and two years before then); enforced via lib/legal/legislative-currency-rules.ts
  * - TULRCA 1992 s.189(4) (180 days maximum protective award for GB dismissals from 6 April 2026; 90 days before then and in NI)
  * - Equality Act 2010 Vento bands (2026/27 bands: Lower £1,300-£12,600, Middle £12,600-£37,700, Upper £37,700-£62,900)
  * - ACAS Code of Practice 4 (10 calendar days minimum offer consideration benchmark)

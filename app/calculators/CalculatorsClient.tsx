@@ -65,14 +65,14 @@ const CALCULATORS: CalculatorCardData[] = [
     id: 'unfair-dismissal',
     title: 'Unfair Dismissal Calculator',
     href: '/unfair-dismissal-calculator/',
-    badge: 'Up to £123,543 Statutory Cap',
+    badge: 'No Compensatory Cap from 1 January 2027',
     category: 'dismissal',
     statutoryBasis: 'ERA 1996 ss.118-124',
     description:
       'Estimate potential compensation if you have been dismissed or selected unfairly. Calculates your basic award and compensatory award for past and projected loss of earnings.',
     outputs: [
       'Basic award calculation (capped at £751/week)',
-      'Compensatory award (capped at £123,543 or 52 weeks)',
+      'Compensatory award (uncapped where employment ends on or after 1 January 2027; £123,543 or 52 weeks before then)',
       'Loss of statutory rights valuation',
       'ACAS uplift and Polkey deduction assessment',
     ],
@@ -153,7 +153,7 @@ const CALCULATORS: CalculatorCardData[] = [
     outputs: [
       'Employer process cost avoidance estimate',
       'Contractual notice (PILON) vs ex-gratia allocation',
-      'ERA 1996 s.108 2-year unfair dismissal standing check',
+      'ERA 1996 s.108 qualifying service check (6 months where employment ends on or after 1 January 2027)',
       'Target settlement range and legal fee contribution target',
     ],
     timeToComplete: '45 secs',

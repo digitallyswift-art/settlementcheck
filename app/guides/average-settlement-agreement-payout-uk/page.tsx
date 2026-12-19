@@ -486,9 +486,9 @@ export default function AveragePayoutGuide() {
                 <li className="flex items-start gap-3">
                   <CheckIcon />
                   <div>
-                    <strong className="text-ink font-semibold">Unfair Dismissal Compensatory Cap (£123,543):</strong>
+                    <strong className="text-ink font-semibold">Unfair Dismissal Compensatory Award (no cap from 1 January 2027):</strong>
                     <p className="guide-body mt-0.5">
-                      The statutory compensatory award cap for ordinary unfair dismissal is currently £123,543 or 52 weeks of gross pay, whichever is lower. It is due to be removed for dismissals from 1 January 2027 under the Employment Rights Act 2025. Read more on{' '}
+                      Where your employment ends on or after 1 January 2027, there is no cap on the compensatory award for ordinary unfair dismissal (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 or 52 weeks of gross pay, whichever is lower. Read more on{' '}
                       <Link href="/guides/unfair-dismissal-settlement-agreements/" className="underline hover:text-coral">
                         unfair dismissal settlements
                       </Link>

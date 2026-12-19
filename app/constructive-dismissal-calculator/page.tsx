@@ -14,14 +14,14 @@ const STATIC_METADATA: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: 'Constructive Dismissal Calculator UK 2026 | SettlementCheck',
   description:
-    'Forced to resign by your employer? Estimate your constructive dismissal settlement using April 2026 statutory rates (£123,543 cap). Free check, no email.',
+    'Forced to resign by your employer? Estimate your constructive dismissal settlement using April 2026 statutory rates. Free check, no email.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/constructive-dismissal-calculator/',
   },
   openGraph: {
     title: 'Constructive Dismissal Calculator UK 2026 | SettlementCheck',
     description:
-      'Forced to resign by your employer? Estimate your constructive dismissal settlement using April 2026 statutory rates (£123,543 cap). Free check, no email.',
+      'Forced to resign by your employer? Estimate your constructive dismissal settlement using April 2026 statutory rates. Free check, no email.',
     url: 'https://settlementcheck.co.uk/constructive-dismissal-calculator/',
     type: 'website',
     locale: 'en_GB',
@@ -31,7 +31,7 @@ const STATIC_METADATA: Metadata = {
     card: 'summary_large_image',
     title: 'Constructive Dismissal Calculator UK 2026 | SettlementCheck',
     description:
-      'Forced to resign? Calculate your constructive dismissal settlement under April 2026 UK rates (£123,543 cap). Free instant tool.',
+      'Forced to resign? Calculate your constructive dismissal settlement under April 2026 UK rates. Free instant tool.',
   },
 }
 
@@ -48,7 +48,7 @@ const CONSTRUCTIVE_DISMISSAL_STEPS: StepItem[] = [
   {
     n: '02',
     t: 'Assessing statutory basic and compensatory award ceilings',
-    d: 'Constructive dismissal claims are assessed using the statutory unfair dismissal formula. Inputting age, weekly earnings, and completed service outlines the statutory basic award alongside the April 2026 compensatory cap of £123,543 or 52 weeks gross pay, whichever is lower (ERA 1996 s.124).',
+    d: 'Constructive dismissal claims are assessed using the statutory unfair dismissal formula. Inputting age, weekly earnings, and completed service outlines the statutory basic award and the compensatory award. Where employment ends on or after 1 January 2027, the compensatory award is uncapped (Employment Rights Act 2025); for earlier terminations it is capped at £123,543 or 52 weeks gross pay, whichever is lower (ERA 1996 s.124).',
   },
   {
     n: '03',
@@ -72,11 +72,11 @@ const CONSTRUCTIVE_DISMISSAL_FAQS: FaqItem[] = [
   },
   {
     q: 'Do I need two years of service to claim?',
-    a: 'For a standard constructive dismissal claim under ERA 1996 s.95(1)(c), you need at least two years of continuous employment. However, if the conduct that forced you to resign was connected to a protected characteristic (such as your sex, race, disability, or age), a protected disclosure, pregnancy or maternity leave, or trade union membership, you may have additional claims that carry no qualifying period and can be worth significantly more. A solicitor will look at all potential heads of claim, not just the constructive dismissal route.',
+    a: 'For a standard constructive dismissal claim under ERA 1996 s.95(1)(c), you need six months of continuous employment where your employment ends on or after 1 January 2027 (two years for earlier terminations). However, if the conduct that forced you to resign was connected to a protected characteristic (such as your sex, race, disability, or age), a protected disclosure, pregnancy or maternity leave, or trade union membership, you may have additional claims that carry no qualifying period and can be worth significantly more. A solicitor will look at all potential heads of claim, not just the constructive dismissal route.',
   },
   {
     q: 'How much is a constructive dismissal settlement worth?',
-    a: 'A constructive dismissal claim is valued on the same basis as unfair dismissal. The basic award is calculated using your age, weekly pay (capped at £751 from April 2026), and years of service. The compensatory award covers your actual financial loss and is capped at £123,543 or 52 weeks\' gross pay, whichever is lower, under ERA 1996 s.124. If your employer failed to follow a fair grievance or disciplinary process, a tribunal can increase the award by up to 25%.',
+    a: 'A constructive dismissal claim is valued on the same basis as unfair dismissal. The basic award is calculated using your age, weekly pay (capped at £751 from April 2026), and years of service. The compensatory award covers your actual financial loss. Where your employment ends on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025); for earlier terminations it is capped at £123,543 or 52 weeks\' gross pay, whichever is lower, under ERA 1996 s.124. If your employer failed to follow a fair grievance or disciplinary process, a tribunal can increase the award by up to 25%.',
   },
   {
     q: 'My employer has asked to have a "without prejudice" conversation. What does that mean?',
@@ -97,10 +97,10 @@ const FAQ_SCHEMA_ITEMS = CONSTRUCTIVE_DISMISSAL_FAQS.map(({ q, a }) => ({ questi
 const HOWTOCALCULATE_STEPS = [
   'Identifying the fundamental breach of contract: the specific act or omission by an employer that made the employment relationship untenable.',
   'Confirming resignation occurred in direct response to the breach without affirming the contract through ongoing unprotested service.',
-  'Verifying at least two years continuous employment under ERA 1996 s.108, or identifying whether an automatically unfair reason applies.',
+  'Verifying qualifying service under ERA 1996 s.108 (six months where employment ends on or after 1 January 2027, two years for earlier terminations), or identifying whether an automatically unfair reason applies.',
   'Calculating the statutory basic award: capped weekly pay (£751), years of service (up to 20), and age multipliers under ERA 1996 ss.162-163.',
   'Estimating the compensatory award: financial losses arising from termination under ERA 1996 s.123.',
-  'Applying the statutory compensatory cap: the lower of £123,543 or 52 weeks gross pay under ERA 1996 s.124.',
+  'Checking the compensatory cap: none where employment ends on or after 1 January 2027 (Employment Rights Act 2025); for earlier terminations, the lower of £123,543 or 52 weeks gross pay under ERA 1996 s.124.',
   'Assessing potential Acas uplift of up to 25% where an employer unreasonably failed to comply with statutory grievance procedures.',
   'Applying the £30,000 tax-free threshold to eligible termination elements under ITEPA 2003 s.403, with notice pay taxed as earnings under s.402D.',
 ]
@@ -126,9 +126,9 @@ const JSON_LD = {
       description:
         'Free UK constructive dismissal settlement calculator. Evaluates resignation claims following employer breach of contract, calculating statutory basic award and compensatory award caps under April 2026 rates.',
       featureList: [
-        'Assessment of fundamental breach of contract and 2-year service rules',
+        'Assessment of fundamental breach of contract and qualifying service (six months from 1 January 2027, two years before)',
         'Basic award calculation using the April 2026 weekly pay cap of £751',
-        'Compensatory award assessment capped at the lower of £123,543 or 52 weeks gross pay',
+        'Compensatory award assessment: uncapped from 1 January 2027, capped at the lower of £123,543 or 52 weeks gross pay before then',
         'Net take-home estimation splitting taxable PILON from the £30,000 exemption',
         'Immediate estimation with no email or personal information required',
       ],

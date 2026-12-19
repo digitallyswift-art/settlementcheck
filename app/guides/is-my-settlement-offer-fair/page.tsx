@@ -61,7 +61,7 @@ const articleSchema = {
   headline: 'Is My Settlement Offer Fair? How to Tell If Your Offer Matches UK Statutory Rates',
   url: 'https://settlementcheck.co.uk/guides/is-my-settlement-offer-fair/',
   datePublished: '2026-05-20',
-  dateModified: '2026-05-20',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck Editorial Team',
@@ -157,7 +157,7 @@ export default function IsMyOfferFairGuide() {
               disputeType="redundancy"
               statutoryPills={[
                 { label: 'Weekly Pay Cap', value: '£751/week', statute: 'SI 2026/310' },
-                { label: 'Unfair Dismissal Cap', value: '£123,543', statute: 'ERA 1996 s.124' },
+                { label: 'Compensatory Award', value: 'No cap from 1 Jan 2027', statute: 'ERA 2025 s.25 (£123,543 before)' },
                 { label: 'Legal Fee Contribution', value: '£350 to £500+ plus VAT', statute: 'Paid on Completion' },
               ]}
               initialSalary={52000}

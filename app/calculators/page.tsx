@@ -48,7 +48,7 @@ const CALCULATORS_FAQS: FaqItem[] = [
   },
   {
     q: 'How do I know these calculators are accurate for April 2026?',
-    a: 'All SettlementCheck calculators use the official April 2026 statutory rates under SI 2026/310. The Great Britain weekly pay cap is £751, capped at 20 years of service. The maximum unfair dismissal compensatory award is £123,543. In addition, the termination tax exemption is £30,000 under Section 403 of ITEPA 2003.',
+    a: 'All SettlementCheck calculators use the official April 2026 statutory rates under SI 2026/310. The Great Britain weekly pay cap is £751, capped at 20 years of service. Where employment ends on or after 1 January 2027, the unfair dismissal compensatory award is uncapped (Employment Rights Act 2025); for earlier terminations it is capped at £123,543 or 52 weeks of gross pay, whichever is lower. In addition, the termination tax exemption is £30,000 under Section 403 of ITEPA 2003.',
   },
   {
     q: 'Do I have to pay to use any of these calculators, and is my data saved?',
@@ -130,7 +130,7 @@ const JSON_LD = {
             position: 3,
             name: 'Unfair Dismissal Calculator',
             url: 'https://settlementcheck.co.uk/unfair-dismissal-calculator/',
-            description: 'Estimate Employment Tribunal basic and compensatory awards up to the £123,543 statutory cap.',
+            description: 'Estimate Employment Tribunal basic and compensatory awards. The compensatory award is uncapped where employment ends on or after 1 January 2027 (capped at £123,543 before then).',
           },
           {
             '@type': 'ListItem',
@@ -234,8 +234,8 @@ export default function CalculatorsHubPage() {
               </div>
               <div className="p-3.5 rounded-xl bg-card border border-rule/80 flex flex-col gap-1">
                 <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">Unfair Dismissal Cap</span>
-                <span className="text-[18px] md:text-[20px] font-bold text-ink">£123,543</span>
-                <span className="text-[11px] text-muted">Or 52 wks actual gross pay</span>
+                <span className="text-[18px] md:text-[20px] font-bold text-ink">Uncapped</span>
+                <span className="text-[11px] text-muted">From 1 January 2027 (£123,543 or 52 wks pay before)</span>
               </div>
               <div className="p-3.5 rounded-xl bg-card border border-rule/80 flex flex-col gap-1">
                 <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">Tax-Free Floor</span>
@@ -380,8 +380,8 @@ export default function CalculatorsHubPage() {
                 </tr>
                 <tr>
                   <td className="p-4 md:px-6 font-medium text-ink">Unfair Dismissal Compensatory Cap</td>
-                  <td className="p-4 md:px-6 font-semibold text-ink">£123,543 (or 52 wks)</td>
-                  <td className="p-4 md:px-6">ERA 1996 s.124 · SI 2026/310</td>
+                  <td className="p-4 md:px-6 font-semibold text-ink">None from 1 January 2027 (£123,543 or 52 wks before then)</td>
+                  <td className="p-4 md:px-6">ERA 2025 s.25 · ERA 1996 s.124 · SI 2026/310</td>
                   <td className="p-4 md:px-6">
                     <Link href="/unfair-dismissal-calculator/" className="text-coral hover:underline">
                       Unfair Dismissal Calculator

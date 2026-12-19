@@ -49,7 +49,7 @@ const pipSchema = {
         'Confidential Section 111A ERA 1996 protected conversation valuation',
         'Statutory notice pay (PILON) taxation calculation under ITEPA 2003 s.402D',
         'Tax-free termination allowance modelling up to £30,000 under ITEPA 2003 s.403',
-        'April 2026 statutory weekly pay cap (£751) and £123,543 unfair dismissal limit alignment',
+        'April 2026 statutory weekly pay cap (£751) and unfair dismissal compensatory award rules (uncapped from 1 January 2027; £123,543 cap for earlier terminations)',
       ],
       screenshot: 'https://settlementcheck.co.uk/og-image.png',
       publisher: SETTLEMENT_CHECK_PUBLISHER,

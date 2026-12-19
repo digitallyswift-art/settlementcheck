@@ -1,4 +1,4 @@
-import { STATUTORY_RATES, getProtectiveAwardMaxDays, PROTECTIVE_AWARD_INSOLVENCY_MAX_WEEKS, type ProtectiveAwardRegime } from '../statutory-rates';
+import { STATUTORY_RATES, getProtectiveAwardMaxDays, getUnfairDismissalRules, PROTECTIVE_AWARD_INSOLVENCY_MAX_WEEKS, type ProtectiveAwardRegime } from '../statutory-rates';
 import { calculateTotalIncomeTax } from './tax-calculator';
 
 const TAX_FREE_FLOOR = STATUTORY_RATES.taxFreeLimit;
@@ -223,8 +223,9 @@ export function calcPipExit({
   const effectiveNoticeWeeks = noticeWeeks && noticeWeeks > 0 ? noticeWeeks : statutoryNoticeWeeks;
   const contractualNoticePay = Math.round(weeklyGrossPay * effectiveNoticeWeeks);
 
-  // Unfair dismissal protection under ERA 1996 s.108 requires 2 complete years
-  const hasUnfairDismissalRights = years >= 2;
+  // Ordinary unfair dismissal qualifying period (ERA 1996 s.108): 6 months where the effective date of
+  // termination is on or after 1 January 2027 (ERA 2025 s.25; S.I. 2026/559), 2 years before then.
+  const hasUnfairDismissalRights = yearsOfService * 12 >= getUnfairDismissalRules().qualifyingMonths;
 
   // PIP Process cost avoidance for employer:
   // Running a 60-90 day PIP involves management time, HR hours, and salary during the procedure.

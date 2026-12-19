@@ -82,7 +82,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/discrimination-settlement-agreements/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-09-18',
-  dateModified: '2026-09-18',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck',
@@ -204,7 +204,7 @@ export default function DiscriminationSettlementAgreementsGuide() {
               In UK employment law, discrimination claims carry significant financial exposure for employers. Under Section 124 of the Equality Act 2010, an employment tribunal can award financial compensation without any statutory ceiling <sup>1</sup>.
             </p>
             <p className="sc-body mb-4">
-              This contrasts with standard unfair dismissal. For ordinary unfair dismissal, compensatory awards are capped at the lower of £123,543 or 52 weeks of gross pay under SI 2026/310 <sup>2</sup>.
+              This contrasts with standard unfair dismissal. For ordinary unfair dismissal, the compensatory award is uncapped where employment ends on or after 1 January 2027 (Employment Rights Act 2025), but for earlier terminations it is capped at the lower of £123,543 or 52 weeks of gross pay under SI 2026/310 <sup>2</sup>. Unfair dismissal awards also never include injury to feelings.
             </p>
             <p className="sc-body mb-6">
               You also enjoy day-one protection. You do not need two years of continuous service to bring a discrimination claim. Protection extends across all nine protected characteristics:
@@ -245,8 +245,8 @@ export default function DiscriminationSettlementAgreementsGuide() {
                 </thead>
                 <tbody>
                   {[
-                    ['Compensatory Cap', '£123,543 or 52 weeks\' pay (SI 2026/310)', 'Completely uncapped (Equality Act s.124)'],
-                    ['Qualifying Service', '2 continuous years required', '0 days (Day-one statutory protection)'],
+                    ['Compensatory Cap', 'None from 1 January 2027; £123,543 or 52 weeks\' pay before then (SI 2026/310)', 'Completely uncapped (Equality Act s.124)'],
+                    ['Qualifying Service', '6 months from 1 January 2027 (2 years for earlier terminations)', '0 days (Day-one statutory protection)'],
                     ['Injury to Feelings', 'Not available', 'Available under Vento bands (£1,300 to £62,900+)'],
                     ['Protected Discussions', 'Covered by Section 111A ERA 1996', 'Excluded (Section 111A does not apply)'],
                     ['Weekly Pay Cap', '£751 per week (ERA 1996 s.227)', 'Does not restrict financial loss calculations'],

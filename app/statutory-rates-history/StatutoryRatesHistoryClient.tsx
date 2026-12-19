@@ -146,7 +146,7 @@ export default function StatutoryRatesHistoryClient() {
             </div>
             <div className="bg-white/5 p-4 rounded-xl border border-white/10">
               <span className="block text-xs uppercase tracking-wider text-paper/60 font-medium">Compensatory Cap</span>
-              <span className="text-2xl sm:text-3xl font-serif font-bold text-white mt-1 block">£123,543</span>
+              <span className="text-2xl sm:text-3xl font-serif font-bold text-white mt-1 block">£123,543</span><span className="text-xs text-paper/70 mt-1 block">Terminations before 1 January 2027 only</span>
               <span className="text-xs text-paper/70 mt-1 block">From £50,000 in 2000 (+147%)</span>
             </div>
             <div className="bg-white/5 p-4 rounded-xl border border-white/10">
@@ -281,7 +281,7 @@ export default function StatutoryRatesHistoryClient() {
             </div>
 
             <p className="text-body text-muted leading-relaxed">
-              * Note on Unfair Dismissal Compensatory Award: From 29 July 2013 onwards, under section 124(1ZA) of the Employment Rights Act 1996, the compensatory award is capped at the lower of the statutory ceiling shown above or 52 weeks of the claimant&apos;s gross pay. Caps apply strictly to terminations occurring on or after the specified effective date.
+              * Note on Unfair Dismissal Compensatory Award: From 29 July 2013 onwards, under section 124(1ZA) of the Employment Rights Act 1996, the compensatory award is capped at the lower of the statutory ceiling shown above or 52 weeks of the claimant&apos;s gross pay. Caps apply strictly to terminations occurring on or after the specified effective date. Section 25 of the Employment Rights Act 2025 omits section 124 in Great Britain, so there is no compensatory cap where the effective date of termination is on or after 1 January 2027; the 2026/27 figure applies only to earlier terminations.
             </p>
           </div>
         )}
@@ -531,7 +531,7 @@ export default function StatutoryRatesHistoryClient() {
         <div className="space-y-4">
           <h2 className="text-xl font-serif font-semibold text-ink">Effective Date of Termination (EDT) Rules</h2>
           <p className="text-body text-muted leading-relaxed">
-            Statutory caps are strictly governed by the employee&apos;s Effective Date of Termination (EDT). If dismissal takes effect on or after 6 April 2026, the 2026/27 caps (£751/week and £123,543 compensatory ceiling) apply automatically under SI 2026/310.
+            Statutory caps are strictly governed by the employee&apos;s Effective Date of Termination (EDT). If dismissal takes effect on or after 6 April 2026, the 2026/27 caps apply under SI 2026/310: £751/week, and the £123,543 compensatory ceiling for terminations before 1 January 2027. Where the EDT falls on or after 1 January 2027, the compensatory award is uncapped (Employment Rights Act 2025).
           </p>
           <p className="text-body text-muted leading-relaxed">
             If dismissal occurred on or before 5 April 2026, the 2025/26 caps (£719/week and £118,223 ceiling) govern the claim, even if the tribunal hearing or settlement execution occurs months later.
@@ -581,7 +581,7 @@ export default function StatutoryRatesHistoryClient() {
           sourceAttribution="Department for Business and Trade (DBT), legislation.gov.uk statutory instruments, and Employment Tribunals Presidential Guidance"
           previewHeaders={['Tax Year', 'Effective Date', 'Weekly Cap', 'Max Basic Award (30 wks)', 'Compensatory Cap', 'Statutory Instrument']}
           previewRows={[
-            ['2026/27', '6 April 2026', '£751', '£22,530', '£123,543', 'SI 2026/310'],
+            ['2026/27', '6 April 2026', '£751', '£22,530', '£123,543 (EDT before 1 January 2027)', 'SI 2026/310'],
             ['2025/26', '6 April 2025', '£719', '£21,570', '£118,223', 'SI 2025/209'],
             ['2024/25', '6 April 2024', '£700', '£21,000', '£115,115', 'SI 2024/252'],
             ['2023/24', '6 April 2023', '£643', '£19,290', '£105,707', 'SI 2023/317'],
@@ -629,7 +629,7 @@ export default function StatutoryRatesHistoryClient() {
             className="p-3 bg-card rounded-lg border border-rule text-ink hover:text-coral hover:border-coral/50 transition-colors"
           >
             <span className="font-semibold block">Unfair Dismissal Calculator</span>
-            <span className="text-xs text-muted">Basic award and £123,543 cap</span>
+            <span className="text-xs text-muted">Basic award, no compensatory cap from 1 January 2027</span>
           </Link>
           <Link
             href="/settlement-agreement-tax-calculator/"

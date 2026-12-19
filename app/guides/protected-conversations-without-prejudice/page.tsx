@@ -83,7 +83,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/protected-conversations-without-prejudice/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-09-20',
-  dateModified: '2026-09-20',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck',
@@ -181,7 +181,7 @@ export default function ProtectedConversationsGuide() {
               <ul className="flex flex-col gap-3">
                 {[
                   'Section 111A allows employers to start exit talks without any prior disciplinary or capability process.',
-                  'Confidentiality only covers ordinary unfair dismissal claims, which generally require two years of qualifying service under s.108 ERA 1996.',
+                  'Confidentiality only covers ordinary unfair dismissal claims, which require six months of qualifying service under s.108 ERA 1996 where employment ends on or after 1 January 2027 (two years for earlier terminations).',
                   'It offers no protection for discrimination, whistleblowing, automatically unfair dismissal, or breach of contract.',
                   'ACAS Code of Practice 4 recommends at least 10 calendar days to consider written terms as general guidance, not a strict legal right.',
                   'Employers lose Section 111A protection if they engage in improper behaviour, such as ultimatums or threats of dismissal.',
@@ -478,8 +478,8 @@ export default function ProtectedConversationsGuide() {
                   </tr>
                   <tr>
                     <td className="p-3 font-medium text-ink">Max unfair dismissal compensation</td>
-                    <td className="p-3">£123,543 (or 52 weeks gross pay)</td>
-                    <td className="p-3">£123,543 (or 52 weeks gross pay)</td>
+                    <td className="p-3">None from 1 January 2027 (£123,543 or 52 weeks gross pay before then)</td>
+                    <td className="p-3">Set by NI£123,543 (or 52 weeks gross pay); the 1 January 2027 GB change does not extend to NIapos;s own limits order (not verified here); the 1 January 2027 GB change does not extend to NI</td>
                   </tr>
                   <tr>
                     <td className="p-3 font-medium text-ink">Discrimination claims</td>

@@ -212,7 +212,7 @@ export default function CalculatorPage() {
       <div className="sr-only" aria-hidden="false">
         <h2>Independent Settlement Agreement Calculations for UK Employees</h2>
         <p>
-          Neither GOV.UK nor ACAS provides an interactive settlement agreement calculator. SettlementCheck calculates your complete settlement package under April 2026 statutory rates, including the statutory weekly redundancy cap of £751 (SI 2026/310), statutory notice pay, the £123,543 unfair dismissal compensatory cap, and the £30,000 tax-free exemption under Section 403 of ITEPA 2003.
+          Neither GOV.UK nor ACAS provides an interactive settlement agreement calculator. SettlementCheck calculates your complete settlement package under April 2026 statutory rates, including the statutory weekly redundancy cap of £751 (SI 2026/310), statutory notice pay, the unfair dismissal compensatory award (uncapped for terminations from 1 January 2027, and capped at £123,543 or 52 weeks' pay before then), and the £30,000 tax-free exemption under Section 403 of ITEPA 2003.
         </p>
         <h2>Related Settlement Agreement Calculators &amp; Legal Guides</h2>
         <ul>

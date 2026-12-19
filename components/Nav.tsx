@@ -42,7 +42,7 @@ const CALCULATOR_GROUPS = [
       {
         href: '/unfair-dismissal-calculator/',
         label: 'Unfair Dismissal Calculator',
-        sub: 'Basic award & compensatory award up to £123,543',
+        sub: 'Basic & compensatory award, no cap from 1 Jan 2027',
       },
       {
         href: '/constructive-dismissal-calculator/',

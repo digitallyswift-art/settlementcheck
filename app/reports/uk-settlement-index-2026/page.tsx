@@ -167,7 +167,7 @@ const SECTOR_BENCHMARKS: SectorBenchmark[] = [
 
 export default function UkSettlementIndex2026Page() {
   const publishedDate = '2026-04-07'
-  const modifiedDate = '2026-04-07'
+  const modifiedDate = '2026-12-19'
 
   const reportSchema = {
     '@context': 'https://schema.org',
@@ -378,7 +378,7 @@ export default function UkSettlementIndex2026Page() {
             </h2>
             <div className="prose max-w-none text-muted leading-relaxed space-y-4 text-[15px] sm:text-base">
               <p>
-                The 2026 UK workplace severance landscape has entered a defining transition. Following the entry into force of the Employment Rights (Increase of Limits) Order 2026 (SI 2026/310) on 6 April 2026, the statutory weekly redundancy cap increased to £751 (with Northern Ireland at £783). Simultaneously, the maximum compensatory award for unfair dismissal reached £123,543 (or 52 weeks of gross pay, whichever is lower).
+                The 2026 UK workplace severance landscape has entered a defining transition. Following the entry into force of the Employment Rights (Increase of Limits) Order 2026 (SI 2026/310) on 6 April 2026, the statutory weekly redundancy cap increased to £751 (with Northern Ireland at £783). Simultaneously, the maximum compensatory award for unfair dismissal reached £123,543 (or 52 weeks of gross pay, whichever is lower) for terminations before 1 January 2027, after which the Employment Rights Act 2025 removes the cap entirely.
               </p>
               <p>
                 Despite these statutory uplifts, employees face a persistent structural headwind: the £30,000 termination payment tax exemption under Section 403 of the Income Tax (Earnings and Pensions) Act 2003 (ITEPA 2003) remains frozen for its 38th consecutive year. First introduced in the Finance Act 1988, this cap has experienced severe real-terms fiscal drag. An equivalent allowance adjusted for inflation would exceed £92,000 today. As a result, middle-management and professional employees regularly face 40% to 45% income tax and 2% employee National Insurance on standard termination packages, while employers incur the reformed 15.0% Class 1A employer NIC on severance exceeding £30,000.

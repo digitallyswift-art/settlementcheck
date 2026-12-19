@@ -11,14 +11,14 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: 'Constructive Dismissal Settlements 2026 | SettlementCheck',
   description:
-    'Free UK constructive dismissal settlement guide. Check 2026 compensation caps (weekly cap £751, max £123,543). No email. Instant fair offer evaluation.',
+    'Free UK constructive dismissal settlement guide. Check 2026 compensation rules (weekly cap £751). No email. Instant fair offer evaluation.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/guides/constructive-dismissal-settlement-agreements/',
   },
   openGraph: {
     title: 'Constructive Dismissal Settlements 2026 | SettlementCheck',
     description:
-      'Free UK constructive dismissal settlement guide. Check 2026 compensation caps (weekly cap £751, max £123,543). No email. Instant fair offer evaluation.',
+      'Free UK constructive dismissal settlement guide. Check 2026 compensation rules (weekly cap £751). No email. Instant fair offer evaluation.',
     url: 'https://settlementcheck.co.uk/guides/constructive-dismissal-settlement-agreements/',
     type: 'website',
     locale: 'en_GB',
@@ -28,18 +28,18 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Constructive Dismissal Settlements 2026 | SettlementCheck',
     description:
-      'Free UK constructive dismissal settlement guide. Check 2026 compensation caps (weekly cap £751, max £123,543). No email. Instant fair offer evaluation.',
+      'Free UK constructive dismissal settlement guide. Check 2026 compensation rules (weekly cap £751). No email. Instant fair offer evaluation.',
   },
 }
 
 const FAQS = [
   {
-    q: 'Can I get a settlement if I have less than two years of service?',
-    a: 'Yes, if your resignation was caused by discrimination, whistleblowing, or another automatically unfair reason. In these cases, there is no service requirement. For standard contract breaches, you need two years of continuous service.',
+    q: 'Can I get a settlement with only a short period of service?',
+    a: 'Yes, if your resignation was caused by discrimination, whistleblowing, or another automatically unfair reason. In these cases, there is no service requirement. For standard contract breaches, you need six months of continuous service where your employment ends on or after 1 January 2027 (two years for earlier terminations).',
   },
   {
-    q: 'How is the compensatory cap applied if I earn over £123,543?',
-    a: 'The cap is the lower of £123,543 or 52 weeks of your gross pay. If your gross annual salary is £150,000, your compensatory award is capped at £123,543. If your salary is £50,000, your compensatory award is capped at £50,000.',
+    q: 'Is there still a cap on the compensatory award?',
+    a: 'Where your employment ends on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025). For earlier terminations, the cap is the lower of £123,543 or 52 weeks of your gross pay: on a £150,000 gross salary the award is capped at £123,543, and on a £50,000 salary it is capped at £50,000.',
   },
   {
     q: 'Does my employer contribute to my legal fees?',
@@ -72,7 +72,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/constructive-dismissal-settlement-agreements/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-06-25',
-  dateModified: '2026-07-11',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck Editorial Team',
@@ -174,11 +174,11 @@ export default function ConstructiveDismissalGuide() {
             <EmbeddedCalculatorCard
               badge="April 2026 Statutory Check"
               title="How does your offer compare to the statutory baseline?"
-              subtitle="Compare your exit terms against the statutory basic award (£751/wk cap) and unfair dismissal compensatory cap (£123,543)."
+              subtitle="Compare your exit terms against the statutory basic award (£751/wk cap) and the compensatory award (uncapped from 1 January 2027, £123,543 cap before then)."
               disputeType="constructive_dismissal"
               statutoryPills={[
                 { label: 'Weekly Cap', value: '£751/week', statute: 'SI 2026/310' },
-                { label: 'Compensatory Cap', value: '£123,543', statute: 'ERA 1996 s.124' },
+                { label: 'Compensatory Cap', value: 'None from 1 January 2027', statute: 'Employment Rights Act 2025' },
                 { label: 'Tax-Free Shield', value: 'First £30,000', statute: 'ITEPA 2003 s.403' },
               ]}
               initialSalary={52000}
@@ -196,8 +196,8 @@ export default function ConstructiveDismissalGuide() {
               <h2 className="font-serif text-[19px] font-[460] text-ink mb-4">Key constructive dismissal rules</h2>
               <ul className="flex flex-col gap-3">
                 {[
-                  'You need two years of continuous service to pursue a standard constructive dismissal case.',
-                  'Under April 2026 rules, standard compensation is capped at the lower of £123,543 or 52 weeks of gross pay.',
+                  'You need six months of continuous service to pursue a standard constructive dismissal case where your employment ends on or after 1 January 2027 (two years for earlier terminations).',
+                  'Where your employment ends on or after 1 January 2027, there is no cap on the compensatory award. For earlier terminations it is capped at the lower of £123,543 or 52 weeks of gross pay.',
                   'Whistleblowing and discrimination cases have no service requirements and offer uncapped compensation.',
                   'Genuine ex-gratia compensation is tax-free up to £30,000, while notice pay and holiday pay are taxed as wages.',
                 ].map((item) => (
@@ -242,15 +242,15 @@ export default function ConstructiveDismissalGuide() {
           </div>
         </section>
 
-        {/* The two-year qualifying service rule */}
+        {/* The qualifying service rule */}
         <section className="py-12 border-b border-rule bg-white">
           <div className="max-w-2xl mx-auto px-5">
-            <h2 className="guide-h2 mb-4">2. Do I need two years of service to claim?</h2>
+            <h2 className="guide-h2 mb-4">2. How much service do I need to claim?</h2>
             <p className="sc-body mb-4">
-              Under Section 108(1) of the Employment Rights Act 1996, ordinary constructive dismissal requires two years of continuous service <sup>1</sup>.
+              Under Section 108(1) of the Employment Rights Act 1996, as amended by the Employment Rights Act 2025, ordinary constructive dismissal requires six months of continuous service where your employment ends on or after 1 January 2027, and two years for earlier terminations <sup>1</sup>.
             </p>
             <p className="sc-body mb-4">
-              With under two years of service, you generally cannot bring a standard unfair dismissal claim. Exceptions apply if the resignation relates to an automatically unfair reason.
+              Without that qualifying service (six months where your employment ends on or after 1 January 2027, two years for earlier terminations), you generally cannot bring a standard unfair dismissal claim. Exceptions apply if the resignation relates to an automatically unfair reason.
             </p>
             <p className="sc-body mb-6">
               Day-one protection applies where you resigned because of:
@@ -278,7 +278,7 @@ export default function ConstructiveDismissalGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">3. What are the 2026 statutory compensation caps?</h2>
             <p className="sc-body mb-6">
-              Compensation for constructive dismissal consists of a basic award and a compensatory award. Both awards are subject to statutory limits updated in April 2026.
+              Compensation for constructive dismissal consists of a basic award and a compensatory award. The basic award limits were updated in April 2026, and the compensatory award cap is removed where employment ends on or after 1 January 2027.
             </p>
             <h3 className="text-sm font-semibold text-ink mt-6 mb-3">The Basic Award</h3>
             <p className="sc-body mb-4">
@@ -300,11 +300,11 @@ export default function ConstructiveDismissalGuide() {
               The compensatory award is designed to cover your actual financial losses, such as lost salary and pension contributions.
             </p>
             <p className="sc-body mb-6">
-              Under Section 124 of the Employment Rights Act 1996 and SI 2026/310, the compensatory award is capped at the lower of <sup>2</sup>:
+              Where your employment ends on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025). For earlier terminations, Section 124 of the Employment Rights Act 1996 and SI 2026/310 cap it at the lower of <sup>2</sup>:
             </p>
             <ul className="list-disc pl-5 sc-body mb-6 space-y-1">
-              <li>£123,543.</li>
-              <li>52 weeks of your gross pay.</li>
+              <li>£123,543 (terminations before 1 January 2027).</li>
+              <li>52 weeks of your gross pay (terminations before 1 January 2027).</li>
             </ul>
             <p className="sc-body mb-6">
               These statutory caps do not apply if your resignation relates to discrimination or whistleblowing. In those cases, the compensation you can receive is uncapped.
@@ -324,7 +324,7 @@ export default function ConstructiveDismissalGuide() {
                   {[
                     ['Weekly Pay Cap', '£751', 'SI 2026/310'],
                     ['Maximum Basic Award', '£22,530', 'ERA 1996 s.227'],
-                    ['Compensatory Award Cap', '£123,543 (or 52 weeks\' gross pay)', 'ERA 1996 s.124 / SI 2026/310'],
+                    ['Compensatory Award Cap', 'None from 1 January 2027 (£123,543 or 52 weeks\' gross pay for earlier terminations)', 'ERA 2025 s.25 / ERA 1996 s.124'],
                     ['Discrimination / Whistleblowing', 'Uncapped', 'ERA 1996 s.124(1A)'],
                   ].map(([type, limit, authority], i) => (
                     <tr key={type} className={i % 2 === 0 ? 'bg-paper' : 'bg-white'}>
@@ -388,7 +388,7 @@ export default function ConstructiveDismissalGuide() {
                 {
                   title: 'Example 2: Whistleblowing resignation (6 months\' service)',
                   points: [
-                    'An employee earning £50,000 resigns after reporting financial malpractice with six months of service. The two-year rule does not apply.',
+                    'An employee earning £50,000 resigns after reporting financial malpractice with six months of service. No qualifying period applies to whistleblowing.',
                     'They agree a termination payment of £55,000 to resolve the dispute.',
                     'The first £30,000 is tax-free, and the remaining £25,000 is subject to income tax with zero employee National Insurance.',
                   ],

@@ -76,7 +76,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/settlement-agreement-after-grievance/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-11-08',
-  dateModified: '2026-11-08',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck',
@@ -269,7 +269,7 @@ export default function GrievanceSettlementGuide() {
                 This process creates real operational friction. Managers spend hours on investigations, internal emails become subject to Data Protection Act requests, and working relationships often strain.
               </p>
               <p className="sc-body mb-4">
-                Grievances also rarely restore day-to-day trust. Upholding a grievance means admitting internal failings, while dismissing it can prompt constructive dismissal claims under Section 95(1)(c) ERA 1996 (usually requiring two years&apos; service under s.108, unless a day-one claim applies). Proposing an exit under Section 203 ERA 1996 offers commercial finality.
+                Grievances also rarely restore day-to-day trust. Upholding a grievance means admitting internal failings, while dismissing it can prompt constructive dismissal claims under Section 95(1)(c) ERA 1996 (requiring six months&apos; service under s.108 where employment ends on or after 1 January 2027, or two years for earlier terminations, unless a day-one claim applies). Proposing an exit under Section 203 ERA 1996 offers commercial finality.
               </p>
             </div>
 
@@ -416,7 +416,7 @@ export default function GrievanceSettlementGuide() {
                 A grievance settlement reflects your contractual entitlements, calculated statutory baselines (subject to eligibility), and the commercial risk your employer wants to resolve.
               </p>
               <p className="sc-body mb-4">
-                Under SI 2026/310 (in force from 6 April 2026), the statutory weekly pay cap is £751 in Great Britain (£783 in Northern Ireland). Under Section 124(1ZA) ERA 1996, the ordinary unfair dismissal compensatory award is capped at £123,543 or 52 weeks&apos; gross pay, whichever is lower.
+                Under SI 2026/310 (in force from 6 April 2026), the statutory weekly pay cap is £751 in Great Britain (£783 in Northern Ireland). Where employment ends on or after 1 January 2027, the ordinary unfair dismissal compensatory award is uncapped in Great Britain (Employment Rights Act 2025 s.25). For earlier terminations, Section 124(1ZA) ERA 1996 caps it at £123,543 or 52 weeks&apos; gross pay, whichever is lower.
               </p>
 
               {/* COMPONENTS TABLE */}
@@ -447,7 +447,7 @@ export default function GrievanceSettlementGuide() {
                     </tr>
                     <tr>
                       <td className="p-3 font-medium text-ink">Ex-Gratia Compensation</td>
-                      <td className="p-3">Commercial negotiation (unfair dismissal capped at lower of £123,543 or 52 weeks&apos; pay; discrimination and whistleblowing uncapped)</td>
+                      <td className="p-3">Commercial negotiation (unfair dismissal uncapped where employment ends on or after 1 January 2027, otherwise capped at lower of £123,543 or 52 weeks&apos; pay; discrimination and whistleblowing uncapped)</td>
                       <td className="p-3 text-ink font-semibold">Tax-free up to combined £30,000 limit (s.403)</td>
                     </tr>
                     <tr>

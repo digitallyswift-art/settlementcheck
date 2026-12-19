@@ -338,7 +338,7 @@ const sitemapData: SitemapCategory[] = [
       {
         title: 'Average Employment Tribunal Awards UK (MoJ Tables)',
         href: '/guides/employment-tribunal-average-awards-uk/',
-        description: 'Official Ministry of Justice tribunal compensation tables, £123,543 cap, and settlement comparison.',
+        description: 'Official Ministry of Justice tribunal compensation tables, the cap removed from 1 January 2027, and settlement comparison.',
         badge: 'New',
       },
       {

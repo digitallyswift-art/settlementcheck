@@ -84,7 +84,7 @@ const ventoSchema = {
           name: 'Is workplace harassment or discrimination compensation capped in the UK?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'No. Under Section 124 of the Equality Act 2010, compensation for unlawful discrimination and harassment is uncapped and combines financial loss with injury to feelings, unlike ordinary unfair dismissal (capped at £123,543 or 52 weeks pay).',
+            text: 'No. Under Section 124 of the Equality Act 2010, compensation for unlawful discrimination and harassment is uncapped and combines financial loss with injury to feelings. Ordinary unfair dismissal compensatory awards are also uncapped where employment ends on or after 1 January 2027; for earlier terminations they are capped at £123,543 or 52 weeks pay.',
           },
         },
         {

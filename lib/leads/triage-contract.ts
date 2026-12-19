@@ -10,8 +10,10 @@
  * 5. Structured CRM Ingestion Payloads (Clio & LEAP schemas)
  */
 
-import { calculateTribunalDeadline } from '../statutory-rates'
+import { calculateTribunalDeadline, getUnfairDismissalRules } from '../statutory-rates'
 
+// Enum names are historical: 'QUALIFIED_2_PLUS_YEARS' now means "has the ordinary unfair dismissal
+// qualifying period" (6 months where the EDT is on or after 1 January 2027, 2 years before).
 export type TenureClassification = 'UNDER_2_YEARS' | 'QUALIFIED_2_PLUS_YEARS'
 
 export type LegalFeeStatus =
@@ -78,6 +80,8 @@ export interface SraTriageDossier {
     monthsService: number
     tenureYears: number
     tenureClassification: TenureClassification
+    /** Ordinary unfair dismissal qualifying period applied (ERA 1996 s.108 as amended). */
+    qualifyingPeriodMonths: number
     isStillEmployed: boolean
     disputeReason: string
     hasDiscrimination: boolean
@@ -112,8 +116,11 @@ export function evaluateSraLeadTriage(input: SraLeadTriageInput): SraTriageDossi
   const monthsService = Math.max(0, input.monthsService ?? 0)
   const salary = Math.max(0, input.salary ?? 0)
   const tenureYears = Math.round((monthsService / 12) * 10) / 10
+  // Any leaving date given (past or agreed future) is the best evidence of the effective date of termination.
+  const udRules = getUnfairDismissalRules(input.terminationDate || null)
+  const qualifyingPeriodMonths = udRules.qualifyingMonths
   const tenureClassification: TenureClassification =
-    monthsService >= 24 ? 'QUALIFIED_2_PLUS_YEARS' : 'UNDER_2_YEARS'
+    monthsService >= qualifyingPeriodMonths ? 'QUALIFIED_2_PLUS_YEARS' : 'UNDER_2_YEARS'
 
   const disputeReason = input.disputeReason || 'redundancy'
   const hasDiscrimination = Boolean(input.hasDiscrimination)
@@ -180,8 +187,8 @@ export function evaluateSraLeadTriage(input: SraLeadTriageInput): SraTriageDossi
     'Section 203(3) ERA 1996: Independent legal adviser certificate required for statutory claim waiver validity.',
     `Customary employer legal fee contribution: £${legalFeeOffered} + VAT recorded (standard benchmark: £350 to £750 + VAT).`,
     tenureClassification === 'QUALIFIED_2_PLUS_YEARS'
-      ? `Full ordinary unfair dismissal protection active under ERA 1996 s.108 (${tenureYears} years service). Statutory cap: £123,543.`
-      : `Sub-2-year service (${tenureYears} years). Ordinary unfair dismissal unavailable; tactical negotiation relies on notice, process costs, or Day-1 protected rights.`,
+      ? `Ordinary unfair dismissal qualifying period met under ERA 1996 s.108 (${tenureYears} years service; ${qualifyingPeriodMonths === 6 ? '6 months where the EDT is on or after 1 January 2027' : '2 years for an EDT before 1 January 2027'}${udRules.assumed ? '; leaving date not given, so an EDT on or after 1 January 2027 was assumed' : ''}). Compensatory award: ${udRules.compensatoryCap === null ? 'uncapped (s.124 repealed for EDTs from 1 January 2027)' : `capped at £${udRules.compensatoryCap.toLocaleString('en-GB')} or 52 weeks' pay`}.`
+      : `Below the ordinary unfair dismissal qualifying period (${tenureYears} years; ${qualifyingPeriodMonths} months required${udRules.assumed ? ', assuming an EDT on or after 1 January 2027 as no leaving date was given' : ''}). Ordinary unfair dismissal unavailable; negotiation relies on notice, process costs, or day-one protected rights.`,
     'HMRC Tax Allocation: ITEPA 2003 s.402D PENP notice pay must be partitioned from the Section 403 £30,000 exemption.',
   ]
 
@@ -254,6 +261,7 @@ Triage Tier: ${matterTier}`,
       monthsService,
       tenureYears,
       tenureClassification,
+      qualifyingPeriodMonths,
       isStillEmployed,
       disputeReason,
       hasDiscrimination,

@@ -33,13 +33,13 @@ const testCases: TestCase[] = [
     expectedLimitation: 'ACTIVE_EMPLOYMENT',
   },
   {
-    name: 'Sub-2-Year Tactical Exit under Performance Plan',
+    name: 'Below Qualifying Period Tactical Exit under Performance Plan',
     input: {
       firstName: 'Marcus',
       email: 'marcus.t@example.co.uk',
       phone: '07700900456',
       salary: 48000,
-      monthsService: 16,
+      monthsService: 4, // under the 6-month qualifying period (ERA 2025 s.25, EDT from 1 January 2027)
       offerAmount: 6000,
       verdict: 'BELOW_TYPICAL',
       employerLegalFeeOffered: 500,

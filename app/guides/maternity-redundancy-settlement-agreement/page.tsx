@@ -83,7 +83,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/maternity-redundancy-settlement-agreement/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-10-26',
-  dateModified: '2026-10-26',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck',
@@ -331,7 +331,7 @@ export default function MaternityRedundancySettlementGuide() {
               Under Section 18 of the Equality Act 2010, it is unlawful to treat an employee unfavourably because of pregnancy or maternity. You do not need two years of continuous service to bring this claim. It is a day-one statutory right.
             </p>
             <p className="sc-body mb-6">
-              Unlike ordinary unfair dismissal, compensation for unlawful discrimination under Section 124 of the Equality Act 2010 is uncapped. The standard statutory compensatory award cap of £123,543 does not apply.
+              Compensation for unlawful discrimination under Section 124 of the Equality Act 2010 is uncapped. The ordinary unfair dismissal cap of £123,543 or 52 weeks&apos; pay, which applies only where employment ends before 1 January 2027, has never applied to discrimination claims.
             </p>
 
             {/* Comparison Table */}
@@ -347,8 +347,8 @@ export default function MaternityRedundancySettlementGuide() {
                 </thead>
                 <tbody>
                   {[
-                    ['Tribunal Compensatory Cap', 'Capped at £123,543 or 52 weeks pay', 'Completely uncapped (Equality Act s.124)'],
-                    ['Qualifying Service Required', '2 continuous years of service', '0 days (Day-one statutory protection)'],
+                    ['Tribunal Compensatory Cap', 'None from 1 January 2027; £123,543 or 52 weeks pay before then', 'Completely uncapped (Equality Act s.124)'],
+                    ['Qualifying Service Required', '2 years for redundancy pay; 6 months for unfair dismissal from 1 January 2027 (2 years before)', '0 days (Day-one statutory protection)'],
                     ['Vacancy Priority', 'Competitive selection permitted', 'Absolute priority without interview (Reg 10)'],
                     ['Injury to Feelings Award', 'Not available in unfair dismissal', 'Available under Vento bands (£1,300 to £62,900+)'],
                     ['Protected Conversation Secrecy', 'Covered by Section 111A ERA 1996', 'Excluded (Section 111A does not apply)'],

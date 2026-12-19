@@ -94,7 +94,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/compromise-agreement-calculator-uk/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-10-03',
-  dateModified: '2026-11-22',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck Editorial Team',
@@ -413,7 +413,7 @@ export default function CompromiseAgreementCalculatorPage() {
               <div className="p-5 rounded-lg border border-rule bg-paper-2/40">
                 <h3 className="text-base font-semibold text-ink mb-2">4. Ex-gratia compensation payment</h3>
                 <p className="sc-body">
-                  This is any extra sum offered on top of statutory and contractual pay for waiving claims. For context, the April 2026 statutory compensatory cap for ordinary unfair dismissal is £123,543 or 52 weeks of gross pay under SI 2026/310.
+                  This is any extra sum offered on top of statutory and contractual pay for waiving claims. For context, where employment ends on or after 1 January 2027 there is no cap on the compensatory award for ordinary unfair dismissal (Employment Rights Act 2025). For earlier terminations the cap is £123,543 or 52 weeks of gross pay under SI 2026/310.
                 </p>
               </div>
             </div>

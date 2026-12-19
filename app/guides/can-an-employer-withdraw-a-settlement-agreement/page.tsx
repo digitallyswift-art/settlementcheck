@@ -47,7 +47,7 @@ const FAQS = [
   },
   {
     q: 'What happens if my employer withdraws the settlement offer completely?',
-    a: 'If an offer is withdrawn, your employment contract continues as normal. Your employer must decide whether to drop the matter or follow formal procedures, such as redundancy consultation or a capability process. If they dismiss you, you may have unfair dismissal rights if you meet the two-year qualifying period under Section 108 ERA 1996.',
+    a: 'If an offer is withdrawn, your employment contract continues as normal. Your employer must decide whether to drop the matter or follow formal procedures, such as redundancy consultation or a capability process. If they dismiss you, you may have unfair dismissal rights if you meet the qualifying period under Section 108 ERA 1996: six months\' continuous service where your employment ends on or after 1 January 2027, or two years for earlier terminations.',
   },
   {
     q: 'Who pays my solicitor fees if the settlement agreement is withdrawn?',
@@ -76,7 +76,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/can-an-employer-withdraw-a-settlement-agreement/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-10-20',
-  dateModified: '2026-10-20',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck Editorial Team',
@@ -462,7 +462,7 @@ export default function CanEmployerWithdrawSettlementGuide() {
               <div className="p-4 rounded-xl border border-rule bg-paper">
                 <h3 className="font-semibold text-ink text-sm mb-1">Scenario C: Dismissal</h3>
                 <p className="sc-body text-muted mb-0">
-                  If dismissal follows, your employer must pay contractual or statutory notice pay, whichever is greater (usually taxed as wages). Employees with at least two years of continuous service under Section 108 ERA 1996 (or statutory redundancy eligibility under Section 141/155 where applicable) may challenge an unfair dismissal at an employment tribunal.
+                  If dismissal follows, your employer must pay contractual or statutory notice pay, whichever is greater (usually taxed as wages). Employees who meet the qualifying period under Section 108 ERA 1996 (six months of continuous service where employment ends on or after 1 January 2027, or two years for earlier terminations) may challenge an unfair dismissal at an employment tribunal. Statutory redundancy pay under Section 155 still needs two years of service.
                 </p>
               </div>
             </div>

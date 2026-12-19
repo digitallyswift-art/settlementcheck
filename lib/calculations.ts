@@ -32,6 +32,7 @@ export interface VerdictResult {
   weeklyCapUsed: number;        // ERA 1996 s.227 (GB £751) / ERO(NI) 1996 (NI £783)
   jurisdiction: 'GB' | 'NI';
   // Statutory limits and Vento bands for platform features
+  /** Lower of salary or the s.124 limit; undefined when uncapped (ERA 2025 s.25, EDT from 1 January 2027). */
   compensatoryCap?: number;
   ventoBands?: {
     lowerMin: number;
@@ -44,7 +45,7 @@ export interface VerdictResult {
   };
 }
 
-import { STATUTORY_RATES, getRatesForDate, VENTO_BANDS_2026_27, getProtectiveAwardMaxDays } from './statutory-rates';
+import { STATUTORY_RATES, getRatesForDate, VENTO_BANDS_2026_27, getProtectiveAwardMaxDays, getUnfairDismissalRules } from './statutory-rates';
 import {
   calculateTotalIncomeTax,
   getTaxRate,
@@ -107,12 +108,17 @@ export function calcRedundancy(
   weeklyPayCap: number = WEEKLY_PAY_CAP,
 ): number {
   if (salary <= 0 || totalMonths < 24) return 0; // ERA 1996 s.155: statutory redundancy requires 2 complete years continuous service
+  return ageWeightedWeeksPay(salary, totalMonths, age, weeklyPayCap);
+}
+
+// Shared s.162 / s.119 formula: completed years (max 20), each weighted by age in that year.
+function ageWeightedWeeksPay(salary: number, totalMonths: number, age: number, weeklyPayCap: number): number {
   const weeklyPay = Math.min(salary / 52, weeklyPayCap);
   const completedYears = Math.min(Math.floor(totalMonths / 12), MAX_SERVICE_YEARS);
   let total = 0;
   for (let i = 0; i < completedYears; i++) {
     const ageInYear = age - i;
-    // ERA 1996 s.162: 0.5× for each year under 22, 1× for 22-40, 1.5× for 41+
+    // ERA 1996 s.162 / s.119: 0.5× for each year under 22, 1× for 22-40, 1.5× for 41+
     const multiplier = ageInYear < 22 ? 0.5 : ageInYear <= 40 ? 1.0 : 1.5;
     total += weeklyPay * multiplier;
   }
@@ -121,14 +127,18 @@ export function calcRedundancy(
 
 // ERA 1996 ss.118-119 — basic award for unfair dismissal (identical formula to SRP).
 // Only payable if an unfair dismissal claim succeeds. Uses the jurisdiction's weekly pay cap.
-// The 2-year threshold mirrors ERA 1996 s.108 (ordinary unfair dismissal).
+// Gated by the ordinary unfair dismissal qualifying period (ERA 1996 s.108): six months where the
+// effective date of termination is on or after 1 January 2027 (ERA 2025 s.25), two years before.
+// Not gated by the s.155 redundancy rule: 12 to 23 months' service earns one year's basic award.
 export function calcBasicAward(
   salary: number,
   totalMonths: number,
   age: number,
   weeklyPayCap: number = WEEKLY_PAY_CAP,
+  qualifyingMonths: number = getUnfairDismissalRules().qualifyingMonths,
 ): number {
-  return calcRedundancy(salary, totalMonths, age, weeklyPayCap);
+  if (salary <= 0 || totalMonths < qualifyingMonths) return 0;
+  return ageWeightedWeeksPay(salary, totalMonths, age, weeklyPayCap);
 }
 
 // Working Time Regulations 1998 reg. 14 — payment for holiday accrued but not taken on termination.
@@ -266,8 +276,12 @@ export function getVerdict(
   const typicalHighUncapped = discrimination === 'yes';
   const discriminationAsterisk = discrimination === 'not_sure';
 
-  // Unfair dismissal compensatory cap: lower of gross salary or statutory limit
-  const compensatoryCap = Math.round(Math.min(salary, rates.compensatoryAwardLimitGB));
+  // Unfair dismissal compensatory cap: lower of gross salary or the s.124 limit, for EDTs before
+  // 1 January 2027 only. The calculator does not ask for the EDT, so the uncapped ERA 2025 regime applies.
+  const udRules = getUnfairDismissalRules();
+  const compensatoryCap = udRules.compensatoryCap === null
+    ? undefined
+    : Math.round(Math.min(salary, rates.compensatoryAwardLimitGB));
 
   // Vento bands for 2026/27 (Presidential Guidance Ninth Addendum, applicable from 6 April 2026)
   const ventoBands = VENTO_BANDS_2026_27;

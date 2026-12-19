@@ -208,8 +208,8 @@ async function seoStrategistWriterNode(
           'Rising statutory caps from 6 April 2026 and Employment Tribunal waiting times (cite the latest MoJ quarterly statistics) are pushing more disputes to settle before a hearing',
         targetJournalists:
           'Legal & HR Correspondents at Personnel Today, People Management, Law Society Gazette, Employment Law Journal',
-        hookHeadline: `April 2026: Statutory Redundancy Cap Rises to £${rates.weeklyCapGB}/wk and Unfair Dismissal Cap to £${rates.compensatoryAwardLimitGB.toLocaleString('en-GB')}`,
-        keyStatSummary: `From 6 April 2026 the statutory weekly pay cap is £${rates.weeklyCapGB} (GB) / £${rates.weeklyCapNI} (NI) and the compensatory award cap is £${rates.compensatoryAwardLimitGB.toLocaleString('en-GB')} (ERA 1996 s.124). Tribunal wait-time figures: quote verbatim from the MoJ Tribunal Statistics Quarterly linked in ${asset}.`,
+        hookHeadline: `April 2026: Statutory Redundancy Cap Rises to £${rates.weeklyCapGB}/wk and Unfair Dismissal Cap to £${rates.compensatoryAwardLimitGB.toLocaleString('en-GB')} (removed from 1 January 2027)`,
+        keyStatSummary: `From 6 April 2026 the statutory weekly pay cap is £${rates.weeklyCapGB} (GB) / £${rates.weeklyCapNI} (NI) and the compensatory award cap is £${rates.compensatoryAwardLimitGB.toLocaleString('en-GB')} (ERA 1996 s.124) for terminations before 1 January 2027; ERA 2025 s.25 removes it where employment ends on or after 1 January 2027. Tribunal wait-time figures: quote verbatim from the MoJ Tribunal Statistics Quarterly linked in ${asset}.`,
         sourceDataAsset: asset,
         recommendedOutreachCopy:
           'Offer journalists SettlementCheck\'s statutory rates history and tribunal timeline data, with every figure cited to legislation.gov.uk or the MoJ Tribunal Statistics Quarterly.',

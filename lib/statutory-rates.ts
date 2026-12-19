@@ -117,6 +117,61 @@ export function getProtectiveAwardMaxDays(
   return { maxDays: PROTECTIVE_AWARD_MAX_DAYS, regime: 'post_april_2026' };
 }
 
+/* ── Ordinary unfair dismissal: qualifying period and compensatory cap ──
+ * Employment Rights Act 2025 s.25 (extent E+W+S): s.25(2) substitutes "six months"
+ * for "two years" in ERA 1996 s.108(1)-(2); s.25(3) omits s.124 (limit of
+ * compensatory award) entirely. Commenced 1 January 2027 by S.I. 2026/559 reg. 3.
+ * Transitional rule (S.I. 2026/559 reg. 4(1)): the changes apply where the effective
+ * date of termination (ERA 1996 s.97) falls on or after 1 January 2027, even if the
+ * employee was dismissed before then; they do not apply where the EDT is earlier.
+ * Verified on legislation.gov.uk 2026-12-19. The basic award (s.119) and the
+ * statutory redundancy 2-year rule (s.155) are unchanged.
+ * Northern Ireland is outside s.25 and its own rules have not been verified here.
+ * When the EDT is unknown, callers get the new regime: from 19 December 2026 almost
+ * any dismissal with statutory notice ends in 2027. Always tell the user which rule
+ * was assumed.
+ */
+export const UNFAIR_DISMISSAL_ERA2025_COMMENCEMENT = '2027-01-01';
+export const UNFAIR_DISMISSAL_QUALIFYING_MONTHS = 6;
+export const UNFAIR_DISMISSAL_QUALIFYING_MONTHS_PRE_2027 = 24;
+
+export type UnfairDismissalRegime = 'era2025_from_jan_2027' | 'pre_jan_2027';
+
+export interface UnfairDismissalRules {
+  regime: UnfairDismissalRegime;
+  qualifyingMonths: number;
+  /** null when the compensatory award is uncapped (s.124 repealed). */
+  compensatoryCap: number | null;
+  /** True when the caller gave no effective date of termination and the new regime was assumed. */
+  assumed: boolean;
+}
+
+export function getUnfairDismissalRules(
+  effectiveDateOfTermination?: Date | string | null,
+): UnfairDismissalRules {
+  let edt: Date | null = null;
+  if (effectiveDateOfTermination) {
+    const d = typeof effectiveDateOfTermination === 'string'
+      ? new Date(`${effectiveDateOfTermination.slice(0, 10)}T00:00:00Z`)
+      : effectiveDateOfTermination;
+    if (!Number.isNaN(d.getTime())) edt = d;
+  }
+  if (edt && edt < new Date(`${UNFAIR_DISMISSAL_ERA2025_COMMENCEMENT}T00:00:00Z`)) {
+    return {
+      regime: 'pre_jan_2027',
+      qualifyingMonths: UNFAIR_DISMISSAL_QUALIFYING_MONTHS_PRE_2027,
+      compensatoryCap: STATUTORY_RATES_2026_27.compensatoryAwardLimitGB,
+      assumed: false,
+    };
+  }
+  return {
+    regime: 'era2025_from_jan_2027',
+    qualifyingMonths: UNFAIR_DISMISSAL_QUALIFYING_MONTHS,
+    compensatoryCap: null,
+    assumed: !edt,
+  };
+}
+
 /* ── Employment tribunal time limits ──────────────────────────────────
  * Employment Rights Act 2025 s.152 and Sch 12 extended the primary limit from
  * 3 months to 6 months, commenced 1 October 2026 by S.I. 2026/954 reg. 3.
@@ -212,7 +267,7 @@ export function getConstructiveDismissalStatutoryRows(): StatutoryRow[] {
   return [
     { label: 'Weekly pay cap (GB), basic award', y2425: `£${STATUTORY_RATES_2025_26.weeklyCapGB}`, y2526: `£${STATUTORY_RATES_2026_27.weeklyCapGB}` },
     { label: 'Maximum basic award (GB)', y2425: `£${STATUTORY_RATES_2025_26.maxBasicAwardGB.toLocaleString('en-GB')}`, y2526: `£${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}` },
-    { label: 'Compensatory award cap (GB)', y2425: `£${STATUTORY_RATES_2025_26.compensatoryAwardLimitGB.toLocaleString('en-GB')}`, y2526: `£${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}` },
+    { label: 'Compensatory award cap (GB; none where employment ends on or after 1 January 2027)', y2425: `£${STATUTORY_RATES_2025_26.compensatoryAwardLimitGB.toLocaleString('en-GB')}`, y2526: `£${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}` },
     { label: 'Tax-free threshold (termination payments)', y2425: `£${STATUTORY_RATES_2025_26.taxFreeLimit.toLocaleString('en-GB')}`, y2526: `£${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')}` },
     { label: 'Qualifying service for constructive dismissal', y2425: '2 years', y2526: '2 years' },
   ];
@@ -222,9 +277,9 @@ export function getUnfairDismissalStatutoryRows(): StatutoryRow[] {
   return [
     { label: 'Weekly pay cap (GB), basic award', y2425: `£${STATUTORY_RATES_2025_26.weeklyCapGB}`, y2526: `£${STATUTORY_RATES_2026_27.weeklyCapGB}` },
     { label: 'Maximum basic award (GB)', y2425: `£${STATUTORY_RATES_2025_26.maxBasicAwardGB.toLocaleString('en-GB')}`, y2526: `£${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}` },
-    { label: 'Compensatory award cap (GB)', y2425: `£${STATUTORY_RATES_2025_26.compensatoryAwardLimitGB.toLocaleString('en-GB')}`, y2526: `£${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}` },
+    { label: 'Compensatory award cap (GB; none where employment ends on or after 1 January 2027)', y2425: `£${STATUTORY_RATES_2025_26.compensatoryAwardLimitGB.toLocaleString('en-GB')}`, y2526: `£${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}` },
     { label: 'Tax-free threshold (termination payments)', y2425: `£${STATUTORY_RATES_2025_26.taxFreeLimit.toLocaleString('en-GB')}`, y2526: `£${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')}` },
-    { label: 'Qualifying service for unfair dismissal', y2425: '2 years', y2526: '2 years' },
+    { label: 'Qualifying service for unfair dismissal (GB)', y2425: '2 years', y2526: '2 years (6 months where employment ends on or after 1 January 2027)' },
   ];
 }
 
@@ -235,7 +290,7 @@ export function getRedundancyStatutoryRows(): StatutoryRow[] {
     { label: 'Maximum qualifying service years', y2425: `${STATUTORY_RATES_2025_26.maxServiceYears}`, y2526: `${STATUTORY_RATES_2026_27.maxServiceYears}` },
     { label: 'Maximum statutory redundancy pay (GB)', y2425: `£${STATUTORY_RATES_2025_26.maxBasicAwardGB.toLocaleString('en-GB')}`, y2526: `£${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}` },
     { label: 'Tax-free redundancy payment threshold', y2425: `£${STATUTORY_RATES_2025_26.taxFreeLimit.toLocaleString('en-GB')}`, y2526: `£${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')}` },
-    { label: 'Unfair dismissal compensatory cap (GB)', y2425: `£${STATUTORY_RATES_2025_26.compensatoryAwardLimitGB.toLocaleString('en-GB')}`, y2526: `£${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}` },
+    { label: 'Unfair dismissal compensatory cap (GB; none where employment ends on or after 1 January 2027)', y2425: `£${STATUTORY_RATES_2025_26.compensatoryAwardLimitGB.toLocaleString('en-GB')}`, y2526: `£${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}` },
   ];
 }
 

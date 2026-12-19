@@ -270,7 +270,7 @@ export class SeoAnomalySentinel {
     const qListStr = focusQueries.map(q => `"${q}"`).join(', ');
 
     if (isDrop) {
-      return `@seo-architect A ${severity} was detected (${comparison.clickDeltaPct.toFixed(1)}% shift). Immediately review the damaged query clusters [${qListStr}]. Verify that page titles are strictly 50-60 characters, enforce April 2026 statutory rates (£751/wk cap, £123,543 compensatory cap, £30k exemption under ITEPA 2003 s.403), verify zero em dashes, and apply verified fixes to restore CTR.`;
+      return `@seo-architect A ${severity} was detected (${comparison.clickDeltaPct.toFixed(1)}% shift). Immediately review the damaged query clusters [${qListStr}]. Verify that page titles are strictly 50-60 characters, enforce April 2026 statutory rates (£751/wk cap, no compensatory cap for terminations from 1 January 2027 (£123,543 before then), £30k exemption under ITEPA 2003 s.403), verify zero em dashes, and apply verified fixes to restore CTR.`;
     }
 
     return `@seo-architect A ${severity} was detected (+${comparison.clickDeltaPct.toFixed(1)}% shift). Capitalise on the surge across breakout queries [${qListStr}]. Deploy interactive calculation worked examples, verify SRA Rule 5.1 compliance, ensure zero em dashes, and boost internal link equity from relevant guides.`;

@@ -113,7 +113,7 @@ export default function RedundancySectorHubPage() {
           'Authoritative guide analyzing sectoral redundancy mechanisms across Great Britain, including Agenda for Change Section 16, Civil Service Compensation Scheme, FCA SM&CR exits, and April 2026 statutory caps.',
         url: 'https://settlementcheck.co.uk/redundancy/',
         datePublished: '2026-06-01',
-        dateModified: '2026-11-15',
+        dateModified: '2026-12-19',
         publisher: SETTLEMENT_CHECK_PUBLISHER,
         author: SETTLEMENT_CHECK_LEGAL_DESK,
       },
@@ -325,8 +325,8 @@ export default function RedundancySectorHubPage() {
                     </tr>
                     <tr>
                       <td className="p-3 font-semibold text-ink">Unfair Dismissal Compensatory Cap</td>
-                      <td className="p-3 font-mono font-bold">£123,543 (or 52 weeks gross pay)</td>
-                      <td className="p-3 text-muted">ERA 1996 s.124(1ZA)</td>
+                      <td className="p-3 font-mono font-bold">No cap from 1 January 2027 (£123,543 or 52 weeks gross pay for earlier terminations)</td>
+                      <td className="p-3 text-muted">ERA 1996 s.124(1ZA); ERA 2025 s.25(3)</td>
                     </tr>
                     <tr>
                       <td className="p-3 font-semibold text-ink">Tax-Free Exemption Threshold</td>

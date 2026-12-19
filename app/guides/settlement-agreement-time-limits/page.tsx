@@ -110,7 +110,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/settlement-agreement-time-limits/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-11-02',
-  dateModified: '2026-12-18',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck Editorial Team',
@@ -784,8 +784,8 @@ export default function SettlementAgreementTimeLimitsGuide() {
               </div>
               <div className="p-4 rounded-xl border border-rule bg-paper">
                 <span className="text-[11px] font-mono uppercase tracking-wider text-muted block mb-1">Compensatory Award Cap</span>
-                <span className="text-xl font-bold text-coral font-mono">£123,543</span>
-                <span className="text-[11px] text-muted block mt-1">Unfair dismissal limit</span>
+                <span className="text-xl font-bold text-coral font-mono">No cap</span>
+                <span className="text-[11px] text-muted block mt-1">Unfair dismissal, from 1 January 2027 (£123,543 before)</span>
               </div>
             </div>
 

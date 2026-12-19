@@ -229,7 +229,7 @@ export class AutonomousSeoActionService {
             hookHeadline:
               'UK Employment Tribunal Backlog Reaches 500+ Day Delays as April 2026 Statutory Rates Rise to £751/wk',
             keyStatSummary:
-              'MoJ data reveals multi-year delays across regional tribunals; statutory weekly redundancy cap reaches £751 and compensatory cap £123,543 from 6 April 2026.',
+              'MoJ data reveals multi-year delays across regional tribunals; statutory weekly redundancy cap reaches £751 and compensatory cap £123,543 from 6 April 2026 (removed where employment ends on or after 1 January 2027).',
             sourceDataAsset: asset,
             recommendedOutreachCopy:
               'Pitch exclusive data from SettlementCheck tracking MoJ backlog delays to legal journalists, demonstrating why employers and employees are actively settling prior to tribunal claims.',

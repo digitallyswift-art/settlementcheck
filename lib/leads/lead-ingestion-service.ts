@@ -10,6 +10,7 @@ import { AgenticOrchestrator } from '@/lib/agentic-engine'
 import { escapeHtml, isSafeIdentifier } from '@/lib/security/html-sanitizer'
 import { generateLeadRevisitToken } from '@/lib/security/otp-tokens'
 import { buildTrackedUrl, guideUtmContent } from '@/lib/utm'
+import { getUnfairDismissalRules } from '@/lib/statutory-rates'
 
 export interface UnifiedLeadInput {
   firstName?: string
@@ -359,10 +360,11 @@ export function buildSolicitorDossierEmail(
   const offerFormatted = offerNum != null ? `£${Number(offerNum).toLocaleString('en-GB')}` : 'Not provided'
   const salaryFormatted = salaryNum != null ? `£${Number(salaryNum).toLocaleString('en-GB')}` : 'Not provided'
   const serviceYears = monthsNum != null ? `${Math.floor(monthsNum / 12)}y ${monthsNum % 12}m` : 'Not provided'
+  const qualifyingMonths = triage.employment.qualifyingPeriodMonths ?? getUnfairDismissalRules().qualifyingMonths
   const tenurePlain =
     triage.employment.tenureClassification === 'QUALIFIED_2_PLUS_YEARS'
-      ? `${serviceYears} (${triage.employment.tenureYears} yrs), Qualified (2+ yrs, full unfair dismissal rights)`
-      : `${serviceYears} (${triage.employment.tenureYears} yrs), Under 2 yrs (statutory notice, discrimination, and day-1 rights apply)`
+      ? `${serviceYears} (${triage.employment.tenureYears} yrs), meets the ${qualifyingMonths}-month unfair dismissal qualifying period`
+      : `${serviceYears} (${triage.employment.tenureYears} yrs), under the ${qualifyingMonths}-month unfair dismissal qualifying period (statutory notice, discrimination, and day-one rights apply)`
 
   const firmLabel = partnerCheck.verified && partnerCheck.firmName
     ? ` [Partner: ${partnerCheck.firmName}]`

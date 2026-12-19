@@ -59,6 +59,22 @@ export const LEGISLATIVE_CURRENCY_RULES: LegislativeCurrencyRule[] = [
     severity: 'P0',
     issue: 'Trap 6: since 1 October 2026 the primary tribunal time limit is 6 months less 1 day (ERA 2025 Sch 12; S.I. 2026/954). 3 months applies only where the relevant date was before 1 October 2026, and must say so on the same line.',
   },
+  {
+    phrase: 'unfair dismissal compensatory cap without 1 January 2027 date',
+    regulator: 'LEGISLATIVE_CURRENCY',
+    regex: /(£\s?123,543|£\s?123k\b|compensatory (?:award )?(?:cap|limit)[^.]{0,80}52 weeks|capped at[^.]{0,40}52 weeks)/i,
+    unlessLine: /(1 Jan(?:uary)? 2027|before 2027|pre-2027)/i,
+    severity: 'P0',
+    issue: 'Trap 6: ERA 2025 s.25(3) repeals the s.124 compensatory cap where the effective date of termination is on or after 1 January 2027 (S.I. 2026/559 regs 3-4). State the £123,543 / 52-week cap only for terminations before 1 January 2027, with that date on the same line.',
+  },
+  {
+    phrase: 'unfair dismissal 2-year qualifying period without 1 January 2027 date',
+    regulator: 'LEGISLATIVE_CURRENCY',
+    regex: /((?:two|2)[ -]years?(?:'|&apos;|’)?\s+(?:of\s+)?(?:continuous\s+)?(?:service|employment)[^.]{0,120}unfair dismissal|unfair dismissal[^.]{0,120}\b(?:two|2)[ -]years?(?:'|&apos;|’)?\s+(?:of\s+)?(?:continuous\s+)?(?:service|employment)|unfair dismissal[^.]{0,60}(?:two|2)[ -]year (?:qualifying|rule|threshold))/i,
+    unlessLine: /(1 Jan(?:uary)? 2027)/i,
+    severity: 'P0',
+    issue: 'Trap 6: ERA 2025 s.25(2) cuts the ordinary unfair dismissal qualifying period to six months where the effective date of termination is on or after 1 January 2027 (S.I. 2026/559 regs 3-4). Two years applies only to earlier terminations and must say so on the same line. (Statutory redundancy pay still needs two years.)',
+  },
 ];
 
 /** Returns the rules the text breaks, honouring each rule's qualifier. */

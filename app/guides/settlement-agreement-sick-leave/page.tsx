@@ -82,7 +82,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/settlement-agreement-sick-leave/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-10-03',
-  dateModified: '2026-10-03',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck',
@@ -242,7 +242,7 @@ export default function SettlementAgreementSickLeaveGuide() {
             </div>
 
             <p className="sc-body mb-4">
-              Ordinary unfair dismissal compensatory awards are capped at £123,543 or 52 weeks of gross pay under SI 2026/310 <sup>2</sup>. See our guide to <Link href="/guides/unfair-dismissal-settlement-agreements/" className="underline hover:text-ink">unfair dismissal settlement agreements</Link> or check the <Link href="/unfair-dismissal-calculator/" className="underline hover:text-ink">unfair dismissal calculator</Link>.
+              Where your employment ends on or after 1 January 2027, ordinary unfair dismissal compensatory awards are uncapped (Employment Rights Act 2025). For earlier terminations they are capped at £123,543 or 52 weeks of gross pay under SI 2026/310 <sup>2</sup>. See our guide to <Link href="/guides/unfair-dismissal-settlement-agreements/" className="underline hover:text-ink">unfair dismissal settlement agreements</Link> or check the <Link href="/unfair-dismissal-calculator/" className="underline hover:text-ink">unfair dismissal calculator</Link>.
             </p>
             <p className="sc-body">
               Disability discrimination awards are uncapped under Section 124 Equality Act 2010 <sup>3</sup>. Offering a settlement lets an employer seek closure and avoid tribunal risk. Compare both routes in our guide to <Link href="/guides/settlement-agreement-vs-tribunal-claim/" className="underline hover:text-ink">settlement agreements versus tribunal claims</Link>.

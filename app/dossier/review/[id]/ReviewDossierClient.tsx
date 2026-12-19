@@ -757,9 +757,9 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
               <div className="p-4 sm:p-5 rounded-xl bg-[#F7F4EE] border border-[#E2DCCE]">
                 <span className="text-xs font-semibold uppercase tracking-wider text-[#0B1F3A]/65 block">Unfair Dismissal Cap (GB)</span>
                 <span className="text-2xl font-serif font-bold text-[#0B1F3A] tabular-nums block mt-1">
-                  £{STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}
+                  None from 1 Jan 2027
                 </span>
-                <span className="text-xs text-[#0B1F3A]/70 block mt-1">Or 52 weeks&apos; gross pay (ERA 1996 s.124)</span>
+                <span className="text-xs text-[#0B1F3A]/70 block mt-1">ERA 2025 s.25. Before 1 January 2027: £{STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')} or 52 weeks&apos; gross pay (ERA 1996 s.124)</span>
               </div>
 
               <div className="p-4 sm:p-5 rounded-xl bg-[#F7F4EE] border border-[#E2DCCE]">

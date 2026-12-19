@@ -271,7 +271,7 @@ export default function HowToNegotiateGuide() {
                       <span className="text-coral mt-1">•</span> Clear, documented gross misconduct.
                     </li>
                     <li className="text-[14px] text-muted flex items-start gap-2">
-                      <span className="text-coral mt-1">•</span> Under two years of continuous service, unless discrimination or automatic unfair dismissal applies.
+                      <span className="text-coral mt-1">•</span> Under six months of continuous service where employment ends on or after 1 January 2027 (two years for earlier terminations), unless discrimination or automatic unfair dismissal applies.
                     </li>
                   </ul>
                 </div>

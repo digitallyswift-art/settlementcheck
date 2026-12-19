@@ -244,7 +244,7 @@ const GUIDES = [
     href: '/guides/employment-tribunal-average-awards-uk/',
     eyebrow: 'Tribunal Statistics',
     title: 'Average Employment Tribunal Awards UK 2026: MoJ Compensation Tables',
-    description: 'Official Ministry of Justice median tribunal awards (£7,564 unfair dismissal), discrimination precedents, £123,543 cap, and settlement comparison.',
+    description: 'Official Ministry of Justice median tribunal awards (£7,564 unfair dismissal), discrimination precedents, and settlement comparison.',
     readTime: '8 min read',
   },
   {
@@ -415,7 +415,7 @@ export default function GuidesPage() {
                 {
                   href: '/unfair-dismissal-calculator/',
                   title: 'Unfair Dismissal Calculator',
-                  desc: 'Estimate basic and compensatory awards up to the £123,543 cap.',
+                  desc: 'Estimate basic and compensatory awards (no compensatory cap from 1 January 2027).',
                 },
                 {
                   href: '/constructive-dismissal-calculator/',

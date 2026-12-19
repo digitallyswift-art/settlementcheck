@@ -983,7 +983,7 @@ export default function SteppedCalculator({ onCalculate, initialValues }: Props)
               {serviceError && <span id="step-error-3" role="alert" style={errSt}>{serviceError}</span>}
               {((yearsNum === '0' || yearsNum === '1') || (yearsNum === '' && monthsNum !== '')) && (
                 <p style={{ fontSize: 13, color: '#525D70', lineHeight: 1.5, margin: '10px 0 0' }}>
-                  Under 2 years of service, additional months matter because ordinary unfair dismissal protection normally starts after 2 full years (ERA 1996 s.108).
+                  Under 2 years of service, additional months matter: ordinary unfair dismissal protection starts after six months where your employment ends on or after 1 January 2027 (two years for earlier terminations, ERA 1996 s.108), and statutory redundancy pay needs 2 full years.
                 </p>
               )}
             </div>

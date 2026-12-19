@@ -16,14 +16,14 @@ const STATIC_METADATA: Metadata = {
     absolute: 'Unfair Dismissal Calculator UK 2026 | SettlementCheck',
   },
   description:
-    'Estimate your unfair dismissal basic and compensatory award using April 2026 statutory rates (£123,543 cap). Check where your offer stands in 60 seconds.',
+    'Estimate your unfair dismissal basic and compensatory award using current UK statutory rates. Check where your offer stands in 60 seconds.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/unfair-dismissal-calculator/',
   },
   openGraph: {
     title: 'Unfair Dismissal Calculator UK 2026 | SettlementCheck',
     description:
-      'Estimate your unfair dismissal basic and compensatory award using April 2026 statutory rates (£123,543 cap). Check where your offer stands in 60 seconds.',
+      'Estimate your unfair dismissal basic and compensatory award using current UK statutory rates. Check where your offer stands in 60 seconds.',
     url: 'https://settlementcheck.co.uk/unfair-dismissal-calculator/',
     type: 'website',
     locale: 'en_GB',
@@ -33,7 +33,7 @@ const STATIC_METADATA: Metadata = {
     card: 'summary_large_image',
     title: 'Unfair Dismissal Calculator UK 2026 | SettlementCheck',
     description:
-      'Estimate your unfair dismissal award using April 2026 UK rates (£123,543 cap). Free check, no email required.',
+      'Estimate your unfair dismissal award using current UK statutory rates. Free check, no email required.',
   },
 }
 
@@ -50,7 +50,7 @@ const UNFAIR_DISMISSAL_STEPS: StepItem[] = [
   {
     n: '02',
     t: 'See whether your settlement offer reflects your claim',
-    d: 'The compensatory award can cover lost earnings, lost benefits, future job loss, and pension. The cap is £123,543 or 52 weeks\' gross pay, whichever is lower. The calculator shows where the offer you have received sits against that range, so you can see whether it is reasonable before you decide anything.',
+    d: 'The compensatory award can cover lost earnings, lost benefits, future job loss, and pension. Where your employment ends on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 or 52 weeks\' gross pay, whichever is lower. The calculator shows where the offer you have received sits against that range, so you can see whether it is reasonable before you decide anything.',
   },
   {
     n: '03',
@@ -62,15 +62,15 @@ const UNFAIR_DISMISSAL_STEPS: StepItem[] = [
 const UNFAIR_DISMISSAL_FAQS: FaqItem[] = [
   {
     q: 'I\'ve been dismissed. How do I know if it was unfair?',
-    a: 'Dismissal is potentially unfair when your employer either had no valid reason, or had a reason but handled the process badly. A fair dismissal requires a potentially fair reason (such as conduct, capability, or redundancy) and a fair procedure. If you were not given a proper warning, not given a chance to respond, or feel the decision was made before any investigation took place, those are all things a solicitor will want to look at. You need two years of continuous service for an ordinary unfair dismissal claim, but some reasons for dismissal are automatically unfair with no qualifying period at all.',
+    a: 'Dismissal is potentially unfair when your employer either had no valid reason, or had a reason but handled the process badly. A fair dismissal requires a potentially fair reason (such as conduct, capability, or redundancy) and a fair procedure. If you were not given a proper warning, not given a chance to respond, or feel the decision was made before any investigation took place, those are all things a solicitor will want to look at. You need six months\' continuous service to claim ordinary unfair dismissal where your employment ends on or after 1 January 2027 (two years for earlier terminations), but some reasons for dismissal are automatically unfair with no qualifying period at all.',
   },
   {
-    q: 'What if I have less than two years of service?',
-    a: 'The two-year qualifying period does not apply to every type of claim. If your dismissal was connected to whistleblowing (a protected disclosure under ERA 1996 s.103A), pregnancy or maternity leave, trade union membership or activity, or asserting a statutory right, those are automatically unfair regardless of how long you have worked there. If any of these might apply to your situation, it is worth getting advice before assuming you have no claim.',
+    q: 'What if I have not worked there long enough to claim?',
+    a: 'For ordinary unfair dismissal you need six months\' continuous service where your employment ends on or after 1 January 2027 (two years for earlier terminations). That qualifying period does not apply to every type of claim. If your dismissal was connected to whistleblowing (a protected disclosure under ERA 1996 s.103A), pregnancy or maternity leave, trade union membership or activity, or asserting a statutory right, those are automatically unfair regardless of how long you have worked there. If any of these might apply to your situation, it is worth getting advice before assuming you have no claim.',
   },
   {
     q: 'How much could an unfair dismissal claim be worth?',
-    a: 'An unfair dismissal award has two parts. The basic award is calculated on your age, weekly pay (capped at £751 from April 2026), and years of service, up to a maximum of £22,530. The compensatory award reflects your actual financial loss: immediate lost earnings, future job loss, lost benefits, and pension. From April 2026, the compensatory cap is £123,543 or 52 weeks\' gross pay, whichever is lower. The total award can also be increased by up to 25% if your employer failed to follow a fair disciplinary process.',
+    a: 'An unfair dismissal award has two parts. The basic award is calculated on your age, weekly pay (capped at £751 from April 2026), and years of service, up to a maximum of £22,530. The compensatory award reflects your actual financial loss: immediate lost earnings, future job loss, lost benefits, and pension. Where your employment ends on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 or 52 weeks\' gross pay, whichever is lower. The total award can also be increased by up to 25% if your employer failed to follow a fair disciplinary process.',
   },
   {
     q: 'What does the compensatory award actually cover?',
@@ -97,10 +97,10 @@ const UNFAIR_DISMISSAL_FAQS: FaqItem[] = [
 const FAQ_SCHEMA_ITEMS = UNFAIR_DISMISSAL_FAQS.map(({ q, a }) => ({ question: q, answer: a }))
 
 const HOWTOCALCULATE_STEPS = [
-  'Confirm you have at least two years of continuous employment, or identify whether an automatically unfair reason applies. ERA 1996 s.94.',
+  'Confirm you have the qualifying service for ordinary unfair dismissal: six months where your employment ends on or after 1 January 2027, or two years for earlier terminations. Otherwise identify whether an automatically unfair reason applies. ERA 1996 ss.94 and 108.',
   'Calculate the basic award: capped weekly pay (£751), years of service (up to 20), and your age multiplier (0.5/1.0/1.5). ERA 1996 ss.162-163.',
   'Assess the compensatory award: immediate loss of earnings, future loss, lost benefits, and loss of pension.',
-  'Apply the compensatory cap: the lower of £123,543 or 52 weeks\' gross pay. ERA 1996 s.124.',
+  'Check whether a compensatory cap applies: there is none where your employment ends on or after 1 January 2027 (Employment Rights Act 2025). For earlier terminations, the cap is the lower of £123,543 or 52 weeks\' gross pay (ERA 1996 s.124).',
   'Consider any Polkey reduction if your employer followed some (but not full) fair procedure.',
   'Consider an ACAS uplift of up to 25% if your employer failed to follow the ACAS Code of Practice on disciplinary and grievance procedures.',
   'Add PILON if included. PILON is always taxed as earnings under ITEPA 2003 s.402D.',
@@ -126,10 +126,10 @@ const JSON_LD = {
         availability: 'https://schema.org/InStock',
       },
       description:
-        'Free UK unfair dismissal compensation calculator. Evaluates basic and compensatory awards under April 2026 statutory rates, applying the £123,543 compensatory cap, Polkey reductions, and the £30,000 tax-free exemption.',
+        'Free UK unfair dismissal compensation calculator. Evaluates basic and compensatory awards under April 2026 statutory rates, treating the compensatory award as uncapped for terminations from 1 January 2027 (capped at £123,543 or 52 weeks\' pay before then), Polkey reductions, and the £30,000 tax-free exemption.',
       featureList: [
         'Statutory basic award calculation capped at £751 per week (max £22,530)',
-        'Compensatory award assessment capped at £123,543 or 52 weeks gross pay',
+        'Compensatory award assessment: uncapped for terminations from 1 January 2027, capped at £123,543 or 52 weeks gross pay before then',
         'Evaluation of Polkey reductions and ACAS Code 1 uplifts up to 25 percent',
         'Net take-home pay estimate separating PILON from the £30,000 tax-free threshold',
         'Free tool with instant calculation and no email required',
@@ -235,7 +235,7 @@ export default function UnfairDismissalCalculatorPage() {
           },
           {
             label: 'See if the offer on the table is reasonable',
-            detail: 'The compensatory cap from April 2026 is £123,543 or 52 weeks\' gross pay. The calculator shows where any offer you have received sits against that range.',
+            detail: 'Where your employment ends on or after 1 January 2027, the compensatory award is uncapped. For earlier terminations the cap is £123,543 or 52 weeks\' gross pay. The calculator shows where any offer you have received sits against that range.',
           },
           {
             label: 'Know your actual take-home figure',

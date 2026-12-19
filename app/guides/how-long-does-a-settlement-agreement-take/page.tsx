@@ -83,7 +83,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/how-long-does-a-settlement-agreement-take/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-10-31',
-  dateModified: '2026-10-31',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck',
@@ -340,7 +340,7 @@ export default function SettlementAgreementTimelineGuide() {
                     Acas 10-day consideration and negotiation period
                   </h3>
                   <p className="text-[14px] text-muted leading-relaxed">
-                    Under ACAS Code of Practice 4 (para 12), ACAS recommends at least 10 calendar days as general guidance to consider the proposal. Under English contract law (<em>Routledge v Grant</em> and <em>Hyde v Wrench</em>), an employer may withdraw an unaccepted offer, and a counter-offer extinguishes the original offer. In 2026, the statutory redundancy pay cap is £751 per week (SI 2026/310) and the unfair dismissal compensatory cap is £123,543.
+                    Under ACAS Code of Practice 4 (para 12), ACAS recommends at least 10 calendar days as general guidance to consider the proposal. Under English contract law (<em>Routledge v Grant</em> and <em>Hyde v Wrench</em>), an employer may withdraw an unaccepted offer, and a counter-offer extinguishes the original offer. In 2026, the statutory redundancy pay cap is £751 per week (SI 2026/310) and, where employment ends on or after 1 January 2027, the unfair dismissal compensatory award is uncapped (£123,543 or 52 weeks&apos; pay for earlier terminations).
                   </p>
                 </div>
 
@@ -571,7 +571,7 @@ export default function SettlementAgreementTimelineGuide() {
                 <li className="flex items-start gap-3">
                   <CheckIcon />
                   <span className="text-[15px] text-ink leading-relaxed">
-                    <strong>Unfair dismissal compensatory cap:</strong> Capped at £123,543 or 52 weeks of gross salary, whichever is lower.
+                    <strong>Unfair dismissal compensatory cap:</strong> No cap where employment ends on or after 1 January 2027 (Employment Rights Act 2025). For earlier terminations, capped at £123,543 or 52 weeks of gross salary, whichever is lower.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">

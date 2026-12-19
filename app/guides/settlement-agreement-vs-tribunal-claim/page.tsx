@@ -11,14 +11,14 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: 'Settlement Agreement vs Tribunal 2026 | SettlementCheck',
   description:
-    'Compare a UK settlement agreement vs employment tribunal in 2026 (£123,543 cap). Learn about costs, timelines, and payouts. Free check, no email.',
+    'Compare a UK settlement agreement vs employment tribunal in 2026. Learn about costs, timelines, caps and payouts. Free check, no email.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/guides/settlement-agreement-vs-tribunal-claim/',
   },
   openGraph: {
     title: 'Settlement Agreement vs Tribunal 2026 | SettlementCheck',
     description:
-      'Compare a UK settlement agreement vs employment tribunal in 2026 (£123,543 cap). Learn about costs, timelines, and payouts. Free check, no email.',
+      'Compare a UK settlement agreement vs employment tribunal in 2026. Learn about costs, timelines, caps and payouts. Free check, no email.',
     url: 'https://settlementcheck.co.uk/guides/settlement-agreement-vs-tribunal-claim/',
     type: 'website',
     locale: 'en_GB',
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Settlement Agreement vs Tribunal 2026 | SettlementCheck',
     description:
-      'Compare a UK settlement agreement vs employment tribunal in 2026 (£123,543 cap). Learn about costs, timelines, and payouts. Free check, no email.',
+      'Compare a UK settlement agreement vs employment tribunal in 2026. Learn about costs, timelines, caps and payouts. Free check, no email.',
   },
 }
 
@@ -39,7 +39,7 @@ const FAQS = [
   },
   {
     q: 'How much compensation can an employment tribunal award?',
-    a: 'For ordinary unfair dismissal in 2026, the compensatory award is capped at £123,543 or 52 weeks of gross pay, whichever is lower, plus a basic award capped at £22,530 in Great Britain. Discrimination and whistleblowing awards have no statutory cap.',
+    a: 'For ordinary unfair dismissal in Great Britain, there is no cap on the compensatory award where your employment ends on or after 1 January 2027 (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 or 52 weeks of gross pay, whichever is lower. The basic award is capped at £22,530 in Great Britain either way. Discrimination and whistleblowing awards have no statutory cap.',
   },
   {
     q: 'How long does an employment tribunal take?',
@@ -68,7 +68,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/settlement-agreement-vs-tribunal-claim/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-05-25',
-  dateModified: '2026-07-11',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck',
@@ -139,7 +139,7 @@ export default function SettlementAgreementVsTribunalGuide() {
               Settlement Agreement vs Employment Tribunal UK (2026)
             </h1>
             <p className="text-[14px] text-muted mb-5">
-              Updated for April 2026 UK statutory rates · Checked against ERA 1996 &amp; SI 2026/310
+              Updated for April 2026 UK statutory rates and the 1 January 2027 unfair dismissal changes · Checked against ERA 1996, SI 2026/310 &amp; the Employment Rights Act 2025
             </p>
             <p className="sc-lead">
               Weighing up a settlement agreement against an employment tribunal claim? A settlement resolves matters privately in weeks, while a tribunal is public and takes 12 to 18 months. Check your statutory baseline in 60 seconds with no email required, compare April 2026 caps, and prepare questions for an independent solicitor.
@@ -157,7 +157,7 @@ export default function SettlementAgreementVsTribunalGuide() {
               disputeType="tribunal_comparison"
               statutoryPills={[
                 { label: 'Weekly Pay Cap', value: '£751/week', statute: 'SI 2026/310' },
-                { label: 'Compensatory Cap', value: '£123,543', statute: 'ERA 1996 s.124' },
+                { label: 'Compensatory Cap', value: 'None from 1 January 2027', statute: 'ERA 2025 s.25' },
                 { label: 'Legal Fee Contribution', value: '£350 to £500+ plus VAT', statute: 'Paid on Completion' },
               ]}
               initialSalary={48000}
@@ -213,7 +213,7 @@ export default function SettlementAgreementVsTribunalGuide() {
                 <ul className="list-disc pl-4 text-[14px] text-muted space-y-2">
                   <li>Public judicial hearing with judgments published online.</li>
                   <li>Often takes 12 to 18 months after ACAS Early Conciliation.</li>
-                  <li>Ordinary unfair dismissal requires 2 years&apos; service (s.108 ERA 1996).</li>
+                  <li>Ordinary unfair dismissal requires six months&apos; service where employment ends on or after 1 January 2027, two years for earlier terminations (s.108 ERA 1996).</li>
                   <li>Payout depends on liability, mitigation, and employer solvency.</li>
                 </ul>
               </div>
@@ -243,7 +243,7 @@ export default function SettlementAgreementVsTribunalGuide() {
                   <tr className="bg-paper">
                     <td className="px-4 py-3 text-ink font-medium">Financial Caps</td>
                     <td className="px-4 py-3 text-ink">No statutory cap (agreed commercially)</td>
-                    <td className="px-4 py-3 text-ink">Compensatory award capped at £123,543 <sup>1</sup> or 52 weeks&apos; gross pay</td>
+                    <td className="px-4 py-3 text-ink">Compensatory award uncapped where employment ends on or after 1 January 2027; for earlier terminations capped at £123,543 <sup>1</sup> or 52 weeks&apos; gross pay</td>
                   </tr>
                   <tr className="bg-white">
                     <td className="px-4 py-3 text-ink font-medium">Privacy</td>
@@ -266,7 +266,7 @@ export default function SettlementAgreementVsTribunalGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">What are the April 2026 tribunal compensation caps?</h2>
             <p className="sc-body mb-4">
-              If you win an ordinary unfair dismissal claim, the tribunal cannot award unlimited compensation. Strict statutory limits apply from 6 April 2026 under SI 2026/310.
+              If you win an ordinary unfair dismissal claim, statutory limits from 6 April 2026 under SI 2026/310 still cap the basic award. Where your employment ends on or after 1 January 2027, the compensatory award has no cap (Employment Rights Act 2025).
             </p>
             <p className="sc-body mb-6">
               Your maximum possible unfair dismissal award is the sum of two parts:
@@ -281,12 +281,12 @@ export default function SettlementAgreementVsTribunalGuide() {
               <div className="border-l-2 border-coral pl-4 py-1">
                 <strong className="text-ink block text-[16px]">The Compensatory Award</strong>
                 <span className="text-muted text-[15px]">
-                  This covers actual financial loss, such as lost wages and pension contributions. It is capped at £123,543 in Great Britain <sup>1</sup>, or 52 weeks of gross pay, whichever is lower. The cap does not apply to discrimination, whistleblowing, or certain health and safety claims.
+                  This covers actual financial loss, such as lost wages and pension contributions. In Great Britain there is no cap where your employment ends on or after 1 January 2027 (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 <sup>1</sup> or 52 weeks of gross pay, whichever is lower. The cap does not apply to discrimination, whistleblowing, or certain health and safety claims.
                 </span>
               </div>
             </div>
             <p className="sc-body mt-6">
-              Ordinary unfair dismissal claims generally require two years of continuous service under Section 108 of the Employment Rights Act 1996. Tribunals do not award injury to feelings in standard unfair dismissal claims.
+              Ordinary unfair dismissal claims require six months&apos; continuous service where your employment ends on or after 1 January 2027 (two years for earlier terminations) under Section 108 of the Employment Rights Act 1996. Tribunals do not award injury to feelings in standard unfair dismissal claims.
             </p>
           </div>
         </section>
@@ -459,7 +459,7 @@ export default function SettlementAgreementVsTribunalGuide() {
             <ol className="list-decimal pl-4 text-xs text-muted flex flex-col gap-2">
               <li>
                 <a href="https://www.legislation.gov.uk/ukpga/1996/18/section/124" target="_blank" rel="noopener noreferrer" className="hover:text-ink underline">
-                  Employment Rights Act 1996, Section 124 (as amended by SI 2026/310)
+                  Employment Rights Act 1996, Section 124 (as amended by SI 2026/310; omitted by the Employment Rights Act 2025 s.25 for terminations from 1 January 2027)
                 </a>
               </li>
               <li>

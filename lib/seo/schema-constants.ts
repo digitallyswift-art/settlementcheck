@@ -13,7 +13,7 @@ export const SETTLEMENT_CHECK_PUBLISHER = {
     url: 'https://settlementcheck.co.uk/icon.svg',
   },
   description:
-    'SettlementCheck is an independent digital triage and statutory calculation service operating in alignment with ACAS guidance and April 2026 UK statutory employment rates (£751/week statutory cap, £123,543 unfair dismissal compensatory cap). Not an SRA-regulated law firm and does not provide legal representation or legal advice.',
+    'SettlementCheck is an independent digital triage and statutory calculation service operating in alignment with ACAS guidance and April 2026 UK statutory employment rates (£751/week statutory cap; unfair dismissal rules as amended by the Employment Rights Act 2025 from 1 January 2027). Not an SRA-regulated law firm and does not provide legal representation or legal advice.',
   publishingPrinciples: 'https://settlementcheck.co.uk/regulatory-framework/',
 } as const;
 

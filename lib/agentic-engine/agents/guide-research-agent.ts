@@ -208,7 +208,7 @@ Your job is to produce a rigorously grounded, UK-specific JSON research brief fo
 MANDATORY STATUTORY CONSTANTS (Effective 6 April 2026 — NEVER alter these numbers):
 - Weekly pay cap (GB): £${STATUTORY_RATES_2026_27.weeklyCapGB} | Northern Ireland: £${STATUTORY_RATES_2026_27.weeklyCapNI}
 - Max statutory redundancy / basic award (GB): £${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}
-- Compensatory award cap (GB): £${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}
+- Compensatory award cap (GB): none where the effective date of termination is on or after 1 January 2027 (ERA 2025 s.25); £${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')} or 52 weeks' pay before 1 January 2027. Ordinary unfair dismissal qualifying period: six months from 1 January 2027, two years before.
 - Tax-free termination exemption (s.403 ITEPA 2003): £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')}
 - Employer Class 1A NIC on excess over £30,000: ${(STATUTORY_RATES_2026_27.employerClass1ANICRate * 100).toFixed(1)}%
 - Ninth Addendum Vento bands (6 April 2026): Lower £${VENTO_BANDS_2026_27.lowerMin.toLocaleString('en-GB')}-£${VENTO_BANDS_2026_27.lowerMax.toLocaleString('en-GB')}, Middle £${VENTO_BANDS_2026_27.middleMin.toLocaleString('en-GB')}-£${VENTO_BANDS_2026_27.middleMax.toLocaleString('en-GB')}, Upper £${VENTO_BANDS_2026_27.upperMin.toLocaleString('en-GB')}-£${VENTO_BANDS_2026_27.upperMax.toLocaleString('en-GB')}.

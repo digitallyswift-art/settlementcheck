@@ -68,7 +68,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/pilon-tax-treatment-2026/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-05-23',
-  dateModified: '2026-07-11',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck Editorial Team',
@@ -359,7 +359,7 @@ export default function PilonTaxTreatmentGuide() {
                     [
                       'Compensatory Award',
                       'Tax-free up to £30,000 <sup>2</sup>',
-                      'Capped at £123,543 in GB <sup>6</sup> (SI 2026/310 <sup>3</sup>)',
+                      'No cap where employment ends on or after 1 January 2027 (Employment Rights Act 2025 s.25); capped at £123,543 in GB for earlier terminations <sup>6</sup> (SI 2026/310 <sup>3</sup>)',
                     ],
                   ].map(([component, treatment, limit], i) => (
                     <tr key={i} className={i % 2 === 0 ? 'bg-paper' : 'bg-white'}>

@@ -80,7 +80,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/redundancy-vs-settlement-agreement/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-11-04',
-  dateModified: '2026-11-04',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck Editorial Team',
@@ -230,7 +230,7 @@ export default function RedundancyVsSettlementGuide() {
                 Running a genuine redundancy consultation takes time and management resource. Under <strong>Section 188 of TULRCA 1992</strong>, collective redundancies of 20 or more staff require at least 30 days of consultation (45 days for 100+ employees).
               </p>
               <p className="guide-body">
-                Even in individual redundancies, employers face employment tribunal risk if selection scoring is subjective. Under April 2026 rates (SI 2026/310), the compensatory cap for ordinary unfair dismissal is £123,543 (or 52 weeks gross pay, whichever is lower). You can model that exposure in our{' '}
+                Even in individual redundancies, employers face employment tribunal risk if selection scoring is subjective. Where employment ends on or after 1 January 2027, the compensatory award for ordinary unfair dismissal is uncapped (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 (or 52 weeks gross pay, whichever is lower) under SI 2026/310. You can model that exposure in our{' '}
                 <Link href="/unfair-dismissal-calculator/" className="text-coral underline hover:text-ink transition-colors font-medium">
                   unfair dismissal calculator
                 </Link>

@@ -13,7 +13,9 @@ All mathematical models and legal guidance on SettlementCheck operate under the 
 - **Northern Ireland:** £783 per week (Department for the Economy Statutory Uprating).
 
 ### B. Unfair Dismissal Compensatory Award Cap (ERA 1996 s.124(1ZA))
-- **Statutory Cap:** £123,543 or 52 weeks' actual gross pay, whichever is lower.
+- **From 1 January 2027:** No cap where the effective date of termination is on or after 1 January 2027 (Employment Rights Act 2025 s.25(3) omits ERA 1996 s.124; S.I. 2026/559).
+- **Earlier terminations:** For terminations before 1 January 2027, £123,543 or 52 weeks' actual gross pay, whichever is lower.
+- **Qualifying period:** Six months' continuous service for ordinary unfair dismissal where the effective date of termination is on or after 1 January 2027 (Employment Rights Act 2025 s.25(2)); two years for earlier terminations.
 - **Uncapped Exceptions:**
   - Whistleblowing / Protected Disclosures under ERA 1996 Section 103A.
   - Health and safety dismissals under ERA 1996 Section 100.
@@ -104,7 +106,7 @@ All canonical URLs on SettlementCheck use non-www https://settlementcheck.co.uk/
 - `https://settlementcheck.co.uk/redundancy-calculator/` — Statutory Redundancy Pay Calculator with age multipliers and £751 weekly cap.
 - `https://settlementcheck.co.uk/penp-calculator/` — Post-Employment Notice Pay Calculator executing ITEPA 2003 s.402D ((BP × D) / P) - T.
 - `https://settlementcheck.co.uk/settlement-agreement-tax-calculator/` — Termination Tax Calculator splitting £30k exemption from taxable notice.
-- `https://settlementcheck.co.uk/unfair-dismissal-calculator/` — Unfair Dismissal Compensation Calculator with £123,543 statutory cap.
+- `https://settlementcheck.co.uk/unfair-dismissal-calculator/` — Unfair Dismissal Compensation Calculator (compensatory award uncapped from 1 January 2027; £123,543 cap for earlier terminations).
 - `https://settlementcheck.co.uk/constructive-dismissal-calculator/` — Constructive Dismissal Settlement Calculator for breach of contract claims.
 - `https://settlementcheck.co.uk/protective-award-calculator/` — Collective Redundancy Protective Award Calculator under TULRCA 1992 s.189.
 - `https://settlementcheck.co.uk/pip-settlement-calculator/` — Performance Improvement Plan (PIP) & Protected Discussion Settlement Calculator.

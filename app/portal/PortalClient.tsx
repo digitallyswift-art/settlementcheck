@@ -175,9 +175,9 @@ const STATUTORY_WP_CARDS = [
       { label: 'Weekly Pay Cap (GB)', value: `£${STATUTORY_RATES_2026_27.weeklyCapGB}/wk` },
       { label: 'Weekly Pay Cap (NI)', value: `£${STATUTORY_RATES_2026_27.weeklyCapNI}/wk` },
       { label: 'Max Basic Award / SRP', value: `£${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}` },
-      { label: 'Compensatory Cap (GB)', value: `£${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}` },
+      { label: 'Compensatory Cap (GB)', value: `None from 1 Jan 2027 (£${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')} before)` },
     ],
-    wpClause: `For the avoidance of doubt, under the Employment Rights (Increase of Limits) Order effective 6 April 2026, the statutory weekly pay cap is £${STATUTORY_RATES_2026_27.weeklyCapGB} (GB), the maximum basic award / statutory redundancy payment is £${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}, and the unfair dismissal compensatory award cap is £${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')}. Any settlement offer must reflect these statutory baselines alongside accrued contractual notice under ERA 1996 s.86.`,
+    wpClause: `For the avoidance of doubt, under the Employment Rights (Increase of Limits) Order effective 6 April 2026, the statutory weekly pay cap is £${STATUTORY_RATES_2026_27.weeklyCapGB} (GB), the maximum basic award / statutory redundancy payment is £${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}, and the unfair dismissal compensatory award is uncapped where the effective date of termination is on or after 1 January 2027 (Employment Rights Act 2025 s.25), having been capped at £${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')} or 52 weeks' pay for earlier terminations. Any settlement offer must reflect these statutory baselines alongside accrued contractual notice under ERA 1996 s.86.`,
   },
   {
     id: 'vento_bands',

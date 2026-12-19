@@ -120,7 +120,7 @@ export default function AcasStatutoryTimelinePage() {
           'Legal guide covering ACAS Code 4 paragraph 12 consideration windows, improper behaviour under s.111A(4) ERA 1996, contract revocation under Routledge v Grant, and primary tribunal limitation dates (6 months less one day from 1 October 2026).',
         url: 'https://settlementcheck.co.uk/guides/acas-statutory-timeline/',
         datePublished: '2026-05-15',
-        dateModified: '2026-12-18',
+        dateModified: '2026-12-19',
         publisher: SETTLEMENT_CHECK_PUBLISHER,
         author: SETTLEMENT_CHECK_LEGAL_DESK,
       },
@@ -401,7 +401,7 @@ export default function AcasStatutoryTimelinePage() {
                 {
                   href: '/guides/employment-tribunal-average-awards-uk/',
                   title: 'Average Tribunal Awards UK',
-                  description: 'Official MoJ median awards and the £123,543 compensatory cap.',
+                  description: 'Official MoJ median awards and the compensatory award, uncapped from 1 January 2027.',
                   tag: 'Tribunal Data',
                 },
                 {

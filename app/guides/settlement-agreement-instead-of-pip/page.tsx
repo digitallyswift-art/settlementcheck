@@ -40,8 +40,8 @@ const FAQS = [
     a: 'No. An employer cannot lawfully dismiss you on the spot simply because you decline a settlement offer. If you decline, your employment continues. Your employer must then follow a fair capability procedure under the ACAS Code of Practice 1 before considering dismissal.',
   },
   {
-    q: 'What happens if I have less than two years of continuous service?',
-    a: 'Under Section 108 of the Employment Rights Act 1996, you generally need two years of continuous service to bring an ordinary unfair dismissal claim. With under two years of service, your employer can dismiss you with notice without a full capability process. However, the two-year rule does not apply to unlawful discrimination under the Equality Act 2010 or whistleblowing.',
+    q: 'What happens if I do not have enough service to claim unfair dismissal?',
+    a: 'Under Section 108 of the Employment Rights Act 1996, you need six months of continuous service to bring an ordinary unfair dismissal claim where your employment ends on or after 1 January 2027 (two years for earlier terminations), following the Employment Rights Act 2025. Below that threshold, your employer can dismiss you with notice without a full capability process. However, no qualifying period applies to unlawful discrimination under the Equality Act 2010 or whistleblowing.',
   },
   {
     q: 'What does a typical PIP settlement package include?',
@@ -78,7 +78,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/settlement-agreement-instead-of-pip/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-10-03',
-  dateModified: '2026-10-03',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck',
@@ -463,8 +463,8 @@ export default function PipSettlementGuide() {
                   </tr>
                   <tr>
                     <td className="p-3 font-medium text-ink">Max unfair dismissal compensatory award</td>
-                    <td className="p-3">£123,543 (or 52 weeks gross pay)</td>
-                    <td className="p-3">£123,543 (or 52 weeks gross pay)</td>
+                    <td className="p-3">None from 1 January 2027 (£123,543 or 52 weeks gross pay before then)</td>
+                    <td className="p-3">Set by NI£123,543 (or 52 weeks gross pay); the 1 January 2027 GB change does not extend to NIapos;s own limits order (not verified here); the 1 January 2027 GB change does not extend to NI</td>
                   </tr>
                   <tr>
                     <td className="p-3 font-medium text-ink">Discrimination claims</td>

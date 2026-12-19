@@ -10,14 +10,14 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: 'UK Employment Rates & Caps History | SettlementCheck',
   description:
-    'Historical archive of UK statutory redundancy pay caps (£230 to £751/wk), unfair dismissal limits (£123,543), and Vento bands from 2000 to 2026.',
+    'Historical archive of UK statutory redundancy pay caps (£230 to £751/wk), unfair dismissal limits, and Vento bands from 2000 to 2026.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/statutory-rates-history/',
   },
   openGraph: {
     title: 'UK Statutory Employment Rates & Compensation Caps History (2000-2026) | SettlementCheck',
     description:
-      'Historical dataset of ERA 1996 s.162 redundancy weekly caps (£230 to £751), unfair dismissal limits (£50,000 to £123,543), and Vento bands from 2000 to 2026.',
+      'Historical dataset of redundancy weekly caps (£230 to £751), unfair dismissal limits (no cap from 1 January 2027), and Vento bands from 2000 to 2026.',
     url: 'https://settlementcheck.co.uk/statutory-rates-history/',
     type: 'article',
     locale: 'en_GB',

@@ -61,7 +61,7 @@ const articleSchema = {
   headline: 'What Is a Fair Settlement Agreement in the UK? How to Know Whether Your Offer Is Genuinely Fair',
   url: 'https://settlementcheck.co.uk/guides/what-is-a-fair-settlement-agreement/',
   datePublished: '2026-05-21',
-  dateModified: '2026-05-21',
+  dateModified: '2026-12-19',
   publisher: {
     '@type': 'Organization',
     name: 'SettlementCheck',
@@ -337,7 +337,7 @@ export default function WhatIsAFairSettlementAgreementGuide() {
                 },
                 {
                   title: 'Procedural flaws in dismissal or redundancy',
-                  body: 'Where an employer skips consultation or fair selection, unfair dismissal exposure rises up to the lower of £123,543 or 52 weeks\' pay (ERA 1996 s.124).',
+                  body: 'Where an employer skips consultation or fair selection, unfair dismissal exposure rises: the compensatory award is uncapped where employment ends on or after 1 January 2027 (Employment Rights Act 2025), and capped at the lower of £123,543 or 52 weeks\' pay (ERA 1996 s.124) for earlier terminations.',
                 },
                 {
                   title: 'Long service (10 or more years)',

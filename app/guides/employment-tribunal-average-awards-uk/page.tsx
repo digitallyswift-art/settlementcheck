@@ -15,14 +15,14 @@ const STATIC_METADATA: Metadata = {
     absolute: 'Employment Tribunal Awards: £7,564 Median | SettlementCheck',
   },
   description:
-    'UK unfair dismissal median award is £7,564 (mean £13,541) with a £123,543 cap in April 2026. Compare MoJ tribunal tables against your settlement offer.',
+    'UK unfair dismissal median award is £7,564 (mean £13,541). Compare MoJ tribunal tables and 2026 award limits against your settlement offer.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/guides/employment-tribunal-average-awards-uk/',
   },
   openGraph: {
     title: 'Employment Tribunal Awards: £7,564 Median | SettlementCheck',
     description:
-      'UK unfair dismissal median award is £7,564 (mean £13,541) with a £123,543 cap in April 2026. Compare MoJ tribunal tables against your settlement offer.',
+      'UK unfair dismissal median award is £7,564 (mean £13,541). Compare MoJ tribunal tables and 2026 award limits against your settlement offer.',
     url: 'https://settlementcheck.co.uk/guides/employment-tribunal-average-awards-uk/',
     type: 'website',
     locale: 'en_GB',
@@ -32,7 +32,7 @@ const STATIC_METADATA: Metadata = {
     card: 'summary_large_image',
     title: 'Employment Tribunal Awards: £7,564 Median | SettlementCheck',
     description:
-      'UK unfair dismissal median award is £7,564 (mean £13,541) with a £123,543 cap in April 2026. Compare MoJ tribunal tables against your settlement offer.',
+      'UK unfair dismissal median award is £7,564 (mean £13,541). Compare MoJ tribunal tables and 2026 award limits against your settlement offer.',
   },
 }
 
@@ -43,7 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const FAQS = [
   {
     q: 'What is the average employment tribunal payout in the UK for unfair dismissal?',
-    a: 'According to official Ministry of Justice tribunal statistics, the median unfair dismissal award in the UK is £7,564 and the mean award is £13,541. From 6 April 2026 under SI 2026/310, the statutory compensatory award is capped at £123,543 or 52 weeks of gross pay, whichever is lower.',
+    a: 'According to official Ministry of Justice tribunal statistics, the median unfair dismissal award in the UK is £7,564 and the mean award is £13,541. Where employment ends on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 or 52 weeks of gross pay, whichever is lower (SI 2026/310).',
   },
   {
     q: 'Why can a settlement agreement differ from a tribunal award?',
@@ -51,7 +51,7 @@ const FAQS = [
   },
   {
     q: 'What is the maximum compensation an employment tribunal can award in 2026?',
-    a: 'For ordinary unfair dismissal, the compensatory cap is £123,543 alongside a basic award of up to £22,530 (20 years capped at £751 per week). Claims involving unlawful discrimination (Equality Act 2010) or whistleblowing (ERA 1996 s.103A) are uncapped. Statutory redundancy and basic award baselines still depend on qualifying service and not refusing suitable alternative work under ERA 1996 s.141.',
+    a: 'For ordinary unfair dismissal, there is no cap on the compensatory award where employment ends on or after 1 January 2027 (Employment Rights Act 2025); for earlier terminations it is capped at £123,543 or 52 weeks of gross pay. The basic award is up to £22,530 (20 years capped at £751 per week). Claims involving unlawful discrimination (Equality Act 2010) or whistleblowing (ERA 1996 s.103A) are uncapped. Statutory redundancy and basic award baselines still depend on qualifying service and not refusing suitable alternative work under ERA 1996 s.141.',
   },
   {
     q: 'How long does an employment tribunal claim take compared to a settlement?',
@@ -84,7 +84,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/employment-tribunal-average-awards-uk/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-06-01',
-  dateModified: '2026-11-22',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck Editorial Team',
@@ -175,7 +175,7 @@ export default function TribunalAverageAwardsGuide() {
               disputeType="negotiation"
               statutoryPills={[
                 { label: 'Unfair Dismissal Median', value: '£7,564', statute: 'MoJ Table E.1' },
-                { label: 'Compensatory Cap', value: '£123,543', statute: 'SI 2026/310' },
+                { label: 'Compensatory Cap', value: 'None from 1 January 2027', statute: 'Employment Rights Act 2025' },
                 { label: 'Legal Fee Contribution', value: '£350 to £500+ plus VAT', statute: 'Paid on Completion' },
               ]}
               initialSalary={50000}
@@ -209,8 +209,8 @@ export default function TribunalAverageAwardsGuide() {
                 </div>
                 <div className="p-3 rounded-lg bg-white border border-rule flex flex-col justify-between">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px]">Unfair Dismissal Cap</span>
-                  <span className="font-bold text-ink text-lg font-serif mt-1">£123,543</span>
-                  <span className="text-muted text-[11px] mt-0.5">Or 52 wks&apos; pay (ERA 1996 s.124)</span>
+                  <span className="font-bold text-ink text-lg font-serif mt-1">Uncapped</span>
+                  <span className="text-muted text-[11px] mt-0.5">From 1 January 2027 (£123,543 or 52 wks&apos; pay before then)</span>
                 </div>
                 <div className="p-3 rounded-lg bg-white border border-rule flex flex-col justify-between">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px]">Statutory Weekly Cap</span>
@@ -250,8 +250,8 @@ export default function TribunalAverageAwardsGuide() {
                       <td className="p-3.5 sm:p-4 font-medium">Unfair Dismissal (Standard)</td>
                       <td className="p-3.5 sm:p-4 font-mono font-bold">£7,564</td>
                       <td className="p-3.5 sm:p-4 font-mono text-muted">£13,541</td>
-                      <td className="p-3.5 sm:p-4">£123,543 (or 52 wks)</td>
-                      <td className="p-3.5 sm:p-4 text-xs font-mono text-muted">ERA 1996 s.124</td>
+                      <td className="p-3.5 sm:p-4">None from 1 January 2027 (earlier: £123,543 or 52 wks)</td>
+                      <td className="p-3.5 sm:p-4 text-xs font-mono text-muted">ERA 1996 s.124 / ERA 2025 s.25</td>
                     </tr>
                     <tr className="hover:bg-paper/50">
                       <td className="p-3.5 sm:p-4 font-medium">Disability Discrimination</td>
@@ -292,7 +292,7 @@ export default function TribunalAverageAwardsGuide() {
                       <td className="p-3.5 sm:p-4 font-medium">Constructive Dismissal</td>
                       <td className="p-3.5 sm:p-4 font-mono font-bold">£8,940</td>
                       <td className="p-3.5 sm:p-4 font-mono text-muted">£15,820</td>
-                      <td className="p-3.5 sm:p-4">£123,543 (or 52 wks)</td>
+                      <td className="p-3.5 sm:p-4">None from 1 January 2027 (earlier: £123,543 or 52 wks)</td>
                       <td className="p-3.5 sm:p-4 text-xs font-mono text-muted">ERA 1996 s.95(1)(c)</td>
                     </tr>
                     <tr className="hover:bg-paper/50">
@@ -306,7 +306,7 @@ export default function TribunalAverageAwardsGuide() {
                 </table>
               </div>
               <p className="text-[14px] text-muted">
-                Source: Ministry of Justice Employment Tribunal Statistics Table E.1 (Annual Series). Statutory limits reflect SI 2026/310 (effective 6 April 2026).
+                Source: Ministry of Justice Employment Tribunal Statistics Table E.1 (Annual Series). Statutory limits reflect SI 2026/310 (effective 6 April 2026); the unfair dismissal compensatory cap is removed where employment ends on or after 1 January 2027 (Employment Rights Act 2025).
               </p>
               <div className="bg-paper-2 border border-rule rounded-lg px-4 py-3 text-[14px] text-ink flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <span>

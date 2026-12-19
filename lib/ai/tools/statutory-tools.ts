@@ -1,6 +1,6 @@
 import { AIToolDefinition } from '../types';
 import { getVerdict, calcRedundancy } from '@/lib/calculations';
-import { STATUTORY_RATES, getRatesForDate } from '@/lib/statutory-rates';
+import { STATUTORY_RATES, getRatesForDate, getUnfairDismissalRules } from '@/lib/statutory-rates';
 
 /**
  * Deterministic Statutory Tools for SettlementCheck Agents
@@ -113,7 +113,9 @@ export const getStatutoryRatesTool: AIToolDefinition = {
     return {
       weeklyCapGB: rates.weeklyCapGB,
       weeklyCapNI: rates.weeklyCapNI,
-      compensatoryAwardLimitGB: rates.compensatoryAwardLimitGB,
+      // null where the effective date of termination is on or after 1 January 2027 (ERA 2025 s.25; s.124 omitted).
+      compensatoryAwardLimitGB: getUnfairDismissalRules(args?.terminationDate).compensatoryCap,
+      unfairDismissalQualifyingMonthsGB: getUnfairDismissalRules(args?.terminationDate).qualifyingMonths,
       taxFreeTerminationThreshold: rates.taxFreeLimit,
       maxServiceYears: rates.maxServiceYears,
       maxBasicAwardGB: rates.maxBasicAwardGB,

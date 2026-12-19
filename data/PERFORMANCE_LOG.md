@@ -230,3 +230,11 @@ npx tsc --noEmit     # 0 TypeScript type errors
 **GSC annotation:** 2026-12-19: merged how-much guide into average payout guide (301).
 
 **Checkpoints:** 2 Jan 2027 (14 days) and 16 Jan 2027 (28 days). Success: kept page holds top-20 positions above; "settlement agreement how much" improves from 55; old URL leaves the index. Rollback trigger: a key query drops more than 10 places and stays down. Rollback: remove the redirect and restore the page from git (commit before this one).
+
+## 11. 2026-12-19: Unfair Dismissal Changes from 1 January 2027 (ERA 2025 s.25)
+
+Verified on legislation.gov.uk: ERA 2025 s.25 (E+W+S) cuts the ordinary unfair dismissal qualifying period to six months and omits the s.124 compensatory cap, commenced 1 January 2027 by S.I. 2026/559 regs 3-4 (test: effective date of termination on or after 1 January 2027). About 50 pages, the unfair dismissal and constructive dismissal calculators, the basic award calculation, lead triage and the solicitor dossier updated. Meta descriptions on the unfair dismissal, constructive dismissal and tribunal awards pages no longer quote "£123,543 cap"; titles unchanged.
+
+**GSC annotation:** 2026-12-19: unfair dismissal 6-month qualifying period and uncapped compensatory award (from 1 Jan 2027) across site.
+
+**Checkpoint:** 16 Jan 2027, alongside the payout merge. Watch CTR on the unfair dismissal calculator and guide, which lost the "£123,543 cap" hook in their descriptions.

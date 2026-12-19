@@ -413,11 +413,11 @@ export class ConversionCopywriterAgent {
         },
         {
           element: 'Unfair Dismissal Award',
-          statutoryBasis: 'ERA 1996 s.124',
-          standardCapGB: `£${unfairDismissalCap.toLocaleString('en-GB')} (or 52 wks pay)`,
-          standardCapNI: `£${unfairDismissalCap.toLocaleString('en-GB')}`,
+          statutoryBasis: 'ERA 1996 s.124 (repealed by ERA 2025 s.25 from 1 January 2027)',
+          standardCapGB: `Uncapped where employment ends on or after 1 January 2027; £${unfairDismissalCap.toLocaleString('en-GB')} or 52 weeks' pay before 1 January 2027`,
+          standardCapNI: 'Northern Ireland rules differ: check separately',
           taxTreatment: 'Tax-free up to £30k (s.403 ITEPA)',
-          eligibilityRule: 'Qualifying unfair dismissal / tribunal claim',
+          eligibilityRule: 'Six months\' service where employment ends on or after 1 January 2027 (two years before)',
         },
         {
           element: 'Notice Pay (PILON)',

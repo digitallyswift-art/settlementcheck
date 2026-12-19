@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const FAQS = [
   {
     q: 'How is a whistleblowing settlement valued in the UK?',
-    a: 'Unlike ordinary unfair dismissal, which is capped at £123,543 or 52 weeks of pay, whistleblowing compensation is uncapped under Section 124(1A) ERA 1996. Settlements reflect past and projected future financial loss, plus an award for injury to feelings under the 2026/27 Vento bands (£1,300 to over £62,900) for pre-dismissal detriment.',
+    a: 'Whistleblowing compensation is uncapped under Section 124(1A) ERA 1996. Ordinary unfair dismissal compensation is also uncapped where employment ends on or after 1 January 2027 (Employment Rights Act 2025), but was capped at £123,543 or 52 weeks of pay for earlier terminations. Settlements reflect past and projected future financial loss, plus an award for injury to feelings under the 2026/27 Vento bands (£1,300 to over £62,900) for pre-dismissal detriment.',
   },
   {
     q: 'Can my employer use a non-disclosure agreement (NDA) to gag me from whistleblowing?',
@@ -87,7 +87,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/whistleblowing-settlement-agreements/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-10-24',
-  dateModified: '2026-10-24',
+  dateModified: '2026-12-19',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck Editorial Team',
@@ -217,7 +217,7 @@ export default function WhistleblowingSettlementAgreementsGuide() {
               </p>
               <ul className="flex flex-col gap-3">
                 {[
-                  'Whistleblowing dismissal compensation is uncapped under Section 124(1A) ERA 1996. The standard £123,543 cap does not apply.',
+                  'Whistleblowing dismissal compensation is uncapped under Section 124(1A) ERA 1996. The ordinary unfair dismissal cap of £123,543, which applies only where employment ends before 1 January 2027, has never applied to whistleblowing.',
                   'Zero continuous service is required. You have day-one protection against automatically unfair dismissal under Section 103A and Section 108(3)(ff).',
                   'Gagging clauses are void under Section 43J ERA 1996. No settlement agreement or NDA can stop you reporting wrongdoing to regulators or police.',
                   'Pre-dismissal detriment entitles you to injury to feelings awards under the Ninth Addendum Vento bands (£1,300 to over £62,900).',
@@ -349,12 +349,12 @@ export default function WhistleblowingSettlementAgreementsGuide() {
                   {[
                     [
                       'Compensatory Cap',
-                      'Lower of £123,543 or 52 weeks\' gross pay (SI 2026/310)',
+                      'None from 1 January 2027; lower of £123,543 or 52 weeks\' gross pay before then (SI 2026/310)',
                       'Completely uncapped (ERA 1996 s.124(1A))',
                     ],
                     [
                       'Qualifying Service',
-                      '2 continuous years required (ERA 1996 s.108(1))',
+                      '6 months from 1 January 2027; 2 years for earlier terminations (ERA 1996 s.108(1))',
                       '0 days (Day-one right under s.108(3)(ff))',
                     ],
                     [
@@ -638,7 +638,7 @@ export default function WhistleblowingSettlementAgreementsGuide() {
 
             <div className="rounded-xl border border-rule bg-white p-4">
               <p className="sc-body text-muted">
-                <strong>Why service duration mattered:</strong> With 18 months of service, ordinary unfair dismissal would not apply. Because whistleblowing is a day-one statutory right with uncapped compensation, the two-year bar did not limit the outcome.
+                <strong>Why service duration mattered:</strong> With 18 months of service and a termination before 1 January 2027, ordinary unfair dismissal would not apply (it needed two years for terminations before 1 January 2027). Because whistleblowing is a day-one statutory right with uncapped compensation, the two-year bar did not limit the outcome.
               </p>
             </div>
           </div>
