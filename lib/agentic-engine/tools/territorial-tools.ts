@@ -7,6 +7,7 @@
 import { AIToolDefinition } from '@/lib/ai/types';
 import { lookupPostcode, normalisePostcode, isPlausibleUkPostcode } from '@/lib/postcodes';
 import { supabase } from '@/lib/supabase';
+import { addWorkingDays } from '@/lib/leads/working-days';
 import { TerritorialRoutingReport } from '../types';
 
 /**
@@ -76,6 +77,9 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
     let matchedFirmName = 'SettlementCheck Panel Solicitor';
     let matchedFirmEmail: string | undefined = undefined;
     let matchedDistanceMiles: number | undefined = undefined;
+    let localMatch = false;
+    let nationwide = false;
+    let nationwideFirms: Array<{ id: string; firm_name: string; email: string }> = [];
 
     // 1. Query solicitor_panel with Haversine radius and outward code mapping
     try {
@@ -113,6 +117,7 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
           );
 
           if (exclusiveMatch) {
+            localMatch = true;
             matchedFirmId = exclusiveMatch.id;
             matchedFirmName = exclusiveMatch.firm_name;
             matchedFirmEmail = exclusiveMatch.email;
@@ -146,6 +151,7 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
             }
 
             if (closestFirm) {
+              localMatch = true;
               matchedFirmId = closestFirm.id;
               matchedFirmName = closestFirm.firm_name;
               matchedFirmEmail = closestFirm.email;
@@ -153,11 +159,11 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
             }
           }
 
-          // Fallback to first active firm if no geographic match yet
-          if (!matchedFirmId && panelFirms.length > 0) {
-            matchedFirmId = panelFirms[0].id;
-            matchedFirmName = panelFirms[0].firm_name;
-            matchedFirmEmail = panelFirms[0].email;
+          // No local match: offer the lead nationwide to every active panel firm (first claim wins).
+          // Replaces the old fallback that locked the lead to the first firm, even out of area.
+          if (!localMatch && panelFirms.length > 0) {
+            nationwide = true;
+            nationwideFirms = panelFirms as Array<{ id: string; firm_name: string; email: string }>;
           }
         }
       }
@@ -166,7 +172,7 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
     }
 
     // Fallback to legacy solicitor_applications table if panel firm wasn't found
-    if (!matchedFirmEmail) {
+    if (!matchedFirmEmail && !nationwide) {
       try {
         const { data: legacyData } = await supabase
           .from('solicitor_applications')
@@ -191,8 +197,34 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
     const lockExpiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
     const claimUrl = `https://settlementcheck.co.uk/dossier/review/${dossierId}/?token=${claimToken}`;
 
+    // Nationwide: no firm covers the area, so create one open 'offered' row per active panel firm.
+    // Offers last 5 working days (the day-5 follow-up runs after that). No single firm is locked.
+    if (nationwide) {
+      matchedFirmId = undefined;
+      matchedFirmName = 'Nationwide panel offer';
+      matchedFirmEmail = undefined;
+    }
+    if (nationwide && !skipLockInsert && nationwideFirms.length > 0) {
+      const offerExpiresAt = addWorkingDays(new Date(), 5).toISOString();
+      const offerRows = nationwideFirms.map((firm) => ({
+        dossier_id: dossierId,
+        lead_id: leadId ?? null,
+        panel_firm_id: firm.id,
+        status: 'offered',
+        claim_token: typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `offer_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+        locked_at: new Date().toISOString(),
+        expires_at: offerExpiresAt,
+      }));
+      const { error: offerError } = await supabase.from('lead_claims').insert(offerRows);
+      if (offerError) {
+        console.error('Nationwide panel offer insert failed:', offerError);
+      }
+    }
+
     // Register lock in lead_claims table (non-blocking; skipped on read-only views or test leads)
-    const shouldLockTerritory = Boolean(matchedFirmId && !skipLockInsert);
+    const shouldLockTerritory = Boolean(matchedFirmId && !skipLockInsert && !nationwide);
     if (shouldLockTerritory && matchedFirmId) {
       try {
         await supabase.from('lead_claims').insert({
@@ -219,9 +251,9 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
       matchedFirmEmail,
       isTerritoryLocked: shouldLockTerritory,
       slaWatchdogMinutes: 15,
-      claimToken,
-      claimUrl,
-      lockExpiresAt,
+      claimToken: nationwide ? undefined : claimToken,
+      claimUrl: nationwide ? undefined : claimUrl,
+      lockExpiresAt: nationwide ? undefined : lockExpiresAt,
       distanceMiles: matchedDistanceMiles,
     };
 

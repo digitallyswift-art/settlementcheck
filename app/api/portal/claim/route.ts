@@ -69,8 +69,9 @@ export async function POST(req: NextRequest) {
     const now = new Date();
     const nowIso = now.toISOString();
 
-    // Reject non-locked claims (already claimed, expired, released, etc.)
-    if (existingClaim.status !== 'locked') {
+    // Reject non-open claims (already claimed, expired, released, etc.).
+    // 'offered' is a nationwide offer; 'locked' is a 15-minute area lock.
+    if (existingClaim.status !== 'locked' && existingClaim.status !== 'offered') {
       if (existingClaim.status === 'expired') {
         return NextResponse.json(
           {
@@ -98,7 +99,7 @@ export async function POST(req: NextRequest) {
         .from('lead_claims')
         .update({ status: 'expired' })
         .eq('id', existingClaim.id)
-        .eq('status', 'locked');
+        .in('status', ['locked', 'offered']);
 
       if (expireError) {
         console.error('Failed to mark expired claim:', expireError);
@@ -114,7 +115,35 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Atomically mark as claimed only if still locked and unexpired
+    // First claim wins: refuse if another firm already holds this matter
+    const { data: competingClaims, error: competingError } = await supabase
+      .from('lead_claims')
+      .select('id')
+      .eq('dossier_id', dossierId)
+      .eq('status', 'claimed')
+      .neq('id', existingClaim.id)
+      .limit(1);
+
+    if (competingError) {
+      console.error('Competing claim check failed:', competingError);
+      return NextResponse.json(
+        { success: false, error: 'Failed to process matter claim.' },
+        { status: 500 }
+      );
+    }
+
+    if (competingClaims && competingClaims.length > 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'CONFLICT',
+          message: 'This matter has already been claimed by another firm.',
+        },
+        { status: 409 }
+      );
+    }
+
+    // 2. Atomically mark as claimed only if still open and unexpired
     const sanitizedNotes =
       typeof solicitorEmail === 'string' && solicitorEmail.trim()
         ? `Claimed by ${solicitorEmail.trim().slice(0, 200)}`
@@ -128,7 +157,7 @@ export async function POST(req: NextRequest) {
         notes: sanitizedNotes,
       })
       .eq('id', existingClaim.id)
-      .eq('status', 'locked')
+      .in('status', ['locked', 'offered'])
       .gt('expires_at', nowIso)
       .select('id, status, claimed_at');
 
@@ -149,6 +178,19 @@ export async function POST(req: NextRequest) {
         },
         { status: 409 }
       );
+    }
+
+    // A nationwide offer was accepted: close the other open offers for this matter
+    if (existingClaim.status === 'offered') {
+      const { error: releaseError } = await supabase
+        .from('lead_claims')
+        .update({ status: 'released' })
+        .eq('dossier_id', dossierId)
+        .eq('status', 'offered')
+        .neq('id', existingClaim.id);
+      if (releaseError) {
+        console.error('Failed to release other nationwide offers:', releaseError);
+      }
     }
 
     if (existingClaim.panel_firm_id) {

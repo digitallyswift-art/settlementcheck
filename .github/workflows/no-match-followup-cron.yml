@@ -1,0 +1,25 @@
+name: Day-5 No-Match Follow-up
+
+on:
+  schedule:
+    # Once each weekday morning (UK time is UTC or UTC+1). Lead age is counted in working days inside the route.
+    - cron: '0 8 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  run-no-match-followup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Run day-5 no-match follow-up
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET is not set in GitHub Actions secrets."
+            exit 1
+          fi
+          curl -sS --fail-with-body -X POST \
+            "https://settlementcheck.co.uk/api/cron/no-match-followup/" \
+            -H "Authorization: Bearer ${CRON_SECRET}"
