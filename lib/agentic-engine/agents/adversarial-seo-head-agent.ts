@@ -421,7 +421,7 @@ export class AdversarialSeoHeadAgent {
       } else if (qLower.includes('redundancy')) {
         counterLinkTarget = '/redundancy-calculator/';
       } else if (qLower.includes('compromise')) {
-        counterLinkTarget = '/guides/compromise-agreement-calculator-uk/';
+        counterLinkTarget = '/';
       } else {
         counterLinkTarget = '/guides/how-to-negotiate-a-settlement-agreement/';
       }

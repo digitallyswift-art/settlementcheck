@@ -132,7 +132,6 @@ All canonical URLs on SettlementCheck use non-www https://settlementcheck.co.uk/
 - `https://settlementcheck.co.uk/guides/what-happens-if-you-do-not-sign/` — Analysis of options when rejecting a settlement agreement offer.
 - `https://settlementcheck.co.uk/guides/can-an-employer-withdraw-a-settlement-agreement/` — Contract law revocation risks under Hyde v Wrench.
 - `https://settlementcheck.co.uk/guides/acas-early-conciliation-timeline/` — How ACAS Early Conciliation pauses the statutory limitation window under ERA 1996 s.111(2) (6 months less 1 day from 1 October 2026, 3 months less 1 day if earlier).
-- `https://settlementcheck.co.uk/guides/compromise-agreement-calculator-uk/` — Historical and statutory analysis of compromise vs settlement agreements.
 - `https://settlementcheck.co.uk/guides/settlement-agreement-time-limits/` — Comprehensive statutory timeline guide from offer to ACAS conciliation.
 - `https://settlementcheck.co.uk/guides/how-long-does-a-settlement-agreement-take/` — Realistic procedural timelines for completing settlement agreements.
 - `https://settlementcheck.co.uk/guides/settlement-agreement-reference/` — Agreed references and non-derogatory clauses in settlement agreements.

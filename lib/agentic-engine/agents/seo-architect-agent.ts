@@ -40,7 +40,6 @@ export class SeoArchitectAgent {
     '/protective-award-calculator/': 'Protective Award Calculator UK (Up to 180 Days Pay)',
     '/pip-settlement-calculator/': 'PIP Settlement Agreement Calculator UK',
     '/settlement-agreement-review/': 'Settlement Agreement Checker UK (2026)',
-    '/guides/compromise-agreement-calculator-uk/': 'Compromise Agreement Calculator UK (2026 Statutory Guide)',
     '/guides/how-to-negotiate-a-settlement-agreement/': 'How to Negotiate a Settlement Agreement in the UK',
     '/guides/redundancy-pay-cap-2026/': 'The Redundancy Pay Cap in 2026: What £751 Per Week Means for Your Settlement',
     '/guides/tax-free-settlement-30000/': 'Tax-Free Settlement Agreements: How the £30,000 Rule Works in 2026',
@@ -218,7 +217,9 @@ export class SeoArchitectAgent {
       return '/guides/how-to-negotiate-a-settlement-agreement/';
     }
     if (q.includes('compromise agreement') || q.includes('compromise')) {
-      return '/guides/compromise-agreement-calculator-uk/';
+      // Compromise agreements are settlement agreements under their pre-2013 name; the homepage
+      // calculator owns this intent (old guide 301s to '/' since 19 Dec 2026).
+      return '/';
     }
     if (q.includes('solicitor') || q.includes('lawyer') || q.includes('legal fee') || q.includes('adviser')) {
       return q.includes('employer') || q.includes('own')
@@ -253,7 +254,7 @@ export class SeoArchitectAgent {
     // Fallback based on categorized intent (TAX_STATUTORY_EXEMPTION & TRANSACTIONAL_CALCULATOR already handled above)
     switch (intent) {
       case 'COMPROMISE_AGREEMENT_LEGACY':
-        return '/guides/compromise-agreement-calculator-uk/';
+        return '/';
       case 'GOV_ACAS_BENCHMARK':
         return '/guides/settlement-agreement-acas-calculations/';
       case 'REDUNDANCY_DISPUTE':

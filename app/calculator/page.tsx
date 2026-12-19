@@ -216,7 +216,6 @@ export default function CalculatorPage() {
         </p>
         <h2>Related Settlement Agreement Calculators &amp; Legal Guides</h2>
         <ul>
-          <li><a href="/guides/compromise-agreement-calculator-uk/">Compromise Agreement Calculator UK Guide</a></li>
           <li><a href="/settlement-agreement-tax-calculator/">Settlement Agreement Tax Calculator (£30,000 Exemption Rule)</a></li>
           <li><a href="/guides/average-settlement-agreement-payout-uk/">Average Settlement Agreement Amount UK (How Much Should You Get?)</a></li>
           <li><a href="/redundancy-calculator/">Statutory Redundancy Pay Calculator (2026 Rates)</a></li>

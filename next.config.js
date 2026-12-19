@@ -26,6 +26,14 @@ const nextConfig = {
         destination: '/guides/average-settlement-agreement-payout-uk/',
         permanent: true,
       },
+      // Retired December 2026: the compromise agreement "calculator" guide was not a calculator
+      // and never ranked for its target term; the homepage does (published and indexed since
+      // October 2026). See data/PERFORMANCE_LOG.md.
+      {
+        source: '/guides/compromise-agreement-calculator-uk/',
+        destination: '/',
+        permanent: true,
+      },
     ]
   },
   async headers() {

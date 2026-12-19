@@ -238,3 +238,21 @@ Verified on legislation.gov.uk: ERA 2025 s.25 (E+W+S) cuts the ordinary unfair d
 **GSC annotation:** 2026-12-19: unfair dismissal 6-month qualifying period and uncapped compensatory award (from 1 Jan 2027) across site.
 
 **Checkpoint:** 16 Jan 2027, alongside the payout merge. Watch CTR on the unfair dismissal calculator and guide, which lost the "£123,543 cap" hook in their descriptions.
+
+## 12. 2026-12-19: Compromise Agreement Guide Retired to Homepage (Audit Strategic #1 on the 19 Dec roadmap)
+
+`/guides/compromise-agreement-calculator-uk/` 301-redirected to `/` (next.config.js) and the page deleted. It was titled "Calculator" but was a guide, and it never ranked for its target term. Rebuilding it as a "compromise vs settlement agreement" explainer was rejected: GSC shows no "vs" or "what is" demand (three months to 30 Nov: "compromise agreement" 33 impressions at 89, "compromise agreements" 12 at 96).
+
+**Day 0 baseline (GSC, 20 Nov to 18 Dec 2026):**
+- Retired page: 67 impressions, 0 clicks. Only two queries, both off-target: "average settlement compromise agreement" 68.7, "compromise agreements nottingham" 86.8. It has never appeared for "compromise agreement calculator" in any snapshot (October export: 50 impressions, avg position 69).
+- Homepage: "compromise agreement calculator uk" 2.2 (42 impressions, 1 click); "compromise agreement calculator" 19.9 (202 impressions), down from 4.3 (27 Oct to 24 Nov) and 14.6 (14 Nov to 12 Dec). Google spreads that query across about 15 URLs.
+
+**Correction to section 2:** the "646+ / 506 monthly impressions at position 15.1" figures for "compromise agreement calculator" were site-wide query totals, not this page's. The page itself never ranked for the term.
+
+**Links removed:** Nav dropdown, footer, homepage link list, `/calculator/` related list, `/guides/` index card, HTML and XML sitemaps, `llms-full.txt`. Agent routing (`lib/agentic-engine/`), `data/aeo/money-queries.json`, the eval fixture and the seo-architect intent map now send "compromise" intent to `/`.
+
+**GSC annotation:** 2026-12-19: retired compromise agreement guide (301 to homepage), removed sitewide "Compromise Agreement Calculator" links.
+
+**Checkpoint:** 16 Jan 2027. Success: homepage back inside the top 10 for "compromise agreement calculator" and still top 3 for "…uk"; old URL leaves the index. Rollback trigger: homepage drops more than 5 places on "compromise agreement calculator uk". Rollback: remove the redirect and restore the page and links from git (commit before this one).
+
+**Follow-ups:** homepage FAQ "Is a compromise agreement the same as a settlement agreement?" after the 2 Jan checkpoint (legal-reviewer first); fix the `/calculator/` FAQ that credits the 2013 rename to ERA s.111A (it was ERRA 2013 s.23).

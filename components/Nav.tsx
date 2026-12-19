@@ -103,11 +103,6 @@ const GUIDES_LINKS = [
     label: 'Protective Award Redundancy Claims',
     sub: 'Up to 180 days gross pay for failure to consult',
   },
-  {
-    href: '/guides/compromise-agreement-calculator-uk/',
-    label: 'Compromise Agreement Calculator',
-    sub: 'Legacy ERRA 2013 rules & statutory formulas',
-  },
 ]
 
 export default function Nav() {

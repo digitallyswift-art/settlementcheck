@@ -220,11 +220,6 @@ const sitemapData: SitemapCategory[] = [
         badge: 'New Guide',
       },
       {
-        title: 'Compromise Agreement UK: What It Is, Calculation & 2026 Rules',
-        href: '/guides/compromise-agreement-calculator-uk/',
-        description: 'Received a compromise agreement? Calculate your payout under 2026 UK rules, statutory caps, and tax exemptions.',
-      },
-      {
         title: 'Protected Conversations & Without Prejudice UK',
         href: '/guides/protected-conversations-without-prejudice/',
         description: 'Understand the difference between Section 111A and Without Prejudice, improper behaviour rules, and the ACAS 10-day period.',

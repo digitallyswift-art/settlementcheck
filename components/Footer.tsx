@@ -55,7 +55,6 @@ export default function Footer() {
               {[
                 { href: '/guides/', label: 'All guides' },
                 { href: '/guides/how-to-negotiate-a-settlement-agreement/', label: 'How to negotiate a settlement' },
-                { href: '/guides/compromise-agreement-calculator-uk/', label: 'Compromise Agreement Calculator' },
                 { href: '/guides/employer-recommended-solicitor/', label: "Do I have to use my employer's solicitor?" },
                 { href: '/guides/pressured-to-sign/', label: 'Pressured to sign quickly?' },
                 { href: '/redundancy/', label: 'Sector Redundancy Hub' },

@@ -141,7 +141,7 @@ const brand = ' | SettlementCheck';
 const testTitle = `${cleanQ} UK (2026)${brand}`;
 const testMeta = `Check your ${testQuery.toLowerCase()} payout under 2026 UK statutory rates (£751/wk cap). Free check. Independent SRA solicitor fee contribution.`;
 const testFaq = `Under UK employment law and the Employment Rights Act 1996, statutory redundancy is capped at £751 per week, while genuine compensation up to £30,000 is tax-free under Section 403 of ITEPA 2003.`;
-const testDestRoute = '/guides/compromise-agreement-calculator-uk/';
+const testDestRoute = '/';
 
 // Test 5A: Trailing slash invariant
 assert(testDestRoute.endsWith('/'), 'Canonical route strictly adheres to trailing slash invariant');

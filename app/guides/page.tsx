@@ -66,13 +66,6 @@ const GUIDES = [
     readTime: '8 min read',
   },
   {
-    href: '/guides/compromise-agreement-calculator-uk/',
-    eyebrow: 'Compromise Agreements',
-    title: 'Compromise Agreement UK: What It Is, Calculation & 2026 Rules',
-    description: 'Received a compromise agreement? Calculate your payout under 2026 UK rules. Weekly cap £751, £30,000 tax exemption, and negotiation steps.',
-    readTime: '8 min read',
-  },
-  {
     href: '/guides/settlement-agreement-instead-of-pip/',
     eyebrow: 'Capability & PIPs',
     title: 'Settlement Agreement Instead of a PIP UK',

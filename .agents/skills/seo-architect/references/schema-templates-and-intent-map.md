@@ -18,8 +18,8 @@ Search query intent is categorized into 7 programmatic routing tiers:
    - Primary Schema: `FAQPage` + `Article`
 4. **COMPROMISE_AGREEMENT_LEGACY**:
    - Queries containing: `compromise agreement`.
-   - Canonical Route: `/guides/compromise-agreement-calculator-uk/`
-   - Primary Schema: `Article` (highlighting 2013 rebranding to settlement agreement under Enterprise and Regulatory Reform Act 2013)
+   - Canonical Route: `/` (the old `/guides/compromise-agreement-calculator-uk/` guide 301-redirects to the homepage since 19 Dec 2026)
+   - Primary Schema: homepage `WebApplication`; explain the 2013 rename to settlement agreement (Enterprise and Regulatory Reform Act 2013 s.23) in a homepage FAQ, not a separate page
 5. **REDUNDANCY_DISPUTE**:
    - Queries containing: `redundancy`, `severance`, `dismissal`, `tribunal`.
    - Canonical Route: `/redundancy-calculator/` or `/unfair-dismissal-calculator/`

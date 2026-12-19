@@ -68,7 +68,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/guides/how-long-does-a-settlement-agreement-take/`, lastModified: getLastMod(`${base}/guides/how-long-does-a-settlement-agreement-take/`), changeFrequency: 'monthly', priority: 0.7 },
     { url: `${base}/guides/settlement-agreement-reference/`,          lastModified: getLastMod(`${base}/guides/settlement-agreement-reference/`), changeFrequency: 'monthly', priority: 0.7 },
     { url: `${base}/guides/settlement-agreement-restrictive-covenants/`, lastModified: getLastMod(`${base}/guides/settlement-agreement-restrictive-covenants/`), changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${base}/guides/compromise-agreement-calculator-uk/`,      lastModified: getLastMod(`${base}/guides/compromise-agreement-calculator-uk/`), changeFrequency: 'monthly', priority: 0.7 },
     { url: `${base}/guides/protected-conversations-without-prejudice/`, lastModified: getLastMod(`${base}/guides/protected-conversations-without-prejudice/`), changeFrequency: 'monthly', priority: 0.7 },
     { url: `${base}/guides/settlement-agreement-sick-leave/`,          lastModified: getLastMod(`${base}/guides/settlement-agreement-sick-leave/`), changeFrequency: 'monthly', priority: 0.7 },
     { url: `${base}/guides/settlement-agreement-instead-of-pip/`,     lastModified: getLastMod(`${base}/guides/settlement-agreement-instead-of-pip/`), changeFrequency: 'monthly', priority: 0.7 },

@@ -97,7 +97,7 @@ export class AutonomousSeoActionService {
       return 'https://settlementcheck.co.uk/redundancy-calculator/';
     }
     if (q.includes('compromise') && (q.includes('calculator') || q.includes('calc'))) {
-      return 'https://settlementcheck.co.uk/guides/compromise-agreement-calculator-uk/';
+      return 'https://settlementcheck.co.uk/';
     }
     if (q.includes('pip') && (q.includes('calculator') || q.includes('calc'))) {
       return 'https://settlementcheck.co.uk/pip-settlement-calculator/';
@@ -152,7 +152,6 @@ export class AutonomousSeoActionService {
       '/guides/tax-free-settlement-30000/',
       '/guides/average-settlement-agreement-payout-uk/',
       '/guides/redundancy-pay-cap-2026/',
-      '/guides/compromise-agreement-calculator-uk/',
       '/tribunal-backlog-tracker/',
       '/statutory-rates-history/',
       '/reports/uk-settlement-index-2026/',
