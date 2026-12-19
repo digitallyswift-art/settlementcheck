@@ -266,12 +266,12 @@ export default function AcasCalculationsGuide() {
             <div className="space-y-4">
               <h2 className="guide-h2">3. How do the £30,000 tax-free limit and PILON work?</h2>
               <p className="guide-body">
-                Up to £30,000 of genuine termination compensation can be paid tax-free under ITEPA 2003 s.403. This covers statutory redundancy and ex-gratia compensation.
+                Up to £30,000 of genuine ex-gratia or other termination compensation can be paid tax-free under ITEPA 2003 s.403. Statutory redundancy pay is exempt under s.309 and does not use up this limit.
               </p>
               <div className="rounded-xl border border-rule bg-paper p-5 flex gap-3">
                 <InfoIcon />
                 <p className="text-[14px] text-ink leading-relaxed">
-                  PILON (Payment in Lieu of Notice) is always taxed as wages under ITEPA 2003 s.402D. Your employer must deduct income tax and National Insurance from notice pay before paying it.
+                  PILON (Payment in Lieu of Notice) is taxed as wages where it falls within the post-employment notice pay rules in ITEPA 2003 ss.402A to 402E. Your employer must deduct income tax and National Insurance from that amount before paying it.
                 </p>
               </div>
 
@@ -371,7 +371,7 @@ export default function AcasCalculationsGuide() {
                 {
                   href: '/guides/pilon-tax-treatment-2026/',
                   title: 'PILON Tax Treatment 2026',
-                  description: 'Why Pay in Lieu of Notice is always taxed as wages under s.402D.',
+                  description: 'How Pay in Lieu of Notice is taxed under the post-employment notice pay rules, ITEPA 2003 ss.402A to 402E.',
                   tag: 'Notice & Tax',
                 },
               ]}
