@@ -35,11 +35,11 @@ export const metadata: Metadata = {
 const FAQS = [
   {
     q: 'Can I negotiate an unfair dismissal settlement if I do not have enough service to claim?',
-    a: 'The qualifying period for ordinary unfair dismissal is six months where your employment ends on or after 1 January 2027 (two years for earlier terminations). Without it, you can still negotiate if your dismissal was automatically unfair under statutory exceptions. These include whistleblowing (ERA 1996 s.103A), pregnancy or maternity (s.99), health and safety activities (s.100), or asserting a statutory employment right (s.104). These exceptions give you day-one protection with no minimum qualifying service requirement.',
+    a: 'The qualifying period for ordinary unfair dismissal is six months where your employment in Great Britain ends on or after 1 January 2027 (two years for earlier terminations). Without it, you can still negotiate if your dismissal was automatically unfair under statutory exceptions. These include whistleblowing (ERA 1996 s.103A), pregnancy or maternity (s.99), health and safety activities (s.100), or asserting a statutory employment right (s.104). These exceptions give you day-one protection with no minimum qualifying service requirement.',
   },
   {
     q: 'Is the tribunal compensatory award capped if I earn a high salary?',
-    a: 'Where your employment ends on or after 1 January 2027, there is no cap on the compensatory award, because the Employment Rights Act 2025 removed ERA 1996 s.124. For terminations before 1 January 2027, the compensatory award is capped at the lower of £123,543 or 52 weeks of your actual gross pay (SI 2026/310): on a £60,000 salary it cannot exceed £60,000, and on a £150,000 salary it is limited to £123,543. The award still reflects your actual financial loss, so the cap only matters for high earners with long periods of loss.',
+    a: 'In Great Britain, where your employment ends on or after 1 January 2027, there is no cap on the compensatory award, because the Employment Rights Act 2025 removed ERA 1996 s.124. For terminations before 1 January 2027, the compensatory award is capped at the lower of £123,543 or 52 weeks of your actual gross pay (SI 2026/310): on a £60,000 salary it cannot exceed £60,000, and on a £150,000 salary it is limited to £123,543. The award still reflects your actual financial loss, so the cap only matters for high earners with long periods of loss.',
   },
   {
     q: 'Who pays for my legal advice on the settlement agreement?',
@@ -154,7 +154,7 @@ export default function UnfairDismissalSettlementAgreementGuide() {
             <EmbeddedCalculatorCard
               badge="April 2026 Statutory Check"
               title="How does your offer compare to the statutory baseline?"
-              subtitle="Evaluate the statutory basic award (£751/wk cap) and the compensatory award: uncapped where employment ends on or after 1 January 2027, limited to £123,543 or 52 weeks' salary before then."
+              subtitle="Evaluate the statutory basic award (£751/wk cap) and the compensatory award: uncapped where employment in Great Britain ends on or after 1 January 2027, limited to £123,543 or 52 weeks' salary before then."
               disputeType="unfair_dismissal"
               statutoryPills={[
                 { label: 'Basic Award Cap', value: '£22,530', statute: 'ERA 1996 s.119' },
@@ -177,7 +177,7 @@ export default function UnfairDismissalSettlementAgreementGuide() {
               Settling an unfair dismissal dispute out of court depends on statutory caps and realistic financial loss. Tribunals calculate awards in two parts: a basic award and a compensatory award.
             </p>
             <p className="sc-body mb-4">
-              From 6 April 2026, the statutory weekly pay cap is £751 (SI 2026/310), giving a maximum basic award of £22,530. Where your employment ends on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 or 52 weeks of gross pay, whichever is lower.
+              From 6 April 2026, the statutory weekly pay cap is £751 (SI 2026/310), giving a maximum basic award of £22,530. In Great Britain, where your employment ends on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 or 52 weeks of gross pay, whichever is lower.
             </p>
             <p className="sc-body">
               A commercial settlement reflects these caps alongside notice pay, job-search time, and avoided tribunal defence costs.
@@ -200,13 +200,13 @@ export default function UnfairDismissalSettlementAgreementGuide() {
                 <li className="flex items-start gap-3">
                   <CheckIcon />
                   <span className="sc-body text-sm">
-                    <strong>Compensatory award limit:</strong> No cap where your employment ends on or after 1 January 2027 (Employment Rights Act 2025). For earlier terminations the cap is £123,543 or 52 weeks of gross pay, whichever is lower (ERA 1996 s.124).
+                    <strong>Compensatory award limit:</strong> No cap where your employment in Great Britain ends on or after 1 January 2027 (Employment Rights Act 2025). For earlier terminations the cap is £123,543 or 52 weeks of gross pay, whichever is lower (ERA 1996 s.124). In Northern Ireland the compensatory award stays capped, at £123,785 from 6 April 2026 (art 158 of the Northern Ireland Order).
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
                   <CheckIcon />
                   <span className="sc-body text-sm">
-                    <strong>Service requirements:</strong> Ordinary unfair dismissal requires six months' continuous service where your employment ends on or after 1 January 2027 (two years for earlier terminations). Automatic unfair dismissal claims apply from day one.
+                    <strong>Service requirements:</strong> Ordinary unfair dismissal requires six months' continuous service where your employment in Great Britain ends on or after 1 January 2027 (two years for earlier terminations). Automatic unfair dismissal claims apply from day one.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
@@ -247,7 +247,7 @@ export default function UnfairDismissalSettlementAgreementGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">2. How much service do I need to claim?</h2>
             <p className="sc-body mb-4">
-              Ordinary unfair dismissal requires at least six months' continuous service where your employment ends on or after 1 January 2027 (ERA 1996 s.108(1) as amended by the Employment Rights Act 2025). For terminations before 1 January 2027 the qualifying period is two years. The test is your effective date of termination, even if notice was given earlier.
+              Ordinary unfair dismissal requires at least six months' continuous service where your employment in Great Britain ends on or after 1 January 2027 (ERA 1996 s.108(1) as amended by the Employment Rights Act 2025). For terminations before 1 January 2027 the qualifying period is two years. The test is your effective date of termination, even if notice was given earlier. In Northern Ireland the qualifying period is one year (Employment Rights (Northern Ireland) Order 1996, art 140), and the 2027 change does not apply there.
             </p>
             <p className="sc-body mb-4">
               Day-one protection applies to automatic unfair dismissal. You do not need any qualifying service if your dismissal falls into these statutory categories:
@@ -318,7 +318,7 @@ export default function UnfairDismissalSettlementAgreementGuide() {
                   <tr>
                     <td className="py-3 px-4 text-ink font-medium">Compensatory Award Cap</td>
                     <td className="py-3 px-4 text-muted">£115,115 (or 52 wks gross)</td>
-                    <td className="py-3 px-4 text-ink font-semibold">£123,543 (or 52 wks gross) for terminations before 1 January 2027; uncapped from 1 January 2027</td>
+                    <td className="py-3 px-4 text-ink font-semibold">£123,543 (or 52 wks gross) for terminations before 1 January 2027; uncapped from 1 January 2027 in Great Britain</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 text-ink font-medium">Whistleblowing Dismissal</td>
@@ -426,7 +426,7 @@ export default function UnfairDismissalSettlementAgreementGuide() {
                 <div>
                   <h3 className="text-base font-semibold text-ink mb-1">Compare the initial offer against statutory caps</h3>
                   <p className="sc-body">
-                    Calculate your basic award using the 2026 cap of £751 per week. Estimate your realistic loss of earnings to benchmark the opening figure: the compensatory award is uncapped where employment ends on or after 1 January 2027, and limited to £123,543 or 52 weeks' pay for earlier terminations.
+                    Calculate your basic award using the 2026 cap of £751 per week. Estimate your realistic loss of earnings to benchmark the opening figure: the compensatory award is uncapped where employment in Great Britain ends on or after 1 January 2027, and limited to £123,543 or 52 weeks' pay for earlier terminations.
                   </p>
                 </div>
               </div>
@@ -561,7 +561,7 @@ export default function UnfairDismissalSettlementAgreementGuide() {
               </li>
               <li>
                 <a href="https://www.legislation.gov.uk/ukpga/1996/18/section/108" target="_blank" rel="noopener noreferrer" className="hover:text-ink underline">
-                  Employment Rights Act 1996, Section 108(1) (Qualifying period: six months from 1 January 2027, two years for earlier terminations)
+                  Employment Rights Act 1996, Section 108(1) (Qualifying period: six months from 1 January 2027 in Great Britain, two years for earlier terminations)
                 </a>
               </li>
               <li>

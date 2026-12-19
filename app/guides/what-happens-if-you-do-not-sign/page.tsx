@@ -204,7 +204,7 @@ export default function RejectSettlementAgreementGuide() {
                 Tribunal claims are public and hearings often take many months to reach a conclusion. If a claim fails, you receive nothing.
               </p>
               <p className="guide-body">
-                If a claim succeeds, compensation is based on actual financial loss and statutory caps. Where your employment ends on or after 1 January 2027, there is no cap on the unfair dismissal compensatory award (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 or one year&apos;s gross pay, whichever is lower.⁶ You can estimate potential awards using our{' '}
+                If a claim succeeds, compensation is based on actual financial loss and statutory caps. In Great Britain, where your employment ends on or after 1 January 2027, there is no cap on the unfair dismissal compensatory award (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 or one year&apos;s gross pay, whichever is lower.⁶ You can estimate potential awards using our{' '}
                 <Link href="/unfair-dismissal-calculator/" className="text-coral underline underline-offset-2 hover:text-ink">
                   Unfair Dismissal Calculator
                 </Link>. The basic award is capped at £22,530.⁷
@@ -387,7 +387,7 @@ export default function RejectSettlementAgreementGuide() {
                   ⁵ <a href="https://www.acas.org.uk/acas-code-of-practice-on-disciplinary-and-grievance-procedures" target="_blank" rel="noopener noreferrer" className="underline hover:text-coral transition-colors">ACAS Code of Practice on Disciplinary and Grievance Procedures</a> sets the statutory standard for fair workplace procedures.
                 </li>
                 <li className="text-[13px] text-muted-2">
-                  ⁶ <a href="https://www.legislation.gov.uk/ukpga/1996/18/section/124" target="_blank" rel="noopener noreferrer" className="underline hover:text-coral transition-colors">Employment Rights Act 1996, s.124</a>, as amended by the Employment Rights (Increase of Limits) Order 2026 (SI 2026/310), caps the unfair dismissal compensatory award at £123,543 where employment ends before 1 January 2027. Section 25 of the Employment Rights Act 2025 omits s.124, so there is no cap where employment ends on or after 1 January 2027.
+                  ⁶ <a href="https://www.legislation.gov.uk/ukpga/1996/18/section/124" target="_blank" rel="noopener noreferrer" className="underline hover:text-coral transition-colors">Employment Rights Act 1996, s.124</a>, as amended by the Employment Rights (Increase of Limits) Order 2026 (SI 2026/310), caps the unfair dismissal compensatory award at £123,543 where employment ends before 1 January 2027. Section 25 of the Employment Rights Act 2025 omits s.124, so there is no cap where employment in Great Britain ends on or after 1 January 2027.
                 </li>
                 <li className="text-[13px] text-muted-2">
                   ⁷ <a href="https://www.legislation.gov.uk/ukpga/1996/18/section/162" target="_blank" rel="noopener noreferrer" className="underline hover:text-coral transition-colors">Employment Rights Act 1996, s.162</a>, as amended by SI 2026/310, caps weekly pay for statutory redundancy calculations at £751.

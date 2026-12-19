@@ -130,7 +130,7 @@ const JSON_LD = {
             position: 3,
             name: 'Unfair Dismissal Calculator',
             url: 'https://settlementcheck.co.uk/unfair-dismissal-calculator/',
-            description: 'Estimate Employment Tribunal basic and compensatory awards. The compensatory award is uncapped where employment ends on or after 1 January 2027 (capped at £123,543 before then).',
+            description: 'Estimate Employment Tribunal basic and compensatory awards. The compensatory award is uncapped where employment in Great Britain ends on or after 1 January 2027 (capped at £123,543 before then).',
           },
           {
             '@type': 'ListItem',

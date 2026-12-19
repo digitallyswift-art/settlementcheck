@@ -401,7 +401,7 @@ export default function AcasStatutoryTimelinePage() {
                 {
                   href: '/guides/employment-tribunal-average-awards-uk/',
                   title: 'Average Tribunal Awards UK',
-                  description: 'Official MoJ median awards and the compensatory award, uncapped from 1 January 2027.',
+                  description: 'Official MoJ median awards and the compensatory award, uncapped from 1 January 2027 in Great Britain.',
                   tag: 'Tribunal Data',
                 },
                 {

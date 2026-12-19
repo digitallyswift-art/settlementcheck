@@ -35,11 +35,11 @@ export const metadata: Metadata = {
 const FAQS = [
   {
     q: 'Can I get a settlement with only a short period of service?',
-    a: 'Yes, if your resignation was caused by discrimination, whistleblowing, or another automatically unfair reason. In these cases, there is no service requirement. For standard contract breaches, you need six months of continuous service where your employment ends on or after 1 January 2027 (two years for earlier terminations).',
+    a: 'Yes, if your resignation was caused by discrimination, whistleblowing, or another automatically unfair reason. In these cases, there is no service requirement. For standard contract breaches, you need six months of continuous service where your employment in Great Britain ends on or after 1 January 2027 (two years for earlier terminations).',
   },
   {
     q: 'Is there still a cap on the compensatory award?',
-    a: 'Where your employment ends on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025). For earlier terminations, the cap is the lower of £123,543 or 52 weeks of your gross pay: on a £150,000 gross salary the award is capped at £123,543, and on a £50,000 salary it is capped at £50,000.',
+    a: 'In Great Britain, where your employment ends on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025). For earlier terminations, the cap is the lower of £123,543 or 52 weeks of your gross pay: on a £150,000 gross salary the award is capped at £123,543, and on a £50,000 salary it is capped at £50,000.',
   },
   {
     q: 'Does my employer contribute to my legal fees?',
@@ -174,7 +174,7 @@ export default function ConstructiveDismissalGuide() {
             <EmbeddedCalculatorCard
               badge="April 2026 Statutory Check"
               title="How does your offer compare to the statutory baseline?"
-              subtitle="Compare your exit terms against the statutory basic award (£751/wk cap) and the compensatory award (uncapped from 1 January 2027, £123,543 cap before then)."
+              subtitle="Compare your exit terms against the statutory basic award (£751/wk cap) and the compensatory award (uncapped from 1 January 2027 in Great Britain, £123,543 cap before then)."
               disputeType="constructive_dismissal"
               statutoryPills={[
                 { label: 'Weekly Cap', value: '£751/week', statute: 'SI 2026/310' },
@@ -196,8 +196,8 @@ export default function ConstructiveDismissalGuide() {
               <h2 className="font-serif text-[19px] font-[460] text-ink mb-4">Key constructive dismissal rules</h2>
               <ul className="flex flex-col gap-3">
                 {[
-                  'You need six months of continuous service to pursue a standard constructive dismissal case where your employment ends on or after 1 January 2027 (two years for earlier terminations).',
-                  'Where your employment ends on or after 1 January 2027, there is no cap on the compensatory award. For earlier terminations it is capped at the lower of £123,543 or 52 weeks of gross pay.',
+                  'You need six months of continuous service to pursue a standard constructive dismissal case where your employment in Great Britain ends on or after 1 January 2027 (two years for earlier terminations).',
+                  'In Great Britain, where your employment ends on or after 1 January 2027, there is no cap on the compensatory award. For earlier terminations it is capped at the lower of £123,543 or 52 weeks of gross pay.',
                   'Whistleblowing and discrimination cases have no service requirements and offer uncapped compensation.',
                   'Genuine ex-gratia compensation is tax-free up to £30,000, while notice pay and holiday pay are taxed as wages.',
                 ].map((item) => (
@@ -247,10 +247,10 @@ export default function ConstructiveDismissalGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">2. How much service do I need to claim?</h2>
             <p className="sc-body mb-4">
-              Under Section 108(1) of the Employment Rights Act 1996, as amended by the Employment Rights Act 2025, ordinary constructive dismissal requires six months of continuous service where your employment ends on or after 1 January 2027, and two years for earlier terminations <sup>1</sup>.
+              Under Section 108(1) of the Employment Rights Act 1996, as amended by the Employment Rights Act 2025, ordinary constructive dismissal requires six months of continuous service where your employment in Great Britain ends on or after 1 January 2027, and two years for earlier terminations <sup>1</sup>. In Northern Ireland the qualifying period is one year (Employment Rights (Northern Ireland) Order 1996, art 140), and the 2027 change does not apply there.
             </p>
             <p className="sc-body mb-4">
-              Without that qualifying service (six months where your employment ends on or after 1 January 2027, two years for earlier terminations), you generally cannot bring a standard unfair dismissal claim. Exceptions apply if the resignation relates to an automatically unfair reason.
+              Without that qualifying service (six months where your employment in Great Britain ends on or after 1 January 2027, two years for earlier terminations), you generally cannot bring a standard unfair dismissal claim. Exceptions apply if the resignation relates to an automatically unfair reason.
             </p>
             <p className="sc-body mb-6">
               Day-one protection applies where you resigned because of:
@@ -278,7 +278,7 @@ export default function ConstructiveDismissalGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">3. What are the 2026 statutory compensation caps?</h2>
             <p className="sc-body mb-6">
-              Compensation for constructive dismissal consists of a basic award and a compensatory award. The basic award limits were updated in April 2026, and the compensatory award cap is removed where employment ends on or after 1 January 2027.
+              Compensation for constructive dismissal consists of a basic award and a compensatory award. The basic award limits were updated in April 2026, and the compensatory award cap is removed where employment in Great Britain ends on or after 1 January 2027.
             </p>
             <h3 className="text-sm font-semibold text-ink mt-6 mb-3">The Basic Award</h3>
             <p className="sc-body mb-4">
@@ -300,7 +300,7 @@ export default function ConstructiveDismissalGuide() {
               The compensatory award is designed to cover your actual financial losses, such as lost salary and pension contributions.
             </p>
             <p className="sc-body mb-6">
-              Where your employment ends on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025). For earlier terminations, Section 124 of the Employment Rights Act 1996 and SI 2026/310 cap it at the lower of <sup>2</sup>:
+              In Great Britain, where your employment ends on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025). For earlier terminations, Section 124 of the Employment Rights Act 1996 and SI 2026/310 cap it at the lower of <sup>2</sup>:
             </p>
             <ul className="list-disc pl-5 sc-body mb-6 space-y-1">
               <li>£123,543 (terminations before 1 January 2027).</li>

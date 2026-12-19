@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'UK Statutory Employment Rates & Compensation Caps History (2000-2026) | SettlementCheck',
     description:
-      'Historical dataset of redundancy weekly caps (£230 to £751), unfair dismissal limits (no cap from 1 January 2027), and Vento bands from 2000 to 2026.',
+      'Historical dataset of redundancy weekly caps (£230 to £751), unfair dismissal limits (no cap from 1 January 2027 in Great Britain), and Vento bands from 2000 to 2026.',
     url: 'https://settlementcheck.co.uk/statutory-rates-history/',
     type: 'article',
     locale: 'en_GB',

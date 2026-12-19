@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const FAQS = [
   {
     q: 'How is a whistleblowing settlement valued in the UK?',
-    a: 'Whistleblowing compensation is uncapped under Section 124(1A) ERA 1996. Ordinary unfair dismissal compensation is also uncapped where employment ends on or after 1 January 2027 (Employment Rights Act 2025), but was capped at £123,543 or 52 weeks of pay for earlier terminations. Settlements reflect past and projected future financial loss, plus an award for injury to feelings under the 2026/27 Vento bands (£1,300 to over £62,900) for pre-dismissal detriment.',
+    a: 'Whistleblowing compensation is uncapped under Section 124(1A) ERA 1996. Ordinary unfair dismissal compensation is also uncapped where employment in Great Britain ends on or after 1 January 2027 (Employment Rights Act 2025), but was capped at £123,543 or 52 weeks of pay for earlier terminations. Settlements reflect past and projected future financial loss, plus an award for injury to feelings under the 2026/27 Vento bands (£1,300 to over £62,900) for pre-dismissal detriment.',
   },
   {
     q: 'Can my employer use a non-disclosure agreement (NDA) to gag me from whistleblowing?',
@@ -354,7 +354,7 @@ export default function WhistleblowingSettlementAgreementsGuide() {
                     ],
                     [
                       'Qualifying Service',
-                      '6 months from 1 January 2027; 2 years for earlier terminations (ERA 1996 s.108(1))',
+                      '6 months from 1 January 2027 in Great Britain; 2 years for earlier terminations (ERA 1996 s.108(1))',
                       '0 days (Day-one right under s.108(3)(ff))',
                     ],
                     [

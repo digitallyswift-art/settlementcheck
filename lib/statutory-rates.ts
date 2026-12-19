@@ -135,6 +135,15 @@ export const UNFAIR_DISMISSAL_ERA2025_COMMENCEMENT = '2027-01-01';
 export const UNFAIR_DISMISSAL_QUALIFYING_MONTHS = 6;
 export const UNFAIR_DISMISSAL_QUALIFYING_MONTHS_PRE_2027 = 24;
 
+/**
+ * Northern Ireland: ERA 2025 s.25 extends to England, Wales and Scotland only, so
+ * from 1 January 2027 NI keeps its own rules. Verified 19 December 2026 on
+ * legislation.gov.uk: Employment Rights (Northern Ireland) Order 1996 art 140
+ * ("not less than one year") and art 158 (flat limit, no 52-week alternative).
+ */
+export const UNFAIR_DISMISSAL_QUALIFYING_MONTHS_NI = 12;
+export const COMPENSATORY_AWARD_LIMIT_NI_2026_27 = 123785; // from 6 April 2026
+
 export type UnfairDismissalRegime = 'era2025_from_jan_2027' | 'pre_jan_2027';
 
 export interface UnfairDismissalRules {

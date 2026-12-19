@@ -43,7 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const FAQS = [
   {
     q: 'What is the average employment tribunal payout in the UK for unfair dismissal?',
-    a: 'According to official Ministry of Justice tribunal statistics, the median unfair dismissal award in the UK is £7,564 and the mean award is £13,541. Where employment ends on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 or 52 weeks of gross pay, whichever is lower (SI 2026/310).',
+    a: 'According to official Ministry of Justice tribunal statistics, the median unfair dismissal award in the UK is £7,564 and the mean award is £13,541. In Great Britain, where employment ends on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 or 52 weeks of gross pay, whichever is lower (SI 2026/310).',
   },
   {
     q: 'Why can a settlement agreement differ from a tribunal award?',
@@ -51,7 +51,7 @@ const FAQS = [
   },
   {
     q: 'What is the maximum compensation an employment tribunal can award in 2026?',
-    a: 'For ordinary unfair dismissal, there is no cap on the compensatory award where employment ends on or after 1 January 2027 (Employment Rights Act 2025); for earlier terminations it is capped at £123,543 or 52 weeks of gross pay. The basic award is up to £22,530 (20 years capped at £751 per week). Claims involving unlawful discrimination (Equality Act 2010) or whistleblowing (ERA 1996 s.103A) are uncapped. Statutory redundancy and basic award baselines still depend on qualifying service and not refusing suitable alternative work under ERA 1996 s.141.',
+    a: 'For ordinary unfair dismissal, there is no cap on the compensatory award where employment in Great Britain ends on or after 1 January 2027 (Employment Rights Act 2025); for earlier terminations it is capped at £123,543 or 52 weeks of gross pay. The basic award is up to £22,530 (20 years capped at £751 per week). Claims involving unlawful discrimination (Equality Act 2010) or whistleblowing (ERA 1996 s.103A) are uncapped. Statutory redundancy and basic award baselines still depend on qualifying service and not refusing suitable alternative work under ERA 1996 s.141.',
   },
   {
     q: 'How long does an employment tribunal claim take compared to a settlement?',
@@ -306,7 +306,7 @@ export default function TribunalAverageAwardsGuide() {
                 </table>
               </div>
               <p className="text-[14px] text-muted">
-                Source: Ministry of Justice Employment Tribunal Statistics Table E.1 (Annual Series). Statutory limits reflect SI 2026/310 (effective 6 April 2026); the unfair dismissal compensatory cap is removed where employment ends on or after 1 January 2027 (Employment Rights Act 2025).
+                Source: Ministry of Justice Employment Tribunal Statistics Table E.1 (Annual Series). Statutory limits reflect SI 2026/310 (effective 6 April 2026); the unfair dismissal compensatory cap is removed where employment in Great Britain ends on or after 1 January 2027 (Employment Rights Act 2025).
               </p>
               <div className="bg-paper-2 border border-rule rounded-lg px-4 py-3 text-[14px] text-ink flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <span>

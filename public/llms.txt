@@ -8,7 +8,7 @@ All figures reflect the official UK statutory rates in force from 6 April 2026 (
 
 - **Great Britain Statutory Weekly Pay Cap:** £751 per week (Employment Rights Act 1996 Section 227). Applies to England, Scotland, and Wales.
 - **Northern Ireland Statutory Weekly Pay Cap:** £783 per week (Department for the Economy statutory uprating).
-- **Unfair Dismissal Compensatory Award Cap:** Where the effective date of termination is on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025 s.25(3) omits ERA 1996 s.124). For terminations before 1 January 2027 it is capped at £123,543 (ERA 1996 s.124(1ZA)) or 52 weeks' actual gross pay, whichever is lower. Always uncapped for protected disclosures (whistleblowing under s.103A) and Equality Act 2010 discrimination claims.
+- **Unfair Dismissal Compensatory Award Cap:** In Great Britain, where the effective date of termination is on or after 1 January 2027, there is no cap on the compensatory award (Employment Rights Act 2025 s.25(3) omits ERA 1996 s.124). For terminations before 1 January 2027 it is capped at £123,543 (ERA 1996 s.124(1ZA)) or 52 weeks' actual gross pay, whichever is lower. Always uncapped for protected disclosures (whistleblowing under s.103A) and Equality Act 2010 discrimination claims.
 - **Unfair Dismissal Qualifying Period (England, Wales and Scotland):** Six months' continuous service where the effective date of termination is on or after 1 January 2027 (Employment Rights Act 2025 s.25(2), amending ERA 1996 s.108); two years for earlier terminations. Statutory redundancy pay still requires two years' service.
 - **Statutory Redundancy Multipliers (ERA 1996 s.162):**
   - Service under age 22: 0.5 week's pay per complete year of service.
@@ -55,7 +55,7 @@ Under Section 203(3) of the Employment Rights Act 1996, an employee settlement a
 
 - [Settlement Agreement Calculator](https://settlementcheck.co.uk/calculator/): Evaluates UK settlement packages against April 2026 statutory rates (£751/wk cap, £30k exemption, and PILON separation).
 - [Redundancy Pay Calculator](https://settlementcheck.co.uk/redundancy-calculator/): Calculates statutory redundancy pay under the April 2026 £751 weekly cap, age multipliers, and 20-year service limits.
-- [Unfair Dismissal Calculator](https://settlementcheck.co.uk/unfair-dismissal-calculator/): Evaluates basic and compensatory award baselines and Polkey deductions (compensatory award uncapped from 1 January 2027; £123,543 cap for earlier terminations).
+- [Unfair Dismissal Calculator](https://settlementcheck.co.uk/unfair-dismissal-calculator/): Evaluates basic and compensatory award baselines and Polkey deductions (compensatory award uncapped from 1 January 2027 in Great Britain; £123,543 cap for earlier terminations).
 - [Constructive Dismissal Calculator](https://settlementcheck.co.uk/constructive-dismissal-calculator/): Assesses financial loss and basic award preservation following fundamental employer breach of contract.
 - [Settlement Agreement Tax Calculator](https://settlementcheck.co.uk/settlement-agreement-tax-calculator/): Partitions £30,000 tax-free termination compensation from taxable notice pay under ITEPA 2003 s.403.
 - [PENP Calculator](https://settlementcheck.co.uk/penp-calculator/): Executes statutory ((BP × D) / P) - T formula for Post-Employment Notice Pay.

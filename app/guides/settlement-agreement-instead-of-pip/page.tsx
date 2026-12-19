@@ -41,7 +41,7 @@ const FAQS = [
   },
   {
     q: 'What happens if I do not have enough service to claim unfair dismissal?',
-    a: 'Under Section 108 of the Employment Rights Act 1996, you need six months of continuous service to bring an ordinary unfair dismissal claim where your employment ends on or after 1 January 2027 (two years for earlier terminations), following the Employment Rights Act 2025. Below that threshold, your employer can dismiss you with notice without a full capability process. However, no qualifying period applies to unlawful discrimination under the Equality Act 2010 or whistleblowing.',
+    a: 'Under Section 108 of the Employment Rights Act 1996, you need six months of continuous service to bring an ordinary unfair dismissal claim where your employment in Great Britain ends on or after 1 January 2027 (two years for earlier terminations), following the Employment Rights Act 2025. Below that threshold, your employer can dismiss you with notice without a full capability process. However, no qualifying period applies to unlawful discrimination under the Equality Act 2010 or whistleblowing.',
   },
   {
     q: 'What does a typical PIP settlement package include?',
@@ -464,7 +464,7 @@ export default function PipSettlementGuide() {
                   <tr>
                     <td className="p-3 font-medium text-ink">Max unfair dismissal compensatory award</td>
                     <td className="p-3">None from 1 January 2027 (£123,543 or 52 weeks gross pay before then)</td>
-                    <td className="p-3">Set by NI£123,543 (or 52 weeks gross pay); the 1 January 2027 GB change does not extend to NIapos;s own limits order (not verified here); the 1 January 2027 GB change does not extend to NI</td>
+                    <td className="p-3">£123,785 from 6 April 2026, with no 52-week limit (Employment Rights (Northern Ireland) Order 1996, art 158). The 1 January 2027 GB change does not extend to Northern Ireland</td>
                   </tr>
                   <tr>
                     <td className="p-3 font-medium text-ink">Discrimination claims</td>

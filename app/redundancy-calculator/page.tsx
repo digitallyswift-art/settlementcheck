@@ -51,7 +51,7 @@ const REDUNDANCY_STEPS: StepItem[] = [
   {
     n: '02',
     t: 'Compare your offer against statutory and negotiation baselines',
-    d: 'There is often a gap between what an employer first offers and what a reasonable settlement looks like. If you are also signing away the right to bring unfair dismissal claims (where the compensatory award is uncapped for terminations from 1 January 2027, and capped at £123,543 for earlier ones), the total package should reflect that. The calculator shows where your offer sits.',
+    d: 'There is often a gap between what an employer first offers and what a reasonable settlement looks like. If you are also signing away the right to bring unfair dismissal claims (where the compensatory award is uncapped for terminations from 1 January 2027 in Great Britain, and capped at £123,543 for earlier ones), the total package should reflect that. The calculator shows where your offer sits.',
   },
   {
     n: '03',

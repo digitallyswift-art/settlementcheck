@@ -230,7 +230,7 @@ export default function RedundancyVsSettlementGuide() {
                 Running a genuine redundancy consultation takes time and management resource. Under <strong>Section 188 of TULRCA 1992</strong>, collective redundancies of 20 or more staff require at least 30 days of consultation (45 days for 100+ employees).
               </p>
               <p className="guide-body">
-                Even in individual redundancies, employers face employment tribunal risk if selection scoring is subjective. Where employment ends on or after 1 January 2027, the compensatory award for ordinary unfair dismissal is uncapped (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 (or 52 weeks gross pay, whichever is lower) under SI 2026/310. You can model that exposure in our{' '}
+                Even in individual redundancies, employers face employment tribunal risk if selection scoring is subjective. In Great Britain, where employment ends on or after 1 January 2027, the compensatory award for ordinary unfair dismissal is uncapped (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 (or 52 weeks gross pay, whichever is lower) under SI 2026/310. You can model that exposure in our{' '}
                 <Link href="/unfair-dismissal-calculator/" className="text-coral underline hover:text-ink transition-colors font-medium">
                   unfair dismissal calculator
                 </Link>

@@ -181,7 +181,7 @@ export default function ProtectedConversationsGuide() {
               <ul className="flex flex-col gap-3">
                 {[
                   'Section 111A allows employers to start exit talks without any prior disciplinary or capability process.',
-                  'Confidentiality only covers ordinary unfair dismissal claims, which require six months of qualifying service under s.108 ERA 1996 where employment ends on or after 1 January 2027 (two years for earlier terminations).',
+                  'Confidentiality only covers ordinary unfair dismissal claims, which require six months of qualifying service under s.108 ERA 1996 where employment in Great Britain ends on or after 1 January 2027 (two years for earlier terminations).',
                   'It offers no protection for discrimination, whistleblowing, automatically unfair dismissal, or breach of contract.',
                   'ACAS Code of Practice 4 recommends at least 10 calendar days to consider written terms as general guidance, not a strict legal right.',
                   'Employers lose Section 111A protection if they engage in improper behaviour, such as ultimatums or threats of dismissal.',
@@ -479,7 +479,7 @@ export default function ProtectedConversationsGuide() {
                   <tr>
                     <td className="p-3 font-medium text-ink">Max unfair dismissal compensation</td>
                     <td className="p-3">None from 1 January 2027 (£123,543 or 52 weeks gross pay before then)</td>
-                    <td className="p-3">Set by NI£123,543 (or 52 weeks gross pay); the 1 January 2027 GB change does not extend to NIapos;s own limits order (not verified here); the 1 January 2027 GB change does not extend to NI</td>
+                    <td className="p-3">£123,785 from 6 April 2026, with no 52-week limit (Employment Rights (Northern Ireland) Order 1996, art 158). The 1 January 2027 GB change does not extend to Northern Ireland</td>
                   </tr>
                   <tr>
                     <td className="p-3 font-medium text-ink">Discrimination claims</td>

@@ -510,7 +510,7 @@ export default function TribunalBacklogClient() {
             A settlement agreement provides an agreed sum now rather than waiting 12 to 18 months for an uncertain tribunal outcome. Qualifying termination payments can benefit from the £30,000 tax-free exemption under Section 403 ITEPA 2003, subject to Post-Employment Notice Pay (PENP) rules.
           </p>
           <p className="sc-body">
-            Settling also avoids litigation risks, including Polkey reductions and, for terminations before 1 January 2027, the ordinary unfair dismissal compensatory cap (the lower of £123,543 or 52 weeks&apos; gross pay under Section 124(1ZA) ERA 1996). The cap does not apply where employment ends on or after 1 January 2027, and discrimination and whistleblowing awards are uncapped. Employers standardly offer a capped contribution (typically £350 to £500+ plus VAT) directly to your solicitor upon completion. Work beyond the cap or abortive fees remain subject to your solicitor&apos;s terms.
+            Settling also avoids litigation risks, including Polkey reductions and, for terminations before 1 January 2027, the ordinary unfair dismissal compensatory cap (the lower of £123,543 or 52 weeks&apos; gross pay under Section 124(1ZA) ERA 1996). The cap does not apply where employment in Great Britain ends on or after 1 January 2027, and discrimination and whistleblowing awards are uncapped. Employers standardly offer a capped contribution (typically £350 to £500+ plus VAT) directly to your solicitor upon completion. Work beyond the cap or abortive fees remain subject to your solicitor&apos;s terms.
           </p>
         </div>
 

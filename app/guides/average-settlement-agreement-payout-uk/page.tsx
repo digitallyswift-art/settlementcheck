@@ -254,7 +254,7 @@ export default function AveragePayoutGuide() {
             <div className="space-y-4">
               <h2 className="guide-h2">1. What do UK settlement payouts look like by scenario?</h2>
               <p className="guide-body">
-                Settlement figures depend heavily on why you are leaving and whether you qualify for statutory claims. Employees need two years of continuous service to receive statutory redundancy pay, and currently two years to bring an ordinary unfair dismissal claim. The Employment Rights Act 2025 is due to cut the unfair dismissal qualifying period to six months for dismissals from 1 January 2027.
+                Settlement figures depend heavily on why you are leaving and whether you qualify for statutory claims. Employees need two years of continuous service to receive statutory redundancy pay, and currently two years to bring an ordinary unfair dismissal claim. The Employment Rights Act 2025 is due to cut the unfair dismissal qualifying period to six months for dismissals from 1 January 2027 in Great Britain.
               </p>
               <p className="guide-body">
                 For ordinary unfair dismissal, the statutory compensatory award is currently capped at £123,543 or 52 weeks of gross pay, whichever is lower. The Employment Rights Act 2025 is due to remove this cap for dismissals from 1 January 2027. Employers factor that legal exposure into their opening offer.
@@ -486,9 +486,9 @@ export default function AveragePayoutGuide() {
                 <li className="flex items-start gap-3">
                   <CheckIcon />
                   <div>
-                    <strong className="text-ink font-semibold">Unfair Dismissal Compensatory Award (no cap from 1 January 2027):</strong>
+                    <strong className="text-ink font-semibold">Unfair Dismissal Compensatory Award (no cap from 1 January 2027 in Great Britain):</strong>
                     <p className="guide-body mt-0.5">
-                      Where your employment ends on or after 1 January 2027, there is no cap on the compensatory award for ordinary unfair dismissal (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 or 52 weeks of gross pay, whichever is lower. Read more on{' '}
+                      In Great Britain, where your employment ends on or after 1 January 2027, there is no cap on the compensatory award for ordinary unfair dismissal (Employment Rights Act 2025). For earlier terminations it is capped at £123,543 or 52 weeks of gross pay, whichever is lower. Read more on{' '}
                       <Link href="/guides/unfair-dismissal-settlement-agreements/" className="underline hover:text-coral">
                         unfair dismissal settlements
                       </Link>

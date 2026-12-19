@@ -531,7 +531,7 @@ export default function StatutoryRatesHistoryClient() {
         <div className="space-y-4">
           <h2 className="text-xl font-serif font-semibold text-ink">Effective Date of Termination (EDT) Rules</h2>
           <p className="text-body text-muted leading-relaxed">
-            Statutory caps are strictly governed by the employee&apos;s Effective Date of Termination (EDT). If dismissal takes effect on or after 6 April 2026, the 2026/27 caps apply under SI 2026/310: £751/week, and the £123,543 compensatory ceiling for terminations before 1 January 2027. Where the EDT falls on or after 1 January 2027, the compensatory award is uncapped (Employment Rights Act 2025).
+            Statutory caps are strictly governed by the employee&apos;s Effective Date of Termination (EDT). If dismissal takes effect on or after 6 April 2026, the 2026/27 caps apply under SI 2026/310: £751/week, and the £123,543 compensatory ceiling for terminations before 1 January 2027. In Great Britain, where the EDT falls on or after 1 January 2027, the compensatory award is uncapped (Employment Rights Act 2025).
           </p>
           <p className="text-body text-muted leading-relaxed">
             If dismissal occurred on or before 5 April 2026, the 2025/26 caps (£719/week and £118,223 ceiling) govern the claim, even if the tribunal hearing or settlement execution occurs months later.

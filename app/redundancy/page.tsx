@@ -325,7 +325,7 @@ export default function RedundancySectorHubPage() {
                     </tr>
                     <tr>
                       <td className="p-3 font-semibold text-ink">Unfair Dismissal Compensatory Cap</td>
-                      <td className="p-3 font-mono font-bold">No cap from 1 January 2027 (£123,543 or 52 weeks gross pay for earlier terminations)</td>
+                      <td className="p-3 font-mono font-bold">No cap from 1 January 2027 in Great Britain (£123,543 or 52 weeks gross pay for earlier terminations)</td>
                       <td className="p-3 text-muted">ERA 1996 s.124(1ZA); ERA 2025 s.25(3)</td>
                     </tr>
                     <tr>

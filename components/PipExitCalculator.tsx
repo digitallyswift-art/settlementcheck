@@ -240,12 +240,12 @@ export function PipExitCalculator() {
             <>
               <strong>Ordinary Unfair Dismissal Protection (Qualifying Service Met):</strong> You have completed {parsedYears}{' '}
               years continuous service, qualifying under Section 108 Employment Rights Act 1996 for ordinary unfair dismissal protection.
-              Your employer faces significant tribunal risk if they engineer a sham capability dismissal: the compensatory award is uncapped where employment ends on or after 1 January 2027 (capped at £123,543 or 52 weeks&apos; pay before then).
+              Your employer faces significant tribunal risk if they engineer a sham capability dismissal: the compensatory award is uncapped where employment in Great Britain ends on or after 1 January 2027 (capped at £123,543 or 52 weeks&apos; pay before then).
             </>
           ) : (
             <>
               <strong>Below the Qualifying Period (Tactical Negotiation Stance):</strong> You have {parsedYears} year(s) service and
-              have not yet reached the ordinary unfair dismissal qualifying period (six months where employment ends on or after 1 January 2027, two years before then). Your negotiation position relies on PIP
+              have not yet reached the ordinary unfair dismissal qualifying period (six months where employment in Great Britain ends on or after 1 January 2027, two years before then). Your negotiation position relies on PIP
               process cost avoidance ({formatGBP(result.processCostAvoidanceMin)} - {formatGBP(result.processCostAvoidanceMax)}),
               contractual notice pay ({formatGBP(result.contractualNoticePay)}), and potential discrimination or whistleblowing claims.
             </>

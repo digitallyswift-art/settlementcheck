@@ -14,7 +14,7 @@ import { SeoPolicyRegistry } from '../services/seo-policy-registry';
 import { calculateSerpPixelWidth, SERP_PIXEL_BUDGETS } from '../tools/serp-pixel-calculator';
 import { readLivePage } from '../tools/live-page-reader';
 import { ConversionCopyPackage, SeoTechnicalBrief, StatutoryWorkedCaseStudy, StatutoryComparisonTableData, InProseLinkPlacement } from '../types';
-import { STATUTORY_RATES_2026_27 } from '@/lib/statutory-rates';
+import { STATUTORY_RATES_2026_27, COMPENSATORY_AWARD_LIMIT_NI_2026_27, UNFAIR_DISMISSAL_QUALIFYING_MONTHS_NI } from '@/lib/statutory-rates';
 
 export class ConversionCopywriterAgent {
   private static readonly BANNED_US_TERMS = ['severance', 'at-will', 'attorney', 'layoff', 'labor court'];
@@ -415,7 +415,7 @@ export class ConversionCopywriterAgent {
           element: 'Unfair Dismissal Award',
           statutoryBasis: 'ERA 1996 s.124 (repealed by ERA 2025 s.25 from 1 January 2027)',
           standardCapGB: `Uncapped where employment ends on or after 1 January 2027; £${unfairDismissalCap.toLocaleString('en-GB')} or 52 weeks' pay before 1 January 2027`,
-          standardCapNI: 'Northern Ireland rules differ: check separately',
+          standardCapNI: `£${COMPENSATORY_AWARD_LIMIT_NI_2026_27.toLocaleString('en-GB')} from 6 April 2026, no 52-week limit (Employment Rights (Northern Ireland) Order 1996 art 158); ${UNFAIR_DISMISSAL_QUALIFYING_MONTHS_NI / 12}-year qualifying period (art 140); the 2027 GB changes do not apply`,
           taxTreatment: 'Tax-free up to £30k (s.403 ITEPA)',
           eligibilityRule: 'Six months\' service where employment ends on or after 1 January 2027 (two years before)',
         },

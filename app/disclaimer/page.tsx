@@ -57,7 +57,7 @@ export default function Disclaimer() {
             },
             {
               title: '6. Discrimination & Whistleblowing Claims',
-              body: 'Compensation for unlawful discrimination under the Equality Act 2010 and whistleblowing under the Public Interest Disclosure Act 1998 is not subject to the statutory unfair dismissal compensatory cap (which does not apply where employment ends on or after 1 January 2027, and is £123,543 for earlier terminations). Automated tools cannot assess the legal merits, evidence, or financial value of uncapped tribunal claims. Only an instructed employment law solicitor can evaluate these matters.',
+              body: 'Compensation for unlawful discrimination under the Equality Act 2010 and whistleblowing under the Public Interest Disclosure Act 1998 is not subject to the statutory unfair dismissal compensatory cap (which does not apply where employment in Great Britain ends on or after 1 January 2027, and is £123,543 for earlier terminations). Automated tools cannot assess the legal merits, evidence, or financial value of uncapped tribunal claims. Only an instructed employment law solicitor can evaluate these matters.',
             },
             {
               title: '7. Limitation of Liability & No Duty of Care',

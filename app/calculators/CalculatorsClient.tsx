@@ -72,7 +72,7 @@ const CALCULATORS: CalculatorCardData[] = [
       'Estimate potential compensation if you have been dismissed or selected unfairly. Calculates your basic award and compensatory award for past and projected loss of earnings.',
     outputs: [
       'Basic award calculation (capped at £751/week)',
-      'Compensatory award (uncapped where employment ends on or after 1 January 2027; £123,543 or 52 weeks before then)',
+      'Compensatory award (uncapped where employment in Great Britain ends on or after 1 January 2027; £123,543 or 52 weeks before then)',
       'Loss of statutory rights valuation',
       'ACAS uplift and Polkey deduction assessment',
     ],
@@ -153,7 +153,7 @@ const CALCULATORS: CalculatorCardData[] = [
     outputs: [
       'Employer process cost avoidance estimate',
       'Contractual notice (PILON) vs ex-gratia allocation',
-      'ERA 1996 s.108 qualifying service check (6 months where employment ends on or after 1 January 2027)',
+      'ERA 1996 s.108 qualifying service check (6 months where employment in Great Britain ends on or after 1 January 2027)',
       'Target settlement range and legal fee contribution target',
     ],
     timeToComplete: '45 secs',

@@ -269,7 +269,7 @@ export default function GrievanceSettlementGuide() {
                 This process creates real operational friction. Managers spend hours on investigations, internal emails become subject to Data Protection Act requests, and working relationships often strain.
               </p>
               <p className="sc-body mb-4">
-                Grievances also rarely restore day-to-day trust. Upholding a grievance means admitting internal failings, while dismissing it can prompt constructive dismissal claims under Section 95(1)(c) ERA 1996 (requiring six months&apos; service under s.108 where employment ends on or after 1 January 2027, or two years for earlier terminations, unless a day-one claim applies). Proposing an exit under Section 203 ERA 1996 offers commercial finality.
+                Grievances also rarely restore day-to-day trust. Upholding a grievance means admitting internal failings, while dismissing it can prompt constructive dismissal claims under Section 95(1)(c) ERA 1996 (requiring six months&apos; service under s.108 where employment in Great Britain ends on or after 1 January 2027, or two years for earlier terminations, unless a day-one claim applies). Proposing an exit under Section 203 ERA 1996 offers commercial finality.
               </p>
             </div>
 
@@ -447,7 +447,7 @@ export default function GrievanceSettlementGuide() {
                     </tr>
                     <tr>
                       <td className="p-3 font-medium text-ink">Ex-Gratia Compensation</td>
-                      <td className="p-3">Commercial negotiation (unfair dismissal uncapped where employment ends on or after 1 January 2027, otherwise capped at lower of £123,543 or 52 weeks&apos; pay; discrimination and whistleblowing uncapped)</td>
+                      <td className="p-3">Commercial negotiation (unfair dismissal uncapped where employment in Great Britain ends on or after 1 January 2027, otherwise capped at lower of £123,543 or 52 weeks&apos; pay; discrimination and whistleblowing uncapped)</td>
                       <td className="p-3 text-ink font-semibold">Tax-free up to combined £30,000 limit (s.403)</td>
                     </tr>
                     <tr>

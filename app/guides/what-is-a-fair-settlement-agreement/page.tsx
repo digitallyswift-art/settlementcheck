@@ -337,7 +337,7 @@ export default function WhatIsAFairSettlementAgreementGuide() {
                 },
                 {
                   title: 'Procedural flaws in dismissal or redundancy',
-                  body: 'Where an employer skips consultation or fair selection, unfair dismissal exposure rises: the compensatory award is uncapped where employment ends on or after 1 January 2027 (Employment Rights Act 2025), and capped at the lower of £123,543 or 52 weeks\' pay (ERA 1996 s.124) for earlier terminations.',
+                  body: 'Where an employer skips consultation or fair selection, unfair dismissal exposure rises: the compensatory award is uncapped where employment in Great Britain ends on or after 1 January 2027 (Employment Rights Act 2025), and capped at the lower of £123,543 or 52 weeks\' pay (ERA 1996 s.124) for earlier terminations.',
                 },
                 {
                   title: 'Long service (10 or more years)',

@@ -347,8 +347,8 @@ export default function MaternityRedundancySettlementGuide() {
                 </thead>
                 <tbody>
                   {[
-                    ['Tribunal Compensatory Cap', 'None from 1 January 2027; £123,543 or 52 weeks pay before then', 'Completely uncapped (Equality Act s.124)'],
-                    ['Qualifying Service Required', '2 years for redundancy pay; 6 months for unfair dismissal from 1 January 2027 (2 years before)', '0 days (Day-one statutory protection)'],
+                    ['Tribunal Compensatory Cap', 'None from 1 January 2027 in Great Britain; £123,543 or 52 weeks pay before then', 'Completely uncapped (Equality Act s.124)'],
+                    ['Qualifying Service Required', '2 years for redundancy pay; 6 months for unfair dismissal from 1 January 2027 in Great Britain (2 years before)', '0 days (Day-one statutory protection)'],
                     ['Vacancy Priority', 'Competitive selection permitted', 'Absolute priority without interview (Reg 10)'],
                     ['Injury to Feelings Award', 'Not available in unfair dismissal', 'Available under Vento bands (£1,300 to £62,900+)'],
                     ['Protected Conversation Secrecy', 'Covered by Section 111A ERA 1996', 'Excluded (Section 111A does not apply)'],

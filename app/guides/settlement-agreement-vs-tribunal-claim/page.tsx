@@ -213,7 +213,7 @@ export default function SettlementAgreementVsTribunalGuide() {
                 <ul className="list-disc pl-4 text-[14px] text-muted space-y-2">
                   <li>Public judicial hearing with judgments published online.</li>
                   <li>Often takes 12 to 18 months after ACAS Early Conciliation.</li>
-                  <li>Ordinary unfair dismissal requires six months&apos; service where employment ends on or after 1 January 2027, two years for earlier terminations (s.108 ERA 1996).</li>
+                  <li>Ordinary unfair dismissal requires six months&apos; service where employment in Great Britain ends on or after 1 January 2027, two years for earlier terminations (s.108 ERA 1996).</li>
                   <li>Payout depends on liability, mitigation, and employer solvency.</li>
                 </ul>
               </div>
@@ -243,7 +243,7 @@ export default function SettlementAgreementVsTribunalGuide() {
                   <tr className="bg-paper">
                     <td className="px-4 py-3 text-ink font-medium">Financial Caps</td>
                     <td className="px-4 py-3 text-ink">No statutory cap (agreed commercially)</td>
-                    <td className="px-4 py-3 text-ink">Compensatory award uncapped where employment ends on or after 1 January 2027; for earlier terminations capped at £123,543 <sup>1</sup> or 52 weeks&apos; gross pay</td>
+                    <td className="px-4 py-3 text-ink">Compensatory award uncapped where employment in Great Britain ends on or after 1 January 2027; for earlier terminations capped at £123,543 <sup>1</sup> or 52 weeks&apos; gross pay</td>
                   </tr>
                   <tr className="bg-white">
                     <td className="px-4 py-3 text-ink font-medium">Privacy</td>
@@ -266,7 +266,7 @@ export default function SettlementAgreementVsTribunalGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">What are the April 2026 tribunal compensation caps?</h2>
             <p className="sc-body mb-4">
-              If you win an ordinary unfair dismissal claim, statutory limits from 6 April 2026 under SI 2026/310 still cap the basic award. Where your employment ends on or after 1 January 2027, the compensatory award has no cap (Employment Rights Act 2025).
+              If you win an ordinary unfair dismissal claim, statutory limits from 6 April 2026 under SI 2026/310 still cap the basic award. In Great Britain, where your employment ends on or after 1 January 2027, the compensatory award has no cap (Employment Rights Act 2025).
             </p>
             <p className="sc-body mb-6">
               Your maximum possible unfair dismissal award is the sum of two parts:
@@ -286,7 +286,7 @@ export default function SettlementAgreementVsTribunalGuide() {
               </div>
             </div>
             <p className="sc-body mt-6">
-              Ordinary unfair dismissal claims require six months&apos; continuous service where your employment ends on or after 1 January 2027 (two years for earlier terminations) under Section 108 of the Employment Rights Act 1996. Tribunals do not award injury to feelings in standard unfair dismissal claims.
+              Ordinary unfair dismissal claims require six months&apos; continuous service where your employment in Great Britain ends on or after 1 January 2027 (two years for earlier terminations) under Section 108 of the Employment Rights Act 1996. Tribunals do not award injury to feelings in standard unfair dismissal claims.
             </p>
           </div>
         </section>
