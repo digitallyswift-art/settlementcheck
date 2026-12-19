@@ -19,6 +19,13 @@ const nextConfig = {
         destination: '/calculator/',
         permanent: true,
       },
+      // Merged December 2026: the "how much" guide duplicated the average payout guide
+      // (published July/October 2026, indexed). See data/PERFORMANCE_LOG.md 2026-12-19.
+      {
+        source: '/guides/settlement-agreement-how-much/',
+        destination: '/guides/average-settlement-agreement-payout-uk/',
+        permanent: true,
+      },
     ]
   },
   async headers() {

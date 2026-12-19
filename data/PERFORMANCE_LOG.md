@@ -216,3 +216,17 @@ npx tsc --noEmit     # 0 TypeScript type errors
 ```
 
 **Checkpoint:** 1 Jan 2027 (14 days). Compare homepage CTR on "calculate settlement agreement", "settlement agreement calculator" and "settlement agreement calculator gov"; `/redundancy-calculator/` clicks on "redundancy calculator uk"; FWA guide position for "fair work agency". Time-limits guide CTR and position on "settlement agreement time limit" and "employment tribunal time limit" queries.
+
+## 10. 2026-12-19: Payout Guide Merge (Audit Strategic #1)
+
+`/guides/settlement-agreement-how-much/` merged into `/guides/average-settlement-agreement-payout-uk/` with a 301 (next.config.js). Title and H1 of the kept page unchanged.
+
+**Day 0 baseline (GSC, 20 Nov to 18 Dec 2026):**
+- Kept page: 1,052 impressions, 0 clicks, avg position 37.2. Key queries: "settlement agreement average payout" 4.8, "average payout" 7.6, "average payouts" 12.2, "average settlement agreement amount uk" 17.6, "settlement agreement how much" 55.2.
+- Merged page: 472 impressions, 0 clicks, avg position 90.6 (mostly calculator queries at 90 to 96).
+
+**Content added to the kept page:** "How much should a settlement agreement be?" section (ex-gratia by circumstance), April 2026 statutory limits, legal advice and time to decide, 2 FAQs, breadcrumb schema. Legal and statutory checker fixes: fee contribution no longer tied to s.203, MoJ attribution removed from settlement ranges, PILON tax basis (ss.402A to 402E), legal-cost exemption separate from £30,000 (EIM13740), NI maximum £23,490, s.86 notice, ERA 2025 1 January 2027 unfair dismissal changes dated.
+
+**GSC annotation:** 2026-12-19: merged how-much guide into average payout guide (301).
+
+**Checkpoints:** 2 Jan 2027 (14 days) and 16 Jan 2027 (28 days). Success: kept page holds top-20 positions above; "settlement agreement how much" improves from 55; old URL leaves the index. Rollback trigger: a key query drops more than 10 places and stays down. Rollback: remove the redirect and restore the page from git (commit before this one).

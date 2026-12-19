@@ -261,7 +261,6 @@ export default function HomePage() {
           { href: '/tribunal-backlog-tracker/', label: 'UK Employment Tribunal Backlog Tracker' },
           { href: '/guides/average-settlement-agreement-payout-uk/', label: 'Average Settlement Agreement Payouts UK' },
           { href: '/guides/compromise-agreement-calculator-uk/', label: 'Compromise Agreement Calculator UK' },
-          { href: '/guides/settlement-agreement-how-much/', label: 'How Much Should a Settlement Agreement Be?' },
           { href: '/guides/what-is-a-fair-settlement-agreement/', label: 'What Is a Fair Settlement Agreement?' },
           { href: '/guides/how-to-negotiate-a-settlement-agreement/', label: 'How to Negotiate a Settlement Agreement' },
           { href: '/guides/settlement-agreement-acas-calculations/', label: 'ACAS-Based Settlement Calculations' },

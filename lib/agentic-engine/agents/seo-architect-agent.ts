@@ -43,7 +43,6 @@ export class SeoArchitectAgent {
     '/guides/compromise-agreement-calculator-uk/': 'Compromise Agreement Calculator UK (2026 Statutory Guide)',
     '/guides/how-to-negotiate-a-settlement-agreement/': 'How to Negotiate a Settlement Agreement in the UK',
     '/guides/redundancy-pay-cap-2026/': 'The Redundancy Pay Cap in 2026: What £751 Per Week Means for Your Settlement',
-    '/guides/settlement-agreement-how-much/': 'How Much Should I Get in a Settlement Agreement? (2026 UK Guide)',
     '/guides/tax-free-settlement-30000/': 'Tax-Free Settlement Agreements: How the £30,000 Rule Works in 2026',
     '/guides/discrimination-settlement-agreements/': 'Discrimination Settlement Agreements UK: Compensation, Vento Bands & Tax Rules (2026)',
     '/guides/pressured-to-sign/': 'My employer is pressuring me to sign a settlement agreement quickly. What are my rights?',
@@ -177,10 +176,8 @@ export class SeoArchitectAgent {
       q.includes('what should i ask') ||
       q.includes('how much should')
     ) {
-      if (q.includes('average') && (q.includes('payout') || q.includes('award'))) {
-        return '/guides/average-settlement-agreement-payout-uk/';
-      }
-      return '/guides/settlement-agreement-how-much/';
+      // The "how much" guide was merged into the average payout guide (301, December 2026).
+      return '/guides/average-settlement-agreement-payout-uk/';
     }
 
     // Priority 4: Pillar 4 — Tactics, Dispute & Statutory Rights
@@ -267,7 +264,7 @@ export class SeoArchitectAgent {
         return '/get-matched/';
       case 'GENERAL_SETTLEMENT':
       default:
-        return '/guides/settlement-agreement-how-much/';
+        return '/guides/average-settlement-agreement-payout-uk/';
     }
   }
 
@@ -304,7 +301,7 @@ export class SeoArchitectAgent {
       '/',
       '/calculator/',
       '/guides/how-to-negotiate-a-settlement-agreement/',
-      '/guides/settlement-agreement-how-much/',
+      '/guides/average-settlement-agreement-payout-uk/',
       '/guides/protected-conversations-without-prejudice/',
     ];
 

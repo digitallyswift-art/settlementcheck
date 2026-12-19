@@ -37,7 +37,7 @@ const CALCULATORS: CalculatorCardData[] = [
     ],
     timeToComplete: '60 secs',
     primaryCta: 'Check my offer now →',
-    guideHref: '/guides/settlement-agreement-how-much/',
+    guideHref: '/guides/average-settlement-agreement-payout-uk/',
     guideLabel: 'Read payout benchmark guide',
     isPrimary: true,
   },

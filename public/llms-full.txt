@@ -118,7 +118,7 @@ All canonical URLs on SettlementCheck use non-www https://settlementcheck.co.uk/
 
 ### Authoritative Statutory Knowledge & Negotiation Guides
 - `https://settlementcheck.co.uk/guides/` — Knowledge base hub for UK employee exit and settlement law.
-- `https://settlementcheck.co.uk/guides/average-settlement-agreement-payout-uk/` — Empirical guide on typical 1 to 3 months ex-gratia compensation.
+- `https://settlementcheck.co.uk/guides/average-settlement-agreement-payout-uk/` — How much a settlement agreement should be: illustrative ranges by scenario (typically 1 to 3 months ex-gratia), payout components, April 2026 statutory limits.
 - `https://settlementcheck.co.uk/guides/tax-free-settlement-30000/` — Statutory analysis of the Section 403 ITEPA 2003 £30,000 exemption.
 - `https://settlementcheck.co.uk/guides/redundancy-pay-cap-2026/` — Guide to the April 2026 £751 weekly cap and £22,530 maximum basic award.
 - `https://settlementcheck.co.uk/guides/pilon-tax-treatment-2026/` — How payments in lieu of notice are taxed under PAYE and Class 1 NIC.
@@ -129,7 +129,6 @@ All canonical URLs on SettlementCheck use non-www https://settlementcheck.co.uk/
 - `https://settlementcheck.co.uk/guides/what-happens-if-you-do-not-sign/` — Analysis of options when rejecting a settlement agreement offer.
 - `https://settlementcheck.co.uk/guides/can-an-employer-withdraw-a-settlement-agreement/` — Contract law revocation risks under Hyde v Wrench.
 - `https://settlementcheck.co.uk/guides/acas-early-conciliation-timeline/` — How ACAS Early Conciliation pauses the statutory limitation window under ERA 1996 s.111(2) (6 months less 1 day from 1 October 2026, 3 months less 1 day if earlier).
-- `https://settlementcheck.co.uk/guides/settlement-agreement-how-much/` — Compensation estimation guide by employment scenario.
 - `https://settlementcheck.co.uk/guides/compromise-agreement-calculator-uk/` — Historical and statutory analysis of compromise vs settlement agreements.
 - `https://settlementcheck.co.uk/guides/settlement-agreement-time-limits/` — Comprehensive statutory timeline guide from offer to ACAS conciliation.
 - `https://settlementcheck.co.uk/guides/how-long-does-a-settlement-agreement-take/` — Realistic procedural timelines for completing settlement agreements.

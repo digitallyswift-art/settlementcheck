@@ -325,7 +325,6 @@ const SERVERLESS_ROUTE_FALLBACK: string[] = [
   '/guides/how-long-does-a-settlement-agreement-take/',
   '/guides/settlement-agreement-reference/',
   '/guides/settlement-agreement-restrictive-covenants/',
-  '/guides/settlement-agreement-how-much/',
   '/guides/compromise-agreement-calculator-uk/',
   '/guides/protected-conversations-without-prejudice/',
   '/guides/settlement-agreement-sick-leave/',

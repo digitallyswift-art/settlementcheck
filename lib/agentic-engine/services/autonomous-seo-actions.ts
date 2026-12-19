@@ -150,7 +150,6 @@ export class AutonomousSeoActionService {
       '/constructive-dismissal-calculator/',
       '/guides/how-to-negotiate-a-settlement-agreement/',
       '/guides/tax-free-settlement-30000/',
-      '/guides/settlement-agreement-how-much/',
       '/guides/average-settlement-agreement-payout-uk/',
       '/guides/redundancy-pay-cap-2026/',
       '/guides/compromise-agreement-calculator-uk/',

@@ -407,7 +407,7 @@ export class AdversarialSeoHeadAgent {
     const highAuthFaq = this.craftHighAuthorityAeoFaq(input.query, normPath);
     const sourceGuide =
       normPath === '/guides/how-to-negotiate-a-settlement-agreement/'
-        ? '/guides/settlement-agreement-how-much/'
+        ? '/guides/average-settlement-agreement-payout-uk/'
         : '/guides/how-to-negotiate-a-settlement-agreement/';
 
     // Calculate non-cyclical, authoritative link destination:

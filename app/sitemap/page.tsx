@@ -220,11 +220,6 @@ const sitemapData: SitemapCategory[] = [
         badge: 'New Guide',
       },
       {
-        title: 'Settlement Agreement: How Much Should You Get? UK 2026 Guide',
-        href: '/guides/settlement-agreement-how-much/',
-        description: 'Find out how much a UK settlement agreement should be, negotiation benchmarks, statutory redundancy caps, and tax rules.',
-      },
-      {
         title: 'Compromise Agreement UK: What It Is, Calculation & 2026 Rules',
         href: '/guides/compromise-agreement-calculator-uk/',
         description: 'Received a compromise agreement? Calculate your payout under 2026 UK rules, statutory caps, and tax exemptions.',

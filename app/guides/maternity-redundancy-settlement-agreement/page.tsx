@@ -854,8 +854,8 @@ export default function MaternityRedundancySettlementGuide() {
                   tag: 'Tax Guide',
                 },
                 {
-                  href: '/guides/settlement-agreement-how-much/',
-                  title: 'Settlement Agreement Payouts: How Much Should You Get?',
+                  href: '/guides/average-settlement-agreement-payout-uk/',
+                  title: 'Average Settlement Agreement Payout UK (2026)',
                   description: 'Explore commercial negotiation benchmarks, notice pay rules, and severance ranges.',
                   tag: 'Payout Guide',
                 },

@@ -500,8 +500,8 @@ export interface StatutoryComparisonTableData {
 }
 
 export interface InProseLinkPlacement {
-  targetFilePath: string; // e.g. "app/guides/settlement-agreement-how-much/page.tsx"
-  sourceRoute: string;    // e.g. "/guides/settlement-agreement-how-much/"
+  targetFilePath: string; // e.g. "app/guides/average-settlement-agreement-payout-uk/page.tsx"
+  sourceRoute: string;    // e.g. "/guides/average-settlement-agreement-payout-uk/"
   destinationRoute: string; // e.g. "/settlement-agreement-tax-calculator/"
   matchedExcerpt: string; // Exact existing sentence or paragraph fragment
   replacementExcerpt: string; // Updated snippet containing contextual anchor

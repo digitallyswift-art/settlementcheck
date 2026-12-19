@@ -616,7 +616,7 @@ const dirtyRows = [
   { query: 'settlement check uk', page: 'https://settlementcheck.co.uk/', impressions: 500, clicks: 120, ctr: 24.0, position: 1.1 },
   { query: 'severance agreement calculator', page: 'https://settlementcheck.co.uk/calculator/', impressions: 600, clicks: 10, ctr: 1.67, position: 9.0 },
   { query: 'employment attorney uk', page: 'https://settlementcheck.co.uk/get-matched/', impressions: 400, clicks: 4, ctr: 1.0, position: 11.0 },
-  { query: 'at-will termination pay', page: 'https://settlementcheck.co.uk/guides/settlement-agreement-how-much/', impressions: 300, clicks: 3, ctr: 1.0, position: 12.0 },
+  { query: 'at-will termination pay', page: 'https://settlementcheck.co.uk/guides/average-settlement-agreement-payout-uk/', impressions: 300, clicks: 3, ctr: 1.0, position: 12.0 },
 ];
 const dirtyRes = await SeoOpportunitySelector.selectOpportunities(dirtyRows, {
   now: fixedNow,
