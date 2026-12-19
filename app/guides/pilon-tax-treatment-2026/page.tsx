@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 const FAQS = [
   {
     q: 'Is PILON taxable?',
-    a: 'PILON that falls within the PENP rules is taxed as earnings under ITEPA 2003 s.402D. Income tax and employee National Insurance then apply to it.',
+    a: 'PILON that falls within the PENP rules is treated as earnings under ITEPA 2003 s.402B (applied by s.402C), with the amount calculated under s.402D. Income tax and employee National Insurance then apply to it.',
   },
   {
     q: 'Can I use the £30,000 tax-free limit for my notice pay?',
@@ -47,7 +47,7 @@ const FAQS = [
   },
   {
     q: 'What happens if my contract has no PILON clause?',
-    a: 'Post-employment notice pay (PENP) is calculated under ITEPA 2003 s.402D and taxed as earnings. Whether a payment falls within the PENP rules depends on your contract and the termination facts.',
+    a: 'Post-employment notice pay (PENP) is calculated under ITEPA 2003 s.402D and treated as earnings under s.402B. Whether a payment falls within the PENP rules depends on your contract and the termination facts.',
   },
 ]
 
@@ -168,7 +168,7 @@ export default function PilonTaxTreatmentGuide() {
               subtitle="Compare your PILON and garden leave pay against the £30,000 ex-gratia exemption under April 2026 UK rates."
               disputeType="pilon_tax"
               statutoryPills={[
-                { label: 'Notice Tax Rule', value: 'Taxed as earnings', statute: 'ITEPA 2003 s.402D' },
+                { label: 'Notice Tax Rule', value: 'Taxed as earnings', statute: 'ITEPA 2003 ss.402B, 402D' },
                 { label: 'Ex-Gratia Shield', value: 'First £30,000 Free', statute: 'ITEPA 2003 s.403' },
                 { label: 'Weekly Pay Cap', value: '£751/week', statute: 'SI 2026/310' },
               ]}
@@ -196,7 +196,7 @@ export default function PilonTaxTreatmentGuide() {
                 Is PILON taxable in a UK settlement agreement?
               </h2>
               <p className="sc-body text-[14px] text-ink mb-4 leading-relaxed">
-                Pay in Lieu of Notice (PILON) is taxed as wages where it falls within the post-employment notice pay (PENP) rules in ITEPA 2003 ss.402A to 402E. PENP cannot be placed inside the £30,000 tax-free exemption under s.403.
+                Pay in Lieu of Notice (PILON) is treated as earnings where it falls within the post-employment notice pay (PENP) rules in ITEPA 2003 ss.402A to 402E. PENP cannot be placed inside the £30,000 tax-free exemption under s.403.
               </p>
 
               {/* Structured Metrics Grid */}
@@ -278,7 +278,7 @@ export default function PilonTaxTreatmentGuide() {
               Pay in lieu of notice that falls within the PENP rules is taxed as earnings under ITEPA 2003 ss.402A to 402E. Income tax and employee National Insurance then apply to that amount.
             </p>
             <p className="sc-body">
-              This rule comes from Section 402D of the Income Tax (Earnings and Pensions) Act 2003 <sup>1</sup>. HMRC calls this Post-Employment Notice Pay (PENP). It ensures employees pay the same tax on notice whether they work it or not.
+              This rule comes from Sections 402B and 402D of the Income Tax (Earnings and Pensions) Act 2003 <sup>1</sup>. HMRC calls this Post-Employment Notice Pay (PENP). It ensures employees pay the same tax on notice whether they work it or not.
             </p>
           </div>
         </section>
@@ -329,7 +329,7 @@ export default function PilonTaxTreatmentGuide() {
                     [
                       'PILON (Notice Pay)',
                       'Fully taxable (Income Tax & NI)',
-                      'Taxed as general earnings under Section 402D <sup>1</sup>',
+                      'Treated as earnings under Section 402B, with the amount set by Section 402D <sup>1</sup>',
                     ],
                     [
                       <Link key="srp" href="/guides/redundancy-pay-cap-2026/" className="underline hover:text-ink">Statutory Redundancy</Link>,
@@ -397,7 +397,7 @@ export default function PilonTaxTreatmentGuide() {
                     'You are redundant and leave immediately. Your employer pays £4,000 in lieu of notice.',
                     'You also receive a £10,000 ex-gratia payment and £5,000 statutory redundancy pay.',
                     'Your £4,000 PILON is taxed as earnings if it falls within the PENP rules. Your employer deducts tax and National Insurance from it.',
-                    'The £10,000 ex-gratia sum and £5,000 redundancy pay total £15,000. This £15,000 is paid tax-free under the £30,000 limit.',
+                    'The £10,000 ex-gratia sum is tax-free under the £30,000 limit. The £5,000 statutory redundancy pay is exempt under s.309 and does not use that limit.',
                   ],
                 },
                 {
@@ -432,7 +432,7 @@ export default function PilonTaxTreatmentGuide() {
               Employers must use the Post-Employment Notice Pay (PENP) formula to calculate tax on unworked notice <sup>1</sup>. It measures the basic pay you would have earned during your notice period.
             </p>
             <p className="sc-body mb-4">
-              That PENP portion is taxed as wages. Any remaining genuine compensation can sit inside the £30,000 tax-free limit.
+              That PENP portion is treated as earnings. Any remaining genuine compensation can sit inside the £30,000 tax-free limit.
             </p>
             <p className="sc-body mb-6">
               Check how your draft agreement separates notice pay from ex-gratia compensation. Clear wording helps prevent payroll from taxing the full package.
