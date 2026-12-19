@@ -51,7 +51,7 @@ const FAQS = [
   },
   {
     q: 'How is a grievance settlement payout calculated under 2026 rules?',
-    a: 'A package typically includes contractual notice pay, accrued holiday, and ex-gratia compensation. Genuine non-contractual termination pay (combined with any statutory redundancy pay) is tax-free up to £30,000 under s.403 ITEPA 2003. Discrimination cases may also reflect Ninth Addendum Vento bands (£1,300 to £62,900+) and potential ACAS Code 1 adjustments of up to 25%.',
+    a: 'A package typically includes contractual notice pay, accrued holiday, and ex-gratia compensation. Genuine non-contractual termination pay is tax-free up to £30,000 under s.403 ITEPA 2003. Statutory redundancy pay is exempt under s.309. Discrimination cases may also reflect Ninth Addendum Vento bands (£1,300 to £62,900+) and potential ACAS Code 1 adjustments of up to 25%.',
   },
   {
     q: 'Does my employer contribute to my independent legal fees?',
@@ -240,7 +240,7 @@ export default function GrievanceSettlementGuide() {
                   'Raising a discrimination grievance is a protected act under Section 27 Equality Act 2010, shielding you from victimisation from day one.',
                   'ACAS Code 4 recommends 10 calendar days as guidance, but an employer can withdraw an unaccepted offer before signature and a counter-offer can extinguish it.',
                   'An unreasonable failure to follow ACAS Code 1 can trigger a tribunal adjustment of up to 25% under Section 207A TULRCA 1992.',
-                  'Ex-gratia termination pay (combined with any statutory redundancy pay) is tax-free up to £30,000 under s.403 ITEPA 2003, while notice pay is taxed as wages.',
+                  'Ex-gratia termination pay is tax-free up to £30,000 under s.403 ITEPA 2003, while post-employment notice pay is taxed as earnings. Statutory redundancy pay is exempt under s.309.',
                   'Employers customarily contribute £350 to £500+ plus VAT toward legal fees upon completion; excess or abortive costs remain subject to your solicitor\'s terms.',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
@@ -433,7 +433,7 @@ export default function GrievanceSettlementGuide() {
                     <tr>
                       <td className="p-3 font-medium text-ink">Contractual Notice Pay (PILON / Garden Leave)</td>
                       <td className="p-3">Contract / ERA 1996 s.86 (can be lost in gross misconduct)</td>
-                      <td className="p-3">Taxed as wages (s.402D PENP)</td>
+                      <td className="p-3">Taxed as earnings (ss.402A to 402E PENP)</td>
                     </tr>
                     <tr>
                       <td className="p-3 font-medium text-ink">Accrued Untaken Holiday</td>
@@ -443,7 +443,7 @@ export default function GrievanceSettlementGuide() {
                     <tr>
                       <td className="p-3 font-medium text-ink">Calculated Statutory Redundancy Baseline (Subject to Eligibility)</td>
                       <td className="p-3">£751/week (max £22,530 GB / £23,490 NI); genuine redundancy only (forfeited under s.141 ERA 1996 if suitable alternative work is unreasonably refused)</td>
-                      <td className="p-3 text-ink font-semibold">Counts toward combined £30,000 limit (s.309 &amp; s.403 ITEPA)</td>
+                      <td className="p-3 text-ink font-semibold">Exempt under s.309 ITEPA; does not count toward the £30,000 limit</td>
                     </tr>
                     <tr>
                       <td className="p-3 font-medium text-ink">Ex-Gratia Compensation</td>
@@ -502,10 +502,10 @@ export default function GrievanceSettlementGuide() {
                 Checking how each part of your settlement is taxed shows your true net take-home figure.
               </p>
               <p className="sc-body mb-4">
-                Under Sections 309 and 403 ITEPA 2003, genuine non-contractual termination compensation (combined with any statutory redundancy pay) is tax-free up to £30,000. Amounts over £30,000 attract Income Tax and Employer Class 1A NIC (15.0% in 2026/27), though they remain exempt from Employee Class 1 NIC.
+                Under Section 309 ITEPA 2003, statutory redundancy pay is exempt from income tax. Under Section 403, genuine non-contractual termination compensation is tax-free up to £30,000. Amounts over £30,000 attract Income Tax and Employer Class 1A NIC (15.0% in 2026/27), though they remain exempt from Employee Class 1 NIC.
               </p>
               <p className="sc-body mb-4">
-                Notice pay cannot be wrapped into the £30,000 exemption. Under Section 402D ITEPA 2003 (PENP), any unworked contractual notice pay is always taxed as wages with Income Tax and Class 1 NIC deducted, whether paid as PILON or served on garden leave.
+                Notice pay cannot be wrapped into the £30,000 exemption. Under ITEPA 2003 ss.402A to 402E, unworked contractual notice pay that falls within the PENP rules is taxed as earnings, with Income Tax and Class 1 NIC deducted, whether paid as PILON or served on garden leave.
               </p>
               <p className="sc-body mb-4">
                 Compensation paid solely for pre-termination discrimination injury to feelings (wholly unconnected with the exit) falls outside s.401 ITEPA 2003 and can be paid tax-free without using the £30,000 limit. Termination-related injury to feelings counts toward the £30,000 threshold, and s.406(2) excludes non-psychiatric injury from the statutory disability exemption.
