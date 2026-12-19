@@ -62,7 +62,7 @@ const FAQS = [
   },
   {
     q: 'Who pays the solicitor fees for reviewing my maternity settlement agreement?',
-    a: 'Employers standardly provide a capped contribution (typically £350 to £500+ plus VAT, and sometimes higher for complex maternity matters) paid directly to your solicitor upon completion. That covers reviewing and advising on the draft. Excess negotiation or abortive work is subject to your solicitor engagement terms unless your employer raises the cap.',
+    a: 'Employers standardly provide a capped contribution (typically £350 to £500 + VAT or higher, and sometimes higher for complex maternity matters) paid directly to your solicitor upon completion. That covers reviewing and advising on the draft. Excess negotiation or abortive work is subject to your solicitor engagement terms unless your employer raises the cap.',
   },
 ]
 
@@ -228,7 +228,7 @@ export default function MaternityRedundancySettlementGuide() {
               statutoryPills={[
                 { label: 'Weekly Pay Cap', value: '£751/week', statute: 'SI 2026/310' },
                 { label: 'Protected Window', value: '18 Months', statute: '2023 Act & 2024 Regs' },
-                { label: 'Legal Fee Contribution', value: '£350 to £500+ plus VAT', statute: 'Paid on Completion' },
+                { label: 'Legal Fee Contribution', value: '£350 to £500 + VAT or higher', statute: 'Paid on Completion' },
               ]}
               initialSalary={52000}
               initialYears={4}
@@ -495,7 +495,7 @@ export default function MaternityRedundancySettlementGuide() {
                   <span className="text-xs font-mono font-bold text-coral-ink">Contractual Notice</span>
                 </div>
                 <p className="sc-body mb-2">
-                  Payment in Lieu of Notice (PILON) or garden leave is based on your full normal contractual salary, not reduced maternity pay. Under ITEPA 2003 s.402D, post-employment notice pay is calculated from basic pay for the notice period and treated as earnings under s.402B, so it is taxed through PAYE.
+                  Payment in Lieu of Notice (PILON) or garden leave is based on your full normal contractual salary, not reduced maternity pay. Under ITEPA 2003 s.402D, post-employment notice pay is calculated from basic pay for the notice period and taxed as earnings through PAYE.
                 </p>
                 <p className="sc-body text-muted">
                   Accrued, untaken annual leave is also paid in full and taxed as wages.
@@ -568,10 +568,10 @@ export default function MaternityRedundancySettlementGuide() {
                     ['Statutory Redundancy Pay', '£3,004 (4 yrs × £751 cap)', '£3,004 (Exempt under s.309)'],
                     ['Remaining SMP (22 weeks)', '£0 (Attempted waiver)', '£4,117.96 (Ring-fenced and paid in full)'],
                     ['Contractual Notice Pay (PILON)', '£4,333 (1 month only)', '£13,000 (Full 3 months contractual notice)'],
-                    ['Ex-Gratia Loss of Office', '£2,000 token offer', '£26,996 (Tax-free under s.403; the redundancy pay does not use this threshold)'],
-                    ['Pre-Termination Injury to Feelings', '£0', '£15,000 (100% tax-free under s.406)'],
+                    ['Ex-Gratia Loss of Office', '£2,000 token offer', '£30,000 (Tax-free under s.403; the redundancy pay does not reduce this threshold)'],
+                    ['Pre-Termination Injury to Feelings', '£0', '£15,000 (illustrative; s.406 treatment to be confirmed by a solicitor)'],
                     ['Legal Fee Contribution', '£0', '£1,000 + VAT (Paid by employer to solicitor)'],
-                    ['Total Financial Package', '£9,337 gross', '£62,117.96 total settlement (excludes the legal fee contribution)'],
+                    ['Total Financial Package', '£9,337 gross', '£65,121.96 total settlement (excludes the legal fee contribution)'],
                   ].map(([element, initial, negotiated], i) => (
                     <tr key={element} className={i % 2 === 0 ? 'bg-paper' : 'bg-white'}>
                       <td className="px-4 py-3 text-ink font-medium">{element}</td>
@@ -589,7 +589,7 @@ export default function MaternityRedundancySettlementGuide() {
                 By instructing an independent SRA-regulated solicitor, Sarah challenged her employer on the Regulation 10 breach, uncapped discrimination exposure, and invalid SMP waiver.
               </p>
               <p className="sc-body mb-3">
-                Her final settlement increased from £9,337 to £62,117.96. Of that total, £45,000 was structured tax-free (£30,000 under s.403 and £15,000 under s.406).
+                Her final settlement increased from £9,337 to £65,121.96. Of that total, £48,004 was structured tax-free (£3,004 statutory redundancy pay under s.309, £30,000 under s.403 and £15,000 under s.406, where treatment is confirmed).
               </p>
               <p className="sc-body text-muted">
                 Her employer paid the £1,000 legal fee contribution directly to her solicitor under Section 203(3). Sarah paid nothing out of pocket for her legal representation.
@@ -718,7 +718,7 @@ export default function MaternityRedundancySettlementGuide() {
               Under Section 203(3) ERA 1996, waiving statutory rights requires independent legal advice from a qualified, insured solicitor.
             </p>
             <p className="sc-body mb-4">
-              Employers standardly contribute £350 to £500+ plus VAT directly to your solicitor upon completion (and sometimes higher for complex maternity matters).
+              Employers standardly contribute £350 to £500 + VAT or higher directly to your solicitor upon completion (and sometimes higher for complex maternity matters).
             </p>
             <p className="sc-body mb-6">
               That contribution covers reviewing and advising on the draft. Any extra negotiation or abortive work is subject to your solicitor&apos;s engagement terms unless the employer raises the cap.
@@ -815,7 +815,7 @@ export default function MaternityRedundancySettlementGuide() {
               </Link>
             </div>
             <p className="text-white/60 text-[12px] mt-4">
-              Free, confidential, no email required · Employers standardly contribute £350 to £500+ plus VAT toward independent legal advice upon completion
+              Free, confidential, no email required · Employers standardly contribute £350 to £500 + VAT or higher toward independent legal advice upon completion
             </p>
           </div>
         </section>
