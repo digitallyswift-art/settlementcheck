@@ -39,7 +39,7 @@ const FAQS = [
   },
   {
     q: 'Can I use the £30,000 tax-free limit for my notice pay?',
-    a: 'No. The £30,000 exemption under ITEPA 2003 s.403 applies to redundancy and ex-gratia compensation payments, not to notice pay.',
+    a: 'No. The £30,000 exemption under ITEPA 2003 s.403 applies to ex-gratia and other genuine termination compensation, not to notice pay. Statutory redundancy pay is exempt under s.309 and does not count towards that limit.',
   },
   {
     q: 'How is notice pay tax calculated?',
@@ -47,7 +47,7 @@ const FAQS = [
   },
   {
     q: 'What happens if my contract has no PILON clause?',
-    a: 'The tax treatment is the same. HMRC taxes notice pay as general earnings under ITEPA 2003 s.402D even if your contract does not mention PILON.',
+    a: 'Post-employment notice pay (PENP) is calculated under ITEPA 2003 s.402D and treated as earnings under s.402B. Whether a payment falls within the PENP rules depends on your contract and the termination facts.',
   },
 ]
 
@@ -196,7 +196,7 @@ export default function PilonTaxTreatmentGuide() {
                 Is PILON taxable in a UK settlement agreement?
               </h2>
               <p className="sc-body text-[14px] text-ink mb-4 leading-relaxed">
-                Yes. Pay in Lieu of Notice (PILON) is always taxed as wages in the UK. HMRC treats all notice pay as general earnings under Section 402D of ITEPA 2003. It cannot be placed inside the £30,000 tax-free exemption.
+                Pay in Lieu of Notice (PILON) is taxed as wages where it falls within the post-employment notice pay (PENP) rules in ITEPA 2003 ss.402A to 402E. PENP cannot be placed inside the £30,000 tax-free exemption under s.403.
               </p>
 
               {/* Structured Metrics Grid */}
@@ -250,7 +250,7 @@ export default function PilonTaxTreatmentGuide() {
               <p className="text-[15px] font-semibold text-ink mb-3">Key tax rules for PILON</p>
               <ul className="flex flex-col gap-3">
                 {[
-                  'All notice pay is taxable as earnings, regardless of your contract terms.',
+                  'Post-employment notice pay is taxable as earnings under ITEPA 2003 ss.402A to 402E.',
                   'The £30,000 tax-free exemption does not apply to notice payments.',
                   'Employers calculate tax using the Post-Employment Notice Pay formula.',
                 ].map((item) => (
@@ -269,7 +269,7 @@ export default function PilonTaxTreatmentGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">Is Pay in Lieu of Notice (PILON) taxable?</h2>
             <div className="sc-body mb-6 bg-paper p-5 rounded-xl border border-rule font-medium">
-              Yes. Pay in Lieu of Notice (PILON) is fully taxable in the UK. Under Section 402D of ITEPA 2003, all notice pay is treated as general earnings. You pay income tax and National Insurance on the full amount.
+              Pay in Lieu of Notice (PILON) is taxable in the UK to the extent it is post-employment notice pay. Under ITEPA 2003 s.402D, the PENP amount is calculated from basic pay for the notice period and treated as earnings under s.402B, so income tax and employee National Insurance apply to it.
             </div>
             <p className="sc-body mb-4">
               Your notice period is the time between being told your role will end and your final day. Sometimes an employer asks you to leave immediately or places you on garden leave instead. If they pay a lump sum rather than having you work, that payment is PILON.
@@ -302,7 +302,7 @@ export default function PilonTaxTreatmentGuide() {
               </li>
             </ul>
             <p className="sc-body">
-              Other payments are always taxed as wages. These include notice pay, accrued holiday pay, and contractual bonuses. Your employer deducts tax from these before paying you.
+              Other payments are taxed as wages. These include accrued holiday pay and contractual bonuses. Your employer deducts tax from these before paying you.
             </p>
           </div>
         </section>
