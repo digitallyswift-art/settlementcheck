@@ -67,7 +67,7 @@ const TAX_FAQS: FaqItem[] = [
   },
   {
     q: 'How is PILON (Payment in Lieu of Notice) taxed?',
-    a: 'Under ITEPA 2003 s.402D, post-employment notice pay (PENP) is calculated from your basic pay for the notice period. That amount is treated as earnings under s.402B, so income tax and employee Class 1 National Insurance apply. Any payment above it is split under s.402A.',
+    a: 'Under ITEPA 2003 s.402D, post-employment notice pay (PENP) is calculated from your basic pay for the notice period. That amount is taxed as earnings, so income tax and employee Class 1 National Insurance apply. Any payment above it is split under s.402A.',
   },
   {
     q: 'Do I pay National Insurance on settlement agreement payments?',
@@ -308,7 +308,7 @@ export default function SettlementTaxCalculatorPage() {
           },
           {
             label: 'Employer legal fee contribution',
-            detail: 'Under Section 203(3) ERA 1996, independent legal advice is a statutory condition for a valid settlement agreement. In practice, employers standardly provide a capped contribution (£350 to £500+ plus VAT) directly to your solicitor upon completion, while excess or abortive work remains subject to your solicitor engagement terms.',
+            detail: 'Under Section 203(3) ERA 1996, independent legal advice is a statutory condition for a valid settlement agreement. In practice, employers standardly provide a capped contribution (£350 to £500 + VAT or higher) directly to your solicitor upon completion, while excess or abortive work remains subject to your solicitor engagement terms.',
           },
         ]}
         steps={TAX_STEPS}
