@@ -175,7 +175,7 @@ export default function HmrctaxReturnDeclarationGuide() {
               disputeType="tax_split"
               statutoryPills={[
                 { label: 'Exemption Limit', value: '£30,000 Shield', statute: 'ITEPA 2003 s.403' },
-                { label: 'Notice Pay (PENP)', value: '100% Taxable', statute: 'ITEPA 2003 s.402D' },
+                { label: 'Notice Pay (PENP)', value: 'Taxed as earnings (s.402D formula)', statute: 'ITEPA 2003 s.402D' },
                 { label: 'Employee NI', value: '0% on Compensation', statute: 'SSCBA 1992' },
               ]}
               initialSalary={60000}
@@ -225,7 +225,7 @@ export default function HmrctaxReturnDeclarationGuide() {
                 <div className="flex flex-col gap-0.5 p-2.5 rounded bg-paper">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px]">Notice Pay (PENP)</span>
                   <span className="font-bold text-ink text-sm">Normal Salary Box</span>
-                  <span className="text-muted text-[11px]">Taxed as wages (general earnings)</span>
+                  <span className="text-muted text-[11px]">Taxed as earnings (PENP)</span>
                 </div>
               </div>
             </div>
@@ -354,7 +354,7 @@ export default function HmrctaxReturnDeclarationGuide() {
         <section className="py-8 bg-paper border-b border-rule">
           <div className="max-w-2xl mx-auto px-5 text-xs text-muted leading-relaxed">
             <p className="mb-2">
-              <strong>HMRC &amp; Regulatory Notice:</strong> SettlementCheck provides general guidance based on HMRC Employment Income Manual (EIM13750) and ITEPA 2003 statutory rules. We are an independent technology platform and introducer, not chartered tax advisers or a law firm. Under Section 203(3) ERA 1996, independent legal advice from an SRA-regulated solicitor is required to execute a valid settlement. Employers standardly contribute £350 to £500+ plus VAT toward independent legal advice upon completion; abortive costs or work exceeding the agreed cap remain subject to your solicitor&apos;s engagement terms.
+              <strong>HMRC &amp; Regulatory Notice:</strong> SettlementCheck provides general guidance based on HMRC Employment Income Manual (EIM13750) and ITEPA 2003 statutory rules. We are an independent technology platform and introducer, not chartered tax advisers or a law firm. Under Section 203(3) ERA 1996, independent legal advice from an SRA-regulated solicitor is required to execute a valid settlement. Employers standardly contribute £350 to £500 + VAT or higher toward independent legal advice upon completion; abortive costs or work exceeding the agreed cap remain subject to your solicitor&apos;s engagement terms.
             </p>
           </div>
         </section>
@@ -377,7 +377,7 @@ export default function HmrctaxReturnDeclarationGuide() {
               </Link>
             </div>
             <p className="text-white/60 text-[12px] mt-4">
-              Free, confidential, no email required · Employers standardly contribute £350 to £500+ plus VAT toward independent legal advice upon completion
+              Free, confidential, no email required · Employers standardly contribute £350 to £500 + VAT or higher toward independent legal advice upon completion
             </p>
           </div>
         </section>
@@ -400,7 +400,7 @@ export default function HmrctaxReturnDeclarationGuide() {
                   {
                     href: '/guides/pilon-tax-treatment-2026/',
                     title: 'PILON Tax Treatment UK 2026',
-                    description: 'Why notice pay is taxed as wages under ITEPA 2003 ss.402A to 402E and how PENP works.',
+                    description: 'Why post-employment notice pay is taxed as earnings under ITEPA 2003 ss.402A to 402E.',
                     tag: 'Tax Guide',
                   },
                   {
