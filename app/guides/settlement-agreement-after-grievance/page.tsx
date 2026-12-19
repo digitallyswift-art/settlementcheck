@@ -55,7 +55,7 @@ const FAQS = [
   },
   {
     q: 'Does my employer contribute to my independent legal fees?',
-    a: 'Employers standardly offer a capped fee contribution (typically £350 to £500+ plus VAT) directly to your solicitor upon completion. While Section 203(3) ERA 1996 requires independent legal advice, there is no statutory duty on an employer to fund it. If the agreement does not complete or costs exceed the cap, any balance depends on your solicitor\'s engagement terms.',
+    a: 'Employers standardly offer a capped fee contribution (typically £350 to £500 + VAT or higher) directly to your solicitor upon completion. While Section 203(3) ERA 1996 requires independent legal advice, there is no statutory duty on an employer to fund it. If the agreement does not complete or costs exceed the cap, any balance depends on your solicitor\'s engagement terms.',
   },
 ]
 
@@ -206,7 +206,7 @@ export default function GrievanceSettlementGuide() {
                 </div>
                 <div className="flex flex-col gap-0.5 p-2.5 rounded bg-paper">
                   <span className="text-muted uppercase font-bold tracking-wider text-[10px]">Employer Legal Contribution</span>
-                  <span className="font-bold text-ink text-sm">£350 to £500+ plus VAT</span>
+                  <span className="font-bold text-ink text-sm">£350 to £500 + VAT or higher</span>
                   <span className="text-muted text-[11px]">Customary cap upon completion</span>
                 </div>
               </div>
@@ -241,7 +241,7 @@ export default function GrievanceSettlementGuide() {
                   'ACAS Code 4 recommends 10 calendar days as guidance, but an employer can withdraw an unaccepted offer before signature and a counter-offer can extinguish it.',
                   'An unreasonable failure to follow ACAS Code 1 can trigger a tribunal adjustment of up to 25% under Section 207A TULRCA 1992.',
                   'Ex-gratia termination pay is tax-free up to £30,000 under s.403 ITEPA 2003, while post-employment notice pay is taxed as earnings. Statutory redundancy pay is exempt under s.309.',
-                  'Employers customarily contribute £350 to £500+ plus VAT toward legal fees upon completion; excess or abortive costs remain subject to your solicitor\'s terms.',
+                  'Employers customarily contribute £350 to £500 + VAT or higher toward legal fees upon completion; excess or abortive costs remain subject to your solicitor\'s terms.',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
                     <CheckIcon />
@@ -431,7 +431,7 @@ export default function GrievanceSettlementGuide() {
                   </thead>
                   <tbody className="divide-y divide-rule text-muted">
                     <tr>
-                      <td className="p-3 font-medium text-ink">Contractual Notice Pay (PILON / Garden Leave)</td>
+                      <td className="p-3 font-medium text-ink">Contractual Notice Pay (PILON)</td>
                       <td className="p-3">Contract / ERA 1996 s.86 (can be lost in gross misconduct)</td>
                       <td className="p-3">Taxed as earnings (ss.402A to 402E PENP)</td>
                     </tr>
@@ -448,7 +448,7 @@ export default function GrievanceSettlementGuide() {
                     <tr>
                       <td className="p-3 font-medium text-ink">Ex-Gratia Compensation</td>
                       <td className="p-3">Commercial negotiation (unfair dismissal uncapped where employment in Great Britain ends on or after 1 January 2027, otherwise capped at lower of £123,543 or 52 weeks&apos; pay; discrimination and whistleblowing uncapped)</td>
-                      <td className="p-3 text-ink font-semibold">Tax-free up to combined £30,000 limit (s.403)</td>
+                      <td className="p-3 text-ink font-semibold">Tax-free up to £30,000 (s.403)</td>
                     </tr>
                     <tr>
                       <td className="p-3 font-medium text-ink">ACAS Code 1 Adjustment</td>
@@ -505,7 +505,7 @@ export default function GrievanceSettlementGuide() {
                 Under Section 309 ITEPA 2003, statutory redundancy pay is exempt from income tax. Under Section 403, genuine non-contractual termination compensation is tax-free up to £30,000. Amounts over £30,000 attract Income Tax and Employer Class 1A NIC (15.0% in 2026/27), though they remain exempt from Employee Class 1 NIC.
               </p>
               <p className="sc-body mb-4">
-                Notice pay cannot be wrapped into the £30,000 exemption. Under ITEPA 2003 ss.402A to 402E, unworked contractual notice pay that falls within the PENP rules is taxed as earnings, with Income Tax and Class 1 NIC deducted, whether paid as PILON or served on garden leave.
+                Post-employment notice pay cannot be wrapped into the £30,000 exemption. Under ITEPA 2003 ss.402A to 402E, unworked contractual notice pay that falls within the PENP rules is taxed as earnings, with Income Tax and Class 1 NIC deducted, whether paid as PILON or served on garden leave.
               </p>
               <p className="sc-body mb-4">
                 Compensation paid solely for pre-termination discrimination injury to feelings (wholly unconnected with the exit) falls outside s.401 ITEPA 2003 and can be paid tax-free without using the £30,000 limit. Termination-related injury to feelings counts toward the £30,000 threshold, and s.406(2) excludes non-psychiatric injury from the statutory disability exemption.
@@ -529,7 +529,7 @@ export default function GrievanceSettlementGuide() {
                 <li>The agreement must state that the statutory conditions are met.</li>
               </ol>
               <p className="sc-body mb-4">
-                There is no statutory duty on an employer to fund your legal advice. However, because independent advice is required for a valid waiver, employers standardly offer a capped fee contribution (£350 to £500+ plus VAT) paid directly to your solicitor upon completion.
+                There is no statutory duty on an employer to fund your legal advice. However, because independent advice is required for a valid waiver, employers standardly offer a capped fee contribution (£350 to £500 + VAT or higher) paid directly to your solicitor upon completion.
               </p>
               <p className="sc-body mb-4">
                 For a straightforward review within the cap, this contribution usually covers the fee upon completion. If extensive negotiations are needed or the agreement does not complete, excess or abortive fees remain subject to your solicitor&apos;s engagement terms.
@@ -595,7 +595,7 @@ export default function GrievanceSettlementGuide() {
                 </Link>
               </div>
               <p className="text-white/60 text-[12px] mt-4">
-                Free, confidential, no email required · Employers standardly contribute £350 to £500+ plus VAT toward independent legal advice upon completion
+                Free, confidential, no email required · Employers standardly contribute £350 to £500 + VAT or higher toward independent legal advice upon completion
               </p>
             </div>
 
