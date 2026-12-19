@@ -495,7 +495,7 @@ export default function MaternityRedundancySettlementGuide() {
                   <span className="text-xs font-mono font-bold text-coral-ink">Contractual Notice</span>
                 </div>
                 <p className="sc-body mb-2">
-                  Payment in Lieu of Notice (PILON) or garden leave is based on your full normal contractual salary, not reduced maternity pay. Under ITEPA 2003 s.402D, post-employment notice pay is calculated from basic pay for the notice period and taxed as earnings through PAYE.
+                  Payment in Lieu of Notice (PILON) or garden leave pay is based on your full normal contractual salary, not reduced maternity pay. Under ITEPA 2003 ss.402B and 402D, post-employment notice pay within the PENP rules is calculated from basic pay for the notice period and treated as earnings through PAYE. Garden leave pay is ordinary salary.
                 </p>
                 <p className="sc-body text-muted">
                   Accrued, untaken annual leave is also paid in full and taxed as wages.
@@ -589,7 +589,7 @@ export default function MaternityRedundancySettlementGuide() {
                 By instructing an independent SRA-regulated solicitor, Sarah challenged her employer on the Regulation 10 breach, uncapped discrimination exposure, and invalid SMP waiver.
               </p>
               <p className="sc-body mb-3">
-                Her final settlement increased from £9,337 to £65,121.96. Of that total, £48,004 was structured tax-free (£3,004 statutory redundancy pay under s.309, £30,000 under s.403 and £15,000 under s.406, where treatment is confirmed).
+                Her final settlement increased from £9,337 to £65,121.96. Of that total, £3,004 statutory redundancy pay is exempt under s.309 and up to £30,000 is tax-free under s.403. The £15,000 is illustrative; its treatment needs solicitor review.
               </p>
               <p className="sc-body text-muted">
                 Her employer paid the £1,000 legal fee contribution directly to her solicitor under Section 203(3). Sarah paid nothing out of pocket for her legal representation.
@@ -629,17 +629,17 @@ export default function MaternityRedundancySettlementGuide() {
                   <h3 className="text-sm font-semibold text-ink">Injury to Feelings (s.406)</h3>
                 </div>
                 <p className="sc-body mb-2">
-                  Under Section 406 of ITEPA 2003, compensation for injury to feelings related to discrimination occurring before termination is tax-free.
+                  Section 406 of ITEPA 2003 does not clearly extend to injury to feelings, so the tax treatment of any injury to feelings sum needs solicitor review.
                 </p>
                 <p className="sc-body text-muted">
-                  This sum sits outside the standard £30,000 limit with no ceiling on its tax exemption.
+                  Whether this sum sits outside the standard £30,000 limit depends on that review.
                 </p>
               </div>
 
               <div className="border border-rule rounded-lg p-5 bg-paper-2/40">
                 <div className="flex items-center gap-2 mb-3">
                   <span className="px-2 py-0.5 rounded text-xs font-semibold bg-amber-tint text-amber">Taxable as Earnings</span>
-                  <h3 className="text-sm font-semibold text-ink">Notice Pay (PENP s.402D)</h3>
+                  <h3 className="text-sm font-semibold text-ink">Notice Pay (PENP ss.402B, 402D)</h3>
                 </div>
                 <p className="sc-body mb-2">
                   Contractual notice pay (PILON) that falls within the Post-Employment Notice Pay (PENP) rules is taxed as earnings via PAYE, with income tax and National Insurance deductions. Garden leave pay is ordinary salary.
