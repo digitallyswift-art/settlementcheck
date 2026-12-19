@@ -565,13 +565,13 @@ export default function MaternityRedundancySettlementGuide() {
                 </thead>
                 <tbody>
                   {[
-                    ['Statutory Redundancy Pay', '£3,004 (4 yrs × £751 cap)', '£3,004 (Tax-free under s.403)'],
+                    ['Statutory Redundancy Pay', '£3,004 (4 yrs × £751 cap)', '£3,004 (Exempt under s.309)'],
                     ['Remaining SMP (22 weeks)', '£0 (Attempted waiver)', '£4,117.96 (Ring-fenced and paid in full)'],
                     ['Contractual Notice Pay (PILON)', '£4,333 (1 month only)', '£13,000 (Full 3 months contractual notice)'],
-                    ['Ex-Gratia Loss of Office', '£2,000 token offer', '£26,996 (Tax-free under s.403 cap)'],
+                    ['Ex-Gratia Loss of Office', '£2,000 token offer', '£26,996 (Tax-free under s.403; the redundancy pay does not use this threshold)'],
                     ['Pre-Termination Injury to Feelings', '£0', '£15,000 (100% tax-free under s.406)'],
                     ['Legal Fee Contribution', '£0', '£1,000 + VAT (Paid by employer to solicitor)'],
-                    ['Total Financial Package', '£9,337 gross', '£62,117.96 total settlement'],
+                    ['Total Financial Package', '£9,337 gross', '£62,117.96 total settlement (excludes the legal fee contribution)'],
                   ].map(([element, initial, negotiated], i) => (
                     <tr key={element} className={i % 2 === 0 ? 'bg-paper' : 'bg-white'}>
                       <td className="px-4 py-3 text-ink font-medium">{element}</td>
@@ -642,7 +642,7 @@ export default function MaternityRedundancySettlementGuide() {
                   <h3 className="text-sm font-semibold text-ink">Notice Pay (PENP s.402D)</h3>
                 </div>
                 <p className="sc-body mb-2">
-                  Payment in Lieu of Notice (PILON) or garden leave is classified as Post-Employment Notice Pay. It is taxed as wages via PAYE with income tax and National Insurance deductions.
+                  Contractual notice pay (PILON) that falls within the Post-Employment Notice Pay (PENP) rules is taxed as earnings via PAYE, with income tax and National Insurance deductions. Garden leave pay is ordinary salary.
                 </p>
                 <p className="sc-body text-muted">
                   Notice pay cannot be disguised as tax-free compensation.
