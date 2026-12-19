@@ -418,7 +418,7 @@ export default function HomeInsuranceLegalCoverPage() {
               </li>
             </ol>
             <div className="mt-8 pt-6 border-t border-rule text-xs text-muted leading-relaxed">
-              <strong>Disclaimer:</strong> SettlementCheck is an independent introduction service and informational resource. We are not a law firm and we do not provide legal advice. All solicitors on our panel are independently SRA-regulated. This guide provides factual information regarding Legal Expenses Insurance and settlement fee contributions and does not constitute legal or financial advice.
+              <strong>Disclaimer:</strong> SettlementCheck is an independent introduction service and informational resource. We are not a law firm and we do not provide legal advice. Solicitors we introduce are independently SRA-regulated. This guide provides factual information regarding Legal Expenses Insurance and settlement fee contributions and does not constitute legal or financial advice.
             </div>
           </div>
         </section>

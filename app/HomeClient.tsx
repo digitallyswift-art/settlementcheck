@@ -78,8 +78,8 @@ const TRUST: { t: string; d: React.ReactNode }[] = [
     d: 'While Section 203(3) requires independent advice, employers standardly offer a capped contribution (typically £350 to £500+ plus VAT) upon completion. Fees beyond the cap, or if you do not sign, depend on your solicitor\u2019s terms.',
   },
   {
-    t: 'SRA-regulated solicitor panel',
-    d: 'We connect you with vetted employment law solicitors authorised and regulated by the Solicitors Regulation Authority who act exclusively in your best interest.',
+    t: 'SRA-regulated employment solicitors',
+    d: 'We aim to introduce you to one employment solicitor who covers your area, authorised and regulated by the Solicitors Regulation Authority. Your solicitor acts for you, not your employer.',
   },
 ]
 
@@ -144,7 +144,7 @@ export default function HomeClient({
             <div className="hero-grid grid gap-6 sm:gap-8 md:gap-12 lg:gap-14 items-center lg:grid-cols-[1.05fr_1fr]">
               <div className="flex flex-col min-w-0">
                 <p className="text-[13px] font-medium text-muted m-0 mb-3">
-                  April 2026 UK statutory rates (£751/wk cap) · Independent, SRA-regulated solicitor panel
+                  April 2026 UK statutory rates (£751/wk cap) · Introductions to SRA-regulated employment solicitors
                 </p>
 
                 <h1 className="sc-h1 max-sm:text-[31px] max-sm:leading-[1.08] mb-4 md:mb-5">

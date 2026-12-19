@@ -234,7 +234,7 @@ export async function POST(req: NextRequest) {
           </a>
 
           <p style="font-size:12px;color:#5B6577;margin:12px 0 0;line-height:1.5;">
-            1-click link: your email and calculation figures are already loaded on one screen. Most reviews complete within 24 to 48 hours.
+            1-click link: your email and calculation figures are already loaded on one screen.
           </p>
 
           <div style="margin-top:36px;padding-top:20px;border-top:1px solid #E2DCCE;">

@@ -17,7 +17,7 @@ const FAQS = [
   },
   {
     q: 'How quickly will a solicitor respond?',
-    a: 'You are introduced to one independent SRA-regulated solicitor from our panel rather than a multi-firm call list. Your matched solicitor commits to responding within 24 hours, often the same business day.',
+    a: 'If a solicitor covering your area takes your request, you are introduced to that one SRA-regulated solicitor, never a multi-firm call list. We email you within 5 working days of your request, either with your solicitor\u2019s details or to let you know if we could not find one in your area. Your solicitor then confirms timings with you directly.',
   },
   {
     q: 'How long do I have to review the agreement?',
@@ -25,7 +25,7 @@ const FAQS = [
   },
   {
     q: 'Is my information shared with my employer?',
-    a: 'No. Your details are shared only with the single SRA-regulated solicitor you choose to speak with. They are never shared with your employer, recruiters, or third-party marketers.',
+    a: 'No. Your name and contact details go only to the one SRA-regulated firm that takes your request. They are never shared with your employer, recruiters, or third-party marketers.',
   },
   {
     q: 'Why use an independent calculator before speaking to a solicitor?',
@@ -138,11 +138,11 @@ export default function HowItWorks() {
               {
                 step: '02',
                 title: 'What happens when you choose a solicitor?',
-                summary: 'After viewing your baseline, you can request an introduction to one independent, SRA-regulated employment solicitor from our panel.',
+                summary: 'After viewing your baseline, you can ask us to introduce you to one independent, SRA-regulated employment solicitor.',
                 bullets: [
                   'Single-firm match only, with no multi-firm auction or cold-call list.',
-                  'Your offer and baseline summary are shared only with the solicitor you choose, never with your employer.',
-                  'Matched solicitors commit to responding within 24 hours, often the same business day.',
+                  'Your name and contact details go only to the one SRA-regulated firm that takes your request, never to your employer.',
+                  'We email you within 5 working days, either with your solicitor\u2019s details or to let you know if we could not find one in your area.',
                   'Do not send unreviewed financial proposals directly to HR, as unreviewed correspondence can waive legal privilege or trigger offer revocation before signing.',
                 ],
                 icon: (
@@ -217,7 +217,7 @@ export default function HowItWorks() {
                 SettlementCheck helps UK employees check where they stand when handed a settlement agreement or redundancy offer, without sales pressure or hidden email gates.
               </p>
               <p>
-                We are an independent introduction service, not a law firm, and we do not provide legal advice. Every solicitor on our panel is independently SRA-regulated and vetted for UK employment settlement work.
+                We are an independent introduction service, not a law firm, and we do not provide legal advice. Every solicitor we introduce is checked on the SRA register before we pass on your details.
               </p>
               <p>
                 Our calculator uses published April 2026 statutory rates (£751/week GB cap under SI 2026/310) to provide objective baselines. It does not replace a solicitor&apos;s review of your contract, notice wording, and personal circumstances.

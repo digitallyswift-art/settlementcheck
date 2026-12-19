@@ -50,3 +50,6 @@ next-env.d.ts
 # Local workspace MCP configs containing personal access tokens
 .agents/plugins/settlementcheck-supabase/mcp_config.json
 .env*
+
+# Local Playwright screenshots (webapp-testing skill)
+test-results/

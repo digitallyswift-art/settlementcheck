@@ -85,6 +85,11 @@ const ALLOWED_DELIVERABLES: Record<string, PhaseSpec> = {
     expectedFile: 'phase-10b-executive-summary.md',
     expectedH1Prefix: '# Phase 10B — Final Executive Summary & Board MOAT Report',
   },
+  'phase-11-design-conversion-audit.md': {
+    phaseId: '11',
+    expectedFile: 'phase-11-design-conversion-audit.md',
+    expectedH1Prefix: '# Phase 11 — Design & Conversion Journey Audit Report',
+  },
 };
 
 const AUDIT_DIR = path.resolve('docs/audit');

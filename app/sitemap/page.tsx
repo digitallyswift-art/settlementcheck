@@ -156,7 +156,7 @@ const sitemapData: SitemapCategory[] = [
   },
   {
     title: 'Services & Advisory',
-    description: 'How we match employees with vetted SRA-regulated employment solicitors.',
+    description: 'How we introduce employees to SRA-regulated employment solicitors.',
     items: [
       {
         title: 'Home',
@@ -171,7 +171,7 @@ const sitemapData: SitemapCategory[] = [
       {
         title: 'Get Matched with a Solicitor',
         href: '/get-matched/',
-        description: 'Connect with a specialist SRA-regulated employment solicitor within 24 hours.',
+        description: 'Request an introduction to an SRA-regulated employment solicitor who covers your area.',
       },
       {
         title: 'For Solicitors / Law Firms',

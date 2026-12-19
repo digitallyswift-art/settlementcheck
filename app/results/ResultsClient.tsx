@@ -317,14 +317,14 @@ function getVerdictCopy(result: VerdictResult, offer: number, yearsNum: number) 
   let headerBorder = '#C8D3DF'
   let pillColor = '#0B1F3A'
   let headline = `Your ${formatCurrency(offer)} offer sits within the typical range.`
-  let summary = `Typical settlements for ${yearsNum} ${yearsNum === 1 ? 'year' : 'years'} of service sit around ${typicalRangeText}. Even an offer in this range needs an independent solicitor to sign it off and check the fine print.`
+  let summary = `Typical settlements for ${yearsNum} ${yearsNum === 1 ? 'year' : 'years'} of service sit around ${typicalRangeText}. A solicitor can still check the terms, the tax treatment, and any restrictions before you sign.`
 
   if (offer === 0) {
     pillText = 'Pre-Offer Baseline'
     headerBg = '#F2F5F8'
     headerBorder = '#C8D3DF'
     pillColor = '#0B1F3A'
-    headline = `Your legal minimum calculates to ${formatCurrency(result.minimum)}.`
+    headline = `Your statutory baseline calculates to ${formatCurrency(result.minimum)}.`
     summary = `That covers ${
       result.redundancy > 0
         ? `${formatCurrency(result.pilon)} notice pay and ${formatCurrency(result.redundancy)} statutory redundancy`
@@ -332,11 +332,11 @@ function getVerdictCopy(result: VerdictResult, offer: number, yearsNum: number) 
     } for ${yearsNum} ${yearsNum === 1 ? 'year' : 'years'} of service (subject to eligibility). Typical settlements in similar cases sit around ${typicalRangeText}.`
   } else if (result.verdict === 'BELOW_MINIMUM') {
     const shortfall = Math.max(0, result.minimum - result.effectiveOffer)
-    pillText = 'Below Legal Minimum'
+    pillText = 'Below Statutory Baseline'
     headerBg = '#FBF0EE'
     headerBorder = '#D9A99E'
     pillColor = '#A8341F'
-    headline = `Your ${formatCurrency(offer)} offer is ${formatCurrency(shortfall)} below your legal minimum.`
+    headline = `Your ${formatCurrency(offer)} offer is ${formatCurrency(shortfall)} below your statutory baseline.`
     summary = `Your calculated statutory baseline for notice and redundancy is ${formatCurrency(result.minimum)} (subject to eligibility). An independent solicitor can check whether anything has been missed.`
   } else if (result.verdict === 'BELOW_TYPICAL') {
     pillText = 'Below Typical Range'
@@ -404,7 +404,7 @@ function VerdictHeroCard({
 
               <div className="border-l border-[#0B1F3A]/10 pl-3.5 sm:pl-4">
                 <div className="text-[12px] font-mono uppercase tracking-wider text-[#525D70] mb-1">
-                  Legal minimum
+                  Statutory baseline
                 </div>
                 <div className="font-serif text-[23px] sm:text-[27px] font-bold text-[#0B1F3A] leading-tight tabular-nums">
                   {formatCurrency(result.minimum)}
@@ -424,7 +424,7 @@ function VerdictHeroCard({
             <>
               <div>
                 <div className="text-[12px] font-mono uppercase tracking-wider text-[#525D70] mb-1">
-                  Legal minimum
+                  Statutory baseline
                 </div>
                 <div className="font-serif text-[23px] sm:text-[27px] font-bold text-[#0B1F3A] leading-tight tabular-nums">
                   {formatCurrency(result.minimum)}
@@ -484,7 +484,7 @@ function VerdictDetails({
 
         {offer > 0 && (
           <p className="text-[13.5px] text-[#525D70] leading-[1.5] max-w-[65ch] m-0 mt-2.5">
-            ACAS guidance recommends 10 calendar days to consider a written offer, though employers can set shorter deadlines.
+            The Acas Code of Practice on settlement agreements says that, as a general rule, at least 10 calendar days should be allowed to consider the written terms and get advice, unless both sides agree otherwise. It is guidance, not a legal right, and employers can set deadlines or withdraw an offer before it is accepted.
           </p>
         )}
 
@@ -606,7 +606,7 @@ function BreakdownCard({
 
           <div className="px-5 sm:px-6 py-3.5 flex items-center justify-between gap-3 bg-[#FAF8F5]">
             <div>
-              <span className="font-semibold text-[#0B1F3A] block">Your legal minimum</span>
+              <span className="font-semibold text-[#0B1F3A] block">Your statutory baseline</span>
               <span className="text-[14px] text-[#525D70]">Notice pay plus statutory redundancy before any extra compensation</span>
             </div>
             <span className="font-mono font-bold text-[#0B1F3A] shrink-0 tabular-nums">{formatCurrency(result.minimum)}</span>
@@ -725,7 +725,7 @@ function BreakdownCard({
           {detailsOpen && (
             <div className="px-5 sm:px-6 py-4 bg-[#FAF8F5] border-t border-[#EFEAE0] text-[14px] text-[#525D70] leading-[1.65] space-y-2.5">
               <p className="m-0">
-                <strong>Method:</strong> The legal minimum combines statutory notice pay (ERA 1996 s.86) and statutory redundancy pay (s.162, subject to s.141 eligibility). Typical ranges add an illustrative negotiation allowance based on UK settlement practice. Actual outcomes depend on your contract and facts.
+                <strong>Method:</strong> The statutory baseline combines statutory notice pay (ERA 1996 s.86) and statutory redundancy pay (s.162, subject to s.141 eligibility). Typical ranges add an illustrative negotiation allowance based on UK settlement practice. Actual outcomes depend on your contract and facts.
               </p>
               <p className="m-0">
                 <strong>Legal sign-off:</strong> Under{' '}
@@ -779,8 +779,8 @@ function WhatHappensNextStrip({ hasOffer }: { hasOffer: boolean }) {
   const steps = [
     {
       num: '1',
-      title: '1 solicitor match',
-      desc: 'Your figures go to one SRA-regulated employment solicitor.',
+      title: 'One solicitor',
+      desc: 'We pass your figures to one SRA-regulated employment solicitor who covers your area.',
     },
     {
       num: '2',
@@ -791,7 +791,7 @@ function WhatHappensNextStrip({ hasOffer }: { hasOffer: boolean }) {
       num: '3',
       title: hasOffer ? 'Sign off or negotiate' : 'Prepare before terms arrive',
       desc: hasOffer
-        ? 'Most reviews finish in 24 to 48 hours once you are happy.'
+        ? 'Timing depends on the solicitor. They will confirm it when they contact you.'
         : 'Know your baseline and options before you respond.',
     },
   ]
@@ -1219,12 +1219,12 @@ function ResultsContent() {
                           : 'Welcome back'}
                       </h2>
                       <p className="text-[14px] text-[#525D70] leading-[1.55] m-0 mb-4">
-                        Your details are already with an independent SRA-regulated employment solicitor.
+                        We have your request. Check your email for an update from us.
                       </p>
 
                       {revisitUpdated && !hasRecalcChanges && (
                         <div className="p-3.5 rounded-xl bg-[#F7F4EE] border border-[#E2DCCE] text-[14px] text-[#0B1F3A] mb-3">
-                          <strong>Updated figures sent.</strong> Your solicitor has the latest numbers, and a confirmation email is on its way to you.
+                          <strong>Updated figures saved.</strong> They are now attached to your request, and a confirmation email is on its way to you.
                         </div>
                       )}
 
@@ -1284,7 +1284,7 @@ function ResultsContent() {
                         </div>
                       ) : (
                         <p className="text-[13px] text-[#525D70] leading-[1.5] m-0">
-                          Edit any figure on the left if your employer updates your offer or salary, then confirm here to send the revised numbers to your solicitor.
+                          Edit any figure on the left if your employer updates your offer or salary, then confirm here to update the figures with your request.
                         </p>
                       )}
                     </div>
@@ -1355,7 +1355,7 @@ function ResultsContent() {
               ? 'Check this gap →'
               : result.verdict === 'BELOW_TYPICAL'
               ? 'Check my options →'
-              : 'Check & sign off →'
+              : 'Check with a solicitor →'
           }
         />
       )}

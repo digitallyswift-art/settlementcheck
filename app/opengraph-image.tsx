@@ -89,7 +89,7 @@ export default function OGImage() {
               letterSpacing: '-0.01em',
             }}
           >
-            Independent calculator. Vetted solicitor within 24 hours.
+            Independent calculator. Introductions to SRA-regulated solicitors.
             Standard employer fee contributions apply upon completion.
           </div>
         </div>

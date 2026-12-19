@@ -1733,7 +1733,7 @@ function SolicitorSalesPage({ onStartApplication }: SalesPageProps) {
               When an employee receives a settlement agreement, they often face a strict 7 to 14 day deadline to obtain independent legal advice under Section 203.
             </p>
             <p style={{ fontSize: 15, color: C.muted, lineHeight: 1.6, margin: '0 0 24px', fontFamily: SANS }}>
-              We route instructions to one partner firm at a time. Partner firms commit to initiating contact on the same business day (or within 24 hours), ensuring employees receive timely advice while their agreement window is open.
+              We route instructions to one partner firm at a time. Partner firms agree to contact the employee within 2 working days of accepting an enquiry, so employees get advice while their agreement window is open.
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

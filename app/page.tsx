@@ -203,7 +203,7 @@ const faqSchema = {
       name: 'How does the solicitor matching service work?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'The calculator and solicitor matching service are live and free to use today. When you submit your details and confirm your consent, we introduce your enquiry to an independent SRA-regulated employment solicitor from our panel who acts solely in your best interest.',
+        text: 'The calculator and solicitor matching service are live and free to use today. When you submit your details and confirm your consent, we look for an SRA-regulated employment solicitor who covers your area. If one takes your request, we introduce you to that one solicitor. They act for you, not your employer.',
       },
     },
     {
@@ -219,7 +219,7 @@ const faqSchema = {
       name: 'Is my information shared?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Only with the vetted SRA-regulated solicitor you explicitly opt in to be introduced to. Never with employers, recruiters, or unrelated third parties. You can withdraw consent at any point.',
+        text: 'Your name and contact details go only to the one SRA-regulated firm that takes your request, and only after you opt in. To find that firm, we may describe your situation in general terms (no name, employer or contact details) to a few firms. Never with employers, recruiters, or unrelated third parties. You can withdraw consent at any point.',
       },
     },
     {

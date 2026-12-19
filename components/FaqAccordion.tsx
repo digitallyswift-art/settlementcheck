@@ -79,7 +79,7 @@ const DEFAULT_FAQS: FaqItem[] = [
   },
   {
     q: 'How does the solicitor matching service work?',
-    a: 'The calculator and solicitor matching service are live and free to use today. When you submit your details and confirm your consent, we introduce your enquiry to an independent SRA-regulated employment solicitor from our panel who acts solely in your best interest.',
+    a: 'The calculator and solicitor matching service are live and free to use today. When you submit your details and confirm your consent, we look for an SRA-regulated employment solicitor who covers your area. If one takes your request, we introduce you to that one solicitor. They act for you, not your employer.',
   },
   {
     q: 'What if I want to negotiate a higher amount?',
@@ -87,7 +87,7 @@ const DEFAULT_FAQS: FaqItem[] = [
   },
   {
     q: 'Is my information shared?',
-    a: 'Only with the vetted SRA-regulated solicitor you explicitly opt in to be introduced to. Never with employers, recruiters, or unrelated third parties. You can withdraw consent at any point.',
+    a: 'Your name and contact details go only to the one SRA-regulated firm that takes your request, and only after you opt in. To find that firm, we may describe your situation in general terms (no name, employer or contact details) to a few firms. Never with employers, recruiters, or unrelated third parties. You can withdraw consent at any point.',
   },
   {
     q: 'Why is your calculator independent when others are not?',
