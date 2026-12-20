@@ -13,6 +13,11 @@ import {
   shouldSendDigestNow,
   type DigestInput,
 } from '@/lib/leads/daily-digest'
+import {
+  PANEL_FIRM_COLUMNS,
+  evaluateFirmComplianceAlerts,
+  type PanelFirmRow,
+} from '@/lib/leads/firm-metrics'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -77,7 +82,7 @@ async function handleLeadsDailyDigest(req: NextRequest) {
 
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://settlementcheck.co.uk').replace(/\/+$/, '')
 
-  const input: DigestInput = { now, appUrl, items: [], counts: null, errors: [] }
+  const input: DigestInput = { now, appUrl, items: [], counts: null, errors: [], complianceAlerts: [] }
   let loadFailed = false
 
   try {
@@ -108,6 +113,33 @@ async function handleLeadsDailyDigest(req: NextRequest) {
     input.errors.push(`The lead list could not be loaded: ${msg}`)
   }
 
+  // Load panel firm compliance alerts (30-day expiry window: firm name, item, date only - zero employee PII).
+  try {
+    const panelRes = await supabase
+      .from('solicitor_panel')
+      .select(PANEL_FIRM_COLUMNS)
+      .in('status', ['active', 'pending_verification'])
+      .order('firm_name', { ascending: true })
+      .limit(200)
+    if (panelRes.error) {
+      console.error(`[leads-daily-digest] Panel compliance check failed: ${panelRes.error.message}`)
+      input.errors.push(`Panel compliance check failed: ${panelRes.error.message}`)
+    } else if (Array.isArray(panelRes.data)) {
+      const alerts = (panelRes.data as unknown as PanelFirmRow[]).flatMap((firm) =>
+        evaluateFirmComplianceAlerts(firm, now)
+      )
+      input.complianceAlerts = alerts.map((a) => ({
+        firmName: a.firmName,
+        item: a.item,
+        dueDate: a.dueDate,
+      }))
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'unknown error'
+    console.error(`[leads-daily-digest] Panel compliance check failed: ${msg}`)
+    input.errors.push(`Panel compliance check failed: ${msg}`)
+  }
+
   const { subject, text, html } = buildLeadsDailyDigestEmail(input)
 
   if (dryRun) {
@@ -117,6 +149,7 @@ async function handleLeadsDailyDigest(req: NextRequest) {
         dryRun: true,
         subject,
         needsActionCount: input.items.length,
+        complianceAlertCount: input.complianceAlerts?.length ?? 0,
         counts: input.counts,
         recipientsConfigured: recipients.list.length,
       },

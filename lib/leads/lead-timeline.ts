@@ -61,6 +61,22 @@ function eventDetail(event: LeadEventRow): string | null {
       const fee = typeof d.fee_gbp === 'number' && Number.isFinite(d.fee_gbp) && d.fee_gbp > 0 ? d.fee_gbp : null
       return fee !== null ? `Employer fee recorded: £${fee.toLocaleString('en-GB')} + VAT` : null
     }
+    case 'fee_recorded': {
+      const fee = typeof d.fee_gbp === 'number' && Number.isFinite(d.fee_gbp) ? d.fee_gbp : null
+      const note = str(d.note)
+      const feeText = fee !== null ? `Operational fee: £${fee.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : null
+      return [feeText, note].filter(Boolean).join('. ') || null
+    }
+    case 'credit_issued': {
+      const credit = typeof d.credit_gbp === 'number' && Number.isFinite(d.credit_gbp) ? d.credit_gbp : null
+      const reason = str(d.reason)
+      const creditText = credit !== null ? `Credit: £${credit.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : null
+      return [creditText, reason].filter(Boolean).join('. ') || null
+    }
+    case 'sar_exported': {
+      const fmt = str(d.format)
+      return fmt ? `Format: ${fmt.toUpperCase()}` : 'UK GDPR Art. 15 export'
+    }
     default:
       return null
   }

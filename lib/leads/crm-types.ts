@@ -88,6 +88,9 @@ export const LEAD_EVENT_TYPES = [
   'lead_closed',
   'lead_reopened',
   'details_exported',
+  'fee_recorded',
+  'credit_issued',
+  'sar_exported',
 ] as const
 export type LeadEventType = (typeof LEAD_EVENT_TYPES)[number]
 export const LEAD_EVENT_LABELS: Record<LeadEventType, string> = {
@@ -103,6 +106,9 @@ export const LEAD_EVENT_LABELS: Record<LeadEventType, string> = {
   lead_closed: 'Lead closed',
   lead_reopened: 'Lead reopened',
   details_exported: 'Contact details copied',
+  fee_recorded: 'Introduction fee recorded',
+  credit_issued: 'Credit issued',
+  sar_exported: 'SAR bundle exported',
 }
 
 // ---------------------------------------------------------------------------
@@ -231,7 +237,8 @@ export const LEAD_ROW_COLUMNS =
   'id, created_at, first_name, email, phone, postcode, postcode_region, salary, age, months_service, years_service, ' +
   'offer_amount, reason, discrimination, discrimination_flag, verdict, minimum_estimate, typical_low, typical_high, ' +
   'contact_time, preferred_time, consent, email_verified, partner_id, source_url, benchmark_data, ' +
-  'no_match_email_sent_at, closed_reason, closed_at, outcome, outcome_at, next_action, next_action_due'
+  'no_match_email_sent_at, closed_reason, closed_at, outcome, outcome_at, next_action, next_action_due, ' +
+  'introduction_fee_gbp, credit_gbp, credit_reason, credited_at'
 
 export interface LeadRow {
   id: string
@@ -268,6 +275,11 @@ export interface LeadRow {
   next_action: string | null
   /** 'YYYY-MM-DD', a UK (Europe/London) calendar day. */
   next_action_due: string | null
+  /** Operational fee and 48-hour credit ledger (internal tracking only). */
+  introduction_fee_gbp?: number | null
+  credit_gbp?: number | null
+  credit_reason?: string | null
+  credited_at?: string | null
 }
 
 /** claim_token is deliberately absent. */
@@ -398,6 +410,19 @@ export interface TimelineEntry {
   sourceId: string
 }
 
+export interface DuplicateLeadMatch {
+  id: string
+  createdAt: string
+  matchOn: ('email' | 'phone')[]
+}
+
+export interface LeadLedgerView {
+  introductionFeeGbp: number | null
+  creditGbp: number | null
+  creditReason: string | null
+  creditedAt: string | null
+}
+
 export interface LeadDetail {
   lead: {
     id: string
@@ -453,6 +478,23 @@ export interface LeadDetail {
   /** Active panel firms, for the firm-name suggestions. */
   panelFirms: { id: string; firmName: string }[]
   summary: { text: string | null; error: string | null }
+  /** Operational fee and credit ledger (internal tracking only). */
+  ledger: LeadLedgerView
+  /** Matching leads within 30 days on normalised email or UK phone (non-blocking warning). */
+  duplicates: DuplicateLeadMatch[]
+}
+
+export interface EraseLeadResponseData {
+  leadId: string
+  reference: string
+  erasedAt: string
+  alreadyErased: boolean
+  art19NotificationList: {
+    firmsWithDetails: string[]
+    firmsWithSummary: string[]
+    partnerFirm: { reference: string; firmName: string | null } | null
+  }
+  detail: LeadDetail
 }
 
 // ---------------------------------------------------------------------------
@@ -470,6 +512,8 @@ export type LeadActionRequest =
   | { action: 'note'; note: string }
   | { action: 'set_next_action'; text: string; due: string | null }
   | { action: 'details_exported'; fields: ExportableField[] }
+  | { action: 'fee_recorded'; feeGbp: number; note?: string }
+  | { action: 'credit_issued'; creditGbp: number; reason: string }
 export type LeadActionName = LeadActionRequest['action']
 export const LEAD_ACTION_NAMES: readonly LeadActionName[] = [
   'summary_sent',
@@ -483,6 +527,8 @@ export const LEAD_ACTION_NAMES: readonly LeadActionName[] = [
   'note',
   'set_next_action',
   'details_exported',
+  'fee_recorded',
+  'credit_issued',
 ]
 export interface LeadActionResponseData {
   detail: LeadDetail

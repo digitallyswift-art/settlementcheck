@@ -7,6 +7,7 @@ import {
   LEAD_OUTCOME_LABELS,
   OPEN_CLAIM_STATUSES,
   LEAD_STAGE_LABELS,
+  type DuplicateLeadMatch,
   type LeadClaimRow,
   type LeadClaimView,
   type LeadDetail,
@@ -28,6 +29,7 @@ export interface BuildLeadDetailArgs {
   partnerFirm: { panelFirmId: string | null; firmName: string | null } | null
   partnerLookupError: string | null
   panelFirms: { id: string; firmName: string }[]
+  duplicates?: DuplicateLeadMatch[]
 }
 
 function toClaimView(c: LeadClaimRow, now: Date): LeadClaimView {
@@ -192,5 +194,22 @@ export function buildLeadDetail(args: BuildLeadDetailArgs): LeadDetail {
     firmsWithSummary,
     panelFirms: args.panelFirms,
     summary: summary.ok ? { text: summary.text, error: null } : { text: null, error: summary.reason },
+    ledger: {
+      introductionFeeGbp:
+        typeof lead.introduction_fee_gbp === 'number'
+          ? lead.introduction_fee_gbp
+          : lead.introduction_fee_gbp !== null && lead.introduction_fee_gbp !== undefined
+            ? Number(lead.introduction_fee_gbp)
+            : null,
+      creditGbp:
+        typeof lead.credit_gbp === 'number'
+          ? lead.credit_gbp
+          : lead.credit_gbp !== null && lead.credit_gbp !== undefined
+            ? Number(lead.credit_gbp)
+            : null,
+      creditReason: lead.credit_reason ?? null,
+      creditedAt: lead.credited_at ?? null,
+    },
+    duplicates: args.duplicates ?? [],
   }
 }
