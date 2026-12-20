@@ -1,13 +1,16 @@
 import { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import PortalClient, { PortalInitialSession } from './PortalClient';
-import { supabase } from '@/lib/supabase';
+import {
+  PORTAL_ACCESS_COOKIE,
+  resolvePortalFirmByToken,
+} from '@/lib/security/portal-auth';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Partner Solicitor Portal | SettlementCheck Command Center',
-  description: 'Exclusive SRA solicitor portal for territorial matter claims, pre-flight case dossiers, and telemetry benchmarks.',
+  title: 'Partner Solicitor Portal | SettlementCheck',
+  description: 'SRA solicitor partner portal for settlement agreement instructions, pre-flight case dossiers, and statutory reference.',
   robots: {
     index: false,
     follow: false,
@@ -22,7 +25,7 @@ async function resolveServerPortalSession(isDemoRequested: boolean): Promise<Por
   try {
     const cookieStore = cookies();
     const token =
-      cookieStore.get('sb-access-token')?.value?.trim() ||
+      cookieStore.get(PORTAL_ACCESS_COOKIE)?.value?.trim() ||
       cookieStore.get('supabase-auth-token')?.value?.trim() ||
       '';
 
@@ -30,48 +33,22 @@ async function resolveServerPortalSession(isDemoRequested: boolean): Promise<Por
       return { authenticated: false, isDemo: false };
     }
 
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!supabaseUrl || !supabaseAnonKey) {
-      return { authenticated: false, isDemo: false };
-    }
-
-    const userRes = await fetch(`${supabaseUrl.replace(/['"]/g, '').trim()}/auth/v1/user`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        apikey: supabaseAnonKey.replace(/['"]/g, '').trim(),
-      },
-      cache: 'no-store',
-    });
-
-    if (!userRes.ok) {
-      return { authenticated: false, isDemo: false };
-    }
-
-    const authUser = await userRes.json();
-    const email = typeof authUser?.email === 'string' ? authUser.email.trim().toLowerCase() : '';
-    if (!email) {
-      return { authenticated: false, isDemo: false };
-    }
-
-    const { data: panelFirm, error: panelError } = await supabase
-      .from('solicitor_panel')
-      .select('firm_name, sra_number, office_postcode, coverage_radius_miles, status')
-      .eq('email', email)
-      .eq('status', 'active')
-      .maybeSingle();
-
-    if (panelError || !panelFirm) {
+    const firm = await resolvePortalFirmByToken(token);
+    if (!firm) {
       return { authenticated: false, isDemo: false };
     }
 
     return {
       authenticated: true,
       isDemo: false,
-      firmName: panelFirm.firm_name,
-      sraNumber: panelFirm.sra_number,
-      email,
-      territoryLabel: `${panelFirm.office_postcode} · ${panelFirm.coverage_radius_miles} mi`,
+      firmId: firm.firmId,
+      firmName: firm.firmName,
+      sraNumber: firm.sraNumber,
+      email: firm.email,
+      officePostcode: firm.officePostcode,
+      coverageRadiusMiles: firm.coverageRadiusMiles,
+      exclusiveOutwardCodes: firm.exclusiveOutwardCodes,
+      territoryLabel: firm.territoryLabel,
     };
   } catch {
     return { authenticated: false, isDemo: false };

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { AgenticOrchestrator } from '@/lib/agentic-engine';
 import { getSandboxDossierFixture, SANDBOX_DEMO_TOKEN } from '@/lib/portal-sandbox';
+import { verifyPortalFirmRequest } from '@/lib/security/portal-auth';
 import {
   ACCEPTED_CLAIM_STATUSES,
   PREVIEW_CLAIM_STATUSES,
@@ -30,19 +31,8 @@ export async function GET(
     const dossierId = params.id;
     const token = extractClaimToken(req);
 
-    // SC-B-002 / SC-E-SEC-004: Enforce mandatory header-based claimToken validation to eliminate BOLA & URL token leakage
-    if (!token) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Unauthorized: A valid claim token header is required to view case dossiers under SRA client confidentiality rules.',
-        },
-        { status: 401 }
-      );
-    }
-
     // 0. Isolated Sandbox Mode: strictly allowlisted synthetic IDs only, zero DB access
-    const sandboxFixture = getSandboxDossierFixture(dossierId, token);
+    const sandboxFixture = token ? getSandboxDossierFixture(dossierId, token) : null;
     if (sandboxFixture) {
       const dossier = await AgenticOrchestrator.executeCaseDossier({
         ...sandboxFixture.matterContext,
@@ -73,14 +63,27 @@ export async function GET(
       });
     }
 
+    // Dual-auth: accept cryptographic claim_token header OR verified active panel firm session.
+    const portalFirm = !token ? await verifyPortalFirmRequest(req) : null;
+    if (!token && !portalFirm) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Unauthorized: A valid claim token or active partner session is required to view case dossiers under SRA client confidentiality rules.',
+        },
+        { status: 401 }
+      );
+    }
+
     // 1. Live Production Mode: require a matching active claim record in Supabase
-    const { data: claimRecord, error: claimError } = await supabase
+    const claimQuery = supabase
       .from('lead_claims')
       .select('*, solicitor_panel(*)')
-      .eq('dossier_id', dossierId)
-      .eq('claim_token', token)
-      .limit(1)
-      .maybeSingle();
+      .eq('dossier_id', dossierId);
+
+    const { data: claimRecord, error: claimError } = token
+      ? await claimQuery.eq('claim_token', token).limit(1).maybeSingle()
+      : await claimQuery.eq('panel_firm_id', portalFirm!.firmId).order('created_at', { ascending: false }).limit(1).maybeSingle();
 
     if (claimError) {
       console.error('Failed to query lead_claims for dossier:', claimError);
@@ -158,6 +161,17 @@ export async function GET(
       return NextResponse.json(
         { success: false, error: 'Matter lead record not found.' },
         { status: 404 }
+      );
+    }
+
+    // Refuse access if the lead has been closed (including consent withdrawal or erasure)
+    if (leadRecord.closed_at || leadRecord.no_match_email_sent_at) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'EXPIRED: This matter has closed and is no longer available.',
+        },
+        { status: 410 }
       );
     }
 

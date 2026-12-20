@@ -1,0 +1,68 @@
+name: Leads Daily Digest
+
+on:
+  schedule:
+    # Two slots: 07:00 UTC is 8am London in summer time, 08:00 UTC is 8am London in winter time.
+    # The route sends only from the slot that matches 8am in London on a working day.
+    - cron: '0 7 * * 1-5'
+    - cron: '0 8 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build the email and return it without sending'
+        type: boolean
+        default: true
+
+jobs:
+  run-leads-daily-digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Run leads daily digest
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SCHEDULE: ${{ github.event.schedule }}
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET is not set in GitHub Actions secrets."
+            exit 1
+          fi
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            QUERY="force=1"
+            if [ "$DRY_RUN" = "true" ]; then
+              QUERY="${QUERY}&dryRun=1"
+            fi
+          elif [ "$SCHEDULE" = "0 7 * * 1-5" ]; then
+            QUERY="slot=07"
+          elif [ "$SCHEDULE" = "0 8 * * 1-5" ]; then
+            QUERY="slot=08"
+          else
+            echo "Unknown schedule: $SCHEDULE"
+            exit 1
+          fi
+          BODY_FILE="$(mktemp)"
+          HTTP_CODE="$(curl -sS -o "$BODY_FILE" -w '%{http_code}' -X POST \
+            "https://settlementcheck.co.uk/api/cron/leads-daily-digest/?${QUERY}" \
+            -H "Authorization: Bearer ${CRON_SECRET}")"
+          echo "HTTP ${HTTP_CODE}"
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "Leads daily digest request failed (HTTP ${HTTP_CODE}). Check Vercel logs for details."
+            rm -f "$BODY_FILE"
+            exit 1
+          fi
+          node -e '
+            const fs = require("fs");
+            const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            console.log(JSON.stringify({
+              success: Boolean(data.success),
+              skipped: Boolean(data.skipped),
+              dryRun: Boolean(data.dryRun),
+              sent: Boolean(data.sent),
+              needsAction: data.needsAction ?? data.needsActionCount ?? null,
+              recipients: data.recipients ?? data.recipientsConfigured ?? null
+            }));
+          ' "$BODY_FILE"
+          rm -f "$BODY_FILE"

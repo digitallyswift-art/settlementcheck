@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { getSandboxDossierFixture } from '@/lib/portal-sandbox';
+import { verifyPortalFirmRequest } from '@/lib/security/portal-auth';
+import { insertLeadEvent } from '@/lib/leads/lead-events';
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,15 +20,9 @@ export async function POST(req: NextRequest) {
     const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
     const headerToken = req.headers.get('x-claim-token')?.trim() || '';
     const token = bearerToken || headerToken || (typeof claimToken === 'string' ? claimToken.trim() : '');
-    if (!token) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized: A valid claim token is required.' },
-        { status: 401 }
-      );
-    }
 
     // 0. Isolated Sandbox Mode: short-circuit before any database read or write
-    const sandboxFixture = getSandboxDossierFixture(dossierId, token);
+    const sandboxFixture = token ? getSandboxDossierFixture(dossierId, token) : null;
     if (sandboxFixture) {
       return NextResponse.json({
         success: true,
@@ -38,14 +34,24 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // Dual-auth: accept either a cryptographic claim_token OR a verified active panel firm session.
+    const portalFirm = !token ? await verifyPortalFirmRequest(req) : null;
+    if (!token && !portalFirm) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized: A valid claim token or active partner session is required.' },
+        { status: 401 }
+      );
+    }
+
     // 1. Verify claim from database (fail closed on DB errors)
-    const { data: existingClaim, error: lookupError } = await supabase
+    const claimQuery = supabase
       .from('lead_claims')
-      .select('*')
-      .eq('dossier_id', dossierId)
-      .eq('claim_token', token)
-      .limit(1)
-      .maybeSingle();
+      .select('*, solicitor_panel(firm_name)')
+      .eq('dossier_id', dossierId);
+
+    const { data: existingClaim, error: lookupError } = token
+      ? await claimQuery.eq('claim_token', token).limit(1).maybeSingle()
+      : await claimQuery.eq('panel_firm_id', portalFirm!.firmId).order('created_at', { ascending: false }).limit(1).maybeSingle();
 
     if (lookupError) {
       console.error('Database lead_claims query failed:', lookupError);
@@ -118,11 +124,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Refuse if the employee has already been told no solicitor was found (day-5 email sent)
+    // Refuse if the lead is closed (e.g. consent withdrawn, erased, or day-5 no-match email sent)
     if (existingClaim.lead_id) {
       const { data: leadRow, error: leadError } = await supabase
         .from('leads')
-        .select('no_match_email_sent_at')
+        .select('no_match_email_sent_at, closed_at')
         .eq('id', existingClaim.lead_id)
         .maybeSingle();
 
@@ -133,7 +139,7 @@ export async function POST(req: NextRequest) {
           { status: 500 }
         );
       }
-      if (leadRow?.no_match_email_sent_at) {
+      if (leadRow?.no_match_email_sent_at || leadRow?.closed_at) {
         return NextResponse.json(
           {
             success: false,
@@ -192,6 +198,16 @@ export async function POST(req: NextRequest) {
       .select('id, status, claimed_at');
 
     if (updateError) {
+      if (updateError.code === '23505') {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'CONFLICT',
+            message: 'This matter has already been claimed by another firm.',
+          },
+          { status: 409 }
+        );
+      }
       console.error('Claim update DB error:', updateError);
       return NextResponse.json(
         { success: false, error: 'Failed to process matter claim.' },
@@ -243,6 +259,36 @@ export async function POST(req: NextRequest) {
             console.warn('Panel claimed count fallback update failed:', panelUpdateError);
           }
         }
+      }
+    }
+
+    // Record firm_accepted in the shared add-only CRM timeline (plan 5.1 step 3)
+    if (existingClaim.lead_id) {
+      const joinedPanel = existingClaim.solicitor_panel as { firm_name?: string } | null | undefined;
+      const resolvedFirmName =
+        portalFirm?.firmName ||
+        (typeof joinedPanel?.firm_name === 'string' ? joinedPanel.firm_name : null) ||
+        null;
+      const eventActor = existingClaim.panel_firm_id
+        ? `firm:${existingClaim.panel_firm_id}`
+        : portalFirm
+          ? `firm:${portalFirm.firmId}`
+          : 'system';
+
+      const eventRes = await insertLeadEvent(supabase, {
+        lead_id: existingClaim.lead_id,
+        type: 'firm_accepted',
+        actor: eventActor,
+        panel_firm_id: existingClaim.panel_firm_id ?? portalFirm?.firmId ?? null,
+        firm_name: resolvedFirmName,
+        details: {
+          claim_id: existingClaim.id,
+          dossier_id: dossierId,
+          via: portalFirm ? 'portal' : 'claim_token',
+        },
+      });
+      if (!eventRes.ok) {
+        console.error('Portal claim: failed to write firm_accepted event:', eventRes.message);
       }
     }
 

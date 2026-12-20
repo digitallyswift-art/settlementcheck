@@ -7,6 +7,7 @@
 
 import { supabase } from '@/lib/supabase';
 import { CLAIM_HOLD_LABEL, claimHoldExpiresAt } from '@/lib/leads/claim-hold';
+import { consentAllowsMultipleFirms } from '@/lib/leads/consent-version';
 import { matchAndLockTerritoryTool } from '../tools/territorial-tools';
 import {
   SlaWatchdogReport,
@@ -80,14 +81,27 @@ export class SlaWatchdogWorker {
                 supabase.from('lead_claims').select('panel_firm_id').eq('dossier_id', claim.dossier_id),
                 supabase.from('solicitor_panel').select('id, firm_name, email').eq('status', 'active'),
                 claim.lead_id
-                  ? supabase.from('leads').select('no_match_email_sent_at').eq('id', claim.lead_id).maybeSingle()
+                  ? supabase
+                      .from('leads')
+                      .select('no_match_email_sent_at, closed_at, partner_id, benchmark_data')
+                      .eq('id', claim.lead_id)
+                      .maybeSingle()
                   : Promise.resolve({ data: null, error: null }),
               ]);
 
               if (priorError || firmsError || leadError) {
                 console.error('SLA watchdog: cascade lookup failed, lead left released:', claim.dossier_id, priorError || firmsError || leadError);
-              } else if (leadRow?.no_match_email_sent_at) {
-                // The employee has already been told no solicitor was found: do not offer the lead again.
+              } else if (leadRow?.no_match_email_sent_at || leadRow?.closed_at) {
+                // Lead is closed (e.g. day-5 email sent, consent withdrawn, or erased): never offer again.
+              } else if (String(leadRow?.partner_id || '').trim()) {
+                // Partner-referred lead: exclusive to the referring partner firm (Privacy Policy §4). Never cascade.
+              } else if (
+                !consentAllowsMultipleFirms((leadRow?.benchmark_data as Record<string, unknown> | null)?.consent_version)
+              ) {
+                // Consent covers ONE firm only (lib/leads/consent-version.ts): never pass the lead to another
+                // firm. It is released for a manual follow-up with the employee instead.
+                // Ask the employee for fresh consent before introducing them to a second firm by hand.
+                console.warn('SLA watchdog: one-firm consent, lead released for manual follow-up:', claim.dossier_id);
               } else {
                 const alreadyHeld = new Set(
                   (priorHolds ?? []).map((row) => row.panel_firm_id as string | null).filter(Boolean)

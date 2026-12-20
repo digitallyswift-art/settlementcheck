@@ -18,7 +18,7 @@ import type { SolicitorPreFlightDossier } from '@/lib/agentic-engine/types'
 
 /** Statuses at which a firm has accepted the matter and may see contact details. */
 export const ACCEPTED_CLAIM_STATUSES = new Set(['claimed', 'dispatched_pms', 'contacted'])
-/** Open statuses at which a firm may see the anonymised preview. */
+/** Open statuses at which a firm may see the client-details-withheld preview. */
 export const PREVIEW_CLAIM_STATUSES = new Set(['locked', 'offered'])
 
 export const WITHHELD_TEXT = 'Shared once you accept'
@@ -57,9 +57,17 @@ function identityPatterns(identity: EmployeeIdentity): RegExp[] {
 
   if (email) patterns.push(new RegExp(escapeRegExp(email), 'gi'))
   if (first && last) patterns.push(new RegExp(`\\b${escapeRegExp(first)}\\s+${escapeRegExp(last)}\\b`, 'gi'))
-  // Single names: case-sensitive and at least 3 letters, so ordinary words ("will", "may") are not masked.
-  for (const name of [last, first]) {
-    if (name.length >= 3) patterns.push(new RegExp(`\\b${escapeRegExp(name)}\\b`, 'g'))
+  // Single names and multi-word name tokens: case-sensitive and at least 3 letters,
+  // so ordinary words ("will", "may") are not masked.
+  const nameTokens = new Set<string>()
+  for (const raw of [last, first]) {
+    if (raw.length >= 3) nameTokens.add(raw)
+    for (const part of raw.split(/\s+/)) {
+      if (part.length >= 3) nameTokens.add(part)
+    }
+  }
+  for (const name of nameTokens) {
+    patterns.push(new RegExp(`\\b${escapeRegExp(name)}\\b`, 'g'))
   }
   if (phoneDigits.length >= 7) {
     // Match the number with any spacing or punctuation between digits, and with +44 in place of the leading 0.
@@ -96,7 +104,7 @@ function maskValue(value: unknown, patterns: RegExp[]): unknown {
   return value
 }
 
-/** Returns an anonymised copy of the dossier. The input is not modified. */
+/** Returns a client-details-withheld copy of the dossier. The input is not modified. */
 export function redactDossierForPreview(
   dossier: SolicitorPreFlightDossier,
   identity: EmployeeIdentity

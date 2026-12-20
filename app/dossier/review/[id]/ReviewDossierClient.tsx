@@ -139,14 +139,35 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
     }
   };
 
-  const handleReleaseConflict = () => {
-    setIsReleased(true);
-    setIsClaimed(false);
+  const handleReleaseConflict = async () => {
     if (isDemo) {
+      setIsReleased(true);
+      setIsClaimed(false);
       setSandboxMatterOverride(dossierId, {
         status: 'released',
         releaseReason: 'SRA Conflict of Interest',
       });
+      return;
+    }
+    setClaimError(null);
+    try {
+      const res = await fetch(`/api/portal/matters/${encodeURIComponent(dossierId)}/stage/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'release',
+          reason: 'SRA Conflict of Interest',
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setIsReleased(true);
+        setIsClaimed(false);
+      } else {
+        setClaimError(data.error || 'Could not release this matter. Sign in to the Partner Portal and try again.');
+      }
+    } catch {
+      setClaimError('Network error while releasing matter. Please check your connection and retry.');
     }
   };
 
