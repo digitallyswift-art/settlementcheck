@@ -1102,7 +1102,7 @@ export function buildNoSolicitorFoundEmail(params: { firstName: string; calculat
     'Here are other ways to get help:',
     '- Law Society, Find a Solicitor: search for employment solicitors near you. https://solicitors.lawsociety.org.uk/',
     '- Acas helpline (England, Scotland and Wales): free, impartial information about your rights at work. 0300 123 1100.',
-    '- Citizens Advice: free, confidential advice. https://www.citizensadvice.org.uk/work/problems-at-work/settlement-agreements/',
+    '- Citizens Advice: free, confidential advice. https://www.citizensadvice.org.uk/work/problems-at-work/making-a-settlement-agreement-with-your-employer/',
     '- Northern Ireland: Labour Relations Agency and Advice NI.',
     '',
     'For a settlement agreement to stop you bringing most employment tribunal claims, you must first get advice on it from an independent adviser, such as a qualified solicitor (s.203(3) ERA 1996). If your employer has set a deadline, you can ask them for more time while you find a solicitor. Time limits for employment tribunal claims keep running during settlement talks.',
@@ -1139,7 +1139,7 @@ export function buildNoSolicitorFoundEmail(params: { firstName: string; calculat
               <ul style="margin: 0 0 20px; padding-left: 18px; color: #1A2F4E; font-size: 14px; line-height: 1.6;">
                 <li style="margin-bottom: 6px;"><strong>Law Society, Find a Solicitor:</strong> search for employment solicitors near you. <a href="https://solicitors.lawsociety.org.uk/" style="${linkStyle}">solicitors.lawsociety.org.uk</a></li>
                 <li style="margin-bottom: 6px;"><strong>Acas helpline</strong> (England, Scotland and Wales): free, impartial information about your rights at work. 0300 123 1100.</li>
-                <li style="margin-bottom: 6px;"><strong>Citizens Advice:</strong> free, confidential advice. <a href="https://www.citizensadvice.org.uk/work/problems-at-work/settlement-agreements/" style="${linkStyle}">Settlement agreements guide</a></li>
+                <li style="margin-bottom: 6px;"><strong>Citizens Advice:</strong> free, confidential advice. <a href="https://www.citizensadvice.org.uk/work/problems-at-work/making-a-settlement-agreement-with-your-employer/" style="${linkStyle}">Settlement agreements guide</a></li>
                 <li><strong>Northern Ireland:</strong> Labour Relations Agency and Advice NI.</li>
               </ul>
               <p style="color: #1A2F4E; font-size: 14px; line-height: 1.6; margin: 0 0 16px;">For a settlement agreement to stop you bringing most employment tribunal claims, you must first get advice on it from an independent adviser, such as a qualified solicitor (s.203(3) ERA 1996). If your employer has set a deadline, you can ask them for more time while you find a solicitor. Time limits for employment tribunal claims keep running during settlement talks.</p>
