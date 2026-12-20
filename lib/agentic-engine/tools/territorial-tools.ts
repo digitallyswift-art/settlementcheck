@@ -1,13 +1,14 @@
 /**
  * Tool 5: Territorial Matchmaker & SRA Panel Exclusivity Lock
  * Geocodes UK postcodes, matches designated regional SRA partner firms,
- * and enforces the 15-minute territorial exclusivity lock.
+ * and holds the lead for that firm for CLAIM_HOLD_WORKING_HOURS UK working hours.
  */
 
 import { AIToolDefinition } from '@/lib/ai/types';
 import { lookupPostcode, normalisePostcode, isPlausibleUkPostcode } from '@/lib/postcodes';
 import { supabase } from '@/lib/supabase';
 import { addWorkingDays } from '@/lib/leads/working-days';
+import { CLAIM_HOLD_WORKING_HOURS, claimHoldExpiresAt } from '@/lib/leads/claim-hold';
 import { TerritorialRoutingReport } from '../types';
 
 /**
@@ -35,7 +36,7 @@ export function extractOutwardCode(normalizedPostcode: string): string {
 
 export const matchAndLockTerritoryTool: AIToolDefinition = {
   name: 'match_and_lock_territory',
-  description: 'Geocodes employee postcode, matches designated regional SRA partner firm, and enforces territorial exclusivity lock with a 15-minute SLA timer.',
+  description: 'Geocodes employee postcode, matches designated regional SRA partner firm, and holds the lead exclusively for that firm for a set number of UK working hours.',
   parameters: {
     type: 'object',
     properties: {
@@ -190,11 +191,11 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
       }
     }
 
-    // 2. Generate 15-Minute Exclusivity Lock & Claim Token
+    // 2. Generate the working-hours exclusivity hold & claim token
     const claimToken = typeof crypto !== 'undefined' && crypto.randomUUID
       ? crypto.randomUUID()
       : `claim_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-    const lockExpiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    const lockExpiresAt = claimHoldExpiresAt(new Date()).toISOString();
     const claimUrl = `https://settlementcheck.co.uk/dossier/review/${dossierId}/?token=${claimToken}`;
 
     // Nationwide: no firm covers the area, so create one open 'offered' row per active panel firm.
@@ -250,7 +251,7 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
       matchedFirmName,
       matchedFirmEmail,
       isTerritoryLocked: shouldLockTerritory,
-      slaWatchdogMinutes: 15,
+      holdWorkingHours: CLAIM_HOLD_WORKING_HOURS,
       claimToken: nationwide ? undefined : claimToken,
       claimUrl: nationwide ? undefined : claimUrl,
       lockExpiresAt: nationwide ? undefined : lockExpiresAt,

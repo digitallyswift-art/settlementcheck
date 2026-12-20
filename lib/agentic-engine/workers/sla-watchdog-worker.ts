@@ -1,10 +1,12 @@
 /**
- * Worker 6: 15-Minute SLA Watchdog & Territorial Lock Cascade Worker
- * Autonomously inspects active territorial lead claims, expires stale 15-minute locks,
- * and executes failover re-routing to secondary SRA panel firms to guarantee prompt client contact.
+ * Worker 6: SLA Watchdog & Territorial Hold Cascade Worker
+ * Inspects active territorial lead holds, expires holds that have run past their
+ * working-hours window (see lib/leads/claim-hold.ts), and passes the lead to a panel
+ * firm that has not held it before. Once every active firm has had it, the lead is released.
  */
 
 import { supabase } from '@/lib/supabase';
+import { CLAIM_HOLD_LABEL, claimHoldExpiresAt } from '@/lib/leads/claim-hold';
 import { matchAndLockTerritoryTool } from '../tools/territorial-tools';
 import {
   SlaWatchdogReport,
@@ -44,51 +46,79 @@ export class SlaWatchdogWorker {
             if (!isExpired) {
               activeLockedClaims++;
             } else {
-              expiredClaims++;
-              // Mark expired in database
-              await supabase
+              // Mark expired only if still locked, so a claim that landed meanwhile is never overwritten
+              const { data: expiredRows, error: expireError } = await supabase
                 .from('lead_claims')
                 .update({ status: 'expired' })
-                .eq('id', claim.id);
+                .eq('id', claim.id)
+                .eq('status', 'locked')
+                .select('id');
+
+              if (expireError) {
+                console.error('SLA watchdog: failed to expire hold, skipping cascade:', claim.id, expireError);
+                continue;
+              }
+              if (!expiredRows || expiredRows.length === 0) {
+                // Claimed or changed since we read it: nothing to cascade.
+                continue;
+              }
+              expiredClaims++;
 
               const previousFirmId = claim.panel_firm_id;
               const previousFirmName = claim.solicitor_panel?.firm_name || 'Primary Panel Firm';
 
-              // Cascade: Attempt re-routing to an alternate active panel firm
+              // Cascade to an active firm that has not held this lead before
               let newFirmId: string | undefined = undefined;
               let newFirmName: string | undefined = undefined;
               let action: SlaReroutedClaim['action'] = 'UNLOCKED_TO_POOL';
 
-              const { data: alternateFirms } = await supabase
-                .from('solicitor_panel')
-                .select('id, firm_name, email')
-                .eq('status', 'active')
-                .neq('id', previousFirmId || '')
-                .limit(1);
+              const [
+                { data: priorHolds, error: priorError },
+                { data: activeFirms, error: firmsError },
+                { data: leadRow, error: leadError },
+              ] = await Promise.all([
+                supabase.from('lead_claims').select('panel_firm_id').eq('dossier_id', claim.dossier_id),
+                supabase.from('solicitor_panel').select('id, firm_name, email').eq('status', 'active'),
+                claim.lead_id
+                  ? supabase.from('leads').select('no_match_email_sent_at').eq('id', claim.lead_id).maybeSingle()
+                  : Promise.resolve({ data: null, error: null }),
+              ]);
 
-              if (alternateFirms && alternateFirms.length > 0) {
-                const alt = alternateFirms[0];
-                newFirmId = alt.id;
-                newFirmName = alt.firm_name;
-                action = 'REROUTED_TO_PANEL';
+              if (priorError || firmsError || leadError) {
+                console.error('SLA watchdog: cascade lookup failed, lead left released:', claim.dossier_id, priorError || firmsError || leadError);
+              } else if (leadRow?.no_match_email_sent_at) {
+                // The employee has already been told no solicitor was found: do not offer the lead again.
+              } else {
+                const alreadyHeld = new Set(
+                  (priorHolds ?? []).map((row) => row.panel_firm_id as string | null).filter(Boolean)
+                );
+                if (previousFirmId) alreadyHeld.add(previousFirmId);
+                const alt = (activeFirms ?? []).find((firm) => !alreadyHeld.has(firm.id));
 
-                // Re-lock to the secondary partner firm with fresh 15-minute window
-                const newClaimToken = typeof crypto !== 'undefined' && crypto.randomUUID
-                  ? crypto.randomUUID()
-                  : `claim_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+                if (alt) {
+                  const newClaimToken = typeof crypto !== 'undefined' && crypto.randomUUID
+                    ? crypto.randomUUID()
+                    : `claim_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 
-                const newExpiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+                  const { error: insertError } = await supabase.from('lead_claims').insert({
+                    dossier_id: claim.dossier_id,
+                    lead_id: claim.lead_id,
+                    panel_firm_id: alt.id,
+                    status: 'locked',
+                    claim_token: newClaimToken,
+                    locked_at: new Date().toISOString(),
+                    expires_at: claimHoldExpiresAt(new Date()).toISOString(),
+                    notes: `Passed on from ${previousFirmName} after the ${CLAIM_HOLD_LABEL} hold ended`,
+                  });
 
-                await supabase.from('lead_claims').insert({
-                  dossier_id: claim.dossier_id,
-                  lead_id: claim.lead_id,
-                  panel_firm_id: newFirmId,
-                  status: 'locked',
-                  claim_token: newClaimToken,
-                  locked_at: new Date().toISOString(),
-                  expires_at: newExpiresAt,
-                  notes: `Cascaded from ${previousFirmName} after 15m SLA breach`,
-                });
+                  if (insertError) {
+                    console.error('SLA watchdog: failed to create the next hold:', claim.dossier_id, insertError);
+                  } else {
+                    newFirmId = alt.id;
+                    newFirmName = alt.firm_name;
+                    action = 'REROUTED_TO_PANEL';
+                  }
+                }
               }
 
               reroutedClaims.push({
@@ -117,7 +147,7 @@ export class SlaWatchdogWorker {
 
     const summary = expiredClaims > 0
       ? `SLA Watchdog processed ${claimsChecked} claims: ${expiredClaims} locks expired and rerouted (${slaBreachRatePercent}% breach rate).`
-      : `SLA Watchdog processed ${claimsChecked} claims: all active locks compliant within 15-minute SLA.`;
+      : `SLA Watchdog processed ${claimsChecked} claims: no holds past their ${CLAIM_HOLD_LABEL} window.`;
 
     return {
       runId,
@@ -135,7 +165,7 @@ export class SlaWatchdogWorker {
 
 export const slaWatchdogWorker = {
   name: 'SLA Watchdog Worker',
-  description: 'Monitors active territorial leads and auto-reroutes instructions when 15-minute SLA timer expires.',
+  description: 'Monitors active territorial holds and passes a lead to a firm that has not held it once the working-hours hold ends.',
   permittedTools: [matchAndLockTerritoryTool],
   execute: SlaWatchdogWorker.execute,
 };

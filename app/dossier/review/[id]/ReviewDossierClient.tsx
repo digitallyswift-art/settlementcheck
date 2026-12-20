@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { SolicitorPreFlightDossier } from '@/lib/agentic-engine/types';
 import { STATUTORY_RATES_2026_27, VENTO_BANDS_2026_27 } from '@/lib/statutory-rates';
 import { getSandboxMatterOverrides, setSandboxMatterOverride } from '@/lib/portal-sandbox';
+import { formatHoldEnd } from '@/lib/leads/claim-hold';
 
 interface ConflictCheckMeta {
   employerName?: string | null;
@@ -26,25 +27,38 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
   const [claimError, setClaimError] = useState<string | null>(null);
   const [isClaimed, setIsClaimed] = useState(false);
   const [isReleased, setIsReleased] = useState(false);
-  const [secondsRemaining, setSecondsRemaining] = useState(15 * 60);
+  const [holdEndsAt, setHoldEndsAt] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [activeTab, setActiveTab] = useState<'overview' | 'statutory' | 'threat' | 'clauses' | 'caps' | 'pms'>('overview');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [claimToken, setClaimToken] = useState<string | null>(null);
   const [isDemo, setIsDemo] = useState(false);
+  // false until the firm accepts: the server withholds the employee's name, email and phone.
+  const [detailsShared, setDetailsShared] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  // 1. Fetch dossier data on mount
-  useEffect(() => {
-    async function loadData() {
+  // 1. Fetch dossier data. The access code goes in a request header, which is the only place
+  // the dossier route reads it (it is never sent in the request URL).
+  const loadData = React.useCallback(async () => {
       try {
         const urlParams = new URLSearchParams(window.location.search);
         const token = urlParams.get('token');
         if (token) setClaimToken(token);
 
-        const res = await fetch(`/api/portal/dossier/${dossierId}/${token ? `?token=${encodeURIComponent(token)}` : ''}`);
+        const res = await fetch(`/api/portal/dossier/${dossierId}/`, {
+          headers: token ? { 'x-claim-token': token } : {},
+          cache: 'no-store',
+        });
         const data = await res.json();
 
+        if (!data.success) {
+          setLoadError(typeof data.error === 'string' ? data.error : null);
+        }
+
         if (data.success && data.dossier) {
+          setLoadError(null);
           setDossier(data.dossier);
+          setDetailsShared(Boolean(data.detailsShared));
           const demoFlag = Boolean(data.isDemo);
           setIsDemo(demoFlag);
           if (data.conflictCheck) {
@@ -63,8 +77,7 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
 
           if (data.claimStatus) {
             if (data.claimStatus.expiresAt) {
-              const diffSec = Math.max(0, Math.floor((new Date(data.claimStatus.expiresAt).getTime() - Date.now()) / 1000));
-              setSecondsRemaining(diffSec);
+              setHoldEndsAt(String(data.claimStatus.expiresAt));
             }
             if (data.claimStatus.token) {
               setClaimToken(data.claimStatus.token);
@@ -76,22 +89,16 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
       } finally {
         setLoading(false);
       }
-    }
-    loadData();
   }, [dossierId]);
 
-  // 2. Countdown timer for 15-minute SLA watchdog
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  // 2. Re-check every 30 seconds whether the working-hours hold has ended
   useEffect(() => {
     if (isClaimed || isReleased) return;
-    const interval = setInterval(() => {
-      setSecondsRemaining(prev => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    const interval = setInterval(() => setNowMs(Date.now()), 30 * 1000);
     return () => clearInterval(interval);
   }, [isClaimed, isReleased]);
 
@@ -103,7 +110,10 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
     try {
       const res = await fetch('/api/portal/claim/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(claimToken ? { 'x-claim-token': claimToken } : {}),
+        },
         body: JSON.stringify({
           dossierId,
           claimToken,
@@ -115,6 +125,9 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
         setIsReleased(false);
         if (isDemo) {
           setSandboxMatterOverride(dossierId, { status: 'claimed', stage: 'conflict_cleared' });
+        } else {
+          // Accepted: reload so the server now returns the client's contact details.
+          await loadData();
         }
       } else {
         setClaimError(data.message || data.error || 'Failed to claim instruction. Please refresh and try again.');
@@ -143,9 +156,14 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
     setTimeout(() => setCopiedKey(null), 2500);
   };
 
-  const minutes = Math.floor(secondsRemaining / 60);
-  const seconds = secondsRemaining % 60;
-  const timerFormatted = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  const holdEndMs = holdEndsAt ? new Date(holdEndsAt).getTime() : NaN;
+  const holdLabel = !Number.isFinite(holdEndMs)
+    ? 'Held for your firm'
+    : holdEndMs <= nowMs
+      ? 'Hold ended'
+      : `Held until ${formatHoldEnd(new Date(holdEndMs))}`;
+  // Contact details appear only after acceptance. The sandbox holds fictional details and reveals them on its local accept.
+  const showDetails = detailsShared || (isDemo && isClaimed);
   const portalHref = isDemo ? '/portal/?demo=true' : '/portal/';
 
   if (loading) {
@@ -166,7 +184,9 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
         <div className="bg-white p-8 rounded-2xl shadow-sm border border-[#E2DCCE] max-w-md w-full text-center">
           <h1 className="text-2xl font-bold font-serif mb-3">Dossier Unavailable</h1>
           <p className="text-base text-[#0B1F3A]/75 mb-6 leading-relaxed">
-            This matter may have expired or the claim token provided is invalid.
+            {loadError
+              ? loadError.replace(/^(EXPIRED|Forbidden|Unauthorized):\s*/i, '')
+              : 'This matter may have expired or the link is invalid.'}
           </p>
           <Link
             href="/portal/"
@@ -216,7 +236,7 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
                     ? isDemo
                       ? 'Sandbox · Claimed'
                       : 'Instruction Claimed'
-                    : `15m Hold: ${timerFormatted}`}
+                    : holdLabel}
               </span>
             </div>
           </div>
@@ -299,15 +319,21 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
                 )}
               </div>
               <h1 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight text-[#0B1F3A] m-0">
-                {matterSummary.clientName}
+                {showDetails ? matterSummary.clientName : 'Matter Summary (Client Details Withheld)'}
               </h1>
+              {!showDetails && (
+                <p className="text-sm text-[#0B1F3A]/70 m-0">
+                  The client&apos;s name, email and phone number are shared once your firm accepts this matter.
+                </p>
+              )}
               <p className="text-sm text-[#0B1F3A]/70 m-0">
                 Routed to <strong className="text-[#0B1F3A]">{dossier.territorialRouting?.matchedFirmName || 'SRA Designated Partner'}</strong>
                 {dossier.territorialRouting?.adminDistrict ? ` · ${dossier.territorialRouting.adminDistrict}` : ''}
               </p>
             </div>
 
-            {/* Uniform 2-Button Contact Action Bar */}
+            {/* Uniform 2-Button Contact Action Bar (only after acceptance) */}
+            {showDetails && (
             <div className="grid grid-cols-2 gap-2.5 md:w-auto shrink-0">
               <a
                 href={`tel:${matterSummary.clientContact.phone}`}
@@ -329,6 +355,7 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
                 Email Client
               </a>
             </div>
+            )}
           </div>
 
           {/* Uniform 2x2 / 4-Col Structured Matter Metadata Grid (Replaces Pill Soup) */}
@@ -373,13 +400,13 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
 
             <div className="p-4">
               <span className="block text-xs font-semibold uppercase tracking-wider text-[#0B1F3A]/60">
-                Client Contact
+                {showDetails ? 'Client Contact' : 'Client Area'}
               </span>
               <span className="block text-sm font-mono font-semibold text-[#0B1F3A] mt-1 leading-snug">
-                {matterSummary.clientContact.postcode}
+                {matterSummary.clientContact.postcode || 'Not provided'}
               </span>
               <span className="block text-xs text-[#0B1F3A]/65 mt-0.5 truncate">
-                {matterSummary.clientContact.phone}
+                {showDetails ? matterSummary.clientContact.phone : 'Phone shared once you accept'}
               </span>
             </div>
           </div>
@@ -526,6 +553,12 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
               <div className="bg-white rounded-2xl p-5 sm:p-6 border border-[#E2DCCE] shadow-sm">
                 <h2 className="font-serif font-bold text-lg mb-4 text-[#0B1F3A]">Quick Adviser Actions</h2>
                 <div className="space-y-3">
+                  {!showDetails && (
+                    <p className="text-sm text-[#0B1F3A]/75 leading-relaxed">
+                      Notice drafts and practice management exports are available once your firm accepts this matter.
+                    </p>
+                  )}
+                  {showDetails && (<>
                   <button
                     onClick={() => copyToClipboard(threatAssessment.counterNoticeDraft || '', 'parity-notice')}
                     className="w-full min-h-[48px] text-left px-4 py-3 rounded-xl border border-[#E2DCCE] hover:border-[#D9603B] transition-colors text-sm font-semibold text-[#0B1F3A] flex items-center justify-between gap-2"
@@ -554,6 +587,7 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
                     </span>
                     <span className="text-xs font-bold text-[#D9603B] shrink-0">{copiedKey === 'clio-json' ? 'Copied!' : 'Copy'}</span>
                   </button>
+                  </>)}
 
                   <button
                     onClick={() => window.print()}
@@ -667,7 +701,9 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
             {threatAssessment.hasCaptiveSteering && (
               <div className="p-4 sm:p-5 rounded-xl bg-[#D9603B]/10 border border-[#D9603B]/25 space-y-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#D9603B] block">Steering Audit Excerpt</span>
-                <p className="text-sm sm:text-base text-[#0B1F3A] font-medium leading-relaxed">{threatAssessment.captiveClauseExcerpt}</p>
+                <p className="text-sm sm:text-base text-[#0B1F3A] font-medium leading-relaxed">
+                  {threatAssessment.captiveClauseExcerpt || 'The exact clause wording is shared once your firm accepts this matter.'}
+                </p>
                 {threatAssessment.feePenaltyAmount ? (
                   <p className="text-sm sm:text-base text-[#D9603B] font-semibold">
                     Employer imposes a £{threatAssessment.feePenaltyAmount} penalty on independent legal advice.
@@ -798,7 +834,18 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
         )}
 
         {/* ── Tab 6: PMS Integration & Export (SC-B-027) ──────────────────────── */}
-        {activeTab === 'pms' && (
+        {activeTab === 'pms' && !showDetails && (
+          <div className="bg-white rounded-2xl p-5 sm:p-8 border border-[#E2DCCE] shadow-sm space-y-3">
+            <h2 className="font-serif font-bold text-xl sm:text-2xl text-[#0B1F3A]">
+              Practice Management Export
+            </h2>
+            <p className="text-sm sm:text-base text-[#0B1F3A]/80 leading-relaxed max-w-prose">
+              Clio and LEAP exports include the client&apos;s contact details, so they are available once your firm accepts this matter.
+            </p>
+          </div>
+        )}
+
+        {activeTab === 'pms' && showDetails && (
           <div className="bg-white rounded-2xl p-5 sm:p-8 border border-[#E2DCCE] shadow-sm space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2DCCE] pb-4">
               <div>

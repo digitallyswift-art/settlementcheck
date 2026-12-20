@@ -11,6 +11,7 @@ import { escapeHtml, isSafeIdentifier } from '@/lib/security/html-sanitizer'
 import { generateLeadRevisitToken } from '@/lib/security/otp-tokens'
 import { buildTrackedUrl, guideUtmContent } from '@/lib/utm'
 import { getUnfairDismissalRules } from '@/lib/statutory-rates'
+import { formatHoldEnd } from '@/lib/leads/claim-hold'
 
 export interface UnifiedLeadInput {
   firstName?: string
@@ -458,7 +459,11 @@ export function buildSolicitorDossierEmail(
     : null
   const territoryLockFormatted =
     preFlightSummary && preFlightSummary.matchedFirmName
-      ? `${preFlightSummary.matchedFirmName}${preFlightSummary.lockExpiresAt ? ' (15m SLA lock active)' : ''}`
+      ? `${preFlightSummary.matchedFirmName}${
+          preFlightSummary.lockExpiresAt
+            ? ` (held until ${formatHoldEnd(new Date(preFlightSummary.lockExpiresAt))} UK time)`
+            : ''
+        }`
       : null
 
   const preFlightTextLines = preFlightSummary
@@ -1087,6 +1092,9 @@ export function buildEmployeeCalculationUpdatedEmail(params: {
  * Area-agnostic on purpose: the offer went to every active panel firm, not one region.
  * VERIFY before the NO_MATCH_EMAIL_ENABLED flag is switched on in production:
  * the Acas helpline number (0300 123 1100) and the Law Society link.
+ * The "we have not given your name..." line is only true because the day-5 route skips
+ * partner-referred leads and accepted leads. Leads passed to a firm by hand are NOT recorded
+ * anywhere yet, so the flag must stay off while leads are handed over manually.
  */
 export function buildNoSolicitorFoundEmail(params: { firstName: string; calculationUrl: string }) {
   const { firstName, calculationUrl } = params
@@ -1097,7 +1105,7 @@ export function buildNoSolicitorFoundEmail(params: { firstName: string; calculat
   const text = [
     `Hi ${firstName},`,
     '',
-    "We're sorry, but we couldn't find an SRA-regulated employment solicitor to take your request this time. We have not passed your name or contact details to any firm.",
+    "We're sorry, but we couldn't find an SRA-regulated employment solicitor to take your request this time. We have not given your name, email address or phone number to any firm. If a panel firm looked at your request, it saw only a summary of your figures and, if you gave it, your employer's name.",
     '',
     'Here are other ways to get help:',
     '- Law Society, Find a Solicitor: search for employment solicitors near you. https://solicitors.lawsociety.org.uk/',
@@ -1105,7 +1113,7 @@ export function buildNoSolicitorFoundEmail(params: { firstName: string; calculat
     '- Citizens Advice: free, confidential advice. https://www.citizensadvice.org.uk/work/problems-at-work/making-a-settlement-agreement-with-your-employer/',
     '- Northern Ireland: Labour Relations Agency and Advice NI.',
     '',
-    'For a settlement agreement to stop you bringing most employment tribunal claims, you must first get advice on it from an independent adviser, such as a qualified solicitor (s.203(3) ERA 1996). If your employer has set a deadline, you can ask them for more time while you find a solicitor. Time limits for employment tribunal claims keep running during settlement talks.',
+    'For a settlement agreement to stop you bringing most employment tribunal claims, you must first get advice on it from an independent adviser, such as a qualified solicitor (s.203(3) ERA 1996). If your employer has set a deadline, you can ask them for more time while you find a solicitor. Time limits for employment tribunal claims keep running during settlement talks. Starting Acas early conciliation can extend them.',
     '',
     `Your figures are still here: ${calculationUrl}`,
     '',
@@ -1134,7 +1142,7 @@ export function buildNoSolicitorFoundEmail(params: { firstName: string; calculat
             <td style="padding-top: 28px;">
               <h1 style="font-family: ${EMAIL_SERIF}; font-size: 24px; font-weight: 700; color: #0B1F3A; margin: 0 0 14px; line-height: 1.25;">An update on your request</h1>
               <p style="color: #1A2F4E; font-size: 16px; line-height: 1.6; margin: 0 0 16px;">Hi ${safeFirstName},</p>
-              <p style="color: #1A2F4E; font-size: 15px; line-height: 1.6; margin: 0 0 20px;">We're sorry, but we couldn't find an SRA-regulated employment solicitor to take your request this time. We have not passed your name or contact details to any firm.</p>
+              <p style="color: #1A2F4E; font-size: 15px; line-height: 1.6; margin: 0 0 20px;">We're sorry, but we couldn't find an SRA-regulated employment solicitor to take your request this time. We have not given your name, email address or phone number to any firm. If a panel firm looked at your request, it saw only a summary of your figures and, if you gave it, your employer's name.</p>
               <p style="color: #0B1F3A; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 8px;">Other ways to get help</p>
               <ul style="margin: 0 0 20px; padding-left: 18px; color: #1A2F4E; font-size: 14px; line-height: 1.6;">
                 <li style="margin-bottom: 6px;"><strong>Law Society, Find a Solicitor:</strong> search for employment solicitors near you. <a href="https://solicitors.lawsociety.org.uk/" style="${linkStyle}">solicitors.lawsociety.org.uk</a></li>
@@ -1142,7 +1150,7 @@ export function buildNoSolicitorFoundEmail(params: { firstName: string; calculat
                 <li style="margin-bottom: 6px;"><strong>Citizens Advice:</strong> free, confidential advice. <a href="https://www.citizensadvice.org.uk/work/problems-at-work/making-a-settlement-agreement-with-your-employer/" style="${linkStyle}">Settlement agreements guide</a></li>
                 <li><strong>Northern Ireland:</strong> Labour Relations Agency and Advice NI.</li>
               </ul>
-              <p style="color: #1A2F4E; font-size: 14px; line-height: 1.6; margin: 0 0 16px;">For a settlement agreement to stop you bringing most employment tribunal claims, you must first get advice on it from an independent adviser, such as a qualified solicitor (s.203(3) ERA 1996). If your employer has set a deadline, you can ask them for more time while you find a solicitor. Time limits for employment tribunal claims keep running during settlement talks.</p>
+              <p style="color: #1A2F4E; font-size: 14px; line-height: 1.6; margin: 0 0 16px;">For a settlement agreement to stop you bringing most employment tribunal claims, you must first get advice on it from an independent adviser, such as a qualified solicitor (s.203(3) ERA 1996). If your employer has set a deadline, you can ask them for more time while you find a solicitor. Time limits for employment tribunal claims keep running during settlement talks. Starting Acas early conciliation can extend them.</p>
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 28px;">
                 <tr>
                   <td align="center" style="background-color: #D9603B; border-radius: 8px;">

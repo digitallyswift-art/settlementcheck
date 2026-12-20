@@ -1,8 +1,9 @@
-name: 15-Minute SLA Watchdog & Territorial Failover
+name: SLA Watchdog & Territorial Failover
 
 on:
   schedule:
-    # Runs every 15 minutes 24/7 to expire stale territorial locks and cascade to backup panel firms
+    # Checks every 15 minutes, 24/7. Holds last 4 UK working hours (lib/leads/claim-hold.ts);
+    # this run expires any hold past its end time and passes the lead to a firm that has not held it.
     - cron: '*/15 * * * *'
   workflow_dispatch:
 
@@ -12,7 +13,7 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - name: Run 15-Minute SLA Watchdog
+      - name: Run SLA Watchdog
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |

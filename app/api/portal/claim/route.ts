@@ -70,14 +70,14 @@ export async function POST(req: NextRequest) {
     const nowIso = now.toISOString();
 
     // Reject non-open claims (already claimed, expired, released, etc.).
-    // 'offered' is a nationwide offer; 'locked' is a 15-minute area lock.
+    // 'offered' is a nationwide offer; 'locked' is an area hold for one firm (lib/leads/claim-hold.ts).
     if (existingClaim.status !== 'locked' && existingClaim.status !== 'offered') {
       if (existingClaim.status === 'expired') {
         return NextResponse.json(
           {
             success: false,
             error: 'EXPIRED',
-            message: 'The 15-minute exclusive territorial reservation for this matter has expired.',
+            message: 'Your firm\'s hold on this matter has ended, so it can no longer be accepted.',
           },
           { status: 410 }
         );
@@ -109,10 +109,40 @@ export async function POST(req: NextRequest) {
         {
           success: false,
           error: 'EXPIRED',
-          message: 'The 15-minute exclusive territorial reservation for this matter has expired.',
+          message:
+            existingClaim.status === 'offered'
+              ? 'This offer has closed, so the matter can no longer be accepted.'
+              : 'Your firm\'s hold on this matter has ended, so it can no longer be accepted.',
         },
         { status: 410 }
       );
+    }
+
+    // Refuse if the employee has already been told no solicitor was found (day-5 email sent)
+    if (existingClaim.lead_id) {
+      const { data: leadRow, error: leadError } = await supabase
+        .from('leads')
+        .select('no_match_email_sent_at')
+        .eq('id', existingClaim.lead_id)
+        .maybeSingle();
+
+      if (leadError) {
+        console.error('Claim: lead status lookup failed:', leadError);
+        return NextResponse.json(
+          { success: false, error: 'Failed to process matter claim.' },
+          { status: 500 }
+        );
+      }
+      if (leadRow?.no_match_email_sent_at) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'EXPIRED',
+            message: 'This matter has closed, so it can no longer be accepted.',
+          },
+          { status: 410 }
+        );
+      }
     }
 
     // First claim wins: refuse if another firm already holds this matter

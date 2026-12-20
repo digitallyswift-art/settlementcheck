@@ -7,8 +7,15 @@ import { buildTrackedUrl } from '@/lib/utm';
 
 export const dynamic = 'force-dynamic';
 
-// A lead with any of these statuses has a firm, so it never gets the day-5 email.
-const CLAIMED_STATUSES = ['claimed', 'dispatched_pms', 'contacted'];
+// Before they accept, firms only ever see a summary with client details withheld (lib/leads/dossier-preview.ts),
+// so "we have not given your name, email address or phone number to any firm" is true for every lead
+// no firm accepted, EXCEPT partner-referred leads (skipped below) and leads passed to a firm by hand
+// (not recorded anywhere: keep NO_MATCH_EMAIL_ENABLED off while leads are handed over manually).
+// A lead gets the day-5 email only if every lead_claims row it has is in one of these closed or
+// unaccepted states. Anything else is skipped: an accepted matter ('claimed', 'dispatched_pms',
+// 'contacted'), a hold a firm still has ('locked'), or a status this route does not recognise.
+const NO_FIRM_ACCEPTED_STATUSES = ['offered', 'released', 'expired'];
+const ACCEPTED_STATUSES = new Set(['claimed', 'dispatched_pms', 'contacted']);
 const PAGE_SIZE = 200;
 
 export async function GET(req: NextRequest) {
@@ -25,6 +32,7 @@ interface FollowupLeadRow {
   email: string | null;
   created_at: string;
   benchmark_data: Record<string, unknown> | null;
+  partner_id: string | null;
 }
 
 async function handleNoMatchFollowup(req: NextRequest) {
@@ -60,6 +68,14 @@ async function handleNoMatchFollowup(req: NextRequest) {
       offersExpired: 0,
       failures: [] as string[],
       dryRunLeadIds: [] as string[],
+      // Not accepted, but a firm still holds the lead (or its status is unrecognised).
+      // Retried on a later run once the hold ends. Check by hand if a lead stays here for days.
+      waitingOnHoldLeadIds: [] as string[],
+      // Came in through a partner firm's referral link: that firm already received full details,
+      // so "we have not given your name..." would be untrue. Never emailed.
+      partnerReferredSkipped: 0,
+      // A firm accepted in the moments before sending: email not sent (correctly).
+      acceptedBeforeSendLeadIds: [] as string[],
     };
 
     // Keyset pagination on created_at: sent leads leave the filter, so offset paging would skip rows.
@@ -68,7 +84,7 @@ async function handleNoMatchFollowup(req: NextRequest) {
     for (;;) {
       const { data: rows, error: leadsError } = await supabase
         .from('leads')
-        .select('id, first_name, email, created_at, benchmark_data')
+        .select('id, first_name, email, created_at, benchmark_data, partner_id')
         .eq('consent', true)
         .eq('email_verified', true)
         .is('no_match_email_sent_at', null)
@@ -92,15 +108,21 @@ async function handleNoMatchFollowup(req: NextRequest) {
       summary.scanned += leads.length;
 
       // Test/canary leads never receive real email.
-      const realLeads = leads.filter((l) => l.benchmark_data?.is_test !== true && Boolean(l.email));
+      const nonTestLeads = leads.filter((l) => l.benchmark_data?.is_test !== true && Boolean(l.email));
+      // Partner-referred leads: the referring firm was emailed full contact details at intake
+      // (sendSolicitorDossierEmail), which lead_claims does not record. Skip them all.
+      const realLeads = nonTestLeads.filter((l) => !String(l.partner_id || '').trim());
+      summary.partnerReferredSkipped += nonTestLeads.length - realLeads.length;
 
-      let claimedLeadIds = new Set<string>();
+      // Leads with any claim row outside the closed or unaccepted states, and whether a firm accepted.
+      const skippedLeadIds = new Set<string>();
+      const acceptedLeadIds = new Set<string>();
       if (realLeads.length > 0) {
         const { data: claimRows, error: claimError } = await supabase
           .from('lead_claims')
-          .select('lead_id')
+          .select('lead_id, status')
           .in('lead_id', realLeads.map((l) => l.id))
-          .in('status', CLAIMED_STATUSES);
+          .not('status', 'in', `(${NO_FIRM_ACCEPTED_STATUSES.join(',')})`);
 
         if (claimError) {
           console.error('No-match follow-up: lead_claims query failed:', claimError);
@@ -109,9 +131,16 @@ async function handleNoMatchFollowup(req: NextRequest) {
             { status: 500 }
           );
         }
-        claimedLeadIds = new Set((claimRows ?? []).map((c) => c.lead_id as string));
+        for (const row of claimRows ?? []) {
+          const leadId = row.lead_id as string;
+          skippedLeadIds.add(leadId);
+          if (ACCEPTED_STATUSES.has(row.status as string)) acceptedLeadIds.add(leadId);
+        }
       }
-      const eligible = realLeads.filter((l) => !claimedLeadIds.has(l.id));
+      for (const leadId of Array.from(skippedLeadIds)) {
+        if (!acceptedLeadIds.has(leadId)) summary.waitingOnHoldLeadIds.push(leadId);
+      }
+      const eligible = realLeads.filter((l) => !skippedLeadIds.has(l.id));
       summary.eligible += eligible.length;
 
       if (!enabled) {
@@ -120,6 +149,41 @@ async function handleNoMatchFollowup(req: NextRequest) {
       }
 
       for (const lead of eligible) {
+        // 1. Close open offers and holds BEFORE emailing. The claim route only accepts rows that are
+        //    still 'offered' or 'locked', so from here no firm can accept this lead.
+        const { data: expiredRows, error: expireError } = await supabase
+          .from('lead_claims')
+          .update({ status: 'expired' })
+          .eq('lead_id', lead.id)
+          .in('status', ['offered', 'locked'])
+          .select('id');
+        if (expireError) {
+          summary.failed += 1;
+          summary.failures.push(`${lead.id}: open offers or holds not closed, email not sent (${expireError.message})`);
+          console.error('No-match follow-up: failed to close offers or holds:', lead.id, expireError);
+          continue;
+        }
+        summary.offersExpired += expiredRows?.length ?? 0;
+
+        // 2. A firm may have accepted between the eligibility check and step 1. Check again.
+        const { data: acceptedRows, error: acceptedError } = await supabase
+          .from('lead_claims')
+          .select('id')
+          .eq('lead_id', lead.id)
+          .in('status', Array.from(ACCEPTED_STATUSES))
+          .limit(1);
+        if (acceptedError) {
+          summary.failed += 1;
+          summary.failures.push(`${lead.id}: accepted-claim re-check failed, email not sent (${acceptedError.message})`);
+          console.error('No-match follow-up: accepted-claim re-check failed:', lead.id, acceptedError);
+          continue;
+        }
+        if (acceptedRows && acceptedRows.length > 0) {
+          summary.acceptedBeforeSendLeadIds.push(lead.id);
+          continue;
+        }
+
+        // 3. Send.
         try {
           await sendNoSolicitorFoundEmail({
             to: lead.email as string,
@@ -136,6 +200,7 @@ async function handleNoMatchFollowup(req: NextRequest) {
 
         summary.sent += 1;
 
+        // 4. Record the send, so the watchdog and claim route never offer the lead again.
         const { error: markError } = await supabase
           .from('leads')
           .update({ no_match_email_sent_at: new Date().toISOString() })
@@ -145,19 +210,6 @@ async function handleNoMatchFollowup(req: NextRequest) {
           summary.failed += 1;
           summary.failures.push(`${lead.id}: sent, but marker not saved (${markError.message})`);
           console.error('No-match follow-up marker update failed (possible duplicate next run):', lead.id, markError);
-        }
-
-        // Close open nationwide offers so a late accept is rejected by the claim route.
-        const { data: expiredRows, error: expireError } = await supabase
-          .from('lead_claims')
-          .update({ status: 'expired' })
-          .eq('lead_id', lead.id)
-          .eq('status', 'offered')
-          .select('id');
-        if (expireError) {
-          console.error('No-match follow-up: failed to expire offers:', lead.id, expireError);
-        } else {
-          summary.offersExpired += expiredRows?.length ?? 0;
         }
       }
     }

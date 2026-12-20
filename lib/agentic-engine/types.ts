@@ -123,7 +123,8 @@ export interface TerritorialRoutingReport {
   matchedFirmName?: string;
   matchedFirmEmail?: string;
   isTerritoryLocked: boolean;
-  slaWatchdogMinutes: number;
+  /** UK working hours the matched firm holds the lead (see lib/leads/claim-hold.ts). */
+  holdWorkingHours: number;
   claimToken?: string;
   claimUrl?: string;
   lockExpiresAt?: string;

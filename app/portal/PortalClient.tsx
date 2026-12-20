@@ -12,6 +12,7 @@ import {
   setSandboxMatterOverride,
   MatterStage,
 } from '@/lib/portal-sandbox';
+import { CLAIM_HOLD_LABEL, CLAIM_HOLD_HOURS_NOTE } from '@/lib/leads/claim-hold';
 
 export interface PortalInitialSession {
   authenticated: boolean;
@@ -75,7 +76,8 @@ function buildInitialMatters(): PortalMatter[] {
       isUrgentDeadline: true,
       captiveSteering: true,
       initialStatus: 'locked',
-      timeRemainingSec: 742,
+      // Illustrative hold with about 3 hours of working time left
+      timeRemainingSec: 3 * 3600 + 12 * 60,
       receivedAt: '8 mins ago',
     },
     {
@@ -397,9 +399,10 @@ export default function PortalClient({
 
   const formatCountdown = (sec?: number) => {
     const safe = Math.max(0, sec ?? 0);
-    const m = Math.floor(safe / 60);
+    const h = Math.floor(safe / 3600);
+    const m = Math.floor((safe % 3600) / 60);
     const s = safe % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
   const lockedCount = useMemo(() => matters.filter(m => m.status === 'locked').length, [matters]);
@@ -761,7 +764,7 @@ export default function PortalClient({
 
                 <div className="hidden sm:flex items-center gap-3 text-sm text-[#0B1F3A]/75">
                   <span>
-                    Exclusivity Hold: <strong className="text-[#0B1F3A]">15m</strong>
+                    Exclusivity Hold: <strong className="text-[#0B1F3A]">{CLAIM_HOLD_LABEL}</strong>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
@@ -780,7 +783,7 @@ export default function PortalClient({
                     <span className="text-2xl sm:text-3xl font-serif font-bold text-[#0B1F3A] tabular-nums">
                       {lockedCount}
                     </span>
-                    <span className="text-xs text-[#0B1F3A]/70 font-medium">15m SLA</span>
+                    <span className="text-xs text-[#0B1F3A]/70 font-medium">{CLAIM_HOLD_LABEL}</span>
                   </div>
                 </div>
 
@@ -884,7 +887,7 @@ export default function PortalClient({
                           <div className="bg-[#D9603B]/10 border-b border-[#D9603B]/20 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#D9603B]">
                               <span className="w-2 h-2 rounded-full bg-[#D9603B] animate-pulse" />
-                              15-Min Provisional Territorial Hold
+                              Provisional Area Hold
                             </span>
                             <span className="font-mono text-sm sm:text-base font-bold text-[#D9603B] tabular-nums">
                               {formatCountdown(m.timeRemainingSec)} left
@@ -1183,9 +1186,12 @@ export default function PortalClient({
                 </div>
 
                 <div className="p-5 sm:p-6 rounded-2xl bg-[#0B1F3A] text-white space-y-4">
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-[#D9603B]">SRA Conflict-Safe 15-Min Hold</h2>
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-[#D9603B]">How Matters Reach Your Firm</h2>
                   <p className="text-base text-[#F7F4EE]/90 leading-relaxed">
-                    Instructions in your postcode zone are held exclusively for your firm for 15 minutes and never broadcast simultaneously. If an SRA Code 6.2 conflict surfaces on review or first call, releasing the matter carries zero SLA penalty.
+                    Matters in your postcode zone are held for your firm alone for {CLAIM_HOLD_LABEL} ({CLAIM_HOLD_HOURS_NOTE}). If the hold ends without a reply, the matter passes to another panel firm.
+                  </p>
+                  <p className="text-base text-[#F7F4EE]/90 leading-relaxed">
+                    Matters from areas no panel firm covers are offered to all panel firms at once, and the first firm to accept takes the matter. If a conflict under paragraph 6.2 of the SRA Code of Conduct for Solicitors surfaces on review or first call, releasing the matter carries zero SLA penalty.
                   </p>
                   <div className="pt-2 border-t border-white/10 text-sm text-white/80 flex items-center justify-between">
                     <span>SRA Code of Conduct</span>
@@ -1250,7 +1256,7 @@ export default function PortalClient({
               <div>
                 <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#0B1F3A]">PMS Webhooks &amp; SLA Alerts</h1>
                 <p className="text-base text-[#0B1F3A]/80 mt-1.5 max-w-prose leading-relaxed">
-                  Push claimed dossiers directly into Clio Manage, LEAP, or PracticeEvolve and manage 15-minute SLA mobile notifications.
+                  Push claimed dossiers directly into Clio Manage, LEAP, or PracticeEvolve and manage hold alerts on your phone.
                 </p>
               </div>
 
@@ -1276,7 +1282,7 @@ export default function PortalClient({
                         Instant SMS &amp; Email SLA Alerts
                       </span>
                       <span className="text-sm text-[#0B1F3A]/75 block">
-                        Notify duty solicitor immediately when a BS postcode matter enters the 15-minute hold.
+                        Notify duty solicitor immediately when a BS postcode matter is held for your firm.
                       </span>
                     </div>
                     <button

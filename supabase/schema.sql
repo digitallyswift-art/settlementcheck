@@ -152,7 +152,8 @@ create unique index if not exists idx_solicitor_panel_active_sra_uidx
   on solicitor_panel (regexp_replace(sra_number, '^SRA-', ''))
   where status in ('active', 'pending_verification');
 
--- ─── Territorial Lead Claims & 15-Minute Exclusivity Watchdog ─────────────────
+-- ─── Territorial Lead Claims & Exclusivity Watchdog ───────────────────────────
+-- Hold length is set in code (lib/leads/claim-hold.ts): 4 UK working hours as of Dec 2026.
 create table if not exists lead_claims (
   id                          uuid primary key default gen_random_uuid(),
   dossier_id                  text not null,

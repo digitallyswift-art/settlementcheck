@@ -26,7 +26,7 @@ export const crmDispatchWorker: AgenticWorker<CrmDispatchInput, SolicitorPreFlig
     const firstName = nameParts[0] || 'Client';
     const lastName = nameParts.slice(1).join(' ') || 'Matter';
 
-    // 1. Resolve territorial routing & 15-minute SLA exclusivity lock
+    // 1. Resolve territorial routing & working-hours exclusivity hold
     let territorialRouting: any = undefined;
     if (context.postcode) {
       territorialRouting = await matchAndLockTerritoryTool.execute({

@@ -2,8 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { AgenticOrchestrator } from '@/lib/agentic-engine';
 import { getSandboxDossierFixture, SANDBOX_DEMO_TOKEN } from '@/lib/portal-sandbox';
+import {
+  ACCEPTED_CLAIM_STATUSES,
+  PREVIEW_CLAIM_STATUSES,
+  previewLeaksIdentity,
+  redactDossierForPreview,
+} from '@/lib/leads/dossier-preview';
 
-const ALLOWED_CLAIM_STATUSES = new Set(['locked', 'claimed', 'dispatched_pms', 'contacted']);
+// Accepted firms see full details. Firms with an open hold or nationwide offer see an anonymised preview.
 
 function extractClaimToken(req: NextRequest): string {
   const authHeader = req.headers.get('authorization');
@@ -47,6 +53,8 @@ export async function GET(
         isDemo: true,
         dossierId,
         dossier,
+        // Fictional sample data: the page hides contact details until the demo matter is accepted.
+        detailsShared: sandboxFixture.status !== 'locked',
         conflictCheck: {
           employerName: sandboxFixture.employerName || null,
           employerNameSource: sandboxFixture.employerNameSource || null,
@@ -57,7 +65,8 @@ export async function GET(
         claimStatus: {
           isLocked: sandboxFixture.status === 'locked',
           isClaimed: sandboxFixture.status === 'claimed',
-          expiresAt: new Date(Date.now() + 12 * 60 * 1000).toISOString(),
+          // Sandbox only: an illustrative hold with about 3 hours left.
+          expiresAt: new Date(Date.now() + (3 * 60 + 12) * 60 * 1000).toISOString(),
           token: SANDBOX_DEMO_TOKEN,
           panelFirm: dossier.territorialRouting?.matchedFirmName || 'SRA Designated Partner (Sandbox)',
         },
@@ -86,14 +95,17 @@ export async function GET(
       return NextResponse.json(
         {
           success: false,
-          error: 'Forbidden: Invalid or expired claim token. This matter may have been claimed by another firm or the 15-minute reservation has expired.',
+          error: 'Forbidden: Invalid or expired claim token. This matter may have been claimed by another firm or your firm\'s hold has ended.',
         },
         { status: 403 }
       );
     }
 
+    const isAccepted = ACCEPTED_CLAIM_STATUSES.has(claimRecord.status);
+    const isPreview = PREVIEW_CLAIM_STATUSES.has(claimRecord.status);
+
     // Enforce active claim lifecycle status
-    if (!ALLOWED_CLAIM_STATUSES.has(claimRecord.status)) {
+    if (!isAccepted && !isPreview) {
       return NextResponse.json(
         {
           success: false,
@@ -103,14 +115,17 @@ export async function GET(
       );
     }
 
-    // Enforce 15-minute SLA expiry when status is still locked
-    if (claimRecord.status === 'locked') {
+    // An open hold or offer must still be within its end time (lib/leads/claim-hold.ts for holds)
+    if (isPreview) {
       const expiresAtMs = claimRecord.expires_at ? new Date(claimRecord.expires_at).getTime() : NaN;
       if (!Number.isFinite(expiresAtMs) || expiresAtMs <= Date.now()) {
         return NextResponse.json(
           {
             success: false,
-            error: 'EXPIRED: The 15-minute exclusive reservation for this matter has expired.',
+            error:
+              claimRecord.status === 'offered'
+                ? 'EXPIRED: This offer has closed.'
+                : 'EXPIRED: Your firm\'s hold on this matter has ended.',
           },
           { status: 410 }
         );
@@ -153,14 +168,15 @@ export async function GET(
     const postcode = leadRecord.postcode || undefined;
     const disputeReason = (leadRecord.dispute_category as any) || 'redundancy';
 
-    const dossier = await AgenticOrchestrator.executeCaseDossier({
+    // Before acceptance the employee's name, email and phone are never passed into the dossier.
+    const builtDossier = await AgenticOrchestrator.executeCaseDossier({
       matterId: dossierId,
       leadId: leadRecord.id,
       skipLockInsert: true,
-      firstName: leadRecord.first_name || undefined,
-      lastName: leadRecord.last_name || undefined,
-      email: leadRecord.email || undefined,
-      phone: leadRecord.phone || undefined,
+      firstName: isAccepted ? leadRecord.first_name || undefined : undefined,
+      lastName: isAccepted ? leadRecord.last_name || undefined : undefined,
+      email: isAccepted ? leadRecord.email || undefined : undefined,
+      phone: isAccepted ? leadRecord.phone || undefined : undefined,
       postcode,
       salary,
       yearsOfService: years,
@@ -172,8 +188,26 @@ export async function GET(
       rawAgreementText: leadRecord.raw_agreement_text || leadRecord.benchmark_data?.raw_agreement_text || undefined,
     });
 
+    const identity = {
+      firstName: leadRecord.first_name,
+      lastName: leadRecord.last_name,
+      email: leadRecord.email,
+      phone: leadRecord.phone,
+      postcode: leadRecord.postcode,
+    };
+    const dossier = isAccepted ? builtDossier : redactDossierForPreview(builtDossier, identity);
+
+    // Fail closed: never send a preview that still contains the employee's identity.
+    if (!isAccepted && previewLeaksIdentity(dossier, identity)) {
+      console.error('Dossier preview still contained employee identity after redaction:', dossierId);
+      return NextResponse.json(
+        { success: false, error: 'This matter summary is temporarily unavailable. Please contact SettlementCheck.' },
+        { status: 500 }
+      );
+    }
+
     const isLocked = claimRecord.status === 'locked';
-    const isClaimed = ['claimed', 'dispatched_pms', 'contacted'].includes(claimRecord.status);
+    const isClaimed = isAccepted;
     const expiresAt = claimRecord.expires_at;
 
     const leadConflict = leadRecord.benchmark_data?.conflict_check;
@@ -182,6 +216,8 @@ export async function GET(
       isDemo: false,
       dossierId,
       dossier,
+      // false until the firm accepts: contact details are withheld from the dossier.
+      detailsShared: isAccepted,
       conflictCheck: {
         employerName: leadConflict?.employer_name || null,
         employerNameSource: leadConflict?.employer_name ? 'employee_provided' : null,

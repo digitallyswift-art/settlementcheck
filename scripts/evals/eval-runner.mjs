@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { CLAIM_HOLD_WORKING_HOURS, addWorkingHours, claimHoldExpiresAt } from '../../lib/leads/claim-hold.ts';
+import { outwardCodeOnly, previewLeaksIdentity, redactDossierForPreview } from '../../lib/leads/dossier-preview.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -118,9 +120,66 @@ assert(testLegalFeeStandard >= 500, 'Auditor verifies standard employer legal fe
 // 4. Autonomous Background Fleet Invariant Audits (Phase 3)
 console.log('\n--- 4. Autonomous Background Fleet Invariant Audits ---');
 
-// Test Case A: 15-Minute Exclusivity SLA window verification
-const testLockTimeMs = 15 * 60 * 1000;
-assert(testLockTimeMs === 900000, 'Territorial SLA lock strictly enforces 15-minute (900s) timeout window');
+// Test Case A: Territorial hold counts UK working hours (09:00 to 17:30 London, Mon to Fri, no bank holidays)
+assert(CLAIM_HOLD_WORKING_HOURS === 4, 'Territorial hold length is 4 UK working hours');
+const holdCases = [
+  ['2026-12-14T10:00:00Z', '2026-12-14T14:00:00.000Z', 'Monday 10:00 hold ends 14:00 the same day'],
+  ['2026-12-14T15:00:00Z', '2026-12-15T10:30:00.000Z', 'Monday 15:00 hold carries over to Tuesday 10:30'],
+  ['2026-12-18T18:00:00Z', '2026-12-21T13:00:00.000Z', 'Friday evening hold skips the weekend, ends Monday 13:00'],
+  ['2026-12-24T16:00:00Z', '2026-12-29T11:30:00.000Z', 'Christmas Eve hold skips 25 and 28 Dec bank holidays'],
+  ['2026-07-01T09:00:00Z', '2026-07-01T13:00:00.000Z', 'Summer (BST) hold uses London time: 10:00 to 14:00 local'],
+  ['2026-03-27T16:00:00Z', '2026-03-30T10:30:00.000Z', 'Hold across the March clock change ends Monday 11:30 BST'],
+  ['2026-10-23T15:00:00Z', '2026-10-26T11:30:00.000Z', 'Hold across the October clock change ends Monday 11:30 GMT'],
+];
+for (const [startIso, expectedIso, label] of holdCases) {
+  const actual = claimHoldExpiresAt(new Date(startIso)).toISOString();
+  assert(actual === expectedIso, `${label} (got ${actual})`);
+}
+let negativeRejected = false;
+try { addWorkingHours(new Date('2026-12-14T10:00:00Z'), -1); } catch { negativeRejected = true; }
+assert(negativeRejected, 'Negative hold lengths are rejected');
+
+// Test Case A2: Firms see an anonymised dossier until they accept (lib/leads/dossier-preview.ts)
+const previewIdentity = {
+  firstName: 'Priya',
+  lastName: 'Sharma',
+  email: 'priya.sharma@example.org',
+  phone: '07700 900123',
+  postcode: 'BS8 1TH',
+};
+const fakeDossier = {
+  dossierId: 'dossier_eval',
+  compiledAt: '2026-12-20T10:00:00Z',
+  matterSummary: {
+    clientName: 'Priya Sharma',
+    clientContact: { email: 'priya.sharma@example.org', phone: '07700 900123', postcode: 'BS8 1TH' },
+    keyFigures: { salary: 52000, tenureYears: 6, age: 41, employerOffer: 9000, statutoryMinimum: 7510, targetSettlement: 15000, employerLegalFeeOffered: 500, recommendedLegalFeeDemand: 750 },
+    strategicVerdict: 'BELOW_MARKET_BENCHMARK',
+  },
+  statutoryAnalysis: {},
+  threatAssessment: {
+    hasCaptiveSteering: true, severity: 'moderate', counterNoticeRequired: true, legalGrounds: [],
+    captiveClauseExcerpt: 'Ms Sharma must use the nominated firm.',
+    counterNoticeDraft: 'Dear HR, on behalf of Priya Sharma (+44 7700 900123)',
+  },
+  contractAudit: {
+    clausesAuditedCount: 1, s203ChecklistStatus: {}, draftS203CertificateReady: false,
+    redFlags: [{ category: 'confidentiality', severity: 'high', clauseSnippet: 'Priya Sharma of BS81TH agrees', issueDescription: 'Broad gagging clause', recommendedAmendment: 'Narrow it' }],
+  },
+  marketNegotiationBrief: { tacticalNegotiationPoints: ['Call Priya on 07700900123 or email priya.sharma@example.org'] },
+  territorialRouting: { postcode: 'BS8 1TH', normalizedPostcode: 'BS8 1TH', isTerritoryLocked: true, holdWorkingHours: 4, claimToken: 'tok', claimUrl: 'https://x/?token=tok', matchedFirmEmail: 'firm@example.org' },
+  crmPayload: { leadSource: 'SettlementCheck', matterTitle: 'Priya Sharma - settlement', clioMatterPayload: { contact: { first_name: 'Priya', email: 'priya.sharma@example.org' } } },
+  sraComplianceStatement: 'Independent SRA-regulated advice.',
+};
+const preview = redactDossierForPreview(fakeDossier, previewIdentity);
+assert(!previewLeaksIdentity(preview, previewIdentity), 'Preview contains no name, email, phone or full postcode anywhere');
+assert(!JSON.stringify(preview).includes('900123'), 'Preview contains no fragment of the phone number');
+assert(preview.matterSummary.clientContact.postcode === 'BS8', 'Preview keeps only the postcode area (BS8)');
+assert(preview.matterSummary.keyFigures.salary === 52000 && preview.matterSummary.keyFigures.employerOffer === 9000, 'Preview keeps the case figures a firm needs to decide');
+assert(preview.contractAudit.redFlags[0].issueDescription === 'Broad gagging clause' && !('clauseSnippet' in preview.contractAudit.redFlags[0]), 'Preview keeps clause findings but drops verbatim agreement quotes');
+assert(Object.keys(preview.crmPayload.clioMatterPayload).length === 0 && !preview.territorialRouting.claimToken, 'Preview drops the Clio export and the access token');
+assert(fakeDossier.matterSummary.clientName === 'Priya Sharma', 'Redaction does not modify the original dossier');
+assert(outwardCodeOnly('bs81th') === 'BS8' && outwardCodeOnly('SW1A 1AA') === 'SW1A', 'Postcode area is extracted with or without a space');
 
 // Test Case B: SERP Sentinel Intent Query Categorization
 const sampleQueries = ['settlement agreement calculator uk', 'redundancy pay cap 2026', 'random phrase'];
