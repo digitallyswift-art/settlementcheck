@@ -32,4 +32,11 @@ jobs:
           CANARY_BASE_URL: ${{ secrets.CANARY_BASE_URL || 'https://settlementcheck.co.uk' }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           NOTIFICATION_EMAIL: ${{ secrets.NOTIFICATION_EMAIL }}
+          # The canary signs its own OTP session token (lib/security/otp-tokens.ts), so it
+          # needs the same signing secret as production, resolved in the same order:
+          # OTP_TOKEN_SECRET, then SUPABASE_SERVICE_ROLE_KEY, then CRON_SECRET.
+          # Missing secrets expand to empty strings and are skipped.
+          OTP_TOKEN_SECRET: ${{ secrets.OTP_TOKEN_SECRET }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: npm run sentinel:canary

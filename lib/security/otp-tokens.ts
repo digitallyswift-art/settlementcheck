@@ -9,11 +9,21 @@ export interface OtpSessionTokenPayload {
 
 export const OTP_SESSION_TOKEN_TTL_MS = 15 * 60 * 1000 // 15 minutes
 
+/**
+ * Env vars tried, in order, for the HMAC signing secret. Anything that signs tokens
+ * outside the deployment (e.g. the synthetic canary in GitHub Actions) must be given
+ * the same variable the deployment resolves here, or its tokens will be rejected.
+ */
+export const OTP_SECRET_ENV_KEYS = ['OTP_TOKEN_SECRET', 'SUPABASE_SERVICE_ROLE_KEY', 'CRON_SECRET'] as const
+
+/** Name (never the value) of the env var currently supplying the signing secret, or null. */
+export function getOtpSecretSource(): (typeof OTP_SECRET_ENV_KEYS)[number] | null {
+  return OTP_SECRET_ENV_KEYS.find((key) => Boolean(process.env[key])) ?? null
+}
+
 function getOtpSecret(): string {
-  const secret =
-    process.env.OTP_TOKEN_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.CRON_SECRET
+  const source = getOtpSecretSource()
+  const secret = source ? process.env[source] : undefined
 
   if (secret) return secret
 

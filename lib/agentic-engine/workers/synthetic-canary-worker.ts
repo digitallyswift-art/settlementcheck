@@ -16,7 +16,7 @@
  */
 
 import { resend } from '@/lib/resend';
-import { generateOtpSessionToken } from '@/lib/security/otp-tokens';
+import { generateOtpSessionToken, getOtpSecretSource, OTP_SECRET_ENV_KEYS } from '@/lib/security/otp-tokens';
 
 const CANARY_EMAIL = 'canary@settlementcheck.co.uk';
 
@@ -343,6 +343,17 @@ async function runViewportCanary(
       persistedColumns: Array.isArray(leadJson?.persistedColumns) ? leadJson.persistedColumns : undefined,
     };
 
+    if (leadRes.status() === 401 && leadJson?.code === 'OTP_REQUIRED') {
+      // The deployment rejected the canary's self-signed token. This is a canary
+      // configuration fault, not proof that real visitors cannot verify their email.
+      const source = getOtpSecretSource();
+      const hint = source
+        ? `The canary signed its token with ${source}, which does not match the deployment's OTP signing secret. Make the GitHub secret equal the value the deployment uses (first set of ${OTP_SECRET_ENV_KEYS.join(', ')}).`
+        : `The canary had none of ${OTP_SECRET_ENV_KEYS.join(', ')} in its environment, so it signed with the local dev fallback. Pass the deployment's signing secret to the workflow.`;
+      throw new Error(
+        `POST /api/lead/ rejected the canary OTP token (401 OTP_REQUIRED). ${hint} Response: ${JSON.stringify(leadJson)}`
+      );
+    }
     if (leadRes.status() !== 200 || !leadJson?.success) {
       throw new Error(`POST /api/lead/ failed with status ${leadRes.status()}: ${JSON.stringify(leadJson)}`);
     }
