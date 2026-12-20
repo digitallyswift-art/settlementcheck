@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { CLAIM_HOLD_WORKING_HOURS, addWorkingHours, claimHoldExpiresAt } from '../../lib/leads/claim-hold.ts';
 import { outwardCodeOnly, previewLeaksIdentity, redactDossierForPreview } from '../../lib/leads/dossier-preview.ts';
+import { CONSENT_WORDING_VERSION, MULTI_FIRM_CONSENT_VERSIONS, UNRECORDED_CONSENT_VERSION, WIDGET_CONSENT_VERSION, withConsentVersion } from '../../lib/leads/consent-version.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -180,6 +181,12 @@ assert(preview.contractAudit.redFlags[0].issueDescription === 'Broad gagging cla
 assert(Object.keys(preview.crmPayload.clioMatterPayload).length === 0 && !preview.territorialRouting.claimToken, 'Preview drops the Clio export and the access token');
 assert(fakeDossier.matterSummary.clientName === 'Priya Sharma', 'Redaction does not modify the original dossier');
 assert(outwardCodeOnly('bs81th') === 'BS8' && outwardCodeOnly('SW1A 1AA') === 'SW1A', 'Postcode area is extracted with or without a space');
+
+// Test Case A3: Every lead records the consent wording it agreed to (lib/leads/consent-version.ts)
+const withVersion = withConsentVersion({ is_test: true, conflict_check: { employer_name: 'Acme' } }, CONSENT_WORDING_VERSION);
+assert(withVersion.consent_version === CONSENT_WORDING_VERSION && withVersion.is_test === true && withVersion.conflict_check.employer_name === 'Acme' && !Number.isNaN(Date.parse(withVersion.consent_recorded_at)), 'Consent version and time are added without dropping existing lead data');
+assert(withConsentVersion(null, WIDGET_CONSENT_VERSION).consent_version === WIDGET_CONSENT_VERSION && withConsentVersion('bad', '').consent_version === UNRECORDED_CONSENT_VERSION, 'Each form records its own version, and a missing version is recorded as unrecorded');
+assert(MULTI_FIRM_CONSENT_VERSIONS.has(CONSENT_WORDING_VERSION) && !MULTI_FIRM_CONSENT_VERSIONS.has(WIDGET_CONSENT_VERSION) && !MULTI_FIRM_CONSENT_VERSIONS.has(UNRECORDED_CONSENT_VERSION) && !MULTI_FIRM_CONSENT_VERSIONS.has(''), 'Only the current website wording allows a summary to go to several firms');
 
 // Test Case B: SERP Sentinel Intent Query Categorization
 const sampleQueries = ['settlement agreement calculator uk', 'redundancy pay cap 2026', 'random phrase'];

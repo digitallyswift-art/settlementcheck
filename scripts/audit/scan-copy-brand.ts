@@ -87,6 +87,24 @@ const COPY_RULES: CopyRule[] = [
     guideline: 'Under English contract law (Routledge v Grant), employers can set earlier deadlines or revoke offers. ACAS 10 days is guidance only.',
   },
   {
+    name: 'FALSE_PHONE_VERIFICATION_CLAIM',
+    regex: /\b(OTP Verified Phone|two-factor OTP|verified via two-factor)\b/i,
+    severity: 'P1',
+    guideline: 'Only the email address is verified (one-time code). Phone numbers are optional and never verified. Claiming otherwise is misleading (BPRs 2008 reg 3 for solicitor copy).',
+  },
+  {
+    name: 'EXCLUSIVE_LEAD_CLAIM',
+    regex: /\b(100% exclusive|exclusive (?:UK )?(?:settlement agreement )?(?:enquir|instruction|routing|territor|allocation|lead)|never sent to competing|dispatched exclusively)/i,
+    severity: 'P1',
+    guideline: 'Leads are held for the nearest covering firm for a set number of working hours (lib/leads/claim-hold.ts), then pass to other panel firms; uncovered areas are offered to all panel firms. Describe "first refusal", not exclusivity.',
+  },
+  {
+    name: 'PREMATURE_SINGLE_SOLICITOR_CLAIM',
+    regex: /\b(introduction is confirmed|Only 1 SRA-regulated|passed to one SRA-regulated)\b/i,
+    severity: 'P1',
+    guideline: 'Before a firm accepts, nothing is confirmed and a case summary can go to several firms. Only the accepting firm receives contact details. Say that instead.',
+  },
+  {
     name: 'GENERIC_BUTTON_SUBMIT',
     regex: />\s*(Submit|Click Here)\s*</i,
     severity: 'P2',

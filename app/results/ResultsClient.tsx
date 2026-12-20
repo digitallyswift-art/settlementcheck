@@ -780,7 +780,7 @@ function WhatHappensNextStrip({ hasOffer }: { hasOffer: boolean }) {
     {
       num: '1',
       title: '1 solicitor match',
-      desc: 'Your figures go to one SRA-regulated employment solicitor.',
+      desc: 'SRA-regulated firms see your figures, not your name. One SRA-regulated solicitor takes it on.',
     },
     {
       num: '2',

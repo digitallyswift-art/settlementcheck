@@ -219,7 +219,7 @@ const faqSchema = {
       name: 'Is my information shared?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Only with the vetted SRA-regulated solicitor you explicitly opt in to be introduced to. Never with employers, recruiters, or unrelated third parties. You can withdraw consent at any point.',
+        text: "Only if you ask to be connected with a solicitor. SRA-regulated firms (on our panel, or contacted by us directly) then see a summary of your case so one can take it on. It includes your figures, age, postcode area, type of issue and employer's name if you gave it, but not your name or contact details. Only the firm that accepts receives your name and contact details. Never shared with your employer, recruiters or unrelated third parties. You can withdraw consent at any point.",
       },
     },
     {

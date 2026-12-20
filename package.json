@@ -21,6 +21,7 @@
     "sentinel:indexnow": "node scripts/sentinel/indexnow-ping.mjs",
     "sentinel:canary": "npx tsx scripts/sentinel/synthetic-canary.ts",
     "watchdog:sla": "npx tsx scripts/watchdog/sla-watchdog.mjs",
+    "lead:handoff": "npx tsx --env-file=.env.local scripts/leads/record-handoff.ts",
     "watchdog:seo": "npx tsx scripts/watchdog/seo-degradation-watchdog.ts",
     "seo:sync-git": "npx tsx scripts/sentinel/sync-seo-to-git.ts",
     "test:gsc": "node scripts/sentinel/test-gsc-connection.mjs",

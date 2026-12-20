@@ -171,7 +171,7 @@ const sitemapData: SitemapCategory[] = [
       {
         title: 'Get Matched with a Solicitor',
         href: '/get-matched/',
-        description: 'Connect with a specialist SRA-regulated employment solicitor within 24 hours.',
+        description: 'Connect with a specialist SRA-regulated employment solicitor.',
       },
       {
         title: 'For Solicitors / Law Firms',

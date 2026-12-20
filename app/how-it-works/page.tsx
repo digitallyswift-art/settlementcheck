@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Nav from '@/components/Nav'
+import { CLAIM_HOLD_LABEL } from '@/lib/leads/claim-hold'
 import Footer from '@/components/Footer'
 import FaqAccordion from '@/components/FaqAccordion'
 import { SETTLEMENT_CHECK_PUBLISHER } from '@/lib/seo/schema-constants'
@@ -17,7 +18,7 @@ const FAQS = [
   },
   {
     q: 'How quickly will a solicitor respond?',
-    a: 'You are introduced to one independent SRA-regulated solicitor from our panel rather than a multi-firm call list. Your matched solicitor commits to responding within 24 hours, often the same business day.',
+    a: `Your request goes first to the nearest panel firm covering your area, which has ${CLAIM_HOLD_LABEL} to accept it. If it does not, the request passes to another panel firm. Only one firm takes it on. We aim to have a solicitor contact you within one working day. We also aim to let you know if no firm can take your request.`,
   },
   {
     q: 'How long do I have to review the agreement?',
@@ -25,7 +26,7 @@ const FAQS = [
   },
   {
     q: 'Is my information shared with my employer?',
-    a: 'No. Your details are shared only with the single SRA-regulated solicitor you choose to speak with. They are never shared with your employer, recruiters, or third-party marketers.',
+    a: "No. Only the firm that accepts your request receives your name and contact details. Before that, SRA-regulated firms may see a summary of your case. It includes your figures, age, postcode area, type of issue and employer's name if you gave it. Nothing is ever shared with your employer, recruiters or third-party marketers.",
   },
   {
     q: 'Why use an independent calculator before speaking to a solicitor?',
@@ -140,9 +141,9 @@ export default function HowItWorks() {
                 title: 'What happens when you choose a solicitor?',
                 summary: 'After viewing your baseline, you can request an introduction to one independent, SRA-regulated employment solicitor from our panel.',
                 bullets: [
-                  'Single-firm match only, with no multi-firm auction or cold-call list.',
-                  'Your offer and baseline summary are shared only with the solicitor you choose, never with your employer.',
-                  'Matched solicitors commit to responding within 24 hours, often the same business day.',
+                  'Only one firm takes on your request. There is no auction and no cold-call list.',
+                  "Before one accepts, SRA-regulated firms may see your figures, age, postcode area, type of issue and employer's name. Only the firm that accepts receives your name and contact details. Your employer never does.",
+                  'We aim to have a solicitor contact you within one working day of your request.',
                   'Do not send unreviewed financial proposals directly to HR, as unreviewed correspondence can waive legal privilege or trigger offer revocation before signing.',
                 ],
                 icon: (

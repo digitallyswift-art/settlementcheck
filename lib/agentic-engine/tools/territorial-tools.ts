@@ -110,6 +110,9 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
           .select('id, firm_name, email, office_lat, office_lng, coverage_radius_miles, exclusive_outward_codes')
           .eq('status', 'active');
 
+        if (panelError) {
+          console.error('Panel query failed: no hold created, lead left for manual introduction:', panelError);
+        }
         if (!panelError && panelFirms && panelFirms.length > 0) {
           // Priority A: Exclusive Outward Code Match
           const exclusiveMatch = panelFirms.find(firm =>
@@ -169,27 +172,13 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
         }
       }
     } catch (panelErr) {
-      console.warn('Panel lookup error (falling back to applications):', panelErr);
+      console.error('Panel lookup error: no hold created, lead left for manual introduction:', panelErr);
     }
 
-    // Fallback to legacy solicitor_applications table if panel firm wasn't found
-    if (!matchedFirmEmail && !nationwide) {
-      try {
-        const { data: legacyData } = await supabase
-          .from('solicitor_applications')
-          .select('id, firm_name, email')
-          .eq('status', 'approved')
-          .limit(1);
-
-        if (legacyData && legacyData.length > 0) {
-          matchedFirmId = matchedFirmId || legacyData[0].id;
-          matchedFirmName = matchedFirmName === 'SettlementCheck Panel Solicitor' ? legacyData[0].firm_name : matchedFirmName;
-          matchedFirmEmail = legacyData[0].email;
-        }
-      } catch {
-        // Safe non-blocking fallback
-      }
-    }
+    // No panel firm and no explicit partner: no hold is created. The lead stays with
+    // SettlementCheck to be introduced by hand (recorded with `npm run lead:handoff`).
+    // There is deliberately no fallback to solicitor_applications: it used to hold every
+    // unmatched lead for the first approved applicant, wherever that firm was.
 
     // 2. Generate the working-hours exclusivity hold & claim token
     const claimToken = typeof crypto !== 'undefined' && crypto.randomUUID
@@ -252,9 +241,10 @@ export const matchAndLockTerritoryTool: AIToolDefinition = {
       matchedFirmEmail,
       isTerritoryLocked: shouldLockTerritory,
       holdWorkingHours: CLAIM_HOLD_WORKING_HOURS,
-      claimToken: nationwide ? undefined : claimToken,
-      claimUrl: nationwide ? undefined : claimUrl,
-      lockExpiresAt: nationwide ? undefined : lockExpiresAt,
+      // Only report a hold, link and end time when a hold was actually created.
+      claimToken: shouldLockTerritory ? claimToken : undefined,
+      claimUrl: shouldLockTerritory ? claimUrl : undefined,
+      lockExpiresAt: shouldLockTerritory ? lockExpiresAt : undefined,
       distanceMiles: matchedDistanceMiles,
     };
 

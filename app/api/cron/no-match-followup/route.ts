@@ -9,8 +9,9 @@ export const dynamic = 'force-dynamic';
 
 // Before they accept, firms only ever see a summary with client details withheld (lib/leads/dossier-preview.ts),
 // so "we have not given your name, email address or phone number to any firm" is true for every lead
-// no firm accepted, EXCEPT partner-referred leads (skipped below) and leads passed to a firm by hand
-// (not recorded anywhere: keep NO_MATCH_EMAIL_ENABLED off while leads are handed over manually).
+// no firm accepted, EXCEPT partner-referred leads (skipped below). A lead passed to a firm by hand is
+// skipped only once recorded with `npm run lead:handoff` (it writes an accepted 'claimed' row).
+// Keep NO_MATCH_EMAIL_ENABLED off until every manual hand-off is recorded that way.
 // A lead gets the day-5 email only if every lead_claims row it has is in one of these closed or
 // unaccepted states. Anything else is skipped: an accepted matter ('claimed', 'dispatched_pms',
 // 'contacted'), a hold a firm still has ('locked'), or a status this route does not recognise.

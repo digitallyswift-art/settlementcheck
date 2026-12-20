@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { SraLeadTriageInput } from '@/lib/leads/triage-contract'
 import { rateLimitRequest, getRateLimitHeaders } from '@/lib/security/rate-limiter'
 import { ingestLead } from '@/lib/leads/lead-ingestion-service'
+import { UNRECORDED_CONSENT_VERSION } from '@/lib/leads/consent-version'
 import { verifyOtpSessionToken } from '@/lib/security/otp-tokens'
 
 export const dynamic = 'force-dynamic'
@@ -79,6 +80,7 @@ export async function POST(req: NextRequest) {
 
     // ── 4. Unified Ingestion ────────────────────────────────────────────────
     const result = await ingestLead({
+      consentVersion: UNRECORDED_CONSENT_VERSION,
       firstName: body.firstName,
       email: body.email,
       phone: body.phone,

@@ -126,7 +126,7 @@ export async function GET(req: NextRequest) {
 
     const territoryAvailable = activePanelCoverageCount === 0
     const statusMessage = territoryAvailable
-      ? 'Territory open for exclusive allocation'
+      ? 'Territory open: no panel firm covers this area yet'
       : 'Regional panel active: applications open for specialist capacity'
 
     // ── 5. Strict k-Anonymity & Zero-PII Response ──────────────────────────

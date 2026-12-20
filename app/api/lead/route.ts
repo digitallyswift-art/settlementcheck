@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { verifyOtpSessionToken } from '@/lib/security/otp-tokens'
 import { rateLimitRequest, getRateLimitHeaders } from '@/lib/security/rate-limiter'
 import { ingestLead } from '@/lib/leads/lead-ingestion-service'
+import { CONSENT_WORDING_VERSION } from '@/lib/leads/consent-version'
 
 export async function POST(req: NextRequest) {
   try {
@@ -125,6 +126,7 @@ export async function POST(req: NextRequest) {
 
     // ── 5. Ingestion via Unified Lead Service (only reached once verified) ──
     const result = await ingestLead({
+      consentVersion: CONSENT_WORDING_VERSION,
       firstName: leadFirstName,
       email: leadEmail,
       phone: leadPhone,

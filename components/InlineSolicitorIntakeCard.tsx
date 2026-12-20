@@ -555,7 +555,7 @@ export default function InlineSolicitorIntakeCard({
                 <p className="text-[15.5px] text-[#5B6577] leading-[1.6] m-0">
                   {phone.trim() ? (
                     <>
-                      Your summary has been passed to <strong>one</strong> SRA-regulated employment solicitor. Expect a confidential call on{' '}
+                      Your summary is being offered to SRA-regulated firms. The firm that accepts will call you on{' '}
                       <strong className="text-[#0B1F3A]">{phone.trim()}</strong>
                       {contactTime ? (
                         <>
@@ -563,12 +563,13 @@ export default function InlineSolicitorIntakeCard({
                         </>
                       ) : (
                         '.'
-                      )}
+                      )}{' '}
+                      We aim for this within one working day.
                     </>
                   ) : (
                     <>
-                      Your summary has been passed to <strong>one</strong> SRA-regulated employment solicitor. They will review your figures and contact you confidentially at{' '}
-                      <strong className="text-[#0B1F3A]">{email}</strong>.
+                      Your summary is being offered to SRA-regulated firms. The firm that accepts will contact you confidentially at{' '}
+                      <strong className="text-[#0B1F3A]">{email}</strong>. We aim for this within one working day.
                     </>
                   )}
                 </p>
@@ -804,7 +805,10 @@ export default function InlineSolicitorIntakeCard({
                       className="mt-0.5 h-5 w-5 rounded border-[#D8D2C6] accent-[#C24D29] text-[#C24D29] focus:ring-[#C24D29] cursor-pointer shrink-0"
                     />
                     <span className="text-[14px] text-[#243247] leading-[1.5]">
-                      Share my details privately with <strong>1 SRA-regulated solicitor</strong> (never my employer) to review my figures. UK GDPR protected · no obligation.
+                      Share a summary of my case with SRA-regulated firms (on SettlementCheck&apos;s panel, or contacted by SettlementCheck directly) so one can take it on. It includes my figures, age, postcode area, type of issue (which may reveal health, pregnancy, disability or discrimination) and my employer&apos;s name if I give it. <strong>Only the firm that accepts gets my name and contact details.</strong> Never shared with my employer. I can withdraw consent at any time.{' '}
+                      <a href="/privacy/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 text-[#0B1F3A] hover:text-[#C24D29]">
+                        Privacy policy
+                      </a>
                     </span>
                   </label>
                 </div>

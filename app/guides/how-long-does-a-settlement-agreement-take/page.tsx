@@ -291,7 +291,7 @@ export default function SettlementAgreementTimelineGuide() {
                 <li className="flex items-start gap-3">
                   <CheckIcon />
                   <span className="text-[15px] text-ink leading-relaxed">
-                    <strong>Solicitor availability:</strong> Appointing an experienced employment solicitor ensures advice is completed within 24 to 48 hours.
+                    <strong>Solicitor availability:</strong> Appointing an experienced employment solicitor early can mean advice is completed within a few working days.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">

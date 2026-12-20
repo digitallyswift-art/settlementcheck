@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 import CookieSettingsButton from '@/components/CookieSettingsButton'
+import { CLAIM_HOLD_LABEL } from '@/lib/leads/claim-hold'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy & UK GDPR Compliance | SettlementCheck',
@@ -18,7 +19,7 @@ export default function Privacy() {
       <main className="bg-white py-16">
         <div className="max-w-3xl mx-auto px-4 prose prose-sm prose-gray">
           <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Privacy Policy</h1>
-          <p className="text-body text-gray-400 mb-8">Last updated: November 2026</p>
+          <p className="text-body text-gray-400 mb-8">Last updated: December 2026</p>
 
           <Section title="1. Who we are">
             SettlementCheck.co.uk (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;) is operated by{' '}
@@ -40,6 +41,7 @@ export default function Privacy() {
               <li>Name and contact details (email, phone number, postcode area)</li>
               <li>Employment details (salary, years of service, age)</li>
               <li>Settlement details (offer amount, reason for leaving)</li>
+              <li>If you give them: your employer&apos;s name, your leaving date, any signing deadline and whether you have a draft agreement</li>
               <li>Your preferred contact time</li>
               <li>IP address and browser information (via analytics, only with your consent)</li>
             </ul>
@@ -56,14 +58,46 @@ export default function Privacy() {
             </ul>
           </Section>
 
-          <Section title="4. How we use your data">
-            We use your personal data to match you with an independent SRA-regulated employment law solicitor at your request and to send you
-            relevant information about your enquiry. We never sell your data to third parties or share it with your employer.
+          <Section title="4. How we use your data and who receives it">
+            <p className="mb-2">
+              We use your personal data to match you with an independent SRA-regulated employment law solicitor at your request and to send you
+              relevant information about your enquiry. We never sell your data to third parties or share it with your employer.
+            </p>
+            <p className="mb-2">When you ask to be connected with a solicitor, your data is shared in two stages:</p>
+            <ul className="list-disc pl-5 space-y-1 text-sm text-gray-600">
+              <li>
+                <strong>Case summary to firms:</strong> SRA-regulated firms on our panel, or that we contact directly, may see a summary of your case before one accepts it.
+                It includes your figures (such as salary, length of service and offer), your age and your postcode area. It also includes the
+                type of dispute and any issues our checks found. If you gave them, it includes your employer&apos;s name, leaving date, signing
+                deadline and whether you have a draft agreement. It does not include your name, email address or phone number. Firms need your
+                employer&apos;s name to check for a conflict of interest before accepting.
+              </li>
+              <li>
+                <strong>Which firms see it:</strong> your request goes first to the nearest panel firm covering your area, which has{' '}
+                {CLAIM_HOLD_LABEL} to accept. If it does not, it passes to another panel firm, and so on until one accepts or none remain.
+                If no panel firm covers your area, the summary is offered to all panel firms at once.
+              </li>
+              <li>
+                <strong>Introductions we arrange ourselves:</strong> we may also contact SRA-regulated firms directly, including firms not on our panel, to arrange your
+                introduction. We send them the same summary first. Only the firm that agrees to take your request receives your name and
+                contact details.
+              </li>
+              <li>
+                <strong>Contact details to one firm only:</strong> only the firm that accepts your request receives your name and contact details.
+                That firm then holds your data as its own controller, under its own privacy notice. Withdrawing your consent from us does not
+                recall data that firm already holds. Contact the firm directly about it.
+              </li>
+              <li>
+                <strong>Special category data:</strong> the type of dispute in the summary can indicate health, disability, pregnancy or
+                discrimination. This is shared on the basis of the explicit consent described in sections 3 and 5.
+              </li>
+            </ul>
           </Section>
 
           <Section title="5. Legal basis for processing">
             We process your personal data on the basis of your explicit consent (UK GDPR Article 6(1)(a) and, where applicable, Article 9(2)(a)), given when you submit our solicitor matching form or clause check.
             You may withdraw consent at any time by contacting us at privacy@settlementcheck.co.uk.
+            Giving your details is voluntary. Without them we cannot introduce you to a solicitor.
           </Section>
 
           <Section title="6. Data retention">
@@ -77,6 +111,7 @@ export default function Privacy() {
               <li>Access your personal data</li>
               <li>Correct inaccurate data</li>
               <li>Request deletion of your data</li>
+              <li>Restrict processing</li>
               <li>Object to processing</li>
               <li>Data portability</li>
               <li>Lodge a complaint with the ICO (ico.org.uk)</li>

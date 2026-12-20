@@ -12,6 +12,7 @@ import { generateLeadRevisitToken } from '@/lib/security/otp-tokens'
 import { buildTrackedUrl, guideUtmContent } from '@/lib/utm'
 import { getUnfairDismissalRules } from '@/lib/statutory-rates'
 import { formatHoldEnd } from '@/lib/leads/claim-hold'
+import { UNRECORDED_CONSENT_VERSION, withConsentVersion } from '@/lib/leads/consent-version'
 
 export interface UnifiedLeadInput {
   firstName?: string
@@ -41,6 +42,8 @@ export interface UnifiedLeadInput {
   postcode_lng?: number | null
   partnerId?: string | null
   partner_id?: string | null
+  /** Consent wording version for the form this lead came from (lib/leads/consent-version.ts). */
+  consentVersion?: string
   sourceUrl?: string | null
   source_url?: string | null
   benchmarkData?: any
@@ -778,12 +781,12 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
   const safeHeaderLogoUrl = escapeHtml(headerLogoUrl)
 
   const preheaderText = phoneProvided
-    ? `An independent SRA-regulated solicitor will call you within 24 hours (${safeContactTime.toLowerCase()}). Your employer is never notified.`
-    : 'An independent SRA-regulated solicitor will reply by private email within 24 hours. Your employer is never notified.'
+    ? `We aim to have an independent SRA-regulated solicitor call you within one working day (${safeContactTime.toLowerCase()}). Your employer is never notified.`
+    : 'We aim to have an independent SRA-regulated solicitor reply by private email within one working day. Your employer is never notified.'
 
   const contactSentence = phoneProvided
-    ? `we have received your request and are connecting you with an independent SRA-regulated employment solicitor. Expect a phone call within 24 hours (${safeContactTime.toLowerCase()}).`
-    : 'we have received your request and are connecting you with an independent SRA-regulated employment solicitor. Expect a private email reply within 24 hours.'
+    ? `we have received your request and are connecting you with an independent SRA-regulated employment solicitor. We aim for a phone call within one working day (${safeContactTime.toLowerCase()}). We also aim to let you know if no firm can take your request.`
+    : 'we have received your request and are connecting you with an independent SRA-regulated employment solicitor. We aim for a private email reply within one working day. We also aim to let you know if no firm can take your request.'
 
   const guidesTextBlock = recommendedGuides
     .map((g) => {
@@ -833,10 +836,10 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
   const text = [
     `Hi ${firstName},`,
     '',
-    `Your solicitor introduction is confirmed: ${contactSentence}`,
+    `Your request has been received: ${contactSentence}`,
     '',
     'What to expect next:',
-    '- One independent solicitor: Only 1 SRA-regulated employment solicitor receives your details (never a call centre, and never shared with your employer).',
+    '- One independent solicitor: Only the one SRA-regulated firm that accepts your request receives your name and contact details (never a call centre, and never shared with your employer).',
     '- What to have handy: Your draft settlement agreement or offer email, plus your notice period or recent payslip if available.',
     '- Before replying to HR: Hold off on sending a counter-proposal until your solicitor reviews your terms so your without-prejudice position stays protected.',
     '',
@@ -852,7 +855,7 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
     'SettlementCheck is an introduction service, not a law firm. We connect you with SRA-regulated solicitors. We do not provide legal advice.',
   ].join('\n')
 
-  const subject = 'Your solicitor introduction is confirmed - SettlementCheck'
+  const subject = 'We have received your request - SettlementCheck'
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -893,7 +896,7 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
           <!-- Main Body -->
           <tr>
             <td style="padding-top: 32px;">
-              <h1 style="font-family: ${EMAIL_SERIF}; font-size: 26px; font-weight: 700; color: #0B1F3A; margin: 0 0 16px; letter-spacing: -0.02em; line-height: 1.25;">Your solicitor introduction is confirmed</h1>
+              <h1 style="font-family: ${EMAIL_SERIF}; font-size: 26px; font-weight: 700; color: #0B1F3A; margin: 0 0 16px; letter-spacing: -0.02em; line-height: 1.25;">We have received your request</h1>
               <p style="color: #1A2F4E; font-size: 16px; line-height: 1.6; margin: 0 0 24px;">Hi ${safeFirstName}, ${escapeHtml(contactSentence)}</p>
 
               <!-- Scannable Contact Summary -->
@@ -903,7 +906,7 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size: 14px; line-height: 1.5;">
                       <tr>
                         <td style="padding: 4px 0; color: #5B6577; width: 48%;">Expected contact</td>
-                        <td style="padding: 4px 0; color: #0B1F3A; font-weight: 600; text-align: right;">${phoneProvided ? 'Phone call within 24 hours' : 'Private email reply within 24 hours'}</td>
+                        <td style="padding: 4px 0; color: #0B1F3A; font-weight: 600; text-align: right;">${phoneProvided ? 'Phone call, aiming for one working day' : 'Private email reply, aiming for one working day'}</td>
                       </tr>
                       ${phoneProvided ? `<tr>
                         <td style="padding: 8px 0 4px; color: #5B6577; border-top: 1px solid #E2DCCE;">Preferred call time</td>
@@ -922,7 +925,7 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
               <div style="border-left: 3px solid #D9603B; padding: 4px 0 4px 16px; margin-bottom: 28px;">
                 <p style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #5B6577; margin: 0 0 8px;">What to expect next</p>
                 <ul style="margin: 0; padding-left: 18px; color: #1A2F4E; font-size: 14px; line-height: 1.6;">
-                  <li style="margin-bottom: 6px;"><strong>One independent solicitor:</strong> Only 1 SRA-regulated specialist receives your details (no call centres).</li>
+                  <li style="margin-bottom: 6px;"><strong>One independent solicitor:</strong> Only the one SRA-regulated firm that accepts your request receives your name and contact details (no call centres).</li>
                   <li style="margin-bottom: 6px;"><strong>What to have handy:</strong> Your draft settlement agreement or offer email, plus your notice period if available.</li>
                   <li><strong>Before replying to HR:</strong> Hold off on sending a counter-proposal until your solicitor reviews your terms.</li>
                 </ul>
@@ -1093,8 +1096,9 @@ export function buildEmployeeCalculationUpdatedEmail(params: {
  * VERIFY before the NO_MATCH_EMAIL_ENABLED flag is switched on in production:
  * the Acas helpline number (0300 123 1100) and the Law Society link.
  * The "we have not given your name..." line is only true because the day-5 route skips
- * partner-referred leads and accepted leads. Leads passed to a firm by hand are NOT recorded
- * anywhere yet, so the flag must stay off while leads are handed over manually.
+ * partner-referred leads and accepted leads. A lead passed to a firm by hand counts as accepted
+ * only once it is recorded with `npm run lead:handoff`. Keep the flag off until every manual
+ * hand-off is recorded that way.
  */
 export function buildNoSolicitorFoundEmail(params: { firstName: string; calculationUrl: string }) {
   const { firstName, calculationUrl } = params
@@ -1307,9 +1311,12 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
 
   // ── 5. Persist to Supabase with Schema Resilience ─────────────────────────
   const isTest = Boolean(input.isTest)
+  // Every lead records which consent wording it agreed to (lib/leads/consent-version.ts).
+  // The calling route supplies the version for its own form. Missing means "unrecorded" (one firm only).
+  const benchmarkWithConsent = withConsentVersion(benchmarkData, input.consentVersion || UNRECORDED_CONSENT_VERSION)
   const effectiveBenchmarkData = isTest
-    ? { ...(typeof benchmarkData === 'object' && benchmarkData !== null ? benchmarkData : {}), is_test: true, canary_run: true }
-    : benchmarkData
+    ? { ...benchmarkWithConsent, is_test: true, canary_run: true }
+    : benchmarkWithConsent
 
   const insertPayload: any = {
     first_name: firstName,
@@ -1342,7 +1349,7 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
       .update({
         phone: rawPhone,
         contact_time: safeContactTime,
-        benchmark_data: benchmarkData,
+        benchmark_data: effectiveBenchmarkData,
       })
       .eq('id', leadId)
       .select('id')

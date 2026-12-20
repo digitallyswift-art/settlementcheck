@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { rateLimitRequest, getRateLimitHeaders } from '@/lib/security/rate-limiter'
 import { ingestLead, verifyPartnerId } from '@/lib/leads/lead-ingestion-service'
+import { WIDGET_CONSENT_VERSION } from '@/lib/leads/consent-version'
 
 export const dynamic = 'force-dynamic'
 
@@ -74,6 +75,7 @@ export async function POST(req: NextRequest) {
 
     // ── 4. Unified Ingestion ────────────────────────────────────────────────
     const result = await ingestLead({
+      consentVersion: WIDGET_CONSENT_VERSION,
       firstName: leadFirstName,
       email: leadEmail,
       phone: leadPhone,

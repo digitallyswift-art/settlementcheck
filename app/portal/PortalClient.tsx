@@ -658,8 +658,8 @@ export default function PortalClient({
             </p>
             <p className="text-xs text-white/65">
               {isDemoMode
-                ? 'Exclusive BS Cluster · 30 mi'
-                : (initialSession?.territoryLabel || 'Exclusive Territorial Cluster')}
+                ? 'BS First-Refusal Area · 30 mi'
+                : (initialSession?.territoryLabel || 'First-Refusal Area')}
             </p>
           </div>
         </div>
@@ -1158,9 +1158,9 @@ export default function PortalClient({
           {activeTab === 'territory' && (
             <div className="space-y-5">
               <div>
-                <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#0B1F3A]">Territory &amp; Exclusivity</h1>
+                <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#0B1F3A]">Territory &amp; First Refusal</h1>
                 <p className="text-base text-[#0B1F3A]/80 mt-1.5 max-w-prose leading-relaxed">
-                  Your firm holds exclusive first-right routing on every verified settlement instruction originating inside these outward postcode zones.
+                  Your firm gets first refusal on settlement instructions from these outward postcode zones. Each is held for your firm alone for {CLAIM_HOLD_LABEL} before passing to another panel firm.
                 </p>
               </div>
 

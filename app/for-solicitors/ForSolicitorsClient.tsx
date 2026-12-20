@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import PostcodeInput from '@/components/PostcodeInput'
 import { isPlausibleUkPostcode, normalisePostcode, PostcodeLookup } from '@/lib/postcodes'
 import { trackClientEvent } from '@/lib/telemetry'
+import { CLAIM_HOLD_HOURS_NOTE, CLAIM_HOLD_LABEL } from '@/lib/leads/claim-hold'
 
 // ── Brand tokens (matches SettlementCheck design system) ─────────────────────
 const C = {
@@ -467,7 +468,7 @@ export default function ForSolicitorsClient() {
               onMouseEnter={(e) => { e.currentTarget.style.background = C.navyLight }}
               onMouseLeave={(e) => { e.currentTarget.style.background = C.navy }}
             >
-              Apply for Exclusivity →
+              Apply to join our panel →
             </button>
           </div>
         ) : showBack ? (
@@ -866,7 +867,7 @@ function SolicitorSalesPage({ onStartApplication }: SalesPageProps) {
             margin: '0 auto 36px',
           }}
         >
-          Receive exclusive, mathematically pre-calculated settlement agreement instructions from UK employees. Every lead includes verified statutory redundancy figures, PILON breakdowns, and confirmed employer legal fee contributions before you dial.
+          Receive settlement agreement enquiries from UK employees, with first refusal in your area. Each case summary includes statutory redundancy and notice figures calculated from the employee&apos;s inputs, and any employer offer they entered.
         </p>
 
         {/* Interactive Postcode Availability Checker (Attention Anchor) */}
@@ -1059,7 +1060,7 @@ function SolicitorSalesPage({ onStartApplication }: SalesPageProps) {
               onMouseEnter={(e) => { e.currentTarget.style.background = C.accentHover }}
               onMouseLeave={(e) => { e.currentTarget.style.background = C.accent }}
             >
-              Apply for Panel Exclusivity
+              Apply to join our panel
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M5 12h14M12 5l7 7-7 7" />
               </svg>
@@ -1102,12 +1103,12 @@ function SolicitorSalesPage({ onStartApplication }: SalesPageProps) {
         >
           {[
             {
-              title: '100% Exclusive Routing',
-              desc: 'Never auctioned or sold to competing law firms. One instruction belongs to one firm.',
+              title: 'First Refusal in Your Area',
+              desc: `Matters go first to the nearest panel firm covering the area, held for that firm alone for ${CLAIM_HOLD_LABEL}. Never auctioned or sold to several firms. Each instruction goes to one firm.`,
             },
             {
               title: 'Employer Fee Contributions',
-              desc: 'Capped employer commercial contributions (typically £350 to £750 + VAT, higher for senior exits) paid direct to you upon completion.',
+              desc: 'Capped employer commercial contributions (typically £350 to £500 + VAT, higher for senior exits) paid direct to you upon completion.',
             },
             {
               title: 'Complete Statutory Dossier',
@@ -1206,8 +1207,8 @@ function SolicitorSalesPage({ onStartApplication }: SalesPageProps) {
               num: '04',
               painTitle: 'Shared Lead Brokers & Fast Sprints',
               painText: 'Lead brokers selling the identical enquiry to multiple local law firms simultaneously, creating an undignified race to contact the client first.',
-              solTitle: '100% Territorial Exclusivity',
-              solText: 'Strict 1:1 matching. Once an employee in your agreed coverage area requests independent advice, the mandate belongs solely to your firm.',
+              solTitle: 'First Refusal in Your Area',
+              solText: `Matters from a covered area go first to the nearest panel firm covering it, held for that firm alone for ${CLAIM_HOLD_LABEL}. Once a firm accepts, the mandate is its alone. If it does not, the matter passes to another panel firm.`,
             },
           ].map((item) => (
             <div
@@ -1410,7 +1411,7 @@ function SolicitorSalesPage({ onStartApplication }: SalesPageProps) {
                   border: '1px solid rgba(255,255,255,0.2)',
                 }}
               >
-                ✓ OTP Verified Phone &amp; Email
+                ✓ Email verified by one-time code
               </span>
             </div>
           </div>
@@ -1578,7 +1579,7 @@ function SolicitorSalesPage({ onStartApplication }: SalesPageProps) {
             Partner Capacity &amp; Revenue Modelling
           </h2>
           <p style={{ fontSize: 16, color: C.muted, lineHeight: 1.6, margin: '0 0 20px', fontFamily: SANS }}>
-            While Section 203(3) ERA 1996 requires independent legal advice for a valid waiver, UK employers standardly provide a capped commercial contribution (typically £350 to £750 + VAT, and higher for senior exits) paid directly to your firm upon completion of the agreement. Model your firm&apos;s monthly instruction capacity with zero software fees or upfront retainers.
+            While Section 203(3) ERA 1996 requires independent legal advice for a valid waiver, UK employers standardly provide a capped commercial contribution (typically £350 to £500 + VAT, and higher for senior exits) paid directly to your firm upon completion of the agreement. Model your firm&apos;s monthly instruction capacity with zero software fees or upfront retainers.
           </p>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#F0F5FA', border: '1px solid #C4D8EC', padding: '6px 14px', borderRadius: 999, fontSize: 12, color: C.navy, fontWeight: 600, fontFamily: SANS }}>
             <span style={{ color: C.accent }}>✓</span> Zero Employee Fee Standard: Applies to completed standard Section 203(3) statutory reviews where the employer contribution is £500 + VAT or higher.
@@ -1664,7 +1665,7 @@ function SolicitorSalesPage({ onStartApplication }: SalesPageProps) {
               <div style={{ fontSize: 24, fontWeight: 700, color: C.success, fontFamily: MONO, marginTop: 4 }}>
                 {monthlyIntros} matters / mo
               </div>
-              <div style={{ fontSize: 12, color: C.success, marginTop: 3 }}>100% exclusive 1:1 territorial routing</div>
+              <div style={{ fontSize: 12, color: C.success, marginTop: 3 }}>First refusal on matters in your area</div>
             </div>
           </div>
 
@@ -1730,15 +1731,15 @@ function SolicitorSalesPage({ onStartApplication }: SalesPageProps) {
               Prompt response standards that protect client momentum
             </h2>
             <p style={{ fontSize: 15, color: C.muted, lineHeight: 1.6, margin: '0 0 18px', fontFamily: SANS }}>
-              When an employee receives a settlement agreement, they often face a strict 7 to 14 day deadline to obtain independent legal advice under Section 203.
+              When an employee receives a settlement agreement, their employer can set a deadline of 7 to 14 days to sign. Independent advice is a condition of a valid agreement under Section 203(3) ERA 1996.
             </p>
             <p style={{ fontSize: 15, color: C.muted, lineHeight: 1.6, margin: '0 0 24px', fontFamily: SANS }}>
-              We route instructions to one partner firm at a time. Partner firms commit to initiating contact on the same business day (or within 24 hours), ensuring employees receive timely advice while their agreement window is open.
+              Each matter goes first to the nearest panel firm covering the employee&apos;s area. It is held for that firm alone for {CLAIM_HOLD_LABEL} ({CLAIM_HOLD_HOURS_NOTE}). If that firm does not accept, the matter passes to another panel firm. Matters from areas no firm covers are offered to all panel firms, and the first to accept takes it. Partner firms commit to contacting the client on the same business day they accept, or within 24 hours.
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {[
-                { title: 'Strict 1:1 Routing', desc: 'No shared leads. You are not competing against multiple other law firms for the same matter.' },
+                { title: 'One Firm per Instruction', desc: 'Only the firm that accepts receives the client\u2019s contact details. Before that, firms see a case summary with client details withheld.' },
                 { title: 'Pre-Informed Clients', desc: 'Clients arrive having calculated their statutory entitlement and reviewed standard employer fee contribution practices.' },
                 { title: 'Direct CRM / Webhook Push', desc: 'Introductions delivered instantly via encrypted email or straight into your practice management CRM.' },
               ].map((point) => (
@@ -1937,19 +1938,19 @@ function SolicitorSalesPage({ onStartApplication }: SalesPageProps) {
           {[
             {
               q: 'How do employer legal fee contributions work under Section 203(3)?',
-              a: 'While Section 203(3) ERA 1996 requires independent legal advice for a valid waiver, UK employers standardly provide a capped commercial contribution (typically £350 to £750 + VAT, and higher for senior exits) paid directly to your firm upon completion of the agreement. For completed standard Section 203(3) statutory reviews where the employer contribution is £500 + VAT or higher, partner firms covenant not to bill the employee for any shortfall; abortive costs (if an employee declines to sign) or extended negotiation work remain governed by your firm\u2019s engagement terms.',
+              a: 'While Section 203(3) ERA 1996 requires independent legal advice for a valid waiver, UK employers standardly provide a capped commercial contribution (typically £350 to £500 + VAT, and higher for senior exits) paid directly to your firm upon completion of the agreement. For completed standard Section 203(3) statutory reviews where the employer contribution is £500 + VAT or higher, partner firms covenant not to bill the employee for any shortfall; abortive costs (if an employee declines to sign) or extended negotiation work remain governed by your firm\u2019s engagement terms.',
             },
             {
-              q: 'Are introductions strictly exclusive to our firm?',
-              a: 'Yes. We do not operate a shared lead broker model. When an employee in your agreed coverage area requests independent legal advice, their complete statutory file is dispatched exclusively to your firm. It is never sent to competing practices.',
+              q: 'Are introductions exclusive to our firm?',
+              a: `For matters in your agreed coverage area, yes, for a set window. Each matter goes first to the firm that holds the employee\u2019s postcode district, or else to the nearest firm whose coverage radius includes it. That firm has it alone for ${CLAIM_HOLD_LABEL} (${CLAIM_HOLD_HOURS_NOTE}). If it does not accept, the matter passes to another panel firm. Matters from areas no panel firm covers are offered to all panel firms at once, and the first to accept takes it. Only the accepting firm receives the client\u2019s contact details. We never sell the same instruction to several firms.`,
             },
             {
               q: 'How are employee contact details and offers verified?',
-              a: 'Every employee must pass two-factor OTP verification on their email and phone before requesting a solicitor match. Furthermore, they must enter their salary, tenure, reason for exit, and existing settlement offer into our calculator, ensuring you receive qualified matters rather than speculative enquiries.',
+              a: 'Enquiries made on settlementcheck.co.uk have their email address verified with a one-time code before a solicitor match. Phone numbers are optional and are not verified. Furthermore, they must enter their salary, tenure, reason for exit, and existing settlement offer into our calculator, ensuring you receive qualified matters rather than speculative enquiries.',
             },
             {
               q: 'What happens if a contact is unreachable?',
-              a: 'Every employee contact is verified via two-factor OTP (email and phone). If an introduced employee has invalid contact details or does not respond within 48 hours of initial outreach, we credit that introduction back to your account immediately with zero dispute.',
+              a: 'Enquiries made on settlementcheck.co.uk have their email address verified with a one-time code. If an introduced employee has invalid contact details or does not respond within 48 hours of initial outreach, we credit that introduction back to your account immediately with zero dispute.',
             },
             {
               q: 'Are there monthly subscription fees or long-term commitments?',
@@ -2179,10 +2180,10 @@ function Step1TerritorySlide({
           fontFamily: SERIF,
         }}
       >
-        Claim your exclusive practice area
+        Claim your practice area
       </h2>
       <p style={{ color: C.muted, fontSize: 14, margin: '0 0 24px', lineHeight: 1.55, fontFamily: SANS }}>
-        Select your office location and coverage radius so we can route local employee instructions exclusively to your firm.
+        Select your office location and coverage radius so local employee instructions can be offered to your firm first.
       </p>
 
       {heroPreselectedTerritory &&
@@ -2674,7 +2675,7 @@ function SuccessSlide({ name, email }: { name: string; email: string }) {
           {
             num: '2',
             title: 'SRA Register check within 1 business day',
-            desc: 'Our onboarding team verifies your SRA firm number and confirms your exclusive territory.',
+            desc: 'Our onboarding team verifies your SRA firm number and confirms your coverage area.',
           },
           {
             num: '3',

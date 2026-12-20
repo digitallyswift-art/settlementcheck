@@ -394,7 +394,7 @@ function EmployerDetailsSection({ leadId, email, source }: { leadId?: string; em
           </div>
 
           <p className="text-[13px] text-[#5B6577] leading-[1.55] m-0">
-            Confidential under UK GDPR. Only your matched solicitor sees this, for their conflict check.
+            Confidential under UK GDPR. SRA-regulated firms see your employer&apos;s name, without your name or contact details, so they can check for conflicts before accepting. We never contact your employer.
           </p>
         </form>
       )}
