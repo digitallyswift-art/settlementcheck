@@ -16,16 +16,23 @@
  *   summary (figures, age, postcode area, type of issue, employer name if given) to SRA-regulated firms,
  *   on the panel or contacted by SettlementCheck directly; name and contact details only to the
  *   accepting firm.
- * - WIDGET 'widget-v1-single-matched-solicitor' (public/widget.js, /api/leads): "sharing my details with
- *   a matched vetted solicitor". Covers ONE firm only.
+ * - 'widget-v1-single-matched-solicitor' (public/widget.js before 20 Dec 2026): "sharing my details with
+ *   a matched vetted solicitor who will review my agreement for free". Covers ONE firm only.
+ * - WIDGET 'widget-v2-one-solicitor' (public/widget.js, /api/leads): "sharing my details with one
+ *   SRA-regulated solicitor, never my employer", fee contribution and withdrawal stated, privacy link.
+ *   Covers ONE firm only.
  * - UNRECORDED 'unrecorded': the route cannot know which wording the person saw (e.g. /api/leads/submit,
  *   which has no form on this site). Treat as ONE firm only.
  */
 export const CONSENT_WORDING_VERSION = '2026-12-20-panel-or-direct'
-export const WIDGET_CONSENT_VERSION = 'widget-v1-single-matched-solicitor'
+export const WIDGET_CONSENT_VERSION = 'widget-v2-one-solicitor'
 export const UNRECORDED_CONSENT_VERSION = 'unrecorded'
 
-/** Versions whose wording allows the case summary to go to more than one firm. */
+/**
+ * Versions whose wording allows the case summary to go to more than one firm. Every other value
+ * (including missing) means ONE firm only: automated routing must not offer the lead to several
+ * firms, or pass it from firm to firm.
+ */
 export const MULTI_FIRM_CONSENT_VERSIONS = new Set([CONSENT_WORDING_VERSION])
 
 /**
@@ -42,4 +49,9 @@ export function withConsentVersion(benchmarkData: unknown, version: string): Rec
     consent_version: version || UNRECORDED_CONSENT_VERSION,
     consent_recorded_at: new Date().toISOString(),
   }
+}
+
+/** True only when this consent version allows the summary to go to more than one firm. */
+export function consentAllowsMultipleFirms(version: unknown): boolean {
+  return typeof version === 'string' && MULTI_FIRM_CONSENT_VERSIONS.has(version)
 }

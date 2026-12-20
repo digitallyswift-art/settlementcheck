@@ -5,6 +5,11 @@ on:
     # Once each weekday morning (UK time is UTC or UTC+1). Lead age is counted in working days inside the route.
     - cron: '0 8 * * 1-5'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Report what would be sent, send nothing and write nothing'
+        type: boolean
+        default: true
 
 jobs:
   run-no-match-followup:
@@ -15,11 +20,41 @@ jobs:
       - name: Run day-5 no-match follow-up
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           if [ -z "$CRON_SECRET" ]; then
             echo "CRON_SECRET is not set in GitHub Actions secrets."
             exit 1
           fi
-          curl -sS --fail-with-body -X POST \
-            "https://settlementcheck.co.uk/api/cron/no-match-followup/" \
-            -H "Authorization: Bearer ${CRON_SECRET}"
+          QUERY=""
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$DRY_RUN" = "true" ]; then
+            QUERY="?dryRun=1"
+          fi
+          BODY_FILE="$(mktemp)"
+          HTTP_CODE="$(curl -sS -o "$BODY_FILE" -w '%{http_code}' -X POST \
+            "https://settlementcheck.co.uk/api/cron/no-match-followup/${QUERY}" \
+            -H "Authorization: Bearer ${CRON_SECRET}")"
+          echo "HTTP ${HTTP_CODE}"
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "Day-5 no-match follow-up failed (HTTP ${HTTP_CODE}). Check Vercel logs for details."
+            rm -f "$BODY_FILE"
+            exit 1
+          fi
+          node -e '
+            const fs = require("fs");
+            const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const r = data.report || {};
+            console.log(JSON.stringify({
+              success: Boolean(data.success),
+              mode: r.mode ?? null,
+              scanned: r.scanned ?? 0,
+              eligible: r.eligible ?? 0,
+              sent: r.sent ?? 0,
+              failed: r.failed ?? 0,
+              offersExpired: r.offersExpired ?? 0,
+              partnerReferredSkipped: r.partnerReferredSkipped ?? 0,
+              closedSkipped: r.closedSkipped ?? 0
+            }));
+          ' "$BODY_FILE"
+          rm -f "$BODY_FILE"

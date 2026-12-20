@@ -4,7 +4,12 @@ import { logSecurityEvent } from '@/lib/security/security-logger';
 const PROTECTED_API_PREFIXES = ['/api/portal', '/api/cockpit'];
 const ADMIN_API_PREFIXES = ['/api/portal/seo-actions', '/api/cockpit'];
 const PROTECTED_PAGE_PREFIXES = ['/cockpit', '/portal'];
-const PUBLIC_API_ALLOWLIST = ['/api/portal/health'];
+const PUBLIC_API_ALLOWLIST = [
+  '/api/portal/health',
+  '/api/portal/auth/request-otp',
+  '/api/portal/auth/verify-otp',
+  '/api/portal/auth/logout',
+];
 // Dossier reading and claiming endpoints enforce their own mandatory cryptographic claim_token validation
 const CLAIM_TOKEN_API_PREFIXES = ['/api/portal/dossier', '/api/portal/claim'];
 
@@ -228,7 +233,8 @@ export async function middleware(req: NextRequest) {
   }
 
   // 2. Public API allowlist & Claim Token APIs
-  if (PUBLIC_API_ALLOWLIST.includes(pathname)) {
+  const normalizedPath = pathname.endsWith('/') && pathname.length > 1 ? pathname.slice(0, -1) : pathname;
+  if (PUBLIC_API_ALLOWLIST.includes(normalizedPath)) {
     const res = NextResponse.next();
     res.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
     return res;
@@ -275,12 +281,17 @@ export async function middleware(req: NextRequest) {
     }
 
     // 3c. Check Supabase Auth JWT if still not authenticated
-    if (!isAuthenticated && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    const sbUrl = cleanEnv(process.env.SUPABASE_URL) || cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_URL);
+    const sbService = cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const sbAnonRaw = cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+    const sbAnon = sbAnonRaw && !sbAnonRaw.toLowerCase().startsWith('your-') && !sbAnonRaw.includes('placeholder') ? sbAnonRaw : '';
+    const sbApiKey = sbService || sbAnon;
+    if (!isAuthenticated && sbUrl && sbApiKey) {
       try {
-        const userRes = await fetch(`${cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_URL)}/auth/v1/user`, {
+        const userRes = await fetch(`${sbUrl}/auth/v1/user`, {
           headers: {
             Authorization: `Bearer ${token}`,
-            apikey: cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
+            apikey: sbApiKey,
           },
         });
         if (userRes.ok) {

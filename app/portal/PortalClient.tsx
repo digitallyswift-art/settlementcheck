@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { trackClientEvent } from '@/lib/telemetry';
 import { calcNotice, getVerdict } from '@/lib/calculations';
@@ -13,19 +13,26 @@ import {
   MatterStage,
 } from '@/lib/portal-sandbox';
 import { CLAIM_HOLD_LABEL, CLAIM_HOLD_HOURS_NOTE } from '@/lib/leads/claim-hold';
+import type { PortalMatterView } from '@/lib/leads/portal-matter-view';
 
 export interface PortalInitialSession {
   authenticated: boolean;
   isDemo: boolean;
+  firmId?: string;
   firmName?: string;
   sraNumber?: string;
   email?: string;
+  officePostcode?: string;
+  coverageRadiusMiles?: number;
+  exclusiveOutwardCodes?: string[];
   territoryLabel?: string;
 }
 
 interface PortalMatter {
   id: string;
+  detailsShared: boolean;
   clientName: string;
+  email?: string | null;
   phone: string;
   postcode: string;
   cityArea: string;
@@ -45,11 +52,46 @@ interface PortalMatter {
   taxableExcess: number;
   employerLegalFee: number;
   captiveSteering: boolean;
-  status: 'locked' | 'claimed' | 'released' | 'completed';
+  status: 'locked' | 'offered' | 'claimed' | 'released' | 'completed' | 'expired';
   releaseReason?: string;
   stage?: MatterStage;
+  expiresAt?: string;
   timeRemainingSec?: number;
   receivedAt: string;
+}
+
+function fromLiveMatter(m: PortalMatterView): PortalMatter {
+  return {
+    id: m.id,
+    detailsShared: m.detailsShared,
+    clientName: m.clientName,
+    email: m.email,
+    phone: m.phone || '',
+    postcode: m.postcode,
+    cityArea: m.cityArea,
+    employerName: m.employerName,
+    employerNameSource: m.employerNameSource,
+    signingDeadlineLabel: m.signingDeadlineLabel,
+    isUrgentDeadline: m.isUrgentDeadline,
+    hasDraftAgreement: m.hasDraftAgreement,
+    clientGoal: m.clientGoal,
+    disputeReasonLabel: m.disputeReasonLabel,
+    salary: m.salary,
+    yearsOfService: m.yearsOfService,
+    age: m.age,
+    employerOffer: m.employerOffer,
+    statutoryFloor: m.statutoryFloor,
+    taxFreeAmount: m.taxFreeAmount,
+    taxableExcess: m.taxableExcess,
+    employerLegalFee: m.employerLegalFee,
+    captiveSteering: m.captiveSteering,
+    status: m.status,
+    releaseReason: m.releaseReason,
+    stage: m.stage,
+    expiresAt: m.expiresAt,
+    timeRemainingSec: m.timeRemainingSec,
+    receivedAt: m.receivedAt,
+  };
 }
 
 /**
@@ -125,7 +167,9 @@ function buildInitialMatters(): PortalMatter[] {
 
     return {
       id: fixture.dossierId,
+      detailsShared: cfg.initialStatus !== 'locked',
       clientName: `${ctx.firstName || ''} ${ctx.lastName || ''}`.trim(),
+      email: ctx.email || null,
       phone: ctx.phone || '',
       postcode: ctx.postcode || '',
       cityArea: cfg.cityArea,
@@ -156,10 +200,10 @@ function buildInitialMatters(): PortalMatter[] {
 const INITIAL_MATTERS: PortalMatter[] = buildInitialMatters();
 
 const STAGE_OPTIONS: Array<{ id: MatterStage; label: string }> = [
-  { id: 'conflict_cleared', label: '1. Conflict Cleared' },
-  { id: 'client_called', label: '2. Client Spoken To' },
-  { id: 'advice_issued', label: '3. Advice Issued' },
-  { id: 'signed_billed', label: '4. Signed & Billed' },
+  { id: 'conflict_cleared', label: '1. Conflict cleared' },
+  { id: 'client_called', label: '2. Client spoken to' },
+  { id: 'advice_issued', label: '3. Advice issued' },
+  { id: 'signed_billed', label: '4. Completed' },
 ];
 
 const RELEASE_REASONS: Array<{ label: string; detail: string }> = [
@@ -219,7 +263,7 @@ const STATUTORY_WP_CARDS = [
   },
 ];
 
-type PortalTab = 'pipeline' | 'territory' | 'telemetry' | 'settings';
+type PortalTab = 'pipeline' | 'territory' | 'statutes' | 'settings';
 type StatusFilter = 'all' | 'locked' | 'claimed' | 'completed';
 
 // Unified button classes across the entire Portal (consistent height, radius, font weight)
@@ -237,26 +281,32 @@ export default function PortalClient({
 }: {
   initialSession?: PortalInitialSession;
 }) {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
-    Boolean(initialSession?.authenticated)
+  const [session, setSession] = useState<PortalInitialSession>(
+    initialSession ?? { authenticated: false, isDemo: false }
   );
-  const [isDemoMode, setIsDemoMode] = useState<boolean>(
-    Boolean(initialSession?.isDemo)
-  );
-  const [authStep, setAuthStep] = useState<'credentials' | 'totp'>('credentials');
-  const [workEmail, setWorkEmail] = useState(
-    initialSession?.email || 'partner@bristolemploymentlaw.co.uk'
-  );
-  const [password, setPassword] = useState('••••••••••••');
-  const [totpCode, setTotpCode] = useState('');
+  const isAuthenticated = session.authenticated;
+  const isDemoMode = session.isDemo;
+
+  const [authStep, setAuthStep] = useState<'email' | 'otp'>('email');
+  const [workEmail, setWorkEmail] = useState(initialSession?.email || '');
+  const [otpCode, setOtpCode] = useState('');
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
 
   const [activeTab, setActiveTab] = useState<PortalTab>('pipeline');
-  const [matters, setMatters] = useState<PortalMatter[]>(INITIAL_MATTERS);
+  const [matters, setMatters] = useState<PortalMatter[]>(() =>
+    initialSession?.isDemo ? INITIAL_MATTERS : []
+  );
+  const [mattersLoading, setMattersLoading] = useState<boolean>(
+    Boolean(initialSession?.authenticated && !initialSession?.isDemo)
+  );
+  const [mattersError, setMattersError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [claimingId, setClaimingId] = useState<string | null>(null);
+  const [updatingStageId, setUpdatingStageId] = useState<string | null>(null);
   const [releasingId, setReleasingId] = useState<string | null>(null);
   const [copiedClauseId, setCopiedClauseId] = useState<string | null>(null);
 
@@ -264,125 +314,270 @@ export default function PortalClient({
   const [isSaved, setIsSaved] = useState(false);
   const [slaAlertsEnabled, setSlaAlertsEnabled] = useState(true);
 
+  const loadLiveMatters = useCallback(async () => {
+    setMattersLoading(true);
+    setMattersError(null);
+    try {
+      const res = await fetch('/api/portal/matters/', { cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        if (res.status === 401) {
+          setSession({ authenticated: false, isDemo: false });
+          setMatters([]);
+          return;
+        }
+        setMattersError(data.error || 'Could not load assigned matters. Please reload the page.');
+        return;
+      }
+      const list = Array.isArray(data.matters) ? (data.matters as PortalMatterView[]).map(fromLiveMatter) : [];
+      setMatters(list);
+    } catch {
+      setMattersError('Network error while loading matters. Please check your connection and retry.');
+    } finally {
+      setMattersLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('demo') === 'true') {
-        setIsDemoMode(true);
-        setIsAuthenticated(true);
-      }
-
-      if (params.get('demo') === 'true' || initialSession?.isDemo) {
-        const overrides = getSandboxMatterOverrides();
-        if (Object.keys(overrides).length > 0) {
-          setMatters(prev =>
-            prev.map(m => {
-              const ov = overrides[m.id];
-              if (!ov) return m;
-              return {
-                ...m,
-                status: ov.status ?? m.status,
-                releaseReason: ov.releaseReason ?? m.releaseReason,
-                stage: ov.stage ?? m.stage,
-                timeRemainingSec: ov.status && ov.status !== 'locked' ? undefined : m.timeRemainingSec,
-              };
-            })
-          );
-        }
+      if (params.get('demo') === 'true' && !isDemoMode) {
+        setSession({ authenticated: true, isDemo: true });
       }
     }
-  }, [initialSession?.isDemo]);
+  }, [isDemoMode]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    if (isDemoMode) {
+      const overrides = getSandboxMatterOverrides();
+      setMatters(
+        INITIAL_MATTERS.map(m => {
+          const ov = overrides[m.id];
+          if (!ov) return m;
+          return {
+            ...m,
+            status: ov.status ?? m.status,
+            detailsShared: (ov.status ?? m.status) !== 'locked',
+            releaseReason: ov.releaseReason ?? m.releaseReason,
+            stage: ov.stage ?? m.stage,
+            timeRemainingSec: ov.status && ov.status !== 'locked' ? undefined : m.timeRemainingSec,
+          };
+        })
+      );
+      setMattersLoading(false);
+      setMattersError(null);
+    } else {
+      loadLiveMatters();
+    }
+  }, [isAuthenticated, isDemoMode, loadLiveMatters]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
     const interval = setInterval(() => {
       setMatters(prev =>
-        prev.map(m =>
-          m.status === 'locked' && typeof m.timeRemainingSec === 'number' && m.timeRemainingSec > 0
-            ? { ...m, timeRemainingSec: m.timeRemainingSec - 1 }
-            : m
-        )
+        prev.map(m => {
+          if (m.status !== 'locked' && m.status !== 'offered') return m;
+          if (m.expiresAt) {
+            const left = Math.max(0, Math.floor((Date.parse(m.expiresAt) - Date.now()) / 1000));
+            return { ...m, timeRemainingSec: left };
+          }
+          if (typeof m.timeRemainingSec === 'number' && m.timeRemainingSec > 0) {
+            return { ...m, timeRemainingSec: m.timeRemainingSec - 1 };
+          }
+          return m;
+        })
       );
     }, 1000);
     return () => clearInterval(interval);
   }, [isAuthenticated]);
 
-  const handleVerifyTotp = (e: React.FormEvent) => {
+  const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsVerifying(true);
     setAuthError(null);
-    setTimeout(() => {
-      const cleanCode = totpCode.trim().replace(/\s/g, '');
-      if (process.env.NODE_ENV === 'development' && cleanCode === '568912') {
-        setIsDemoMode(true);
-        setIsAuthenticated(true);
-      } else {
-        setAuthError(
-          'Live partner accounts sign in via direct encrypted dossier links or server-verified partner sessions. To preview the full workspace now, use the Interactive Partner Sandbox below.'
-        );
+    setAuthNotice(null);
+    try {
+      const res = await fetch('/api/portal/auth/request-otp/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: workEmail.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setAuthError(data.error || 'Could not send sign-in code. Check your firm email and try again.');
+        return;
       }
+      setAuthNotice(
+        data.message || 'If your firm email is active on the SettlementCheck panel, a 6-digit sign-in code has been sent.'
+      );
+      setAuthStep('otp');
+    } catch {
+      setAuthError('Network error while requesting sign-in code. Please try again.');
+    } finally {
       setIsVerifying(false);
-    }, 350);
+    }
   };
 
-  const handleSignOut = () => {
-    setIsAuthenticated(false);
-    setIsDemoMode(false);
-    setAuthStep('credentials');
-    setTotpCode('');
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsVerifying(true);
+    setAuthError(null);
+    try {
+      const cleanCode = otpCode.trim().replace(/\s/g, '');
+      const res = await fetch('/api/portal/auth/verify-otp/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: workEmail.trim(), code: cleanCode }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.session) {
+        setAuthError(data.error || 'That code is invalid or has expired. Request a fresh code and try again.');
+        return;
+      }
+      setSession(data.session as PortalInitialSession);
+      setOtpCode('');
+      setAuthNotice(null);
+    } catch {
+      setAuthError('Network error while verifying sign-in code. Please try again.');
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (!isDemoMode) {
+      try {
+        await fetch('/api/portal/auth/logout/', { method: 'POST' });
+      } catch {
+        // Proceed with local sign-out
+      }
+    }
+    setSession({ authenticated: false, isDemo: false });
+    setMatters([]);
+    setActiveTab('pipeline');
+    setAuthStep('email');
+    setOtpCode('');
+    setAuthNotice(null);
+    setAuthError(null);
   };
 
   const handleQuickClaim = async (matterId: string) => {
     setClaimingId(matterId);
+    setActionError(null);
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const bodyPayload: Record<string, unknown> = { dossierId: matterId };
+      if (isDemoMode) {
+        headers['x-claim-token'] = SANDBOX_DEMO_TOKEN;
+        bodyPayload.claimToken = SANDBOX_DEMO_TOKEN;
+      }
+
       const res = await fetch('/api/portal/claim/', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-claim-token': SANDBOX_DEMO_TOKEN,
-        },
-        body: JSON.stringify({
-          dossierId: matterId,
-          claimToken: SANDBOX_DEMO_TOKEN,
-        }),
+        headers,
+        body: JSON.stringify(bodyPayload),
       });
       const data = await res.json();
-      if (data.success) {
-        setSandboxMatterOverride(matterId, { status: 'claimed', stage: 'conflict_cleared' });
-        setMatters(prev =>
-          prev.map(m =>
-            m.id === matterId
-              ? { ...m, status: 'claimed', stage: 'conflict_cleared', timeRemainingSec: undefined }
-              : m
-          )
-        );
+      if (res.ok && data.success) {
+        if (isDemoMode) {
+          setSandboxMatterOverride(matterId, { status: 'claimed', stage: 'conflict_cleared' });
+          setMatters(prev =>
+            prev.map(m =>
+              m.id === matterId
+                ? { ...m, status: 'claimed', detailsShared: true, stage: 'conflict_cleared', timeRemainingSec: undefined }
+                : m
+            )
+          );
+        } else {
+          await loadLiveMatters();
+        }
+      } else {
+        setActionError(data.message || data.error || 'Could not accept this matter. Reload and try again.');
       }
     } catch {
-      // Non-fatal in sandbox
+      setActionError('Network error while accepting this matter. Please retry.');
     } finally {
       setClaimingId(null);
     }
   };
 
-  const handleReleaseMatter = (matterId: string, reason: string) => {
-    setSandboxMatterOverride(matterId, { status: 'released', releaseReason: reason });
-    setMatters(prev =>
-      prev.map(m =>
-        m.id === matterId
-          ? { ...m, status: 'released', releaseReason: reason, timeRemainingSec: undefined }
-          : m
-      )
-    );
-    setReleasingId(null);
-    trackClientEvent('portal_matter_released', { matter_id: matterId, reason });
+  const handleReleaseMatter = async (matterId: string, reason: string) => {
+    setActionError(null);
+    if (isDemoMode) {
+      setSandboxMatterOverride(matterId, { status: 'released', releaseReason: reason });
+      setMatters(prev =>
+        prev.map(m =>
+          m.id === matterId
+            ? { ...m, status: 'released', releaseReason: reason, timeRemainingSec: undefined }
+            : m
+        )
+      );
+      setReleasingId(null);
+      trackClientEvent('portal_matter_released', { matter_id: matterId, reason });
+      return;
+    }
+
+    setUpdatingStageId(matterId);
+    try {
+      const res = await fetch(`/api/portal/matters/${encodeURIComponent(matterId)}/stage/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'release', reason }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setActionError(data.error || 'Could not release this matter. Please try again.');
+        return;
+      }
+      if (data.matter) {
+        const updated = fromLiveMatter(data.matter as PortalMatterView);
+        setMatters(prev => prev.map(m => (m.id === matterId ? updated : m)));
+      } else {
+        await loadLiveMatters();
+      }
+      setReleasingId(null);
+    } catch {
+      setActionError('Network error while releasing this matter. Please retry.');
+    } finally {
+      setUpdatingStageId(null);
+    }
   };
 
-  const handleStageChange = (matterId: string, stage: MatterStage) => {
-    const nextStatus = stage === 'signed_billed' ? 'completed' : 'claimed';
-    setSandboxMatterOverride(matterId, { status: nextStatus, stage });
-    setMatters(prev =>
-      prev.map(m => (m.id === matterId ? { ...m, stage, status: nextStatus } : m))
-    );
+  const handleStageChange = async (matterId: string, stage: MatterStage) => {
+    setActionError(null);
+    if (isDemoMode) {
+      const nextStatus = stage === 'signed_billed' ? 'completed' : 'claimed';
+      setSandboxMatterOverride(matterId, { status: nextStatus, stage });
+      setMatters(prev =>
+        prev.map(m => (m.id === matterId ? { ...m, stage, status: nextStatus } : m))
+      );
+      return;
+    }
+
+    setUpdatingStageId(matterId);
+    try {
+      const res = await fetch(`/api/portal/matters/${encodeURIComponent(matterId)}/stage/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: stage }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setActionError(data.error || 'Could not update matter stage. Please try again.');
+        return;
+      }
+      if (data.matter) {
+        const updated = fromLiveMatter(data.matter as PortalMatterView);
+        setMatters(prev => prev.map(m => (m.id === matterId ? updated : m)));
+      } else {
+        await loadLiveMatters();
+      }
+    } catch {
+      setActionError('Network error while updating stage. Please retry.');
+    } finally {
+      setUpdatingStageId(null);
+    }
   };
 
   const handleCopyClause = (id: string, text: string) => {
@@ -405,25 +600,34 @@ export default function PortalClient({
     return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  const lockedCount = useMemo(() => matters.filter(m => m.status === 'locked').length, [matters]);
+  const lockedCount = useMemo(
+    () => matters.filter(m => m.status === 'locked' || m.status === 'offered').length,
+    [matters]
+  );
   const claimedCount = useMemo(() => matters.filter(m => m.status === 'claimed').length, [matters]);
   const completedCount = useMemo(() => matters.filter(m => m.status === 'completed').length, [matters]);
   const employerFeesOfferedTotal = useMemo(
     () =>
       matters
-        .filter(m => m.status === 'locked' || m.status === 'claimed')
+        .filter(m => m.status === 'locked' || m.status === 'offered' || m.status === 'claimed')
         .reduce((sum, m) => sum + m.employerLegalFee, 0),
     [matters]
   );
   const urgentDeadlineCount = useMemo(
-    () => matters.filter(m => (m.status === 'locked' || m.status === 'claimed') && m.isUrgentDeadline).length,
+    () =>
+      matters.filter(
+        m => (m.status === 'locked' || m.status === 'offered' || m.status === 'claimed') && m.isUrgentDeadline
+      ).length,
     [matters]
   );
 
   const filteredMatters = useMemo(() => {
     return matters.filter(m => {
-      if (statusFilter === 'all' && m.status === 'released') return true;
-      if (statusFilter !== 'all' && m.status !== statusFilter) return false;
+      if (statusFilter === 'locked') {
+        if (m.status !== 'locked' && m.status !== 'offered') return false;
+      } else if (statusFilter !== 'all' && m.status !== statusFilter) {
+        return false;
+      }
       if (!searchQuery.trim()) return true;
       const q = searchQuery.toLowerCase();
       return (
@@ -436,7 +640,7 @@ export default function PortalClient({
     });
   }, [matters, statusFilter, searchQuery]);
 
-  const navItems: Array<{ id: PortalTab; label: string; shortLabel: string; badge?: number; icon: React.ReactNode }> = [
+  const allNavItems: Array<{ id: PortalTab; label: string; shortLabel: string; badge?: number; demoOnly?: boolean; icon: React.ReactNode }> = [
     {
       id: 'pipeline',
       label: 'Instruction Queue',
@@ -461,7 +665,7 @@ export default function PortalClient({
       ),
     },
     {
-      id: 'telemetry',
+      id: 'statutes',
       label: 'Statutory & Vento',
       shortLabel: 'Statutes',
       icon: (
@@ -474,6 +678,7 @@ export default function PortalClient({
       id: 'settings',
       label: 'PMS & Alerts',
       shortLabel: 'Settings',
+      demoOnly: true,
       icon: (
         <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
@@ -482,6 +687,7 @@ export default function PortalClient({
       ),
     },
   ];
+  const navItems = isDemoMode ? allNavItems : allNavItems.filter(item => !item.demoOnly);
 
   // ── Login Gate ─────────────────────────────────────────────────────────────
   if (!isAuthenticated) {
@@ -500,46 +706,39 @@ export default function PortalClient({
               </span>
             </div>
             <h1 className="text-2xl font-serif font-bold text-[#0B1F3A] leading-tight">
-              Solicitor Command Centre
+              Solicitor Portal
             </h1>
             <p className="text-sm text-[#0B1F3A]/75 mt-2 leading-relaxed">
-              Protected by mandatory Multi-Factor Authentication (MFA / TOTP)
+              Invite-only access for active SRA panel firms via one-time email code.
             </p>
           </div>
 
-          {authStep === 'credentials' ? (
-            <form
-              onSubmit={e => {
-                e.preventDefault();
-                setAuthError(null);
-                setAuthStep('totp');
-              }}
-              className="space-y-4"
-            >
+          {authStep === 'email' ? (
+            <form onSubmit={handleRequestOtp} className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-[#0B1F3A] mb-1.5">Firm Work Email</label>
                 <input
                   type="email"
                   required
+                  placeholder="partner@yourfirm.co.uk"
                   value={workEmail}
                   onChange={e => setWorkEmail(e.target.value)}
                   className="w-full h-12 px-3.5 border border-[#E2DCCE] rounded-lg text-base text-[#0B1F3A] bg-[#F7F4EE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]"
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-semibold text-[#0B1F3A] mb-1.5">Partner Password / Passkey</label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  className="w-full h-12 px-3.5 border border-[#E2DCCE] rounded-lg text-base text-[#0B1F3A] bg-[#F7F4EE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]"
-                />
-              </div>
+              {authError && (
+                <div role="alert" className="p-3.5 bg-[#FEF5F3] border border-[#F3C4B8] rounded-lg text-sm text-[#D9603B] font-medium leading-relaxed">
+                  {authError}
+                </div>
+              )}
 
-              <button type="submit" className={`${BTN_PRIMARY_NAVY} w-full h-12 text-base`}>
-                Continue to Authenticator →
+              <button
+                type="submit"
+                disabled={isVerifying || !workEmail.trim()}
+                className={`${BTN_PRIMARY_NAVY} w-full h-12 text-base disabled:opacity-50`}
+              >
+                {isVerifying ? 'Sending 6-Digit Code...' : 'Send 6-Digit Sign-In Code →'}
               </button>
 
               <div className="pt-4 border-t border-[#E2DCCE] text-center space-y-3">
@@ -547,8 +746,7 @@ export default function PortalClient({
                 <button
                   type="button"
                   onClick={() => {
-                    setIsDemoMode(true);
-                    setIsAuthenticated(true);
+                    setSession({ authenticated: true, isDemo: true });
                   }}
                   className={`${BTN_PRIMARY_CORAL} w-full h-12 text-base`}
                 >
@@ -557,66 +755,58 @@ export default function PortalClient({
               </div>
             </form>
           ) : (
-            <form onSubmit={handleVerifyTotp} className="space-y-5">
+            <form onSubmit={handleVerifyOtp} className="space-y-5">
               <div className="text-center p-3.5 bg-[#F7F4EE] rounded-lg border border-[#E2DCCE]">
                 <span className="text-xs uppercase tracking-wider font-semibold text-[#0B1F3A]/70 block mb-1">Partner Account</span>
                 <span className="text-sm font-mono font-bold text-[#0B1F3A] break-all">{workEmail}</span>
               </div>
 
+              {authNotice && (
+                <p className="text-sm text-[#0B1F3A]/80 leading-relaxed m-0">
+                  {authNotice}
+                </p>
+              )}
+
               <div>
-                <div className="flex flex-wrap justify-between items-center gap-2 mb-1.5">
-                  <label className="block text-sm font-semibold text-[#0B1F3A]">6-Digit Authenticator Code</label>
-                  <button
-                    type="button"
-                    onClick={() => setTotpCode('568912')}
-                    className="text-sm font-medium text-[#D9603B] hover:underline cursor-pointer"
-                  >
-                    Use Demo Code (568912)
-                  </button>
-                </div>
+                <label className="block text-sm font-semibold text-[#0B1F3A] mb-1.5">
+                  One-Time Email Code
+                </label>
                 <input
                   type="text"
                   inputMode="numeric"
-                  maxLength={6}
+                  maxLength={8}
                   placeholder="000000"
                   autoFocus
-                  value={totpCode}
-                  onChange={e => setTotpCode(e.target.value.replace(/[^0-9]/g, ''))}
-                  className="w-full h-13 p-3.5 border border-[#E2DCCE] rounded-lg text-center font-mono text-2xl tracking-[0.3em] font-bold text-[#0B1F3A] bg-[#F7F4EE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]"
+                  value={otpCode}
+                  onChange={e => setOtpCode(e.target.value.replace(/[^0-9]/g, ''))}
+                  className="w-full h-13 p-3.5 border border-[#E2DCCE] rounded-lg text-center font-mono text-2xl tracking-[0.25em] font-bold text-[#0B1F3A] bg-[#F7F4EE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]"
                 />
               </div>
 
               {authError && (
-                <div role="alert" className="p-3.5 bg-[#FEF5F3] border border-[#F3C4B8] rounded-lg text-sm text-[#D9603B] font-medium leading-relaxed space-y-2">
-                  <p className="m-0">{authError}</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsDemoMode(true);
-                      setIsAuthenticated(true);
-                    }}
-                    className="inline-flex items-center font-semibold underline text-[#0B1F3A] cursor-pointer"
-                  >
-                    Open Interactive Partner Sandbox →
-                  </button>
+                <div role="alert" className="p-3.5 bg-[#FEF5F3] border border-[#F3C4B8] rounded-lg text-sm text-[#D9603B] font-medium leading-relaxed">
+                  {authError}
                 </div>
               )}
 
               <button
                 type="submit"
-                disabled={isVerifying || totpCode.trim().length === 0}
+                disabled={isVerifying || otpCode.trim().length < 6}
                 className={`${BTN_PRIMARY_CORAL} w-full h-12 text-base disabled:opacity-50`}
               >
-                {isVerifying ? 'Verifying TOTP Code...' : 'Verify & Open Command Centre →'}
+                {isVerifying ? 'Verifying Code...' : 'Verify & Open Solicitor Portal →'}
               </button>
 
               <div className="text-center">
                 <button
                   type="button"
-                  onClick={() => setAuthStep('credentials')}
+                  onClick={() => {
+                    setAuthStep('email');
+                    setAuthError(null);
+                  }}
                   className="h-11 px-3 text-sm font-medium text-[#0B1F3A]/80 hover:text-[#0B1F3A] underline cursor-pointer"
                 >
-                  ← Back to Credentials
+                  ← Use a Different Email
                 </button>
               </div>
             </form>
@@ -648,18 +838,18 @@ export default function PortalClient({
                 {isDemoMode ? 'Sandbox Firm' : 'Charter Panel'}
               </span>
               <span className="text-xs font-mono text-white/60">
-                {isDemoMode ? 'SRA-649201' : (initialSession?.sraNumber || 'SRA Verified')}
+                {isDemoMode ? 'SRA-649201' : (session.sraNumber || 'SRA Verified')}
               </span>
             </div>
             <p className="text-sm font-semibold text-white leading-snug">
               {isDemoMode
                 ? 'Bristol Employment Law Specialists LLP'
-                : (initialSession?.firmName || 'Verified Panel Firm')}
+                : (session.firmName || 'Verified Panel Firm')}
             </p>
             <p className="text-xs text-white/65">
               {isDemoMode
                 ? 'BS First-Refusal Area · 30 mi'
-                : (initialSession?.territoryLabel || 'First-Refusal Area')}
+                : (session.territoryLabel || 'First-Refusal Area')}
             </p>
           </div>
         </div>
@@ -755,7 +945,11 @@ export default function PortalClient({
                 <div>
                   <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-[#0B1F3A]/70">
                     <span className="w-2 h-2 rounded-full bg-[#D9603B] animate-pulse" />
-                    <span>BS Postcode Cluster · April 2026 Statutory Engine</span>
+                    <span>
+                      {isDemoMode
+                        ? 'BS Postcode Cluster · April 2026 Statutory Engine'
+                        : `${session.territoryLabel || 'UK Panel Area'} · April 2026 Statutory Engine`}
+                    </span>
                   </div>
                   <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#0B1F3A] mt-1">
                     Instruction Queue
@@ -859,39 +1053,82 @@ export default function PortalClient({
                 </div>
               </div>
 
+              {actionError && (
+                <div role="alert" className="p-3.5 bg-[#FEF5F3] border border-[#F3C4B8] rounded-xl text-sm text-[#D9603B] font-medium flex items-center justify-between gap-3">
+                  <span>{actionError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setActionError(null)}
+                    className="text-xs font-semibold underline text-[#0B1F3A] shrink-0 cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
+
               {/* Structured Actionable Matter Cards */}
               <div className="space-y-4">
-                {filteredMatters.length === 0 ? (
+                {mattersLoading ? (
                   <div className="bg-white rounded-2xl border border-[#E2DCCE] p-8 text-center">
-                    <p className="text-base font-semibold text-[#0B1F3A]">No matching instructions</p>
-                    <p className="text-sm text-[#0B1F3A]/70 mt-1">Try clearing your search or switching status filters.</p>
+                    <p className="text-base font-semibold text-[#0B1F3A]">Loading assigned matters...</p>
+                  </div>
+                ) : mattersError ? (
+                  <div role="alert" className="bg-white rounded-2xl border border-[#D9603B]/40 p-8 text-center space-y-3">
+                    <p className="text-base font-semibold text-[#D9603B]">{mattersError}</p>
+                    <button type="button" onClick={loadLiveMatters} className={BTN_SECONDARY}>
+                      Retry
+                    </button>
+                  </div>
+                ) : filteredMatters.length === 0 ? (
+                  <div className="bg-white rounded-2xl border border-[#E2DCCE] p-8 text-center">
+                    <p className="text-base font-semibold text-[#0B1F3A]">
+                      {matters.length === 0 ? 'No matters assigned to your firm yet' : 'No matching instructions'}
+                    </p>
+                    <p className="text-sm text-[#0B1F3A]/70 mt-1">
+                      {matters.length === 0
+                        ? 'New enquiries matching your postcode area will appear here with a provisional hold.'
+                        : 'Try clearing your search or switching status filters.'}
+                    </p>
                   </div>
                 ) : (
                   filteredMatters.map(m => {
                     const isBelowFloor = m.employerOffer < m.statutoryFloor;
                     const delta = Math.abs(m.employerOffer - m.statutoryFloor);
+                    const isOpenHold = m.status === 'locked' || m.status === 'offered';
+                    const isBusy = updatingStageId === m.id || claimingId === m.id;
+                    const dossierHref = isDemoMode
+                      ? `/dossier/review/${m.id}/?token=${encodeURIComponent(SANDBOX_DEMO_TOKEN)}`
+                      : `/dossier/review/${m.id}/`;
 
                     return (
                       <article
                         key={m.id}
                         className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-all ${
-                          m.status === 'locked'
+                          isOpenHold
                             ? 'border-[#D9603B]/50 ring-1 ring-[#D9603B]/15'
-                            : m.status === 'released'
+                            : m.status === 'released' || m.status === 'expired'
                               ? 'border-[#E2DCCE] opacity-75'
                               : 'border-[#E2DCCE]'
                         }`}
                       >
-                        {/* Live Urgency Strip for Locked Matters */}
-                        {m.status === 'locked' && (
+                        {/* Live Urgency Strip for Locked / Offered Matters */}
+                        {isOpenHold && (
                           <div className="bg-[#D9603B]/10 border-b border-[#D9603B]/20 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#D9603B]">
                               <span className="w-2 h-2 rounded-full bg-[#D9603B] animate-pulse" />
-                              Provisional Area Hold
+                              {m.status === 'offered' ? 'Nationwide Panel Offer' : 'Provisional Area Hold'}
                             </span>
                             <span className="font-mono text-sm sm:text-base font-bold text-[#D9603B] tabular-nums">
-                              {formatCountdown(m.timeRemainingSec)} left
+                              {typeof m.timeRemainingSec === 'number' && m.timeRemainingSec > 0
+                                ? `${formatCountdown(m.timeRemainingSec)} left`
+                                : 'Hold ended'}
                             </span>
+                          </div>
+                        )}
+
+                        {m.status === 'expired' && (
+                          <div className="bg-[#F7F4EE] border-b border-[#E2DCCE] px-4 sm:px-6 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm text-[#0B1F3A]/80">
+                            <span>Hold ended without reply. This matter is no longer open to accept.</span>
                           </div>
                         )}
 
@@ -907,7 +1144,9 @@ export default function PortalClient({
                         <div className="p-4 sm:px-6 sm:pt-5 sm:pb-4 flex flex-wrap items-start justify-between gap-3 border-b border-[#E2DCCE]">
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <h2 className="font-serif font-bold text-xl text-[#0B1F3A] m-0">{m.clientName}</h2>
+                              <h2 className="font-serif font-bold text-xl text-[#0B1F3A] m-0">
+                                {m.detailsShared ? m.clientName : 'Client details withheld until accepted'}
+                              </h2>
                               <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#F7F4EE] border border-[#E2DCCE] text-[#0B1F3A]">
                                 {m.postcode}
                               </span>
@@ -925,12 +1164,12 @@ export default function PortalClient({
                           <div className="flex items-center gap-2">
                             {m.status === 'claimed' && (
                               <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-[#0B1F3A] text-white">
-                                Claimed
+                                Accepted
                               </span>
                             )}
                             {m.status === 'completed' && (
                               <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-[#F7F4EE] border border-[#E2DCCE] text-[#0B1F3A]/75">
-                                Signed &amp; Billed
+                                Completed
                               </span>
                             )}
                             <span className="text-xs text-[#0B1F3A]/65">{m.receivedAt}</span>
@@ -1070,16 +1309,17 @@ export default function PortalClient({
                           )}
 
                           {/* Unified Action Bar (Consistent Height h-11, Consistent Radius rounded-lg) */}
-                          {m.status !== 'released' && (
+                          {m.status !== 'released' && m.status !== 'expired' && (
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                               <div className="flex flex-wrap items-center gap-2">
-                                {m.status === 'claimed' && (
+                                {(m.status === 'claimed' || m.status === 'completed') && (
                                   <div className="relative flex-1 sm:flex-none">
                                     <select
                                       aria-label={`Matter stage for ${m.clientName}`}
                                       value={m.stage || 'conflict_cleared'}
+                                      disabled={isBusy}
                                       onChange={e => handleStageChange(m.id, e.target.value as MatterStage)}
-                                      className="w-full sm:w-auto appearance-none h-11 pl-3.5 pr-9 rounded-lg bg-white border border-[#0B1F3A]/20 hover:border-[#0B1F3A]/40 text-sm font-semibold text-[#0B1F3A] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] cursor-pointer"
+                                      className="w-full sm:w-auto appearance-none h-11 pl-3.5 pr-9 rounded-lg bg-white border border-[#0B1F3A]/20 hover:border-[#0B1F3A]/40 text-sm font-semibold text-[#0B1F3A] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] cursor-pointer disabled:opacity-50"
                                     >
                                       {STAGE_OPTIONS.map(opt => (
                                         <option key={opt.id} value={opt.id}>
@@ -1102,11 +1342,12 @@ export default function PortalClient({
                                   </div>
                                 )}
 
-                                {(m.status === 'locked' || m.status === 'claimed') && releasingId !== m.id && (
+                                {(isOpenHold || m.status === 'claimed') && releasingId !== m.id && (
                                   <button
                                     type="button"
+                                    disabled={isBusy}
                                     onClick={() => setReleasingId(m.id)}
-                                    className={BTN_GHOST_RELEASE}
+                                    className={`${BTN_GHOST_RELEASE} disabled:opacity-50`}
                                   >
                                     <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                       <path d="M18 6 6 18" />
@@ -1118,7 +1359,7 @@ export default function PortalClient({
                               </div>
 
                               <div className="grid grid-cols-1 sm:flex items-center gap-2">
-                                {m.status === 'claimed' && (
+                                {m.detailsShared && m.status === 'claimed' && m.phone && (
                                   <a href={`tel:${m.phone}`} className={BTN_SECONDARY}>
                                     <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                       <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
@@ -1126,21 +1367,21 @@ export default function PortalClient({
                                     Call Client
                                   </a>
                                 )}
-                                {m.status === 'locked' && (
+                                {isOpenHold && (
                                   <button
                                     type="button"
                                     onClick={() => handleQuickClaim(m.id)}
-                                    disabled={claimingId === m.id}
-                                    className={BTN_SECONDARY}
+                                    disabled={isBusy}
+                                    className={`${BTN_SECONDARY} disabled:opacity-50`}
                                   >
-                                    {claimingId === m.id ? 'Holding Matter...' : 'Hold & Conflict Check'}
+                                    {claimingId === m.id ? 'Accepting...' : 'Accept Matter'}
                                   </button>
                                 )}
                                 <Link
-                                  href={`/dossier/review/${m.id}/`}
-                                  className={m.status === 'locked' ? BTN_PRIMARY_CORAL : BTN_PRIMARY_NAVY}
+                                  href={dossierHref}
+                                  className={isOpenHold ? BTN_PRIMARY_CORAL : BTN_PRIMARY_NAVY}
                                 >
-                                  {m.status === 'locked' ? 'Review Dossier →' : 'Open Dossier →'}
+                                  {isOpenHold ? 'Review Dossier →' : 'Open Dossier →'}
                                 </Link>
                               </div>
                             </div>
@@ -1168,30 +1409,58 @@ export default function PortalClient({
                 <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#E2DCCE] shadow-sm space-y-4">
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-bold uppercase tracking-wider text-[#0B1F3A]/75">Assigned Outward Postcodes</h2>
-                    <span className="text-xs font-mono font-semibold text-[#D9603B]">10 Active Zones</span>
+                    <span className="text-xs font-mono font-semibold text-[#D9603B]">
+                      {isDemoMode
+                        ? '10 Sample Zones'
+                        : `${session.exclusiveOutwardCodes?.length || 0} Active Zones`}
+                    </span>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    {['BS8', 'BS1', 'BS2', 'BS3', 'BS6', 'BS7', 'BS9', 'BS10', 'BS16', 'BS20'].map(code => (
-                      <span
-                        key={code}
-                        className="px-3.5 py-2 bg-[#F7F4EE] border border-[#E2DCCE] rounded-lg text-sm font-mono font-bold text-[#0B1F3A]"
-                      >
-                        {code}
-                      </span>
-                    ))}
-                  </div>
+                  {isDemoMode ? (
+                    <div className="flex flex-wrap gap-2">
+                      {['BS8', 'BS1', 'BS2', 'BS3', 'BS6', 'BS7', 'BS9', 'BS10', 'BS16', 'BS20'].map(code => (
+                        <span
+                          key={code}
+                          className="px-3.5 py-2 bg-[#F7F4EE] border border-[#E2DCCE] rounded-lg text-sm font-mono font-bold text-[#0B1F3A]"
+                        >
+                          {code}
+                        </span>
+                      ))}
+                    </div>
+                  ) : session.exclusiveOutwardCodes && session.exclusiveOutwardCodes.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {session.exclusiveOutwardCodes.map(code => (
+                        <span
+                          key={code}
+                          className="px-3.5 py-2 bg-[#F7F4EE] border border-[#E2DCCE] rounded-lg text-sm font-mono font-bold text-[#0B1F3A]"
+                        >
+                          {code}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-[#0B1F3A]/75 m-0">
+                      No exclusive postcode districts configured yet. Your firm receives radius-based and nationwide panel offers.
+                    </p>
+                  )}
                   <p className="text-sm text-[#0B1F3A]/80 pt-1">
-                    Coverage radius: <strong>30 miles</strong> from Bristol hub (BS8 1TH).
+                    {isDemoMode ? (
+                      <>Coverage radius: <strong>30 miles</strong> from Bristol hub (BS8 1TH).</>
+                    ) : (
+                      <>
+                        Coverage radius: <strong>{session.coverageRadiusMiles ?? 25} miles</strong>
+                        {session.officePostcode ? <> from {session.officePostcode}</> : null}.
+                      </>
+                    )}
                   </p>
                 </div>
 
                 <div className="p-5 sm:p-6 rounded-2xl bg-[#0B1F3A] text-white space-y-4">
                   <h2 className="text-sm font-bold uppercase tracking-wider text-[#D9603B]">How Matters Reach Your Firm</h2>
                   <p className="text-base text-[#F7F4EE]/90 leading-relaxed">
-                    Matters in your postcode zone are held for your firm alone for {CLAIM_HOLD_LABEL} ({CLAIM_HOLD_HOURS_NOTE}). If the hold ends without a reply, the matter passes to another panel firm.
+                    Matters in your agreed postcode zone are held for your firm alone for {CLAIM_HOLD_LABEL} ({CLAIM_HOLD_HOURS_NOTE}). If the hold ends without a reply, the matter passes to another panel firm.
                   </p>
                   <p className="text-base text-[#F7F4EE]/90 leading-relaxed">
-                    Matters from areas no panel firm covers are offered to all panel firms at once, and the first firm to accept takes the matter. If a conflict under paragraph 6.2 of the SRA Code of Conduct for Solicitors surfaces on review or first call, releasing the matter carries zero SLA penalty.
+                    Matters from areas no panel firm covers are offered to all panel firms at once, and the first firm to accept takes the matter. If a conflict under paragraph 6.2 of the SRA Code of Conduct surfaces on review or first call, releasing the matter carries zero SLA penalty. If an introduced employee has invalid contact details or does not respond within 48 hours of initial outreach, the introduction is credited immediately.
                   </p>
                   <div className="pt-2 border-t border-white/10 text-sm text-white/80 flex items-center justify-between">
                     <span>SRA Code of Conduct</span>
@@ -1203,7 +1472,7 @@ export default function PortalClient({
           )}
 
           {/* ── TAB 3: STATUTORY & VENTO QUICK-REFERENCE (2026/27) ───────── */}
-          {activeTab === 'telemetry' && (
+          {activeTab === 'statutes' && (
             <div className="space-y-5">
               <div>
                 <span className="text-xs font-mono uppercase tracking-wider font-semibold text-[#D9603B]">
@@ -1250,8 +1519,8 @@ export default function PortalClient({
             </div>
           )}
 
-          {/* ── TAB 4: PMS & ALERTS ──────────────────────────────────────── */}
-          {activeTab === 'settings' && (
+          {/* ── TAB 4: PMS & ALERTS (Sandbox Preview Only until Phase 4) ─── */}
+          {isDemoMode && activeTab === 'settings' && (
             <div className="space-y-5">
               <div>
                 <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#0B1F3A]">PMS Webhooks &amp; SLA Alerts</h1>
@@ -1320,7 +1589,7 @@ export default function PortalClient({
         aria-label="Mobile partner portal navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white border-t border-[#E2DCCE] shadow-[0_-4px_12px_rgba(11,31,58,0.06)]"
       >
-        <div className="grid grid-cols-4 h-16">
+        <div className={`grid ${navItems.length === 3 ? 'grid-cols-3' : 'grid-cols-4'} h-16`}>
           {navItems.map(item => {
             const isActive = activeTab === item.id;
             return (

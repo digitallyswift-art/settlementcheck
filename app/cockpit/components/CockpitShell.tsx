@@ -10,6 +10,7 @@ import {
   CheckCircleIcon,
   ClockIcon,
   EditIcon,
+  InboxIcon,
   MonitorIcon,
   RefreshIcon,
   ShieldIcon,
@@ -31,6 +32,12 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Overview',
     shortLabel: 'Overview',
     description: 'Live activity & action inbox',
+  },
+  {
+    href: '/cockpit/leads/',
+    label: 'Leads',
+    shortLabel: 'Leads',
+    description: 'Leads that need action today',
   },
   {
     href: '/cockpit/guides/',
@@ -324,7 +331,9 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
           const TabIcon =
             item.href === '/cockpit/'
               ? MonitorIcon
-              : item.href === '/cockpit/guides/'
+              : item.href === '/cockpit/leads/'
+                ? InboxIcon
+                : item.href === '/cockpit/guides/'
                 ? EditIcon
                 : item.href === '/cockpit/guides/queue/'
                   ? ClockIcon
