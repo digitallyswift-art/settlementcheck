@@ -40,6 +40,12 @@ const NAV_ITEMS: NavItem[] = [
     description: 'Leads that need action today',
   },
   {
+    href: '/cockpit/firms/',
+    label: 'Firms',
+    shortLabel: 'Firms',
+    description: 'Panel firms, SLA & compliance',
+  },
+  {
     href: '/cockpit/guides/',
     label: 'Guides',
     shortLabel: 'Guides',
@@ -333,11 +339,13 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
               ? MonitorIcon
               : item.href === '/cockpit/leads/'
                 ? InboxIcon
-                : item.href === '/cockpit/guides/'
-                ? EditIcon
-                : item.href === '/cockpit/guides/queue/'
-                  ? ClockIcon
-                  : SlidersIcon;
+                : item.href === '/cockpit/firms/'
+                  ? ShieldIcon
+                  : item.href === '/cockpit/guides/'
+                    ? EditIcon
+                    : item.href === '/cockpit/guides/queue/'
+                      ? ClockIcon
+                      : SlidersIcon;
           return (
             <Link
               key={item.href}

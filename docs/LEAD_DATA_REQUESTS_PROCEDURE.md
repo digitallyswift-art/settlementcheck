@@ -1,8 +1,8 @@
-# Lead data requests: manual procedure
+# Lead data requests: cockpit & manual procedure
 
-Last updated: 21 December 2026. Updated after legal and security review.
+Last updated: 20 December 2026. Updated for CRM Phase 3 one-click SAR export and atomic Art. 17 erasure.
 
-This is the manual procedure for three requests from an employee: withdraw consent (UK GDPR Art. 7(3)), see their data (subject access, Art. 15), and erase their data (Art. 17). It matches `app/privacy/page.tsx`.
+This is the procedure for three requests from an employee: withdraw consent (UK GDPR Art. 7(3)), see their data (subject access, Art. 15), and erase their data (Art. 17). It matches `app/privacy/page.tsx`.
 
 ## 1. Scope, deadlines and identity checks
 
@@ -69,6 +69,15 @@ No SQL writes are needed.
 6. Reply to the person to confirm that processing has stopped, that withdrawal does not affect the lawfulness of processing before withdrawal (Art. 7(3)), and whether they also want full erasure under Section 5 (if they only asked to stop introductions, stopping processing is sufficient; if they also ask for deletion, follow Section 5).
 
 ## 4. Subject access request
+
+### Preferred method: one-click Cockpit SAR export (CRM Phase 3)
+
+1. Open the lead at `/cockpit/leads/[id]/` and verify the data subject's identity (section 1).
+2. In the **Data protection (UK GDPR)** section, click **Export SAR bundle (JSON)**.
+3. The server (`POST /api/cockpit/leads/[id]/sar-export/`) compiles the Art. 15 JSON bundle across `leads`, `lead_claims` (never including `claim_token`), `lead_events`, `email_captures`, `otp_codes` (never including `code`), and `employee_waitlist`, automatically redacts third-party solicitor emails from `lead_claims.notes` and `lead_events` per Art. 15(4), attaches the mandatory Art. 15(1) to (2) supplementary information, and logs a zero-PII `sar_exported` timeline entry.
+4. Still check Resend and the admin inbox (`privacy@`, `team@`) manually (steps 7 and 8 below), then send the password-protected bundle within 1 calendar month and delete your local copy.
+
+### Manual SQL fallback
 
 All SQL here is read-only. Replace the email in every query. Use the SQL editor in Supabase.
 
@@ -164,6 +173,16 @@ where lower(email) = lower('person@example.com');
 Privacy policy section 6 says data is kept for up to 24 months "unless you request earlier deletion". Lead rows cannot be deleted once they have events: the history table is add-only and its foreign key is `ON DELETE RESTRICT`. So erasure means scrubbing the personal data and keeping a minimal record.
 
 The minimal record kept: the lead ID, the date, and the word "erased" (the `lead_closed` event). The lead row also stays, with its personal columns emptied.
+
+### Preferred method: one-click Cockpit Art. 17 erasure (CRM Phase 3)
+
+1. Open the lead at `/cockpit/leads/[id]/` and verify the data subject's identity (section 1).
+2. In the **Data protection (UK GDPR)** section, type `ERASE` in the confirmation field and click **Erase lead data**.
+3. The server (`POST /api/cockpit/leads/[id]/erase/`) captures the Art. 19 firm notification list (`firmsWithDetails`, `firmsWithSummary`, and any `partnerFirm`), then calls the atomic `erase_lead_gdpr(lead_id, actor)` Postgres RPC in a single transaction. The RPC deletes matching `email_captures`, `otp_codes`, and `employee_waitlist` rows, releases open holds, scrubs `lead_claims.notes`, scrubs all direct identifiers, Art. 9 Special Category Data, and quasi-identifiers on `leads`, sets `sc.lead_events_erasure = 'on'` to scrub prior `lead_events.details`, and appends one minimal `lead_closed` (`{"reason": "erased"}`) event.
+4. Immediately use the **Art. 19 firm notification list** shown on screen to email every firm that received details or a summary (plus any partner firm), quoting only the lead reference (`SC-<first 8 chars>`) and date.
+5. Delete any manual hand-off or correspondence emails from `privacy@` and `team@`, check Resend logs, and reply to the individual within 1 calendar month confirming erasure and listing any firms notified under Art. 19.
+
+### Manual SQL fallback
 
 ### Steps
 
