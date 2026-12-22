@@ -67,6 +67,10 @@ export async function POST(req: NextRequest) {
       .eq('email', normalizedEmail)
       .gte('created_at', fifteenMinutesAgo)
 
+    if (countError) {
+      console.error('[OTP send] rate limit count query failed:', countError.message)
+    }
+
     if (!countError && typeof count === 'number' && count >= 5) {
       return NextResponse.json(
         { error: 'Too many verification requests. Please wait a few minutes before trying again.' },
@@ -78,12 +82,16 @@ export async function POST(req: NextRequest) {
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000) // 10 minutes
 
     // Invalidate any previous unused codes for this email+form_type
-    await supabase
+    const { error: invalidateError } = await supabase
       .from('otp_codes')
       .update({ used: true })
       .eq('email', normalizedEmail)
       .eq('form_type', form_type)
       .eq('used', false)
+
+    if (invalidateError) {
+      console.error('[OTP send] failed to invalidate previous unused codes:', invalidateError.message)
+    }
 
     // Insert new code with attempts initialized to 0
     let { error: insertError } = await supabase.from('otp_codes').insert({
@@ -94,8 +102,10 @@ export async function POST(req: NextRequest) {
       attempts: 0,
     })
 
-    // Graceful fallback if attempts column has not been migrated yet
+    // Missing-column fallback: remove only after the owner confirms migration
+    // 20261115_add_otp_attempts.sql is live (see docs/compliance/otp-attempts-runbook.md).
     if (insertError && insertError.message?.includes('attempts')) {
+      console.error('[OTP send] attempts column missing on otp_codes; using fallback insert:', insertError.message)
       const fallback = await supabase.from('otp_codes').insert({
         email: normalizedEmail,
         code,

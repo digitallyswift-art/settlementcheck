@@ -1,6 +1,6 @@
 # Lead data requests: manual procedure
 
-Last updated: 21 December 2026. Updated after legal and security review.
+Last updated: 22 December 2026. Erasure now replaces claim tokens, redacts solicitor emails in claim notes and clears lead notes. SAR exports use AES-256 encrypted archives.
 
 This is the manual procedure for three requests from an employee: withdraw consent (UK GDPR Art. 7(3)), see their data (subject access, Art. 15), and erase their data (Art. 17). It matches `app/privacy/page.tsx`.
 
@@ -47,7 +47,7 @@ Other tables hold firm data (`solicitor_panel`, `solicitor_applications`), not e
 
 ### Check the columns first
 
-The live `leads` table has columns that are not in `supabase/migrations/`: `age`, `reason`, `discrimination`, `years_service`, `minimum_estimate`, `typical_low`, `typical_high`, `discrimination_flag`, `preferred_time`, `notes`. Also `employee_waitlist` has not been checked against the live database. Run this read-only query first and compare it with the SQL below. Remove any column the result does not list.
+The live `leads` table has columns that are not in `supabase/migrations/`: `age`, `reason`, `discrimination`, `years_service`, `minimum_estimate`, `typical_low`, `typical_high`, `discrimination_flag`, `preferred_time`, `notes`. Live schema check confirmed `employee_waitlist` exists with columns `id`, `email`, `verified_at`, `created_at`, and `leads` does not have `last_name` or `raw_agreement_text`. Run this read-only query first and compare it with the SQL below. Remove any column the result does not list.
 
 ```sql
 select table_name, column_name
@@ -119,11 +119,11 @@ from email_captures
 where lower(email) = lower('person@example.com');
 ```
 
-5. Verification records. The `code` column is left out on purpose.
+5. Verification records. The `code` column is left out on purpose. The `attempts` column is left out too: it is not on the live table until migration `20261115_add_otp_attempts.sql` is applied.
 
 ```sql
 -- replace the email
-select id, email, form_type, expires_at, attempts, used, created_at
+select id, email, form_type, expires_at, used, created_at
 from otp_codes
 where lower(email) = lower('person@example.com');
 ```
@@ -147,7 +147,7 @@ where lower(email) = lower('person@example.com');
 2. Open each file. Check it holds only this person's rows.
 3. Search every file for `claim_token` and for a six-digit code. Neither must appear.
 4. **Redact third-party personal data (Art. 15(4) / DPA 2018 Sch. 2 para. 16):** Remove individual solicitor emails or names from `lead_claims.notes` (e.g. `Claimed by solicitor@firm.co.uk` -> `Claimed by firm`), `lead_events.details`, and (if non-owner staff exist later) `lead_events.actor`.
-5. Send the files from privacy@settlementcheck.co.uk to the verified address for the person within 1 calendar month. Use a password-protected zip and send the password by a separate channel.
+5. Send the files from privacy@settlementcheck.co.uk to the verified address for the person within 1 calendar month. Put them in an **AES-256 encrypted archive** (for example 7-Zip with AES-256 selected). Do not use the older ZipCrypto zip option, which is weak. Send the password by a separate channel.
 6. Include the mandatory Art. 15(1)–(2) supplementary information in your reply:
    - the purposes of processing (calculating settlement figures and introducing the employee to an SRA-regulated employment solicitor);
    - the categories of personal data held;
@@ -198,7 +198,7 @@ delete from otp_codes where lower(email) = lower('person@example.com');
 delete from employee_waitlist where lower(email) = lower('person@example.com');
 
 -- 2. The lead row stays as a minimal compliance record; all personal, Art. 9 and quasi-identifying columns are scrubbed.
---    Remove any column that does not exist in your live schema check (section 2), and add last_name / raw_agreement_text / notes if present.
+--    All columns below were verified present on the live `leads` table. (`last_name` and `raw_agreement_text` do not exist.)
 update leads set
   first_name          = null,
   email               = 'erased-' || id || '@erased.invalid',   -- email is NOT NULL
@@ -225,11 +225,28 @@ update leads set
   source_url          = null,
   next_action         = null,
   next_action_due     = null,
+  notes               = null,
   benchmark_data      = jsonb_build_object('erased', true, 'consent_version', benchmark_data->>'consent_version')
-  -- , notes = null               -- uncomment if present in live schema
   -- , last_name = null           -- uncomment if present in live schema
   -- , raw_agreement_text = null  -- uncomment if present in live schema
 where id = '00000000-0000-0000-0000-000000000000';
+
+-- 2b. Claim rows. Replace the bearer claim token so the old link stops working, and redact solicitor
+--     emails from claim notes (for example "Claimed by solicitor@firm.co.uk" becomes "Claimed by <firm name>").
+--     PostgreSQL does not treat & specially; 'g' replaces every occurrence.
+update lead_claims
+set claim_token = gen_random_uuid()::text
+where lead_id = '00000000-0000-0000-0000-000000000000';
+
+update lead_claims c
+set notes = regexp_replace(
+      c.notes,
+      'Claimed by [^[:space:]]+',
+      'Claimed by ' || coalesce((select p.firm_name from solicitor_panel p where p.id = c.panel_firm_id), 'firm'),
+      'g'
+    )
+where c.lead_id = '00000000-0000-0000-0000-000000000000'
+  and c.notes ~ 'Claimed by [^[:space:]]+@';
 
 -- 3. Event notes. Guarded DO block aborts if the erasure event is missing (prevents silent 0-row scrub).
 do $$
@@ -266,7 +283,16 @@ commit;   -- use rollback; instead if anything looks wrong
 ```
 
 6. **Check the result.** Run the section 4 queries again for the old email. They must return no rows. Run `select id, email, first_name, phone, reason, discrimination, salary, age, benchmark_data, closed_reason from leads where id = '<lead ID>'` and verify all personal/Art. 9/quasi-identifying columns are `NULL` (and email is `erased-<id>@erased.invalid`).
-7. **Lead claims.** `lead_claims.notes` holds firm names (or `Claimed by <solicitorEmail>` for portal claims), not employee personal data, so it stays. If employee personal data was ever typed into a claim note, scrub that row too.
+7. **Lead claims.** The scrub has already replaced each claim token and redacted solicitor emails in `lead_claims.notes` (step 2b). Confirm it with this query. It must return no rows.
+
+```sql
+-- replace the lead ID
+select id, notes from lead_claims
+where lead_id = '00000000-0000-0000-0000-000000000000'
+  and notes ~ 'Claimed by [^[:space:]]+@';
+```
+
+If the employee's own personal data was ever typed into a claim note, scrub that row too.
 8. **Admin email inbox & Resend.** Delete any manual hand-off or correspondence emails containing the person's personal data from your inbox (`privacy@`, `team@`). In the Resend dashboard, check retention settings and delete sent-email logs if supported; otherwise note that Resend retains transient delivery logs under its processor retention window.
 9. **Do not change `consent` or `email_verified`.** They stay alongside `lead_id`, `closed_at`, `closed_reason = 'erased'`, and `consent_version` as the minimal Art. 5(2) / Art. 7(1) compliance record.
 10. **Reply** to the person within 1 calendar month. Confirm what was erased, explain that only a minimal non-identifying compliance record (lead ID, date, erasure status) is retained, and list any firms notified under Art. 19 so they can also contact them directly.
