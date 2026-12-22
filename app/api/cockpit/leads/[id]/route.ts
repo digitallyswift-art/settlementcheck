@@ -5,6 +5,13 @@ import type { ApiResponse, LeadDetail } from '@/lib/leads/crm-types';
 import { loadCrmLead } from '@/lib/leads/crm-loader';
 import { resolvePartnerFirm } from '@/lib/leads/partner-firm';
 import { buildLeadDetail } from '@/lib/leads/lead-detail-view';
+import {
+  DUPLICATE_WINDOW_DAYS,
+  findDuplicateLeads,
+  normalizeEmail,
+  normalizeUkPhone,
+  type DuplicateCandidate,
+} from '@/lib/leads/duplicate-check';
 import { LEAD_ID_RE } from '@/lib/leads/record-handoff';
 
 export const dynamic = 'force-dynamic';
@@ -56,6 +63,37 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       firmName: String(r.firm_name ?? ''),
     }));
 
+    // 30-day duplicate check on normalised email or UK phone (non-blocking).
+    let duplicates: ReturnType<typeof findDuplicateLeads> = [];
+    const leadCreatedMs = Date.parse(loaded.lead.created_at);
+    const hasEmailOrPhone = Boolean(normalizeEmail(loaded.lead.email) || normalizeUkPhone(loaded.lead.phone));
+    if (
+      !Number.isNaN(leadCreatedMs) &&
+      hasEmailOrPhone &&
+      loaded.lead.closed_reason !== 'erased' &&
+      loaded.lead.benchmark_data?.is_test !== true
+    ) {
+      const windowMs = DUPLICATE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+      const fromIso = new Date(leadCreatedMs - windowMs).toISOString();
+      const toIso = new Date(leadCreatedMs + windowMs).toISOString();
+      const candRes = await supabase
+        .from('leads')
+        .select('id, created_at, email, phone, closed_reason, benchmark_data')
+        .neq('id', id)
+        .gte('created_at', fromIso)
+        .lte('created_at', toIso)
+        .limit(500);
+      if (!candRes.error && Array.isArray(candRes.data)) {
+        duplicates = findDuplicateLeads(
+          loaded.lead,
+          candRes.data as unknown as DuplicateCandidate[],
+          DUPLICATE_WINDOW_DAYS
+        );
+      } else if (candRes.error) {
+        console.error('[Cockpit Leads API] Duplicate check failed for lead', id, candRes.error.message);
+      }
+    }
+
     const detail = buildLeadDetail({
       lead: loaded.lead,
       claims: loaded.claims,
@@ -64,6 +102,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       partnerFirm,
       partnerLookupError,
       panelFirms,
+      duplicates,
     });
     const body: ApiResponse<LeadDetail> = { success: true, data: detail };
     return NextResponse.json(body, { headers: NO_STORE_HEADERS });
