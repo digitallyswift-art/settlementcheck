@@ -23,7 +23,7 @@ order by table_name, ordinal_position;
 Run the entire block below in one execution in the Supabase SQL Editor. Because it ends with `rollback;`, **zero rows are kept** after the check completes.
 
 The script:
-1. Inserts a synthetic test lead (`benchmark_data = '{"is_test": true, "consent_version": "v2_multi_firm"}'`), a matching `email_captures` row, an `otp_codes` row, an `employee_waitlist` row, a `lead_claims` row with a solicitor email in `notes` (using a firm name with `&` if one exists, or fallback `'firm'`), a normal `lead_events` note containing personal data, and a `lead_closed` (`{"reason": "erased"}`) event.
+1. Inserts a synthetic test lead (`benchmark_data = '{"is_test": true, "consent_version": "v2_multi_firm"}'`), a matching `email_captures` row, an `otp_codes` row, an `employee_waitlist` row, a `lead_claims` row with a solicitor email in `notes`, a normal `lead_events` note containing personal data, and a `lead_closed` (`{"reason": "erased"}`) event.
 2. Runs the exact section 5 erasure scrub against that test lead.
 3. Outputs verification rows showing the scrubbed `leads` row, the scrubbed `lead_claims` row (new `claim_token`, redacted `notes`), the `lead_events` rows (`{"erased": true}` on prior events, `{"reason": "erased"}` on the closure event), and zero remaining rows in `email_captures`, `otp_codes`, and `employee_waitlist`.
 4. Rolls back the entire transaction.
@@ -119,19 +119,12 @@ begin
   set claim_token = gen_random_uuid()::text
   where lead_id = v_lead_id;
 
+  -- PostgreSQL does not treat & specially; 'g' replaces every occurrence.
   update public.lead_claims c
   set notes = regexp_replace(
         c.notes,
         'Claimed by [^[:space:]]+',
-        'Claimed by ' || replace(
-          replace(
-            coalesce((select p.firm_name from public.solicitor_panel p where p.id = c.panel_firm_id), 'firm'),
-            '\',
-            '\\'
-          ),
-          '&',
-          '\&'
-        ),
+        'Claimed by ' || coalesce((select p.firm_name from public.solicitor_panel p where p.id = c.panel_firm_id), 'firm'),
         'g'
       )
   where c.lead_id = v_lead_id

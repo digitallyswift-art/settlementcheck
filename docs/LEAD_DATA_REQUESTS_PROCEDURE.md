@@ -233,8 +233,7 @@ where id = '00000000-0000-0000-0000-000000000000';
 
 -- 2b. Claim rows. Replace the bearer claim token so the old link stops working, and redact solicitor
 --     emails from claim notes (for example "Claimed by solicitor@firm.co.uk" becomes "Claimed by <firm name>").
---     Escapes `\` and `&` in firm_name so PostgreSQL regexp_replace does not expand `&` back into the matched email,
---     and passes 'g' to replace all occurrences in notes.
+--     PostgreSQL does not treat & specially; 'g' replaces every occurrence.
 update lead_claims
 set claim_token = gen_random_uuid()::text
 where lead_id = '00000000-0000-0000-0000-000000000000';
@@ -243,15 +242,7 @@ update lead_claims c
 set notes = regexp_replace(
       c.notes,
       'Claimed by [^[:space:]]+',
-      'Claimed by ' || replace(
-        replace(
-          coalesce((select p.firm_name from solicitor_panel p where p.id = c.panel_firm_id), 'firm'),
-          '\',
-          '\\'
-        ),
-        '&',
-        '\&'
-      ),
+      'Claimed by ' || coalesce((select p.firm_name from solicitor_panel p where p.id = c.panel_firm_id), 'firm'),
       'g'
     )
 where c.lead_id = '00000000-0000-0000-0000-000000000000'
