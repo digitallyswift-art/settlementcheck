@@ -129,6 +129,5 @@ Because the fallback branches in `app/api/otp/send/route.ts` and `app/api/otp/ve
 ## 8. Follow-Up (After Migration Is Confirmed Live)
 
 Once Tests 1 and 2 pass in production, open a small follow-up change to:
-1. Remove the `attempts`-missing fallback branches in `app/api/otp/send/route.ts` and `app/api/otp/verify/route.ts`.
-2. Inspect `{ error }` returned by the `otp_codes` `.update()` call in `app/api/otp/verify/route.ts` (Supabase returns `{ error }` rather than throwing) and log failures with `console.error`.
-3. Add `attempts` back to the `otp_codes` SAR query in `docs/LEAD_DATA_REQUESTS_PROCEDURE.md` section 4, step 5.
+1. Remove the `attempts`-missing fallback branches in `app/api/otp/send/route.ts`, `app/api/otp/verify/route.ts`, and `lib/security/otp-attempt.ts`.
+2. Add `attempts` back to the `otp_codes` SAR query in `docs/LEAD_DATA_REQUESTS_PROCEDURE.md` section 4, step 5.

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { generateOtpSessionToken, timingSafeEqualStrings } from '@/lib/security/otp-tokens'
+import { decideOtpFailedAttempt, OTP_MAX_FAILED_ATTEMPTS, planOtpFailedAttempt } from '@/lib/security/otp-attempt'
 import { rateLimitRequest, getRateLimitHeaders } from '@/lib/security/rate-limiter'
 import { logSecurityEvent } from '@/lib/security/security-logger'
 
@@ -50,9 +51,13 @@ export async function POST(req: NextRequest) {
       .single()
 
     let { data, error } = await query
+    let attemptsColumnMissing = false
 
-    // Resilient fallback if attempts column has not been added yet
+    // Missing-column fallback: remove only after the owner confirms migration
+    // 20261115_add_otp_attempts.sql is live (see docs/compliance/otp-attempts-runbook.md).
     if (error && error.message?.includes('attempts')) {
+      attemptsColumnMissing = true
+      console.error('[OTP verify] attempts column missing on otp_codes; using fallback select:', error.message)
       const fallback = await supabase
         .from('otp_codes')
         .select('id, code, expires_at, used')
@@ -74,8 +79,14 @@ export async function POST(req: NextRequest) {
 
     // Anti-Brute-Force Lockout Defense (SC-E-SEC-003):
     // Invalidate and reject if 5 or more failed attempts have already occurred
-    if (currentAttempts >= 5) {
-      await supabase.from('otp_codes').update({ used: true }).eq('id', data.id)
+    if (currentAttempts >= OTP_MAX_FAILED_ATTEMPTS) {
+      const { error: lockError } = await supabase
+        .from('otp_codes')
+        .update({ used: true })
+        .eq('id', data.id)
+      if (lockError) {
+        console.error('[OTP verify] lockout update failed:', lockError.message)
+      }
       return NextResponse.json(
         { success: false, message: 'Too many failed attempts. Please request a new verification code.' },
         { status: 200 }
@@ -93,43 +104,47 @@ export async function POST(req: NextRequest) {
     const isCodeValid = timingSafeEqualStrings(storedCode, inputCode)
 
     if (!isCodeValid) {
-      const nextAttempts = currentAttempts + 1
-      const isLockedOut = nextAttempts >= 5
+      const plan = planOtpFailedAttempt(currentAttempts)
 
-      // Increment attempt counter and permanently lock code if 5 failed attempts reached
-      try {
-        await supabase
-          .from('otp_codes')
-          .update({
-            attempts: nextAttempts,
-            ...(isLockedOut ? { used: true } : {}),
-          })
-          .eq('id', data.id)
-      } catch {
-        if (isLockedOut) {
-          await supabase.from('otp_codes').update({ used: true }).eq('id', data.id)
+      // Increment attempt counter and permanently lock code if 5 failed attempts reached.
+      // Check returned Supabase { error } explicitly (supabase-js does not throw on DB errors).
+      const { error: attemptError } = await supabase
+        .from('otp_codes')
+        .update(plan.payload)
+        .eq('id', data.id)
+
+      if (attemptError) {
+        console.error('[OTP verify] attempt counter update failed:', attemptError.message)
+        if (plan.isLockedOut) {
+          const { error: fallbackLockError } = await supabase
+            .from('otp_codes')
+            .update({ used: true })
+            .eq('id', data.id)
+          if (fallbackLockError) {
+            console.error('[OTP verify] lockout fallback update failed:', fallbackLockError.message)
+          }
         }
       }
 
-      if (isLockedOut) {
-        return NextResponse.json(
-          { success: false, message: 'Too many failed attempts. Please request a new verification code.' },
-          { status: 200 }
-        )
-      }
-
-      const remainingAttempts = 5 - nextAttempts
+      const decision = decideOtpFailedAttempt(currentAttempts, attemptError, attemptsColumnMissing)
       return NextResponse.json(
-        {
-          success: false,
-          message: `Incorrect code. ${remainingAttempts} ${remainingAttempts === 1 ? 'attempt' : 'attempts'} remaining.`,
-        },
-        { status: 200 }
+        { success: false, message: decision.message },
+        { status: decision.status }
       )
     }
 
-    // Code is valid: mark as used
-    await supabase.from('otp_codes').update({ used: true }).eq('id', data.id)
+    // Code is valid: mark as used (fail closed if the update fails so the code cannot be replayed)
+    const { error: consumeError } = await supabase
+      .from('otp_codes')
+      .update({ used: true })
+      .eq('id', data.id)
+    if (consumeError) {
+      console.error('[OTP verify] failed to mark code as used:', consumeError.message)
+      return NextResponse.json(
+        { success: false, message: 'We could not verify your code right now. Please try again.' },
+        { status: 500 }
+      )
+    }
 
     // Issue signed HMAC-SHA256 session verification token (SC-E-SEC-005, 15-minute TTL)
     const verificationToken = generateOtpSessionToken(normalizedEmail, form_type)
