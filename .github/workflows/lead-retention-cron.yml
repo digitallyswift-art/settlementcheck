@@ -1,0 +1,60 @@
+name: Weekly Lead Retention Report
+
+on:
+  schedule:
+    # Weekly on Mondays at 08:00 UTC (report-only; never deletes or modifies records).
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Return the JSON report without sending the owner email'
+        type: boolean
+        default: true
+
+jobs:
+  run-lead-retention-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Run weekly lead retention report
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET is not set in GitHub Actions secrets."
+            exit 1
+          fi
+          QUERY=""
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$DRY_RUN" = "true" ]; then
+            QUERY="?dryRun=1"
+          fi
+          BODY_FILE="$(mktemp)"
+          HTTP_CODE="$(curl -sS -o "$BODY_FILE" -w '%{http_code}' -X POST \
+            "https://settlementcheck.co.uk/api/cron/lead-retention/${QUERY}" \
+            -H "Authorization: Bearer ${CRON_SECRET}")"
+          echo "HTTP ${HTTP_CODE}"
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "Weekly lead retention report failed (HTTP ${HTTP_CODE}). Check Vercel logs for details."
+            rm -f "$BODY_FILE"
+            exit 1
+          fi
+          node -e '
+            const fs = require("fs");
+            const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const c = (data.report && data.report.counts) || {};
+            console.log(JSON.stringify({
+              success: Boolean(data.success),
+              mode: data.report ? data.report.mode : null,
+              emailSent: Boolean(data.emailSent),
+              totalScanned: c.totalScanned ?? 0,
+              due: c.due ?? 0,
+              dueButHeldByFirm: c.dueButHeldByFirm ?? 0,
+              alreadyClosed: c.alreadyClosed ?? 0,
+              unverified: c.unverified ?? 0,
+              unverifiedPast24Months: c.unverifiedPast24Months ?? 0
+            }));
+          ' "$BODY_FILE"
+          rm -f "$BODY_FILE"
