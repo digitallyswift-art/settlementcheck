@@ -15,7 +15,7 @@ import { MULTI_FIRM_CONSENT_VERSIONS } from '../../lib/leads/consent-version'
 import { formatHoldEnd } from '../../lib/leads/claim-hold'
 import { currentFirmLabel, getConsentScope, getEstimatedDeadline, getLeadStage } from '../../lib/leads/lead-stage'
 import { buildLeadDetail } from '../../lib/leads/lead-detail-view'
-import { evaluateLead } from '../../lib/leads/lead-evaluation'
+import { evaluateLead, matchesSearch } from '../../lib/leads/lead-evaluation'
 import {
   addDaysToDateKey,
   isLondonWorkingDay,
@@ -1002,6 +1002,25 @@ async function runRest() {
     assert(mw !== null && /matcher:\s*\[[^\]]*'\/api\/cockpit\/:path\*'/.test(mw), "middleware: '/api/cockpit/:path*' is in the matcher")
     const robots = read('app/robots.ts')
     assert(robots !== null && robots.includes('/cockpit/') && robots.includes('/api/'), 'robots: /cockpit/ and /api/ stay disallowed')
+  }
+
+  // -------------------------------------------------------------------------
+  section('Cockpit search (SC- reference, id, email)')
+  {
+    const searchLead = {
+      id: '4fb60d2f-306e-4408-addd-d3e63ac76b03',
+      first_name: 'Test',
+      email: 'digitallyswift@gmail.com',
+    } as unknown as LeadRow
+    assert(matchesSearch(searchLead, 'SC-4fb60d2f'), 'search: SC- reference matches the lead (any case)')
+    assert(matchesSearch(searchLead, 'sc-4FB60D2F'), 'search: SC- reference is case-insensitive')
+    assert(matchesSearch(searchLead, '4fb60d2f'), 'search: bare id prefix still matches')
+    assert(matchesSearch(searchLead, 'digitallyswift@gmail.com'), 'search: full email matches')
+    assert(matchesSearch(searchLead, 'DIGITALLY'), 'search: email fragment matches case-insensitively')
+    assert(!matchesSearch(searchLead, 'SC-ffffffff'), 'search: SC- reference for another lead does not match')
+    assert(!matchesSearch(searchLead, 'SRA-TRG-MXYLM5YB'), 'search: triage reference is not a lead id (known limit)')
+    assert(!matchesSearch(searchLead, 'SC-'), 'search: a bare SC- prefix matches nothing')
+    assert(matchesSearch(searchLead, ''), 'search: empty term matches everything')
   }
 
   // -------------------------------------------------------------------------

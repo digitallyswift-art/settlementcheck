@@ -101,8 +101,13 @@ export function evaluateLead(
 
 /** In-memory search by id prefix, first name or email. No database filter is built from the term. */
 export function matchesSearch(lead: LeadRow, term: string): boolean {
-  const q = (term ?? '').trim().toLowerCase()
+  let q = (term ?? '').trim().toLowerCase()
   if (!q) return true
+  // Accept the "SC-<first 8 characters>" reference used in summary emails and the procedure.
+  if (q.startsWith('sc-')) {
+    q = q.slice(3).trim()
+    if (!q) return false
+  }
   if (lead.id.toLowerCase().startsWith(q)) return true
   if ((lead.first_name ?? '').toLowerCase().includes(q)) return true
   if ((lead.email ?? '').toLowerCase().includes(q)) return true
