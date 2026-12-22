@@ -8,8 +8,6 @@ import type { CockpitJobRecord } from '@/lib/agentic-engine/services/cockpit-job
 import {
   ChartLineIcon,
   CheckCircleIcon,
-  ClockIcon,
-  EditIcon,
   InboxIcon,
   MonitorIcon,
   RefreshIcon,
@@ -17,86 +15,23 @@ import {
   SlidersIcon,
   XIcon,
 } from './CockpitIcons';
+import {
+  SEGMENT_REGISTRY,
+  STANDALONE_NAV_ITEMS,
+  isSegmentNavItemActive,
+  type SegmentNavItem,
+} from '@/lib/cockpit/segments/registry';
 
-interface NavItem {
-  href: string;
-  label: string;
-  shortLabel: string;
-  description: string;
-  matchPrefix?: string;
-}
-
-const NAV_ITEMS: NavItem[] = [
-  {
-    href: '/cockpit/',
-    label: 'Overview',
-    shortLabel: 'Overview',
-    description: 'Live activity & action inbox',
-  },
-  {
-    href: '/cockpit/leads/',
-    label: 'Leads',
-    shortLabel: 'Leads',
-    description: 'Leads that need action today',
-  },
-  {
-    href: '/cockpit/firms/',
-    label: 'Firms',
-    shortLabel: 'Firms',
-    description: 'Panel firms, SLA & compliance',
-  },
-  {
-    href: '/cockpit/guides/',
-    label: 'Guides',
-    shortLabel: 'Guides',
-    description: 'New guides, drafts & published',
-  },
-  {
-    href: '/cockpit/guides/queue/',
-    label: 'Topic Queue',
-    shortLabel: 'Queue',
-    description: 'GSC gaps & manual topics',
-  },
-  {
-    href: '/cockpit/optimisations/',
-    label: 'Optimisations',
-    shortLabel: 'Optimise',
-    description: 'Existing page CTR & FAQs',
-  },
-  {
-    href: '/cockpit/learnings/',
-    label: 'Learnings',
-    shortLabel: 'Learnings',
-    description: 'Feedback loops & outcomes',
-  },
-  {
-    href: '/cockpit/memory/',
-    label: 'Memory Vault',
-    shortLabel: 'Memory',
-    description: 'Karpathy .md rules & tokens',
-  },
-  {
-    href: '/cockpit/analytics/',
-    label: 'Analytics',
-    shortLabel: 'Analytics',
-    description: 'GA4, GSC & conversions',
-  },
-];
-
-function isRouteActive(pathname: string, item: NavItem): boolean {
-  const norm = pathname.endsWith('/') ? pathname : `${pathname}/`;
-  if (item.href === '/cockpit/') {
-    return norm === '/cockpit/';
-  }
-  if (item.href === '/cockpit/guides/') {
-    return (
-      norm === '/cockpit/guides/' ||
-      (norm.startsWith('/cockpit/guides/') && !norm.startsWith('/cockpit/guides/queue/'))
-    );
-  }
-  return norm.startsWith(item.href);
-}
-
+/**
+ * Cockpit shell — desktop sidebar, mobile bottom bar, mobile menu sheet.
+ *
+ * Phase 1: reads SEGMENT_REGISTRY as the single source of truth. The sidebar
+ * groups items by segment heading (SEO / Content / Leads / CRM / Outreach /
+ * System) and Overview + Analytics + Map sit above as standalone.
+ *
+ * Adding a route means editing lib/cockpit/segments/registry.ts; the sidebar
+ * picks it up from there.
+ */
 export default function CockpitShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/cockpit/';
   const { user, getIdToken, signOut } = useAuth();
@@ -135,7 +70,13 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
     setMobileMenuOpen(false);
   }, [pathname]);
 
-  const primaryMobileItems = NAV_ITEMS.slice(0, 4);
+  // Primary mobile tabs: Overview + first item of each segment that has volume.
+  const primaryMobileItems: SegmentNavItem[] = [
+    STANDALONE_NAV_ITEMS[0], // Overview
+    SEGMENT_REGISTRY.find((s) => s.id === 'leads')?.items[0] ?? STANDALONE_NAV_ITEMS[0],
+    SEGMENT_REGISTRY.find((s) => s.id === 'crm')?.items[0] ?? STANDALONE_NAV_ITEMS[0],
+    SEGMENT_REGISTRY.find((s) => s.id === 'content')?.items[0] ?? STANDALONE_NAV_ITEMS[0],
+  ];
 
   return (
     <div className="min-h-screen bg-[#F7F4EE] text-[#0B1F3A] flex flex-col lg:flex-row">
@@ -150,30 +91,28 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
           </span>
         </div>
 
-        <nav aria-label="Cockpit navigation" className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          {NAV_ITEMS.map((item) => {
-            const active = isRouteActive(pathname, item);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`block px-3.5 py-2.5 rounded-xl transition-colors ${
-                  active
-                    ? 'bg-[#D9603B] text-white shadow-sm'
-                    : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <span className="block text-sm font-semibold leading-tight">{item.label}</span>
-                <span
-                  className={`block text-[11px] mt-0.5 ${
-                    active ? 'text-[#FFE8DF]' : 'text-[#94A3B8]'
-                  }`}
-                >
-                  {item.description}
+        <nav aria-label="Cockpit navigation" className="flex-1 px-3 py-4 space-y-4 overflow-y-auto">
+          <div className="space-y-1">
+            {STANDALONE_NAV_ITEMS.map((item) => (
+              <SidebarLink key={item.href} item={item} pathname={pathname} />
+            ))}
+          </div>
+
+          {SEGMENT_REGISTRY.map((segment) => (
+            <div key={segment.id} className="space-y-1">
+              <div className="px-3.5 pt-1">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#F08A68]">
+                  {segment.heading}
                 </span>
-              </Link>
-            );
-          })}
+                <p className="text-[10px] text-[#94A3B8] mt-0.5 leading-tight">
+                  {segment.tagline}
+                </p>
+              </div>
+              {segment.items.map((item) => (
+                <SidebarLink key={item.href} item={item} pathname={pathname} />
+              ))}
+            </div>
+          ))}
         </nav>
 
         <div className="p-4 border-t border-white/10 space-y-3">
@@ -236,7 +175,7 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
         </div>
       </header>
 
-      {/* Mobile Bottom Sheet Menu (accessible from anywhere on the page) */}
+      {/* Mobile Bottom Sheet Menu */}
       {mobileMenuOpen && (
         <>
           <div
@@ -244,7 +183,7 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
-          <div className="lg:hidden fixed inset-x-0 bottom-[60px] bg-[#0B1F3A] text-white border-t border-white/15 px-4 py-4 space-y-2.5 z-50 rounded-t-2xl shadow-2xl max-h-[75vh] overflow-y-auto">
+          <div className="lg:hidden fixed inset-x-0 bottom-[60px] bg-[#0B1F3A] text-white border-t border-white/15 px-4 py-4 space-y-4 z-50 rounded-t-2xl shadow-2xl max-h-[75vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-1 border-b border-white/10">
               <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#F08A68]">
                 All Cockpit Views
@@ -259,22 +198,22 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
               </button>
             </div>
             <div className="grid grid-cols-1 gap-1.5">
-              {NAV_ITEMS.map((item) => {
-                const active = isRouteActive(pathname, item);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`px-3 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-between ${
-                      active ? 'bg-[#D9603B] text-white' : 'bg-white/5 text-[#E2E8F0]'
-                    }`}
-                  >
-                    <span>{item.label}</span>
-                    <span className="text-[10px] opacity-80">{item.description}</span>
-                  </Link>
-                );
-              })}
+              {STANDALONE_NAV_ITEMS.map((item) => (
+                <MobileSheetLink key={item.href} item={item} pathname={pathname} />
+              ))}
             </div>
+            {SEGMENT_REGISTRY.map((segment) => (
+              <div key={segment.id} className="space-y-1.5">
+                <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#F08A68] px-1">
+                  {segment.heading}
+                </span>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {segment.items.map((item) => (
+                    <MobileSheetLink key={item.href} item={item} pathname={pathname} />
+                  ))}
+                </div>
+              </div>
+            ))}
             <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
               <span className="text-[#94A3B8] truncate">{user?.email || 'Admin'}</span>
               <button
@@ -291,7 +230,6 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col pb-28 lg:pb-8">
-        {/* Desktop Slim Status Bar */}
         <div className="hidden lg:flex items-center justify-between gap-4 bg-white border-b border-[#E5DFD3] px-6 py-3">
           <div className="flex items-center gap-3 text-xs text-[#475569]">
             <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#F7F4EE] border border-[#E5DFD3] text-[#0B1F3A]">
@@ -327,25 +265,14 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
         </main>
       </div>
 
-      {/* Mobile Sticky Bottom Tab Bar (44px+ touch targets) */}
+      {/* Mobile Sticky Bottom Tab Bar */}
       <nav
         aria-label="Mobile cockpit navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#E5DFD3] grid grid-cols-5 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-lg"
       >
         {primaryMobileItems.map((item) => {
-          const active = isRouteActive(pathname, item);
-          const TabIcon =
-            item.href === '/cockpit/'
-              ? MonitorIcon
-              : item.href === '/cockpit/leads/'
-                ? InboxIcon
-                : item.href === '/cockpit/firms/'
-                  ? ShieldIcon
-                  : item.href === '/cockpit/guides/'
-                    ? EditIcon
-                    : item.href === '/cockpit/guides/queue/'
-                      ? ClockIcon
-                      : SlidersIcon;
+          const active = isSegmentNavItemActive(pathname, item);
+          const TabIcon = iconForHref(item.href);
           return (
             <Link
               key={item.href}
@@ -372,4 +299,50 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
       </nav>
     </div>
   );
+}
+
+function SidebarLink({ item, pathname }: { item: SegmentNavItem; pathname: string }) {
+  const active = isSegmentNavItemActive(pathname, item);
+  return (
+    <Link
+      href={item.href}
+      className={`block px-3.5 py-2.5 rounded-xl transition-colors ${
+        active
+          ? 'bg-[#D9603B] text-white shadow-sm'
+          : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
+      }`}
+    >
+      <span className="block text-sm font-semibold leading-tight">{item.label}</span>
+      <span
+        className={`block text-[11px] mt-0.5 ${
+          active ? 'text-[#FFE8DF]' : 'text-[#94A3B8]'
+        }`}
+      >
+        {item.description}
+      </span>
+    </Link>
+  );
+}
+
+function MobileSheetLink({ item, pathname }: { item: SegmentNavItem; pathname: string }) {
+  const active = isSegmentNavItemActive(pathname, item);
+  return (
+    <Link
+      href={item.href}
+      className={`px-3 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-between ${
+        active ? 'bg-[#D9603B] text-white' : 'bg-white/5 text-[#E2E8F0]'
+      }`}
+    >
+      <span>{item.label}</span>
+      <span className="text-[10px] opacity-80 ml-2 truncate">{item.description}</span>
+    </Link>
+  );
+}
+
+function iconForHref(href: string) {
+  if (href === '/cockpit/') return MonitorIcon;
+  if (href.startsWith('/cockpit/leads/')) return InboxIcon;
+  if (href.startsWith('/cockpit/crm/') || href.startsWith('/cockpit/firms/')) return ShieldIcon;
+  if (href.startsWith('/cockpit/content/')) return SlidersIcon;
+  return ChartLineIcon;
 }
