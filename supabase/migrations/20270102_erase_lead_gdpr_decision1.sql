@@ -51,7 +51,9 @@ begin
     raise exception 'Lead % not found', p_lead_id using errcode = 'P0002';
   end if;
 
-  if v_lead.closed_reason = 'erased' then
+  -- Only short-circuit when the personal data has actually been scrubbed. A lead closed as
+  -- 'erased' from the cockpit (closed_reason set, no scrub) must still go through the scrub below.
+  if v_lead.email like 'erased-%@erased.invalid' then
     return jsonb_build_object(
       'lead_id', p_lead_id,
       'already_erased', true,
