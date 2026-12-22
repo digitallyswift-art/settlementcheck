@@ -95,7 +95,8 @@ begin
         'Claimed by ' || coalesce(
           (select p.firm_name from public.solicitor_panel p where p.id = c.panel_firm_id),
           'firm'
-        )
+        ),
+        'g'   -- replace every occurrence in notes, not only the first
       )
   where c.lead_id = p_lead_id
     and c.notes ~ 'Claimed by [^[:space:]]+@';
