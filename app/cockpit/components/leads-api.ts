@@ -12,7 +12,7 @@ type GetIdToken = () => Promise<string | null>;
 export async function cockpitFetch<T>(
   getIdToken: GetIdToken,
   path: string,
-  init?: { method?: 'GET' | 'POST'; body?: unknown },
+  init?: { method?: 'GET' | 'POST' | 'PATCH'; body?: unknown },
 ): Promise<ApiResponse<T>> {
   const method = init?.method ?? 'GET';
   try {
@@ -23,7 +23,7 @@ export async function cockpitFetch<T>(
       method,
       headers,
       cache: 'no-store',
-      body: method === 'POST' ? JSON.stringify(init?.body ?? {}) : undefined,
+      body: method === 'POST' || method === 'PATCH' ? JSON.stringify(init?.body ?? {}) : undefined,
     });
 
     let json: unknown = null;

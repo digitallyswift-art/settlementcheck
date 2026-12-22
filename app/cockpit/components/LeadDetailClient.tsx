@@ -12,11 +12,13 @@ import {
 } from '@/lib/leads/crm-types';
 import type {
   ClosedReason,
+  EraseLeadResponseData,
   LeadActionRequest,
   LeadActionResponseData,
   LeadClaimView,
   LeadDetail,
 } from '@/lib/leads/crm-types';
+import type { SarExportBundle } from '@/lib/leads/sar-export';
 import { cockpitFetch, formatDayKey, formatLondonDateTime, formatMoney } from './leads-api';
 import { LeadStageBadge, NeedsActionList } from './LeadStageBadge';
 
@@ -73,6 +75,14 @@ export default function LeadDetailClient({ leadId }: { leadId: string }) {
   const [nextDue, setNextDue] = useState('');
   const [noteText, setNoteText] = useState('');
 
+  // Phase 3: Operational fee & 48-hour credit ledger + GDPR controls
+  const [introFee, setIntroFee] = useState('');
+  const [introFeeNote, setIntroFeeNote] = useState('');
+  const [creditAmount, setCreditAmount] = useState('');
+  const [creditReason, setCreditReason] = useState('');
+  const [eraseConfirmInput, setEraseConfirmInput] = useState('');
+  const [eraseResult, setEraseResult] = useState<EraseLeadResponseData | null>(null);
+
   const applyDetail = useCallback((d: LeadDetail, syncNextAction: boolean) => {
     setDetail(d);
     if (syncNextAction) {
@@ -97,6 +107,12 @@ export default function LeadDetailClient({ leadId }: { leadId: string }) {
     setConfirmClose(false);
     setConfirmReopen(false);
     setNoteText('');
+    setIntroFee('');
+    setIntroFeeNote('');
+    setCreditAmount('');
+    setCreditReason('');
+    setEraseConfirmInput('');
+    setEraseResult(null);
     cockpitFetch<LeadDetail>(getIdToken, `/api/cockpit/leads/${encodeURIComponent(leadId)}/`).then((res) => {
       if (cancelled) return;
       if (res.success) applyDetail(res.data, true);
@@ -238,6 +254,74 @@ export default function LeadDetailClient({ leadId }: { leadId: string }) {
     }
   };
 
+  const handleSarExport = async () => {
+    if (pendingKey) return;
+    setPendingKey('sar_export');
+    setFeedback(null);
+    const res = await cockpitFetch<SarExportBundle>(
+      getIdToken,
+      `/api/cockpit/leads/${encodeURIComponent(leadId)}/sar-export/`,
+      { method: 'POST', body: {} },
+    );
+    setPendingKey(null);
+    if (!res.success) {
+      setFeedback({ key: 'sar_export', kind: 'error', text: res.error });
+      return;
+    }
+    try {
+      const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sar-${res.data.subjectReference}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setFeedback({
+        key: 'sar_export',
+        kind: 'ok',
+        text: `SAR bundle downloaded (${res.data.subjectReference}). The export has been recorded in the timeline.`,
+      });
+      // Refresh detail so the sar_exported timeline entry appears immediately.
+      const refreshed = await cockpitFetch<LeadDetail>(getIdToken, `/api/cockpit/leads/${encodeURIComponent(leadId)}/`);
+      if (refreshed.success) applyDetail(refreshed.data, false);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : 'Unknown error';
+      setFeedback({ key: 'sar_export', kind: 'error', text: `Export generated but download failed. ${reason}` });
+    }
+  };
+
+  const handleGdprErase = async () => {
+    if (pendingKey) return;
+    if (eraseConfirmInput.trim() !== 'ERASE') {
+      setFeedback({ key: 'gdpr_erase', kind: 'error', text: 'Type ERASE in capitals to confirm permanent erasure.' });
+      return;
+    }
+    setPendingKey('gdpr_erase');
+    setFeedback(null);
+    const res = await cockpitFetch<EraseLeadResponseData>(
+      getIdToken,
+      `/api/cockpit/leads/${encodeURIComponent(leadId)}/erase/`,
+      { method: 'POST', body: { confirm: 'ERASE' } },
+    );
+    setPendingKey(null);
+    if (!res.success) {
+      setFeedback({ key: 'gdpr_erase', kind: 'error', text: res.error });
+      return;
+    }
+    setEraseResult(res.data);
+    setEraseConfirmInput('');
+    applyDetail(res.data.detail, true);
+    setFeedback({
+      key: 'gdpr_erase',
+      kind: 'ok',
+      text: res.data.alreadyErased
+        ? `Lead ${res.data.reference} was already erased.`
+        : `Lead ${res.data.reference} has been permanently erased. Review the Art. 19 firm notification list below.`,
+    });
+  };
+
   const claimTimes = (c: LeadClaimView) =>
     [
       `Started ${formatLondonDateTime(c.lockedAt)}`,
@@ -256,6 +340,38 @@ export default function LeadDetailClient({ leadId }: { leadId: string }) {
       <Link href="/cockpit/leads/" className="inline-flex min-h-11 items-center text-body-sm font-semibold text-info underline">
         Back to leads
       </Link>
+
+      {/* Non-blocking 30-day duplicate warning banner */}
+      {d.duplicates.length > 0 ? (
+        <section
+          role="status"
+          className="rounded-lg border border-coral bg-amber-tint p-4"
+          aria-labelledby="duplicate-warning-heading"
+        >
+          <h2 id="duplicate-warning-heading" className="text-body-sm font-bold text-ink">
+            Possible duplicate within 30 days ({d.duplicates.length})
+          </h2>
+          <p className="mt-1 text-xs text-ink-2">
+            Non-blocking warning: another live lead shares the same normalised email or UK phone number within 30 days.
+          </p>
+          <ul className="mt-2 space-y-1.5">
+            {d.duplicates.map((dup) => (
+              <li key={dup.id} className="text-body-sm text-ink">
+                <Link
+                  href={`/cockpit/leads/${dup.id}/`}
+                  className="font-semibold text-coral-ink underline"
+                >
+                  Lead SC-{dup.id.replace(/-/g, '').slice(0, 8).toUpperCase()}
+                </Link>
+                <span className="text-xs text-ink-2">
+                  {' '}
+                  (matched on {dup.matchOn.join(' and ')}, received {formatLondonDateTime(dup.createdAt)})
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {/* Header */}
       <section className={cardClass} aria-labelledby="lead-heading">
@@ -806,6 +922,247 @@ export default function LeadDetailClient({ leadId }: { leadId: string }) {
             </fieldset>
             <FeedbackLine forKey="note" />
           </form>
+        ) : null}
+      </section>
+
+      {/* Operational fee and 48-hour credit ledger (internal tracking only) */}
+      <section className={`${cardClass} space-y-4`} aria-labelledby="ledger-heading">
+        <div>
+          <h2 id="ledger-heading" className={h2Class}>Operational fee and credit ledger</h2>
+          <p className="mt-1 text-xs text-muted">
+            Internal operational tracking only. No in-app invoicing. Confirm the FCA Claims Management Regulation position before per-lead billing.
+          </p>
+        </div>
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Field
+            label="Introduction fee (GBP)"
+            value={
+              d.ledger.introductionFeeGbp !== null
+                ? `£${d.ledger.introductionFeeGbp.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                : 'Not recorded'
+            }
+          />
+          <Field
+            label="Credit issued (GBP)"
+            value={
+              d.ledger.creditGbp !== null
+                ? `£${d.ledger.creditGbp.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                : 'None'
+            }
+          />
+          <Field
+            label="Credit reason & date"
+            value={
+              d.ledger.creditedAt
+                ? `${d.ledger.creditReason ?? 'No reason'} (${formatLondonDateTime(d.ledger.creditedAt)})`
+                : 'None'
+            }
+          />
+        </dl>
+        {!isErased ? (
+          <div className="grid grid-cols-1 gap-4 border-t border-rule pt-4 lg:grid-cols-2">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const amount = Number(introFee.trim());
+                if (!Number.isFinite(amount)) return;
+                const ok = await runAction('fee_recorded', {
+                  action: 'fee_recorded',
+                  feeGbp: amount,
+                  note: introFeeNote.trim() || undefined,
+                });
+                if (ok) {
+                  setIntroFee('');
+                  setIntroFeeNote('');
+                }
+              }}
+            >
+              <fieldset>
+                <legend className="text-body-sm font-semibold text-ink">Record introduction fee</legend>
+                <label htmlFor="intro-fee-gbp" className={`${labelClass} mt-2`}>
+                  Fee amount (GBP)
+                </label>
+                <input
+                  id="intro-fee-gbp"
+                  type="number"
+                  min="0"
+                  max="500000"
+                  step="0.01"
+                  required
+                  value={introFee}
+                  onChange={(e) => setIntroFee(e.target.value)}
+                  placeholder="e.g. 150.00"
+                  className={inputClass}
+                />
+                <label htmlFor="intro-fee-note" className={`${labelClass} mt-2`}>
+                  Operational note (optional)
+                </label>
+                <input
+                  id="intro-fee-note"
+                  type="text"
+                  maxLength={CRM_TEXT_LIMITS.reason}
+                  value={introFeeNote}
+                  onChange={(e) => setIntroFeeNote(e.target.value)}
+                  className={inputClass}
+                />
+                <button type="submit" disabled={busy} className={`${secondaryButton} mt-2`}>
+                  Record fee
+                </button>
+              </fieldset>
+              <FeedbackLine forKey="fee_recorded" />
+            </form>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const amount = Number(creditAmount.trim());
+                const reason = creditReason.trim();
+                if (!Number.isFinite(amount) || !reason) return;
+                const ok = await runAction('credit_issued', {
+                  action: 'credit_issued',
+                  creditGbp: amount,
+                  reason,
+                });
+                if (ok) {
+                  setCreditAmount('');
+                  setCreditReason('');
+                }
+              }}
+            >
+              <fieldset>
+                <legend className="text-body-sm font-semibold text-ink">Issue 48-hour unreachable credit</legend>
+                <label htmlFor="credit-gbp" className={`${labelClass} mt-2`}>
+                  Credit amount (GBP)
+                </label>
+                <input
+                  id="credit-gbp"
+                  type="number"
+                  min="0.01"
+                  max="500000"
+                  step="0.01"
+                  required
+                  value={creditAmount}
+                  onChange={(e) => setCreditAmount(e.target.value)}
+                  placeholder="e.g. 150.00"
+                  className={inputClass}
+                />
+                <label htmlFor="credit-reason" className={`${labelClass} mt-2`}>
+                  Reason (required)
+                </label>
+                <input
+                  id="credit-reason"
+                  type="text"
+                  maxLength={CRM_TEXT_LIMITS.reason}
+                  required
+                  value={creditReason}
+                  onChange={(e) => setCreditReason(e.target.value)}
+                  placeholder="e.g. Employee unreachable within 48 hours"
+                  className={inputClass}
+                />
+                <button type="submit" disabled={busy} className={`${secondaryButton} mt-2`}>
+                  Record credit
+                </button>
+              </fieldset>
+              <FeedbackLine forKey="credit_issued" />
+            </form>
+          </div>
+        ) : null}
+      </section>
+
+      {/* Data protection (UK GDPR Art. 15 SAR Export & Art. 17 Erasure) */}
+      <section className={`${cardClass} space-y-4`} aria-labelledby="gdpr-heading">
+        <div>
+          <h2 id="gdpr-heading" className={h2Class}>Data protection (UK GDPR)</h2>
+          <p className="mt-1 text-xs text-muted">
+            Verify the data subject&apos;s identity (Art. 12(6)) before exporting or erasing records. See docs/LEAD_DATA_REQUESTS_PROCEDURE.md.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {!isErased ? (
+            <button type="button" onClick={handleSarExport} disabled={busy} className={secondaryButton}>
+              {pendingKey === 'sar_export' ? 'Exporting SAR bundle' : 'Export SAR bundle (JSON)'}
+            </button>
+          ) : (
+            <p className="text-xs text-muted">SAR export is unavailable because this lead has been erased.</p>
+          )}
+        </div>
+        <FeedbackLine forKey="sar_export" />
+
+        {!isErased ? (
+          <form
+            className="rounded-md border border-crimson/30 bg-crimson-tint/40 p-4 space-y-3"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await handleGdprErase();
+            }}
+          >
+            <h3 className="text-body-sm font-bold text-crimson">Permanent erasure (UK GDPR Art. 17)</h3>
+            <p className="text-xs text-ink-2">
+              This atomically scrubs all personal data, Art. 9 Special Category Data, quasi-identifiers, claim notes,
+              and prior timeline details, releases open holds, deletes matching email captures and OTP rows, and keeps
+              only a minimal compliance record.
+            </p>
+            <div className="max-w-xs">
+              <label htmlFor="erase-confirm" className={labelClass}>
+                Type ERASE to confirm
+              </label>
+              <input
+                id="erase-confirm"
+                type="text"
+                value={eraseConfirmInput}
+                onChange={(e) => setEraseConfirmInput(e.target.value)}
+                placeholder="ERASE"
+                className={inputClass}
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={busy || eraseConfirmInput.trim() !== 'ERASE'}
+              className="min-h-11 rounded-md bg-crimson px-4 text-body-sm font-semibold text-card disabled:opacity-50"
+            >
+              {pendingKey === 'gdpr_erase' ? 'Erasing lead' : 'Erase lead data'}
+            </button>
+            <FeedbackLine forKey="gdpr_erase" />
+          </form>
+        ) : null}
+
+        {eraseResult ? (
+          <div className="rounded-md border border-coral bg-amber-tint p-4 space-y-2" role="status">
+            <h3 className="text-body-sm font-bold text-ink">
+              Art. 19 firm notification list for {eraseResult.reference}
+            </h3>
+            <p className="text-xs text-ink-2">
+              Notify every firm listed below by lead reference ({eraseResult.reference}) and date only. Never re-disclose
+              the employee&apos;s name, email, or phone.
+            </p>
+            <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3 pt-1">
+              <Field
+                label="Firms with contact details"
+                value={
+                  eraseResult.art19NotificationList.firmsWithDetails.length > 0
+                    ? eraseResult.art19NotificationList.firmsWithDetails.join(', ')
+                    : 'None'
+                }
+              />
+              <Field
+                label="Firms with summary only"
+                value={
+                  eraseResult.art19NotificationList.firmsWithSummary.length > 0
+                    ? eraseResult.art19NotificationList.firmsWithSummary.join(', ')
+                    : 'None'
+                }
+              />
+              <Field
+                label="Partner firm"
+                value={
+                  eraseResult.art19NotificationList.partnerFirm
+                    ? `${eraseResult.art19NotificationList.partnerFirm.firmName ?? 'Name not found'} (${eraseResult.art19NotificationList.partnerFirm.reference})`
+                    : 'None'
+                }
+              />
+            </dl>
+          </div>
         ) : null}
       </section>
 

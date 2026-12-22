@@ -14,12 +14,20 @@ export interface DigestItem {
   reasons: NeedsActionReason[]
 }
 
+export interface DigestComplianceAlert {
+  firmName: string
+  item: string
+  dueDate: string | null
+}
+
 export interface DigestInput {
   now: Date
   appUrl: string
   items: DigestItem[]
   counts: { newSinceLastEmail: number; available: number; withFirm: number } | null
   errors: string[]
+  /** 30-day panel firm compliance expiry alerts (firm name + expiring item + date only, zero employee PII). */
+  complianceAlerts?: DigestComplianceAlert[]
 }
 
 const EMAIL_SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
@@ -72,15 +80,21 @@ function itemRef(item: DigestItem): string {
 
 export function buildLeadsDailyDigestEmail(input: DigestInput): { subject: string; text: string; html: string } {
   const { appUrl, items, counts, errors } = input
+  const complianceAlerts = input.complianceAlerts ?? []
   const hasErrors = errors.length > 0
   const shown = items.slice(0, DIGEST_MAX_ITEMS)
   const more = items.length - shown.length
   const listUrl = `${appUrl}/cockpit/leads/?tab=needs_action`
+  const firmsUrl = `${appUrl}/cockpit/firms/`
 
   let subject: string
   if (hasErrors) subject = 'Leads today: check needed, the lead list could not be loaded'
-  else if (items.length === 0) subject = 'Leads today: none need action'
-  else subject = `Leads today: ${items.length} need action`
+  else if (items.length === 0 && complianceAlerts.length > 0) {
+    subject = `Leads today: none need action, ${complianceAlerts.length} firm compliance ${complianceAlerts.length === 1 ? 'alert' : 'alerts'}`
+  } else if (items.length === 0) subject = 'Leads today: none need action'
+  else if (complianceAlerts.length > 0) {
+    subject = `Leads today: ${items.length} need action, ${complianceAlerts.length} firm compliance ${complianceAlerts.length === 1 ? 'alert' : 'alerts'}`
+  } else subject = `Leads today: ${items.length} need action`
 
   const headline = hasErrors
     ? 'The lead list could not be loaded'
@@ -113,6 +127,14 @@ export function buildLeadsDailyDigestEmail(input: DigestInput): { subject: strin
     if (more > 0) text.push(`and ${more} more. See the full list below.`, '')
   }
   if (countLines.length > 0) text.push(...countLines, '')
+  if (complianceAlerts.length > 0) {
+    text.push('Firm compliance alerts (30-day window):')
+    for (const alert of complianceAlerts) {
+      const datePart = alert.dueDate ? ` (${alert.dueDate})` : ''
+      text.push(`- ${alert.firmName}: ${alert.item}${datePart}`)
+    }
+    text.push(`Open firms directory: ${firmsUrl}`, '')
+  }
   text.push(`Open the list: ${listUrl}`, '', 'SettlementCheck leads, internal email.')
 
   // ---- html ----
@@ -155,6 +177,22 @@ export function buildLeadsDailyDigestEmail(input: DigestInput): { subject: strin
               </table>`
     : ''
 
+  const complianceHtml =
+    complianceAlerts.length > 0
+      ? `<div style="border: 1px solid #D9603B; background-color: #FDF2EE; border-radius: 8px; padding: 14px 16px; margin: 20px 0;">
+                <p style="color: #0B1F3A; font-size: 14px; font-weight: 700; margin: 0 0 8px;">Firm compliance alerts (30-day window)</p>
+                <ul style="margin: 0 0 10px; padding-left: 18px; color: #1A2F4E; font-size: 13px; line-height: 1.5;">
+                  ${complianceAlerts
+                    .map((a) => {
+                      const datePart = a.dueDate ? ` (${a.dueDate})` : ''
+                      return `<li style="margin-bottom: 4px;"><strong>${escapeHtml(a.firmName)}</strong>: ${escapeHtml(a.item)}${escapeHtml(datePart)}</li>`
+                    })
+                    .join('\n                  ')}
+                </ul>
+                <a href="${escapeHtml(firmsUrl)}" style="${linkStyle}">Review panel firms</a>
+              </div>`
+      : ''
+
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -184,6 +222,7 @@ export function buildLeadsDailyDigestEmail(input: DigestInput): { subject: strin
                   : ''
               }
               ${countsHtml}
+              ${complianceHtml}
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 8px 0 28px;">
                 <tr>
                   <td align="center" style="background-color: #D9603B; border-radius: 8px;">

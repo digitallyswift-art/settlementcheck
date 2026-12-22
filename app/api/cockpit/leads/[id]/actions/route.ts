@@ -14,7 +14,9 @@ import {
 import {
   REFUSALS,
   checkClose,
+  checkCreditIssued,
   checkDetailsExported,
+  checkFeeRecorded,
   checkFirmAccepted,
   checkFirmCompleted,
   checkFirmContacted,
@@ -482,6 +484,60 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         eventRow = { type: 'details_exported', details: { fields: request.fields, method: 'copy' } };
         message = 'Copy recorded in the history.';
         savedText = 'The details were copied';
+        break;
+      }
+
+      case 'fee_recorded': {
+        const g = checkFeeRecorded(ctx);
+        if (!g.ok) return guardFail(g);
+        const upd = await supabase
+          .from('leads')
+          .update({ introduction_fee_gbp: request.feeGbp })
+          .eq('id', id)
+          .select('id');
+        if (upd.error) {
+          console.error('[Cockpit Leads API] fee_recorded write failed for lead', id, upd.error.message);
+          return fail(`Could not record the introduction fee: ${upd.error.message}`, 500);
+        }
+        if (!upd.data || upd.data.length === 0) return fail(REFUSALS.STATE_CHANGED, 409);
+        eventRow = {
+          type: 'fee_recorded',
+          details: {
+            fee_gbp: request.feeGbp,
+            ...(request.note ? { note: request.note } : {}),
+          },
+        };
+        message = `Operational fee of £${request.feeGbp.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} recorded.`;
+        savedText = 'The operational fee was saved';
+        break;
+      }
+
+      case 'credit_issued': {
+        const g = checkCreditIssued(ctx, request.reason);
+        if (!g.ok) return guardFail(g);
+        const upd = await supabase
+          .from('leads')
+          .update({
+            credit_gbp: request.creditGbp,
+            credit_reason: request.reason,
+            credited_at: now.toISOString(),
+          })
+          .eq('id', id)
+          .select('id');
+        if (upd.error) {
+          console.error('[Cockpit Leads API] credit_issued write failed for lead', id, upd.error.message);
+          return fail(`Could not record the credit: ${upd.error.message}`, 500);
+        }
+        if (!upd.data || upd.data.length === 0) return fail(REFUSALS.STATE_CHANGED, 409);
+        eventRow = {
+          type: 'credit_issued',
+          details: {
+            credit_gbp: request.creditGbp,
+            reason: request.reason,
+          },
+        };
+        message = `Operational credit of £${request.creditGbp.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} recorded.`;
+        savedText = 'The operational credit was saved';
         break;
       }
 

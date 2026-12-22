@@ -60,6 +60,8 @@ export const REFUSALS = {
   ALREADY_INSTRUCTED: 'This lead is already marked as instructed.',
   ALREADY_COMPLETED: 'This lead is already marked as completed.',
   FEE_INVALID: 'Enter a valid non-negative fee amount in GBP.',
+  CREDIT_INVALID: 'Enter a valid credit amount greater than £0 in GBP.',
+  CREDIT_REASON_REQUIRED: 'Give the reason for issuing the credit.',
   CLOSE_REASON_INVALID: 'Choose a reason for closing.',
   CLOSE_NOTE_REQUIRED: 'Add a note when the reason is Other.',
   ERASE_NO_NOTE: 'Do not add a note when closing as erased. The erasure record must stay minimal.',
@@ -208,6 +210,39 @@ export function parseLeadActionRequest(body: unknown): ParseResult {
         if (!fields.includes(f as ExportableField)) fields.push(f as ExportableField)
       }
       return { ok: true, request: { action, fields } }
+    }
+    case 'fee_recorded': {
+      const raw = b.feeGbp
+      if (raw === undefined || raw === null || raw === '') {
+        return { ok: false, message: REFUSALS.FEE_INVALID }
+      }
+      const n = typeof raw === 'number' ? raw : Number(raw)
+      if (!Number.isFinite(n) || n < 0 || n > 500_000) {
+        return { ok: false, message: REFUSALS.FEE_INVALID }
+      }
+      const feeGbp = Math.round(n * 100) / 100
+      const note = str(b.note)
+      if (note.length > CRM_TEXT_LIMITS.reason) {
+        return { ok: false, message: REFUSALS.REASON_TOO_LONG(CRM_TEXT_LIMITS.reason) }
+      }
+      return { ok: true, request: note ? { action, feeGbp, note } : { action, feeGbp } }
+    }
+    case 'credit_issued': {
+      const raw = b.creditGbp
+      if (raw === undefined || raw === null || raw === '') {
+        return { ok: false, message: REFUSALS.CREDIT_INVALID }
+      }
+      const n = typeof raw === 'number' ? raw : Number(raw)
+      if (!Number.isFinite(n) || n <= 0 || n > 500_000) {
+        return { ok: false, message: REFUSALS.CREDIT_INVALID }
+      }
+      const creditGbp = Math.round(n * 100) / 100
+      const reason = str(b.reason)
+      if (!reason) return { ok: false, message: REFUSALS.CREDIT_REASON_REQUIRED }
+      if (reason.length > CRM_TEXT_LIMITS.reason) {
+        return { ok: false, message: REFUSALS.REASON_TOO_LONG(CRM_TEXT_LIMITS.reason) }
+      }
+      return { ok: true, request: { action, creditGbp, reason } }
     }
     default:
       return { ok: false, message: REFUSALS.UNKNOWN_ACTION }
@@ -407,5 +442,16 @@ export function checkSetNextAction(ctx: GuardContext): GuardResult {
 export function checkDetailsExported(ctx: GuardContext): GuardResult {
   if (ctx.lead.closed_reason === 'erased') return fail(409, REFUSALS.LOCKED_AFTER_ERASED)
   if (ctx.lead.closed_reason === 'consent_withdrawn') return fail(409, REFUSALS.LOCKED_AFTER_WITHDRAWN)
+  return { ok: true }
+}
+
+export function checkFeeRecorded(ctx: GuardContext): GuardResult {
+  if (ctx.lead.closed_reason === 'erased') return fail(409, REFUSALS.LOCKED_AFTER_ERASED)
+  return { ok: true }
+}
+
+export function checkCreditIssued(ctx: GuardContext, reason: string): GuardResult {
+  if (ctx.lead.closed_reason === 'erased') return fail(409, REFUSALS.LOCKED_AFTER_ERASED)
+  if (!String(reason || '').trim()) return fail(400, REFUSALS.CREDIT_REASON_REQUIRED)
   return { ok: true }
 }
