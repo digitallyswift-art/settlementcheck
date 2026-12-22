@@ -47,7 +47,7 @@ Other tables hold firm data (`solicitor_panel`, `solicitor_applications`), not e
 
 ### Check the columns first
 
-The live `leads` table has columns that are not in `supabase/migrations/`: `age`, `reason`, `discrimination`, `years_service`, `minimum_estimate`, `typical_low`, `typical_high`, `discrimination_flag`, `preferred_time`, `notes`. Also `employee_waitlist` has not been checked against the live database. Run this read-only query first and compare it with the SQL below. Remove any column the result does not list.
+The live `leads` table has columns that are not in `supabase/migrations/`: `age`, `reason`, `discrimination`, `years_service`, `minimum_estimate`, `typical_low`, `typical_high`, `discrimination_flag`, `preferred_time`, `notes`. Live schema check confirmed `employee_waitlist` exists with columns `id`, `email`, `verified_at`, `created_at`, and `leads` does not have `last_name` or `raw_agreement_text`. Run this read-only query first and compare it with the SQL below. Remove any column the result does not list.
 
 ```sql
 select table_name, column_name
@@ -198,7 +198,7 @@ delete from otp_codes where lower(email) = lower('person@example.com');
 delete from employee_waitlist where lower(email) = lower('person@example.com');
 
 -- 2. The lead row stays as a minimal compliance record; all personal, Art. 9 and quasi-identifying columns are scrubbed.
---    Remove any column that does not exist in your live schema check (section 2), and add last_name / raw_agreement_text / notes if present.
+--    All columns below were verified present on the live `leads` table. (`last_name` and `raw_agreement_text` do not exist.)
 update leads set
   first_name          = null,
   email               = 'erased-' || id || '@erased.invalid',   -- email is NOT NULL
@@ -233,13 +233,27 @@ where id = '00000000-0000-0000-0000-000000000000';
 
 -- 2b. Claim rows. Replace the bearer claim token so the old link stops working, and redact solicitor
 --     emails from claim notes (for example "Claimed by solicitor@firm.co.uk" becomes "Claimed by <firm name>").
+--     Escapes `\` and `&` in firm_name so PostgreSQL regexp_replace does not expand `&` back into the matched email,
+--     and passes 'g' to replace all occurrences in notes.
 update lead_claims
 set claim_token = gen_random_uuid()::text
 where lead_id = '00000000-0000-0000-0000-000000000000';
 
 update lead_claims c
-set notes = regexp_replace(c.notes, 'Claimed by [^[:space:]]+',
-      'Claimed by ' || coalesce((select p.firm_name from solicitor_panel p where p.id = c.panel_firm_id), 'firm'))
+set notes = regexp_replace(
+      c.notes,
+      'Claimed by [^[:space:]]+',
+      'Claimed by ' || replace(
+        replace(
+          coalesce((select p.firm_name from solicitor_panel p where p.id = c.panel_firm_id), 'firm'),
+          '\',
+          '\\'
+        ),
+        '&',
+        '\&'
+      ),
+      'g'
+    )
 where c.lead_id = '00000000-0000-0000-0000-000000000000'
   and c.notes ~ 'Claimed by [^[:space:]]+@';
 
