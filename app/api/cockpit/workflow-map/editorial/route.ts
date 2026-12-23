@@ -1,3 +1,13 @@
+/**
+ * Content segment · editorial action endpoint (cockpit -> Graph 2).
+ *
+ * Scope boundary (segment-inventory row T, engineering-standards §7):
+ * This endpoint is Content-only. It accepts trigger_draft, request_revision,
+ * approve_publish and reject_pr. SEO decisions go through the SEO
+ * opportunities API (/api/portal/seo-actions), not here, even when it looks
+ * convenient. Mission-creep on action endpoints is how segments re-couple.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/security/admin-auth';
 import { CockpitJobsService } from '@/lib/agentic-engine/services/cockpit-jobs-service';

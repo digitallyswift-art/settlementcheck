@@ -27,6 +27,7 @@ import { Graph2MemoryService } from '../../services/graph2-memory-service';
 import { SafeFs } from '../../services/safe-fs';
 import { SeoStorageService } from '../../services/seo-storage-service';
 import { buildSiteTopicIndex } from '../../tools/live-page-reader';
+import { emitHandshake } from '@/lib/cockpit/handshakes';
 import type { SeoTopicQueueRecord, SeoTopicQueueStatus } from '../../types';
 import {
   type Graph2PrMetadata,
@@ -326,6 +327,47 @@ async function stagePrMetadataAndTelemetryNode(
         JSON.stringify(summary.prMetadata, null, 2) + '\n',
         'utf-8'
       );
+    }
+  }
+
+  /*
+   * Content -> SEO handshake producer (segment-inventory §2).
+   *
+   * Emits one content.published handshake per ready outcome so the SEO
+   * segment can start tracking the launch cohort from day 0. Fires only
+   * for non-dry runs and only when human sign-off was not rejected.
+   * Idempotency key: content.published:<path>:<publishDate>. Any emit
+   * failure is logged but never blocks the graph's terminal state.
+   */
+  if (!state.dryRun && state.humanSignoffDecision !== 'REJECTED') {
+    const publishDate = new Date().toISOString().slice(0, 10);
+    for (const outcome of readyOutcomes) {
+      const guidePath = `/guides/${outcome.slug}/`;
+      try {
+        const result = await emitHandshake({
+          kind: 'content.published',
+          payload: {
+            path: guidePath,
+            publishDate,
+            targetQueries: [outcome.primaryQuery].filter(
+              (q): q is string => Boolean(q && q.trim()),
+            ),
+          },
+          idempotencyKey: `content.published:${guidePath}:${publishDate}`,
+          producerJobId: state.runId,
+        });
+        if (!result.ok) {
+          console.warn('[graph2] content.published handshake validation failed:', {
+            slug: outcome.slug,
+            error: result.error,
+          });
+        }
+      } catch (err) {
+        console.warn('[graph2] content.published handshake emit failed:', {
+          slug: outcome.slug,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
     }
   }
 
