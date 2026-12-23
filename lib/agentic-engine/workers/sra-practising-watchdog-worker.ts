@@ -165,7 +165,7 @@ async function fetchSraPublicRegisterFallback(sraNumber: string): Promise<SraChe
   }
 }
 
-async function fetchSraRegisterStatus(sraNumber: string): Promise<SraCheckOutcome> {
+export async function fetchSraRegisterStatus(sraNumber: string): Promise<SraCheckOutcome> {
   const cleanSra = normalizeSraNumber(sraNumber);
   const sraApiKey = process.env.SRA_API_KEY;
   const sraApiBase =

@@ -1,14 +1,12 @@
-import SegmentPlaceholder from '@/app/cockpit/components/SegmentPlaceholder';
+import { Suspense } from 'react';
+import ProspectDetailClient from './ProspectDetailClient';
 
 export const metadata = { robots: { index: false, follow: false } };
 
-export default function OutreachProspectPage({ params }: { params: { id: string } }) {
+export default function ProspectDetailPage({ params }: { params: { id: string } }) {
   return (
-    <SegmentPlaceholder
-      segmentLabel={`Outreach · Prospect ${params.id}`}
-      pathname={`/cockpit/outreach/prospects/${params.id}/`}
-      phase="Phase 3"
-      ownsIn="Prospect research, draft email, human_approval gate. send_and_log is feature-flagged."
-    />
+    <Suspense fallback={<p className="text-body-sm text-muted">Loading prospect</p>}>
+      <ProspectDetailClient prospectId={params.id} />
+    </Suspense>
   );
 }

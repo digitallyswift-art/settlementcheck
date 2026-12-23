@@ -1,14 +1,12 @@
-import SegmentPlaceholder from '@/app/cockpit/components/SegmentPlaceholder';
+import { Suspense } from 'react';
+import OutreachHomeClient from './OutreachHomeClient';
 
 export const metadata = { robots: { index: false, follow: false } };
 
 export default function OutreachHomePage() {
   return (
-    <SegmentPlaceholder
-      segmentLabel="Outreach · Prospects"
-      pathname="/cockpit/outreach/"
-      phase="Phase 3"
-      ownsIn="New segment: prospect firms not yet on panel. No employee PII (hard rule)."
-    />
+    <Suspense fallback={<p className="text-body-sm text-muted">Loading prospects</p>}>
+      <OutreachHomeClient />
+    </Suspense>
   );
 }

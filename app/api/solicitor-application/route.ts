@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { resend } from '@/lib/resend'
 import { rateLimitRequest, getRateLimitHeaders } from '@/lib/security/rate-limiter'
 import { escapeHtml, sanitizeString } from '@/lib/security/html-sanitizer'
+import { emitOutreachAppliedHandshake } from '@/lib/agentic-engine/langgraph/outreach/outreach-graph'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const SRA_NUMBER_REGEX = /^\d{5,7}$/
@@ -150,7 +151,11 @@ export async function POST(req: NextRequest) {
       status:                        'pending',
     }
 
-    const { error: insertError } = await supabase.from('solicitor_applications').insert(insertPayload)
+    const { data: insertedRow, error: insertError } = await supabase
+      .from('solicitor_applications')
+      .insert(insertPayload)
+      .select('id, sra_number, firm_name')
+      .maybeSingle()
 
     if (insertError) {
       if (insertError.code === '23505') {
@@ -275,6 +280,35 @@ export async function POST(req: NextRequest) {
         if (res?.error) console.error('Confirmation email error:', JSON.stringify(res.error))
       })
       .catch((e: unknown) => console.error('Confirmation email threw:', e))
+
+    // Match against outreach_prospects by SRA number; emit outreach.applied handshake.
+    if (insertedRow?.id) {
+      try {
+        const { data: prospect } = await supabase
+          .from('outreach_prospects')
+          .select('id')
+          .eq('sra_number', cleanSraNumber)
+          .maybeSingle()
+        if (prospect?.id) {
+          await supabase
+            .from('solicitor_applications')
+            .update({ outreach_prospect_id: prospect.id })
+            .eq('id', insertedRow.id)
+          await supabase
+            .from('outreach_prospects')
+            .update({ stage: 'applied', updated_at: new Date().toISOString() })
+            .eq('id', prospect.id)
+          await emitOutreachAppliedHandshake({
+            prospectId: prospect.id,
+            sraNumber: cleanSraNumber,
+            firmName: cleanFirmName,
+            applicationId: insertedRow.id,
+          })
+        }
+      } catch (handshakeErr) {
+        console.error('outreach.applied handshake error:', handshakeErr)
+      }
+    }
 
     // Return success as soon as DB row is saved - emails fire in background
     return NextResponse.json({ success: true })
