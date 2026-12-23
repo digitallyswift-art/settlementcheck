@@ -1,14 +1,12 @@
-import SegmentPlaceholder from '@/app/cockpit/components/SegmentPlaceholder';
+import { Suspense } from 'react';
+import FirmsDirectoryClient from './FirmsDirectoryClient';
 
 export const metadata = { robots: { index: false, follow: false } };
 
-export default function CrmHomePage() {
+export default function CockpitCrmPage() {
   return (
-    <SegmentPlaceholder
-      segmentLabel="CRM · Home"
-      pathname="/cockpit/crm/"
-      phase="Phase 2"
-      ownsIn="Panel firms, SLA breaches, holds expiring. Replaces /cockpit/firms/."
-    />
+    <Suspense fallback={<p className="text-body-sm text-muted">Loading panel firms</p>}>
+      <FirmsDirectoryClient />
+    </Suspense>
   );
 }

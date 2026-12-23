@@ -79,6 +79,8 @@ function makeFirm(over: Partial<PanelFirmRow> = {}): PanelFirmRow {
     terms_version: 'v2026.1-fee-shield',
     terms_signed_at: '2026-06-01T12:00:00Z',
     weekly_capacity: 10,
+    coverage_radius_miles: null,
+    exclusive_outward_codes: null,
     created_at: '2026-06-01T12:00:00Z',
     ...over,
   }

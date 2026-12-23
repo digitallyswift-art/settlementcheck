@@ -13,7 +13,7 @@ export const SRA_CHECK_MAX_AGE_DAYS = 365
 export const PANEL_FIRM_COLUMNS =
   'id, firm_name, sra_number, contact_name, email, phone, office_postcode, office_region, tier, status, ' +
   'sra_status, sra_last_verified_at, sra_checked_at, pii_expiry_date, terms_version, terms_signed_at, ' +
-  'weekly_capacity, created_at'
+  'weekly_capacity, coverage_radius_miles, exclusive_outward_codes, created_at'
 
 export interface PanelFirmRow {
   id: string
@@ -33,6 +33,8 @@ export interface PanelFirmRow {
   terms_version: string | null
   terms_signed_at: string | null
   weekly_capacity: number | null
+  coverage_radius_miles: number | null
+  exclusive_outward_codes: string[] | null
   created_at: string
 }
 
@@ -73,6 +75,8 @@ export interface FirmMetricsRow {
   tier: string
   status: string
   sraStatus: string | null
+  coverageRadiusMiles: number | null
+  exclusiveOutwardCodes: string[]
   compliance: {
     sraCheckedAt: string | null
     piiExpiryDate: string | null
@@ -337,6 +341,8 @@ export function buildFirmsDirectory(args: BuildFirmsDirectoryArgs): FirmsDirecto
       tier: firm.tier,
       status: firm.status,
       sraStatus: firm.sra_status,
+      coverageRadiusMiles: firm.coverage_radius_miles,
+      exclusiveOutwardCodes: firm.exclusive_outward_codes ?? [],
       compliance: {
         sraCheckedAt: firm.sra_checked_at || firm.sra_last_verified_at || null,
         piiExpiryDate: firm.pii_expiry_date,
