@@ -8,6 +8,9 @@ import type { CockpitJobRecord } from '@/lib/agentic-engine/services/cockpit-job
 import {
   ChartLineIcon,
   CheckCircleIcon,
+  EditIcon,
+  ExternalLinkIcon,
+  GlobeIcon,
   InboxIcon,
   MonitorIcon,
   RefreshIcon,
@@ -16,28 +19,32 @@ import {
   XIcon,
 } from './CockpitIcons';
 import {
-  SEGMENT_REGISTRY,
-  STANDALONE_NAV_ITEMS,
-  isSegmentNavItemActive,
-  type SegmentNavItem,
+  COCKPIT_BUCKETS,
+  isBucketActive,
+  type CockpitBucket,
+  type CockpitBucketId,
+  type SegmentId,
 } from '@/lib/cockpit/segments/registry';
 
+interface OverviewBadgePayload {
+  cards?: Array<{ segment: SegmentId; count: number }>;
+}
+
 /**
- * Cockpit shell — desktop sidebar, mobile bottom bar, mobile menu sheet.
+ * Cockpit shell — 8-bucket desktop sidebar, translucent sticky status bar,
+ * mobile bottom tab bar and menu sheet.
  *
- * Phase 1: reads SEGMENT_REGISTRY as the single source of truth. The sidebar
- * groups items by segment heading (SEO / Content / Leads / CRM / Outreach /
- * System) and Overview + Analytics + Map sit above as standalone.
- *
- * Adding a route means editing lib/cockpit/segments/registry.ts; the sidebar
- * picks it up from there.
+ * One Bucket = One Sidebar Destination (zero vertical overflow on desktop).
+ * Sub-views live inside each bucket's SegmentTabBar.
  */
 export default function CockpitShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/cockpit/';
   const { user, getIdToken, signOut } = useAuth();
   const [activeJob, setActiveJob] = useState<CockpitJobRecord | null>(null);
+  const [badgeCounts, setBadgeCounts] = useState<Partial<Record<SegmentId, number>>>({});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // Poll active runner job for the status strip
   useEffect(() => {
     let mounted = true;
     const pollActiveJob = async () => {
@@ -50,7 +57,7 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
         const data = await res.json();
         if (!mounted || !Array.isArray(data.jobs)) return;
         const running = data.jobs.find(
-          (j: CockpitJobRecord) => j.status === 'QUEUED' || j.status === 'RUNNING'
+          (j: CockpitJobRecord) => j.status === 'QUEUED' || j.status === 'RUNNING',
         );
         setActiveJob(running || null);
       } catch {
@@ -59,84 +66,143 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
     };
 
     pollActiveJob();
-    const timer = window.setInterval(pollActiveJob, 10000);
+    const timer = window.setInterval(pollActiveJob, 15000);
     return () => {
       mounted = false;
       window.clearInterval(timer);
     };
   }, [getIdToken]);
 
+  // Poll pending action counts for sidebar badges
+  useEffect(() => {
+    let mounted = true;
+    const loadCounts = async () => {
+      try {
+        const res = await fetch('/api/cockpit/overview/', { cache: 'no-store' });
+        if (!res.ok) return;
+        const payload = (await res.json()) as OverviewBadgePayload;
+        if (!mounted || !Array.isArray(payload.cards)) return;
+        const next: Partial<Record<SegmentId, number>> = {};
+        for (const c of payload.cards) {
+          next[c.segment] = c.count;
+        }
+        setBadgeCounts(next);
+      } catch {
+        // Non-fatal badge indicator
+      }
+    };
+
+    loadCounts();
+    const timer = window.setInterval(loadCounts, 60000);
+    return () => {
+      mounted = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [pathname]);
 
-  // Primary mobile tabs: Overview + first item of each segment that has volume.
-  const primaryMobileItems: SegmentNavItem[] = [
-    STANDALONE_NAV_ITEMS[0], // Overview
-    SEGMENT_REGISTRY.find((s) => s.id === 'leads')?.items[0] ?? STANDALONE_NAV_ITEMS[0],
-    SEGMENT_REGISTRY.find((s) => s.id === 'crm')?.items[0] ?? STANDALONE_NAV_ITEMS[0],
-    SEGMENT_REGISTRY.find((s) => s.id === 'content')?.items[0] ?? STANDALONE_NAV_ITEMS[0],
+  const totalPending = Object.values(badgeCounts).reduce((sum, n) => sum + (n ?? 0), 0);
+
+  const primaryMobileBuckets: CockpitBucket[] = [
+    COCKPIT_BUCKETS[0], // Inbox
+    COCKPIT_BUCKETS[2], // SEO
+    COCKPIT_BUCKETS[4], // Leads
+    COCKPIT_BUCKETS[5], // CRM
   ];
 
   return (
     <div className="min-h-screen bg-[#F7F4EE] text-[#0B1F3A] flex flex-col lg:flex-row">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-[#0B1F3A] text-white border-r border-white/10 min-h-screen sticky top-0 h-screen">
+      {/* Desktop Sidebar — 8 scannable buckets, zero scrollbars */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:shrink-0 bg-[#0B1F3A] text-white border-r border-white/10 min-h-screen sticky top-0 h-screen">
         <div className="px-5 py-5 border-b border-white/10">
-          <Link href="/" className="font-serif text-xl font-bold tracking-tight text-white block">
+          <Link
+            href="/"
+            className="font-serif text-xl font-bold tracking-[-0.02em] text-white block focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D9603B] focus-visible:outline-offset-2 rounded"
+          >
             SettlementCheck
           </Link>
-          <span className="inline-block mt-1 font-mono text-[10px] font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded bg-[#D9603B] text-white">
-            Cockpit v2
+          <span className="inline-block mt-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] px-2 py-0.5 rounded bg-[#D9603B] text-white">
+            Owner Cockpit
           </span>
         </div>
 
-        <nav aria-label="Cockpit navigation" className="flex-1 px-3 py-4 space-y-4 overflow-y-auto">
-          <div className="space-y-1">
-            {STANDALONE_NAV_ITEMS.map((item) => (
-              <SidebarLink key={item.href} item={item} pathname={pathname} />
-            ))}
-          </div>
+        <nav aria-label="Cockpit navigation" className="flex-1 px-3 py-4 space-y-1">
+          {COCKPIT_BUCKETS.map((bucket, idx) => {
+            const active = isBucketActive(pathname, bucket);
+            const Icon = iconForBucket(bucket.id);
+            const count =
+              bucket.id === 'overview'
+                ? totalPending
+                : bucket.countSegment
+                ? badgeCounts[bucket.countSegment] ?? 0
+                : 0;
 
-          {SEGMENT_REGISTRY.map((segment) => (
-            <div key={segment.id} className="space-y-1">
-              <div className="px-3.5 pt-1">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#F08A68]">
-                  {segment.heading}
-                </span>
-                <p className="text-[10px] text-[#94A3B8] mt-0.5 leading-tight">
-                  {segment.tagline}
-                </p>
-              </div>
-              {segment.items.map((item) => (
-                <SidebarLink key={item.href} item={item} pathname={pathname} />
-              ))}
-            </div>
-          ))}
+            return (
+              <React.Fragment key={bucket.id}>
+                {idx === 2 && <div className="my-2.5 border-t border-white/10" aria-hidden="true" />}
+                {idx === 7 && <div className="my-2.5 border-t border-white/10" aria-hidden="true" />}
+                <Link
+                  href={bucket.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`group flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D9603B] focus-visible:outline-offset-2 ${
+                    active
+                      ? 'bg-[#D9603B] text-white shadow-sm'
+                      : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        active ? 'text-white' : 'text-[#94A3B8] group-hover:text-white'
+                      }`}
+                    />
+                    <span className="truncate">{bucket.label}</span>
+                  </span>
+                  {count > 0 && (
+                    <span
+                      aria-label={`${count} pending`}
+                      className={`font-mono text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-full shrink-0 ${
+                        active
+                          ? 'bg-white/20 text-white'
+                          : 'bg-[#D9603B] text-white'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </Link>
+              </React.Fragment>
+            );
+          })}
         </nav>
 
         <div className="p-4 border-t border-white/10 space-y-3">
           {activeJob && (
             <Link
               href={`/cockpit/jobs/${activeJob.id}/`}
-              className="block p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-[#D9603B]/60 transition-colors"
+              className="block p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-[#D9603B]/60 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D9603B] focus-visible:outline-offset-2"
             >
               <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                <RefreshIcon className="w-3.5 h-3.5 text-[#D9603B] animate-spin shrink-0" />
+                <RefreshIcon className="w-3.5 h-3.5 text-[#D9603B] animate-spin motion-reduce:animate-none shrink-0" />
                 <span className="truncate">Running: {activeJob.title}</span>
               </div>
               <span className="block font-mono text-[10px] text-[#FFE8DF] mt-1">
-                Step: {activeJob.current_step || 'queued'} → View live
+                Step: {activeJob.current_step || 'queued'}
               </span>
             </Link>
           )}
 
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-[#CBD5E1] truncate">{user?.email || 'Admin'}</span>
+            <span className="text-[#CBD5E1] truncate" title={user?.email || 'Admin'}>
+              {user?.email || 'Admin'}
+            </span>
             <button
               type="button"
               onClick={signOut}
-              className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold shrink-0"
+              className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold shrink-0 transition-colors active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D9603B] focus-visible:outline-offset-2"
             >
               Sign Out
             </button>
@@ -161,7 +227,7 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
               href={`/cockpit/jobs/${activeJob.id}/`}
               className="px-2.5 py-1.5 rounded-full bg-[#D9603B] text-white text-[11px] font-semibold inline-flex items-center gap-1.5"
             >
-              <RefreshIcon className="w-3 h-3 animate-spin" />
+              <RefreshIcon className="w-3 h-3 animate-spin motion-reduce:animate-none" />
               <span>Live Job</span>
             </Link>
           )}
@@ -179,14 +245,14 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
       {mobileMenuOpen && (
         <>
           <div
-            className="lg:hidden fixed inset-0 bg-[#0B1F3A]/40 z-40"
+            className="lg:hidden fixed inset-0 bg-[#0B1F3A]/40 backdrop-blur-[2px] z-40"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
-          <div className="lg:hidden fixed inset-x-0 bottom-[60px] bg-[#0B1F3A] text-white border-t border-white/15 px-4 py-4 space-y-4 z-50 rounded-t-2xl shadow-2xl max-h-[75vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-1 border-b border-white/10">
+          <div className="lg:hidden fixed inset-x-0 bottom-[60px] bg-[#0B1F3A] text-white border-t border-white/15 px-4 py-4 space-y-3 z-50 rounded-t-2xl shadow-2xl max-h-[75vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b border-white/10">
               <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#F08A68]">
-                All Cockpit Views
+                Cockpit Sections
               </span>
               <button
                 type="button"
@@ -197,23 +263,33 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
                 <XIcon className="w-4 h-4" />
               </button>
             </div>
-            <div className="grid grid-cols-1 gap-1.5">
-              {STANDALONE_NAV_ITEMS.map((item) => (
-                <MobileSheetLink key={item.href} item={item} pathname={pathname} />
-              ))}
+            <div className="grid grid-cols-2 gap-2">
+              {COCKPIT_BUCKETS.map((bucket) => {
+                const active = isBucketActive(pathname, bucket);
+                const count =
+                  bucket.id === 'overview'
+                    ? totalPending
+                    : bucket.countSegment
+                    ? badgeCounts[bucket.countSegment] ?? 0
+                    : 0;
+                return (
+                  <Link
+                    key={bucket.id}
+                    href={bucket.href}
+                    className={`px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between ${
+                      active ? 'bg-[#D9603B] text-white' : 'bg-white/5 text-[#E2E8F0]'
+                    }`}
+                  >
+                    <span>{bucket.label}</span>
+                    {count > 0 && (
+                      <span className="font-mono text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded-full bg-white/20">
+                        {count}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
             </div>
-            {SEGMENT_REGISTRY.map((segment) => (
-              <div key={segment.id} className="space-y-1.5">
-                <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#F08A68] px-1">
-                  {segment.heading}
-                </span>
-                <div className="grid grid-cols-1 gap-1.5">
-                  {segment.items.map((item) => (
-                    <MobileSheetLink key={item.href} item={item} pathname={pathname} />
-                  ))}
-                </div>
-              </div>
-            ))}
             <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
               <span className="text-[#94A3B8] truncate">{user?.email || 'Admin'}</span>
               <button
@@ -229,14 +305,19 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col pb-28 lg:pb-8">
-        <div className="hidden lg:flex items-center justify-between gap-4 bg-white border-b border-[#E5DFD3] px-6 py-3">
+      <div className="flex-1 min-w-0 flex flex-col pb-28 lg:pb-10">
+        {/* Translucent sticky status bar (Apple material hierarchy) */}
+        <div className="hidden lg:flex items-center justify-between gap-4 sticky top-0 z-30 bg-[#F7F4EE]/85 backdrop-blur-md border-b border-[#E5DFD3]/90 px-6 py-2.5 supports-[backdrop-filter]:bg-[#F7F4EE]/75">
           <div className="flex items-center gap-3 text-xs text-[#475569]">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#F7F4EE] border border-[#E5DFD3] text-[#0B1F3A]">
-              <ShieldIcon className="w-3.5 h-3.5 text-[#D9603B]" />
+            <Link
+              href="/cockpit/system/"
+              title="View CI verification gate and runner health"
+              className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/90 hover:bg-white border border-[#E5DFD3] text-[#0B1F3A] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D9603B] focus-visible:outline-offset-2"
+            >
+              <ShieldIcon className="w-3.5 h-3.5 text-[#A64120]" />
               <span>CI Verify Gate: Active</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-xs">
+            </Link>
+            <span className="inline-flex items-center gap-1.5 text-xs text-[#475569]">
               <CheckCircleIcon className="w-3.5 h-3.5 text-[#0B1F3A]" />
               <span>Human sign-off required before live publish</span>
             </span>
@@ -246,21 +327,24 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
             {activeJob ? (
               <Link
                 href={`/cockpit/jobs/${activeJob.id}/`}
-                className="px-3 py-1.5 rounded-full bg-[#FDF2EE] border border-[#F3C4B5] text-[#D9603B] text-xs font-semibold inline-flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-full bg-[#FDF2EE] hover:bg-[#FCE6DE] border border-[#F3C4B5] text-[#A64120] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D9603B] focus-visible:outline-offset-2"
               >
-                <RefreshIcon className="w-3.5 h-3.5 animate-spin" />
+                <RefreshIcon className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />
                 <span>{activeJob.title}</span>
               </Link>
             ) : (
-              <span className="font-mono text-[11px] text-[#64748B] inline-flex items-center gap-1.5">
+              <Link
+                href="/cockpit/system/"
+                className="font-mono text-[11px] text-[#475569] hover:text-[#0B1F3A] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full hover:bg-white/80 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D9603B] focus-visible:outline-offset-2"
+              >
                 <ChartLineIcon className="w-3.5 h-3.5" />
                 <span>All runners idle</span>
-              </span>
+              </Link>
             )}
           </div>
         </div>
 
-        <main id="main-content" className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6">
+        <main id="main-content" className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
           {children}
         </main>
       </div>
@@ -268,21 +352,22 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
       {/* Mobile Sticky Bottom Tab Bar */}
       <nav
         aria-label="Mobile cockpit navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#E5DFD3] grid grid-cols-5 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-lg"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E5DFD3] grid grid-cols-5 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-lg"
       >
-        {primaryMobileItems.map((item) => {
-          const active = isSegmentNavItemActive(pathname, item);
-          const TabIcon = iconForHref(item.href);
+        {primaryMobileBuckets.map((bucket) => {
+          const active = isBucketActive(pathname, bucket);
+          const TabIcon = iconForBucket(bucket.id);
           return (
             <Link
-              key={item.href}
-              href={item.href}
+              key={bucket.id}
+              href={bucket.href}
+              aria-current={active ? 'page' : undefined}
               className={`min-h-[48px] rounded-lg flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors ${
-                active ? 'text-[#D9603B] bg-[#FDF2EE]' : 'text-[#475569]'
+                active ? 'text-[#A64120] bg-[#FDF2EE]' : 'text-[#475569]'
               }`}
             >
               <TabIcon className="w-4 h-4" />
-              <span className="truncate max-w-full px-1">{item.shortLabel}</span>
+              <span className="truncate max-w-full px-1">{bucket.shortLabel}</span>
             </Link>
           );
         })}
@@ -290,10 +375,10 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
           type="button"
           onClick={() => setMobileMenuOpen((v) => !v)}
           className={`min-h-[48px] rounded-lg flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold ${
-            mobileMenuOpen ? 'text-[#D9603B] bg-[#FDF2EE]' : 'text-[#475569]'
+            mobileMenuOpen ? 'text-[#A64120] bg-[#FDF2EE]' : 'text-[#475569]'
           }`}
         >
-          {mobileMenuOpen ? <XIcon className="w-4 h-4" /> : <ChartLineIcon className="w-4 h-4" />}
+          {mobileMenuOpen ? <XIcon className="w-4 h-4" /> : <SlidersIcon className="w-4 h-4" />}
           <span>More</span>
         </button>
       </nav>
@@ -301,48 +386,23 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
   );
 }
 
-function SidebarLink({ item, pathname }: { item: SegmentNavItem; pathname: string }) {
-  const active = isSegmentNavItemActive(pathname, item);
-  return (
-    <Link
-      href={item.href}
-      className={`block px-3.5 py-2.5 rounded-xl transition-colors ${
-        active
-          ? 'bg-[#D9603B] text-white shadow-sm'
-          : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
-      }`}
-    >
-      <span className="block text-sm font-semibold leading-tight">{item.label}</span>
-      <span
-        className={`block text-[11px] mt-0.5 ${
-          active ? 'text-[#FFE8DF]' : 'text-[#94A3B8]'
-        }`}
-      >
-        {item.description}
-      </span>
-    </Link>
-  );
-}
-
-function MobileSheetLink({ item, pathname }: { item: SegmentNavItem; pathname: string }) {
-  const active = isSegmentNavItemActive(pathname, item);
-  return (
-    <Link
-      href={item.href}
-      className={`px-3 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-between ${
-        active ? 'bg-[#D9603B] text-white' : 'bg-white/5 text-[#E2E8F0]'
-      }`}
-    >
-      <span>{item.label}</span>
-      <span className="text-[10px] opacity-80 ml-2 truncate">{item.description}</span>
-    </Link>
-  );
-}
-
-function iconForHref(href: string) {
-  if (href === '/cockpit/') return MonitorIcon;
-  if (href.startsWith('/cockpit/leads/')) return InboxIcon;
-  if (href.startsWith('/cockpit/crm/') || href.startsWith('/cockpit/firms/')) return ShieldIcon;
-  if (href.startsWith('/cockpit/content/')) return SlidersIcon;
-  return ChartLineIcon;
+function iconForBucket(id: CockpitBucketId) {
+  switch (id) {
+    case 'overview':
+      return InboxIcon;
+    case 'analytics':
+      return ChartLineIcon;
+    case 'seo':
+      return GlobeIcon;
+    case 'content':
+      return EditIcon;
+    case 'leads':
+      return MonitorIcon;
+    case 'crm':
+      return ShieldIcon;
+    case 'outreach':
+      return ExternalLinkIcon;
+    case 'system':
+      return SlidersIcon;
+  }
 }

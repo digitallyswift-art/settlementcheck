@@ -1,5 +1,10 @@
-import MemoryVaultClient from '../components/MemoryVaultClient';
+import { redirect } from 'next/navigation';
 
-export default function CockpitMemoryPage() {
-  return <MemoryVaultClient />;
+export const metadata = { robots: { index: false, follow: false } };
+
+/**
+ * Legacy memory route. Redirects into the unified System bucket.
+ */
+export default function LegacyCockpitMemoryPage() {
+  redirect('/cockpit/system/memory/');
 }

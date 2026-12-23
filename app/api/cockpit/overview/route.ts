@@ -1,21 +1,27 @@
 /**
  * GET /api/cockpit/overview/
  *
- * Returns per-segment action counts for the cockpit Overview inbox.
- * Each segment's count is computed by this endpoint reading the segment's
- * own tables; segments do NOT compute Overview state themselves.
+ * Returns per-segment action counts for the cockpit Action Inbox.
+ * Every count delegates to the segment's own data layer (zero direct
+ * `supabase.from(...)` queries here) so Overview never drifts from the
+ * segment views.
  *
  * Admin-only (enforced by middleware.ts on /api/cockpit/**).
- * Missing tables return 0 with a warning; this endpoint never 500s so the
- * Overview is always renderable.
+ * Failures return 0 AND populate `warnings[]` so degraded sources are
+ * surfaced cleanly rather than masked as an empty inbox.
  */
 
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
+import { SeoActuatorService } from '@/lib/agentic-engine/services/seo-actuator-service';
+import { countContentAwaitingSignOff } from '@/lib/content/awaiting-signoff';
+import { countClaimsExpiringIn24h, countLeadsNeedingAction } from '@/lib/crm/crm-loader';
+import { countOutreachAwaitingApproval } from '@/lib/outreach/counts';
+import { countFailedHandshakes } from '@/lib/cockpit/handshakes';
 
 export const dynamic = 'force-dynamic';
 
-interface SegmentActionCount {
+export interface SegmentActionCount {
   segment: 'seo' | 'content' | 'leads' | 'crm' | 'outreach' | 'system';
   label: string;
   count: number;
@@ -24,24 +30,22 @@ interface SegmentActionCount {
 }
 
 async function safeCount(
-  label: string,
-  run: () => PromiseLike<{ count: number | null; error: unknown }>
+  segmentLabel: string,
+  run: () => Promise<number>,
+  warnings: string[],
 ): Promise<number> {
   try {
-    const { count, error } = await run();
-    if (error) {
-      console.warn(`[overview] ${label} count error`, error);
-      return 0;
-    }
-    return count ?? 0;
+    const value = await run();
+    return Number.isFinite(value) && value >= 0 ? value : 0;
   } catch (err) {
-    console.warn(`[overview] ${label} threw`, err);
+    console.warn(`[overview] ${segmentLabel} count error`, err);
+    warnings.push(segmentLabel);
     return 0;
   }
 }
 
 export async function GET() {
-  const twentyFourHoursFromNow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+  const warnings: string[] = [];
 
   const [
     seoOpportunities,
@@ -51,92 +55,62 @@ export async function GET() {
     outreachAwaiting,
     handshakesFailed,
   ] = await Promise.all([
-    safeCount('seo_opportunities', () =>
-      supabase
-        .from('seo_opportunities')
-        .select('*', { count: 'exact', head: true })
-        .in('status', ['pending_review', 'ready_to_apply'])
-    ),
-    safeCount('guides_queue', () =>
-      supabase
-        .from('guides_queue')
-        .select('*', { count: 'exact', head: true })
-        .eq('stage', 'awaiting_sign_off')
-    ),
-    safeCount('leads_needing_action', () =>
-      supabase
-        .from('leads')
-        .select('*', { count: 'exact', head: true })
-        .eq('needs_action', true)
-    ),
-    safeCount('crm_holds_expiring', () =>
-      supabase
-        .from('lead_claims')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'held')
-        .lte('hold_expires_at', twentyFourHoursFromNow)
-    ),
-    safeCount('outreach_awaiting_approval', () =>
-      supabase
-        .from('outreach_prospects')
-        .select('*', { count: 'exact', head: true })
-        .eq('stage', 'awaiting_approval')
-    ),
-    safeCount('handshakes_failed', () =>
-      supabase
-        .from('segment_handshakes')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'failed')
-    ),
+    safeCount('SEO', () => SeoActuatorService.countAwaitingApproval(), warnings),
+    safeCount('Content', () => countContentAwaitingSignOff(), warnings),
+    safeCount('Leads', () => countLeadsNeedingAction(supabase), warnings),
+    safeCount('CRM', () => countClaimsExpiringIn24h(supabase), warnings),
+    safeCount('Outreach', () => countOutreachAwaitingApproval(), warnings),
+    safeCount('System', () => countFailedHandshakes(), warnings),
   ]);
 
   const cards: SegmentActionCount[] = [
     {
       segment: 'seo',
-      label: 'SEO opportunities to approve',
+      label: 'SEO changes awaiting approval',
       count: seoOpportunities,
-      detail: 'Striking-distance changes staged by the SEO graph.',
-      href: '/cockpit/seo/opportunities/',
+      detail: 'Staged title, meta and FAQ improvements ready for review.',
+      href: '/cockpit/seo/',
     },
     {
       segment: 'content',
       label: 'Guides awaiting sign-off',
       count: contentAwaitingSignOff,
-      detail: 'Drafts through compliance, awaiting human approval.',
+      detail: 'Open guide drafts ready for preview and approval.',
       href: '/cockpit/content/',
     },
     {
       segment: 'leads',
       label: 'Leads needing action',
       count: leadsNeedingAction,
-      detail: 'Verified employee enquiries flagged needs_action.',
+      detail: 'Verified employee enquiries waiting for follow-up or matching.',
       href: '/cockpit/leads/',
     },
     {
       segment: 'crm',
-      label: 'Holds expiring in 24h',
+      label: 'Open holds and offers expiring in 24h',
       count: crmHoldsExpiring,
-      detail: 'Firm claim holds about to lapse.',
+      detail: 'Firm claim holds and offers nearing their expiry window.',
       href: '/cockpit/crm/',
     },
     {
       segment: 'outreach',
       label: 'Outreach emails awaiting approval',
       count: outreachAwaiting,
-      detail: 'Drafted and compliance-passed prospect emails.',
+      detail: 'Drafted prospect emails ready for sign-off before sending.',
       href: '/cockpit/outreach/',
     },
     {
       segment: 'system',
       label: 'Failed handshakes',
       count: handshakesFailed,
-      detail: 'Cross-segment messages that rejected validation.',
+      detail: 'Cross-segment messages that failed validation checks.',
       href: '/cockpit/system/handshakes/',
     },
   ];
 
   return NextResponse.json({
     cards,
+    warnings,
     generatedAt: new Date().toISOString(),
   });
 }

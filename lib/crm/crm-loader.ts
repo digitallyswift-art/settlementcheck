@@ -9,12 +9,14 @@ import {
   LEAD_EVENT_COLUMNS,
   LEAD_EVENT_SUMMARY_COLUMNS,
   LEAD_ROW_COLUMNS,
+  OPEN_CLAIM_STATUSES,
   type LeadClaimRow,
   type LeadEventRow,
   type LeadEventSummary,
   type LeadRow,
 } from './crm-types'
 import { chunk, fetchAllPaged } from '@/lib/leads/paged-fetch'
+import { evaluateLead, filterSortPage } from '@/lib/leads/lead-evaluation'
 
 export interface LoadedLead {
   lead: LeadRow
@@ -153,4 +155,48 @@ export async function loadCrmLead(
   }
 
   return { lead, claims, events }
+}
+
+/**
+ * Counts employee leads currently in the "Needs action" tab using the exact
+ * same evaluation pipeline as /api/cockpit/leads/ (needs_action is computed,
+ * not a database column).
+ */
+export async function countLeadsNeedingAction(
+  client: SupabaseClient,
+  now: Date = new Date()
+): Promise<number> {
+  const loaded = await loadCrmLeads(client, { fromIso: null, toIsoExclusive: null })
+  const evaluated = loaded.map((l) => evaluateLead(l, now, { includeTest: false }))
+  const result = filterSortPage(evaluated, {
+    tab: 'needs_action',
+    search: '',
+    page: 1,
+    pageSize: 1,
+  })
+  return result.counts.needs_action
+}
+
+/**
+ * Counts open firm holds and offers (`locked` or `offered`) whose `expires_at`
+ * falls within the next 24 hours.
+ */
+export async function countClaimsExpiringIn24h(
+  client: SupabaseClient,
+  now: Date = new Date()
+): Promise<number> {
+  const nowIso = now.toISOString()
+  const in24hIso = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString()
+
+  const { count, error } = await client
+    .from('lead_claims')
+    .select('*', { count: 'exact', head: true })
+    .in('status', [...OPEN_CLAIM_STATUSES])
+    .gt('expires_at', nowIso)
+    .lte('expires_at', in24hIso)
+
+  if (error) {
+    throw new Error(`Could not count expiring claims: ${error.message}`)
+  }
+  return count ?? 0
 }

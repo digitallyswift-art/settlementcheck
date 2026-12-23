@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const { searchParams } = new URL(req.url);
-    const limit = Math.min(50, Number(searchParams.get('limit') || 20));
+    const limit = Math.min(50, Number(searchParams.get('limit') || 50));
 
     // Support direct outcomes ledger query
     if (searchParams.get('action') === 'GET_OUTCOMES_LEDGER') {
