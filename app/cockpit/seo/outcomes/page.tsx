@@ -1,14 +1,7 @@
-import SegmentPlaceholder from '@/app/cockpit/components/SegmentPlaceholder';
+import LearningsClient from '@/app/cockpit/components/LearningsClient';
 
 export const metadata = { robots: { index: false, follow: false } };
 
 export default function SeoOutcomesPage() {
-  return (
-    <SegmentPlaceholder
-      segmentLabel="SEO · Outcomes"
-      pathname="/cockpit/seo/outcomes/"
-      phase="Phase 2"
-      ownsIn="Replaces SEO portion of /cockpit/learnings/"
-    />
-  );
+  return <LearningsClient />;
 }
