@@ -1,0 +1,43 @@
+name: SEO Page Commercial Value (nightly)
+
+on:
+  schedule:
+    # 02:30 UTC daily — after the UK day has closed in both BST and GMT.
+    # The route aggregates the UK day just ended via londonDateKey.
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Scan and report without emitting handshakes'
+        type: boolean
+        default: true
+
+jobs:
+  run-seo-page-commercial-value:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Emit seo.page_commercial_value handshakes
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET is not set in GitHub Actions secrets."
+            exit 1
+          fi
+          QUERY=""
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$DRY_RUN" = "true" ]; then
+            QUERY="?dryRun=1"
+          fi
+          HTTP_CODE="$(curl -sS -o /tmp/body -w '%{http_code}' -X POST \
+            "https://settlementcheck.co.uk/api/cron/seo-page-commercial-value/${QUERY}" \
+            -H "Authorization: Bearer ${CRON_SECRET}")"
+          echo "HTTP ${HTTP_CODE}"
+          cat /tmp/body || true
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "seo.page_commercial_value request failed (HTTP ${HTTP_CODE})."
+            exit 1
+          fi

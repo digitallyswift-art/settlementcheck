@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { getSandboxDossierFixture } from '@/lib/portal-sandbox';
 import { verifyPortalFirmRequest } from '@/lib/security/portal-auth';
 import { insertLeadEvent } from '@/lib/leads/lead-events';
+import { emitHandshake } from '@/lib/cockpit/handshakes';
 
 export async function POST(req: NextRequest) {
   try {
@@ -289,6 +290,25 @@ export async function POST(req: NextRequest) {
       });
       if (!eventRes.ok) {
         console.error('Portal claim: failed to write firm_accepted event:', eventRes.message);
+      }
+    }
+
+    // Emit crm.claim_outcome -> Leads so the cross-segment outbox records the acceptance.
+    if (existingClaim.lead_id && (existingClaim.panel_firm_id || portalFirm?.firmId)) {
+      try {
+        const firmId = (existingClaim.panel_firm_id ?? portalFirm?.firmId)!;
+        await emitHandshake({
+          kind: 'crm.claim_outcome',
+          idempotencyKey: `crm.claim_outcome:${existingClaim.lead_id}:${firmId}:accepted:${nowIso}`,
+          payload: {
+            leadId: existingClaim.lead_id,
+            firmId,
+            outcome: 'accepted',
+            recordedAt: nowIso,
+          },
+        });
+      } catch (err) {
+        console.error('Portal claim: crm.claim_outcome emit failed:', err instanceof Error ? err.message : err);
       }
     }
 

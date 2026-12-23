@@ -9,7 +9,7 @@ import {
   CONSENT_SCOPE_LABELS,
   CRM_TEXT_LIMITS,
   ESTIMATED_DEADLINE_NOTE,
-} from '@/lib/leads/crm-types';
+} from '@/lib/crm/crm-types';
 import type {
   ClosedReason,
   EraseLeadResponseData,
@@ -17,7 +17,7 @@ import type {
   LeadActionResponseData,
   LeadClaimView,
   LeadDetail,
-} from '@/lib/leads/crm-types';
+} from '@/lib/crm/crm-types';
 import type { SarExportBundle } from '@/lib/leads/sar-export';
 import { cockpitFetch, formatDayKey, formatLondonDateTime, formatMoney } from './leads-api';
 import { LeadStageBadge, NeedsActionList } from './LeadStageBadge';

@@ -16,7 +16,7 @@ import {
   type LeadClaimRow,
   type LeadEventRow,
   type TimelineEntry,
-} from './crm-types'
+} from '@/lib/crm/crm-types'
 import { claimFirmLabel, isManualClaim } from './lead-stage'
 
 const CLAIM_ACTOR = 'system (claim record)'

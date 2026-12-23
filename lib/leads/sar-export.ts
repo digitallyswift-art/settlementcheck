@@ -7,7 +7,7 @@
  * - Redacts third-party solicitor email addresses from `lead_claims.notes`, `lead_events.details`,
  *   and `lead_events.actor` per UK GDPR Art. 15(4) / DPA 2018 Sch. 2 para. 16.
  */
-import type { LeadClaimRow, LeadEventRow, LeadRow } from './crm-types'
+import type { LeadClaimRow, LeadEventRow, LeadRow } from '@/lib/crm/crm-types'
 
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi
 const CLAIMED_BY_EMAIL_RE = /Claimed by\s+[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi

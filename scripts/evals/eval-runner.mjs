@@ -1067,7 +1067,9 @@ const { estimateAiCostUsd } = await import('../../lib/ai/gateway.ts');
       visitedNodes.has('audit_contract_clauses') &&
       visitedNodes.has('compute_market_benchmark') &&
       visitedNodes.has('compile_and_lock_territory') &&
-      lastNode === 'sra_compliance_gate' &&
+      visitedNodes.has('sra_compliance_gate') &&
+      visitedNodes.has('emit_verified_handshake') &&
+      lastNode === 'emit_verified_handshake' &&
       graph4Out.degradedWorkers.length === 0 &&
       graph4Out.dossier.statutoryAnalysis.statutoryMinimumTotal > 0,
     'Graph 4 executes all 4 parallel workers, compiles dossier, and terminates through mandatory sra_compliance_gate'

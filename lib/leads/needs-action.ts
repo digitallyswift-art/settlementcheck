@@ -19,7 +19,7 @@ import {
   type LeadRow,
   type LeadStage,
   type NeedsActionReason,
-} from './crm-types'
+} from '@/lib/crm/crm-types'
 import { getEstimatedDeadline, getConsentScope } from './lead-stage'
 import { londonDateKey } from './london-time'
 

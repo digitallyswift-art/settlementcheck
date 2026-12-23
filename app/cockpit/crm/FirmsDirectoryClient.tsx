@@ -7,8 +7,8 @@ import type {
   ComplianceAlert,
   FirmMetricsRow,
   FirmsDirectoryResponseData,
-} from '@/lib/leads/firm-metrics';
-import { cockpitFetch, formatDayKey, formatLondonDate } from './leads-api';
+} from '@/lib/crm/firm-metrics';
+import { cockpitFetch, formatDayKey, formatLondonDate } from '@/app/cockpit/components/leads-api';
 
 const cardClass = 'rounded-lg border border-rule bg-card p-4 sm:p-5';
 const h2Class = 'font-serif text-lg font-bold text-ink leading-h3';

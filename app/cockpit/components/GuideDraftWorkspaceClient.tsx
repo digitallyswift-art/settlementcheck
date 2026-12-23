@@ -497,7 +497,7 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
       {/* Breadcrumb & Header */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
-          <Link href="/cockpit/guides/" className="hover:text-[#D9603B] font-semibold">
+          <Link href="/cockpit/content/" className="hover:text-[#D9603B] font-semibold">
             ← Back to Guides
           </Link>
           <span>/</span>
@@ -623,7 +623,7 @@ export default function GuideDraftWorkspaceClient({ slug }: { slug: string }) {
               <ExternalLinkIcon className="w-3.5 h-3.5" />
             </a>
             <Link
-              href="/cockpit/guides/"
+              href="/cockpit/content/"
               className="min-h-[42px] px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center"
             >
               Back to Guides Hub →

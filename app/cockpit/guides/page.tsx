@@ -1,5 +1,5 @@
-import GuidesHubClient from '../components/GuidesHubClient';
+import { redirect } from 'next/navigation';
 
 export default function CockpitGuidesPage() {
-  return <GuidesHubClient />;
+  redirect('/cockpit/content/');
 }

@@ -11,9 +11,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { randomUUID } from 'crypto'
 import { MULTI_FIRM_CONSENT_VERSIONS } from './consent-version'
-import { MANUAL_DOSSIER_PREFIX, MANUAL_HANDOFF_NOTE_PREFIX } from './crm-types'
-import { sameFirm } from './firm-name'
-import { resolvePartnerFirm } from './partner-firm'
+import { MANUAL_DOSSIER_PREFIX, MANUAL_HANDOFF_NOTE_PREFIX } from '@/lib/crm/crm-types'
+import { sameFirm } from '@/lib/crm/firm-name'
+import { resolvePartnerFirm } from '@/lib/crm/partner-firm'
 
 export const HANDOFF_ACCEPTED_STATUSES = ['claimed', 'dispatched_pms', 'contacted']
 export const LEAD_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

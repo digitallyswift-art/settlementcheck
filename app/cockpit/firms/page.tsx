@@ -1,10 +1,7 @@
-import { Suspense } from 'react';
-import FirmsDirectoryClient from '../components/FirmsDirectoryClient';
+import { redirect } from 'next/navigation';
 
-export default function CockpitFirmsPage() {
-  return (
-    <Suspense fallback={<p className="text-body-sm text-muted">Loading panel firms</p>}>
-      <FirmsDirectoryClient />
-    </Suspense>
-  );
+export const metadata = { robots: { index: false, follow: false } };
+
+export default function LegacyCockpitFirmsPage() {
+  redirect('/cockpit/crm/');
 }

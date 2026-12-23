@@ -15,7 +15,7 @@ import {
   type LeadRow,
   type LeadStage,
   type NeedsActionReason,
-} from './crm-types'
+} from '@/lib/crm/crm-types'
 import {
   currentFirmLabel,
   getConsentScope,

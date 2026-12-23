@@ -24,8 +24,8 @@ import {
   type LeadClaimRow,
   type LeadEventSummary,
   type LeadRow,
-} from './crm-types'
-import { sameFirm, type FirmRef } from './firm-name'
+} from '@/lib/crm/crm-types'
+import { sameFirm, type FirmRef } from '@/lib/crm/firm-name'
 
 export type GuardResult = { ok: true } | { ok: false; status: 400 | 404 | 409; message: string }
 

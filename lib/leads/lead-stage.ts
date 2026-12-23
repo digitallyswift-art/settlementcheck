@@ -21,7 +21,7 @@ import {
   type LeadRow,
   type LeadStage,
   type SigningDeadlineAnswer,
-} from './crm-types'
+} from '@/lib/crm/crm-types'
 
 const HOUR_MS = 60 * 60 * 1000
 

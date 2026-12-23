@@ -3,7 +3,7 @@
  * The email carries lead references (SC-<8 hex>), needs-action reasons and links by lead ID only.
  * It never carries names, postcodes, email addresses or phone numbers.
  */
-import { NEEDS_ACTION_LABELS, type NeedsActionReason } from './crm-types'
+import { NEEDS_ACTION_LABELS, type NeedsActionReason } from '@/lib/crm/crm-types'
 import { escapeHtml } from '../security/html-sanitizer'
 import { addDaysToDateKey, isLondonWorkingDay, londonDateKey, londonHour, londonWallClockToUtc } from './london-time'
 

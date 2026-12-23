@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { resend } from '@/lib/resend'
 import { constantTimeEqual } from '@/lib/security/otp-tokens'
 import { cleanEnv } from '@/lib/security/admin-auth'
-import { loadCrmLeads } from '@/lib/leads/crm-loader'
+import { loadCrmLeads } from '@/lib/crm/crm-loader'
 import { compareForList, evaluateLead, type EvaluatedLead } from '@/lib/leads/lead-evaluation'
 import { isNotReady, isTestLead } from '@/lib/leads/lead-stage'
 import { londonDateKey } from '@/lib/leads/london-time'
@@ -17,7 +17,7 @@ import {
   PANEL_FIRM_COLUMNS,
   evaluateFirmComplianceAlerts,
   type PanelFirmRow,
-} from '@/lib/leads/firm-metrics'
+} from '@/lib/crm/firm-metrics'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60

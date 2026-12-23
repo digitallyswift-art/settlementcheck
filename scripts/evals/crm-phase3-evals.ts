@@ -16,7 +16,7 @@ import {
   evaluateFirmComplianceAlerts,
   parseCompliancePatch,
   type PanelFirmRow,
-} from '../../lib/leads/firm-metrics'
+} from '@/lib/crm/firm-metrics'
 import {
   findDuplicateLeads,
   normalizeEmail,
@@ -33,7 +33,7 @@ import {
 } from '../../lib/leads/action-guards'
 import { buildLeadsDailyDigestEmail } from '../../lib/leads/daily-digest'
 import { buildTimeline } from '../../lib/leads/lead-timeline'
-import type { LeadClaimRow, LeadEventRow, LeadRow } from '../../lib/leads/crm-types'
+import type { LeadClaimRow, LeadEventRow, LeadRow } from '@/lib/crm/crm-types'
 
 let passed = 0
 let failed = 0
@@ -79,6 +79,8 @@ function makeFirm(over: Partial<PanelFirmRow> = {}): PanelFirmRow {
     terms_version: 'v2026.1-fee-shield',
     terms_signed_at: '2026-06-01T12:00:00Z',
     weekly_capacity: 10,
+    coverage_radius_miles: null,
+    exclusive_outward_codes: null,
     created_at: '2026-06-01T12:00:00Z',
     ...over,
   }

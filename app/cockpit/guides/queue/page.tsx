@@ -1,5 +1,5 @@
-import TopicQueueClient from '../../components/TopicQueueClient';
+import { redirect } from 'next/navigation';
 
 export default function CockpitTopicQueuePage() {
-  return <TopicQueueClient />;
+  redirect('/cockpit/content/queue/');
 }

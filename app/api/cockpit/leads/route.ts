@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/security/admin-auth';
 import { supabase } from '@/lib/supabase';
-import { CRM_LIST_PAGE_SIZE, type ApiResponse, type LeadListResponseData } from '@/lib/leads/crm-types';
-import { parseListQuery } from '@/lib/leads/crm-list-query';
+import { CRM_LIST_PAGE_SIZE, type ApiResponse, type LeadListResponseData } from '@/lib/crm/crm-types';
+import { parseListQuery } from '@/lib/crm/crm-list-query';
 import { resolveReceivedRange } from '@/lib/leads/london-time';
-import { loadCrmLeads } from '@/lib/leads/crm-loader';
+import { loadCrmLeads } from '@/lib/crm/crm-loader';
 import { evaluateLead, filterSortPage, toLeadListItem } from '@/lib/leads/lead-evaluation';
 
 export const dynamic = 'force-dynamic';

@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { LEAD_STAGE_LABELS, NEEDS_ACTION_LABELS } from '@/lib/leads/crm-types';
-import type { LeadStage, NeedsActionReason } from '@/lib/leads/crm-types';
+import { LEAD_STAGE_LABELS, NEEDS_ACTION_LABELS } from '@/lib/crm/crm-types';
+import type { LeadStage, NeedsActionReason } from '@/lib/crm/crm-types';
 
 const STAGE_CLASSES: Record<LeadStage, string> = {
   not_ready: 'bg-paper-2 text-muted',

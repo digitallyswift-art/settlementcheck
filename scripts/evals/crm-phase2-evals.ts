@@ -29,7 +29,7 @@ import {
   type GuardContext,
 } from '../../lib/leads/action-guards'
 import { getSandboxDossierFixture, SANDBOX_DEMO_TOKEN } from '../../lib/portal-sandbox'
-import type { LeadClaimRow, LeadEventRow, LeadRow } from '../../lib/leads/crm-types'
+import type { LeadClaimRow, LeadEventRow, LeadRow } from '@/lib/crm/crm-types'
 
 let passed = 0
 let failed = 0

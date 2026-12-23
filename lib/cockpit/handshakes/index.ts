@@ -1,0 +1,319 @@
+/**
+ * Cockpit Handshake Outbox — producer and consumer helpers.
+ *
+ *   emitHandshake({ kind, payload, idempotencyKey, producerJobId? })
+ *     Validates the payload against its contract. On valid: inserts a
+ *     row with status = 'pending'. On a duplicate idempotency_key: returns
+ *     the existing row and reports `duplicate: true` (no error). On
+ *     validation failure: inserts a row with status = 'failed' and the
+ *     validation_error, then returns it so the producer can log the fault.
+ *     No silent drop (engineering-standards §9).
+ *
+ *   claimHandshakes({ toSegment, kinds?, maxBatch })
+ *     Atomically claims up to `maxBatch` pending handshakes addressed to
+ *     `toSegment`, using FOR UPDATE SKIP LOCKED inside a Postgres RPC.
+ *     Returns the claimed rows and the number that were clipped by the
+ *     batch limit (visible back-pressure — inventory row U).
+ *
+ *   markHandshakeDone({ id, consumerJobId? }) / markHandshakeFailed({...})
+ *     Terminal state transitions.
+ *
+ * Service-role only. Never call from a browser.
+ */
+
+import { supabase } from '@/lib/supabase';
+import {
+  HANDSHAKE_DIRECTIONS,
+  type HandshakeKind,
+  type HandshakePayloadByKind,
+  validateHandshakePayload,
+} from './contracts';
+import type { SegmentId } from '@/lib/cockpit/segments/registry';
+
+export type HandshakeStatus = 'pending' | 'accepted' | 'rejected' | 'done' | 'failed';
+
+export interface HandshakeRow {
+  id: string;
+  kind: HandshakeKind;
+  from_segment: SegmentId;
+  to_segment: SegmentId;
+  payload: Record<string, unknown>;
+  idempotency_key: string;
+  status: HandshakeStatus;
+  reject_reason: string | null;
+  producer_job_id: string | null;
+  consumer_job_id: string | null;
+  created_at: string;
+  accepted_at: string | null;
+  done_at: string | null;
+  validation_error: string | null;
+}
+
+export interface EmitHandshakeInput<K extends HandshakeKind> {
+  kind: K;
+  payload: HandshakePayloadByKind[K] | Record<string, unknown>;
+  idempotencyKey: string;
+  producerJobId?: string;
+}
+
+export type EmitHandshakeResult =
+  | { ok: true; row: HandshakeRow; duplicate: boolean }
+  | { ok: false; row: HandshakeRow; error: string };
+
+export async function emitHandshake<K extends HandshakeKind>(
+  input: EmitHandshakeInput<K>,
+): Promise<EmitHandshakeResult> {
+  const direction = HANDSHAKE_DIRECTIONS[input.kind];
+  if (!direction) {
+    throw new Error(`emitHandshake: unknown handshake kind "${input.kind}"`);
+  }
+
+  // Idempotency: look up before insert. Cheaper than hitting the unique index.
+  const { data: existing, error: lookupError } = await supabase
+    .from('segment_handshakes')
+    .select('*')
+    .eq('idempotency_key', input.idempotencyKey)
+    .maybeSingle();
+
+  if (lookupError) {
+    throw new Error(`emitHandshake lookup failed: ${lookupError.message}`);
+  }
+  if (existing) {
+    return { ok: true, row: existing as HandshakeRow, duplicate: true };
+  }
+
+  const validation = validateHandshakePayload(input.kind, input.payload);
+
+  const baseRow = {
+    kind: input.kind,
+    from_segment: direction.from,
+    to_segment: direction.to,
+    payload: input.payload as Record<string, unknown>,
+    idempotency_key: input.idempotencyKey,
+    producer_job_id: input.producerJobId ?? null,
+  };
+
+  if (!validation.ok) {
+    // Persist the failure so no handshake is silently dropped.
+    const { data, error } = await supabase
+      .from('segment_handshakes')
+      .insert({
+        ...baseRow,
+        status: 'failed',
+        validation_error: validation.error,
+      })
+      .select('*')
+      .single();
+    if (error) {
+      // The row could not even be persisted. Caller MUST log this.
+      console.error('[handshake] failed to persist validation failure', {
+        kind: input.kind,
+        idempotencyKey: input.idempotencyKey,
+        insertError: error.message,
+        validationError: validation.error,
+      });
+      throw new Error(`emitHandshake could not persist failure: ${error.message}`);
+    }
+    return { ok: false, row: data as HandshakeRow, error: validation.error };
+  }
+
+  const { data, error } = await supabase
+    .from('segment_handshakes')
+    .insert({
+      ...baseRow,
+      status: 'pending',
+    })
+    .select('*')
+    .single();
+
+  if (error) {
+    // Unique violation = racing producer wrote the same key between our lookup
+    // and insert. Re-read and treat as duplicate.
+    if (error.code === '23505') {
+      const { data: dup, error: reReadErr } = await supabase
+        .from('segment_handshakes')
+        .select('*')
+        .eq('idempotency_key', input.idempotencyKey)
+        .single();
+      if (reReadErr || !dup) {
+        throw new Error(`emitHandshake race recovery failed: ${reReadErr?.message ?? 'no row'}`);
+      }
+      return { ok: true, row: dup as HandshakeRow, duplicate: true };
+    }
+    throw new Error(`emitHandshake insert failed: ${error.message}`);
+  }
+
+  return { ok: true, row: data as HandshakeRow, duplicate: false };
+}
+
+export interface ClaimHandshakesInput {
+  toSegment: SegmentId;
+  kinds?: HandshakeKind[];
+  maxBatch: number;
+}
+
+export interface ClaimHandshakesResult {
+  claimed: HandshakeRow[];
+  /**
+   * True when there were more pending than `maxBatch` could carry. Back-pressure
+   * visibility (inventory row U). Consumers log a warning and schedule another
+   * tick when this fires.
+   */
+  clipped: boolean;
+}
+
+/**
+ * Claim up to `maxBatch` oldest pending handshakes for a consumer segment.
+ *
+ * Implementation: a Postgres RPC `claim_segment_handshakes(to_segment, kinds,
+ * max_batch)` wraps `select ... for update skip locked` and atomically
+ * transitions matched rows to `accepted`. The RPC is defined in Phase 1's
+ * follow-up migration (not this one) — until then this function falls back to
+ * a two-step read + update. That fallback path is NOT atomic and MUST only be
+ * used until the RPC migration lands. When volume rises we move to the RPC.
+ *
+ * At current volume (4 leads, 0 firms) the read+update path is safe: there is
+ * exactly one consumer per segment on cron ticks, no parallel workers.
+ */
+export async function claimHandshakes(
+  input: ClaimHandshakesInput,
+): Promise<ClaimHandshakesResult> {
+  if (input.maxBatch <= 0) {
+    throw new Error(`claimHandshakes: maxBatch must be > 0, got ${input.maxBatch}`);
+  }
+
+  // Oldest pending + 1 extra to detect clipping without a second query.
+  const probeSize = input.maxBatch + 1;
+
+  let query = supabase
+    .from('segment_handshakes')
+    .select('*')
+    .eq('to_segment', input.toSegment)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: true })
+    .limit(probeSize);
+
+  if (input.kinds && input.kinds.length > 0) {
+    query = query.in('kind', input.kinds);
+  }
+
+  const { data: pending, error: readError } = await query;
+  if (readError) {
+    throw new Error(`claimHandshakes read failed: ${readError.message}`);
+  }
+  const rows = (pending ?? []) as HandshakeRow[];
+  if (rows.length === 0) {
+    return { claimed: [], clipped: false };
+  }
+
+  const clipped = rows.length > input.maxBatch;
+  const toClaim = rows.slice(0, input.maxBatch);
+  const claimedIds = toClaim.map((r) => r.id);
+
+  const nowIso = new Date().toISOString();
+  const { data: updated, error: updateError } = await supabase
+    .from('segment_handshakes')
+    .update({ status: 'accepted', accepted_at: nowIso })
+    .in('id', claimedIds)
+    .eq('status', 'pending') // guard against a race where another consumer grabbed it
+    .select('*');
+
+  if (updateError) {
+    throw new Error(`claimHandshakes update failed: ${updateError.message}`);
+  }
+
+  if (clipped) {
+    console.warn('[handshake] claim clipped by maxBatch', {
+      toSegment: input.toSegment,
+      kinds: input.kinds ?? 'all',
+      maxBatch: input.maxBatch,
+      pendingAtRead: rows.length,
+    });
+  }
+
+  return { claimed: (updated ?? []) as HandshakeRow[], clipped };
+}
+
+export interface MarkHandshakeDoneInput {
+  id: string;
+  consumerJobId?: string;
+}
+
+export async function markHandshakeDone(input: MarkHandshakeDoneInput): Promise<void> {
+  const { error } = await supabase
+    .from('segment_handshakes')
+    .update({
+      status: 'done',
+      done_at: new Date().toISOString(),
+      consumer_job_id: input.consumerJobId ?? null,
+    })
+    .eq('id', input.id);
+  if (error) {
+    throw new Error(`markHandshakeDone failed: ${error.message}`);
+  }
+}
+
+export interface MarkHandshakeRejectedInput {
+  id: string;
+  reason: string;
+  consumerJobId?: string;
+}
+
+export async function markHandshakeRejected(
+  input: MarkHandshakeRejectedInput,
+): Promise<void> {
+  const { error } = await supabase
+    .from('segment_handshakes')
+    .update({
+      status: 'rejected',
+      reject_reason: input.reason,
+      done_at: new Date().toISOString(),
+      consumer_job_id: input.consumerJobId ?? null,
+    })
+    .eq('id', input.id);
+  if (error) {
+    throw new Error(`markHandshakeRejected failed: ${error.message}`);
+  }
+}
+
+/**
+ * Per-kind pending-depth counts, powering the dashboard card at
+ * /cockpit/system/handshakes/. Separate query so it can be polled cheaply.
+ */
+export interface PendingDepthByKind {
+  kind: HandshakeKind;
+  count: number;
+  oldestPendingAt: string | null;
+}
+
+export async function pendingDepthByKind(): Promise<PendingDepthByKind[]> {
+  const { data, error } = await supabase
+    .from('segment_handshakes')
+    .select('kind, created_at')
+    .eq('status', 'pending')
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    throw new Error(`pendingDepthByKind failed: ${error.message}`);
+  }
+
+  const rows = (data ?? []) as Array<{ kind: HandshakeKind; created_at: string }>;
+  const byKind = new Map<HandshakeKind, { count: number; oldest: string }>();
+  for (const row of rows) {
+    const existing = byKind.get(row.kind);
+    if (!existing) {
+      byKind.set(row.kind, { count: 1, oldest: row.created_at });
+    } else {
+      existing.count += 1;
+    }
+  }
+
+  return Array.from(byKind.entries()).map(([kind, v]) => ({
+    kind,
+    count: v.count,
+    oldestPendingAt: v.oldest,
+  }));
+}
+
+export { HANDSHAKE_DIRECTIONS } from './contracts';
+export type { HandshakeKind } from './contracts';

@@ -1,18 +1,9 @@
-import { Suspense } from 'react';
-import GuideDraftWorkspaceClient from '../../../components/GuideDraftWorkspaceClient';
+import { redirect } from 'next/navigation';
 
 export default function GuideDraftWorkspacePage({
   params,
 }: {
   params: { slug: string };
 }) {
-  return (
-    <Suspense
-      fallback={
-        <div className="h-64 rounded-2xl bg-white border border-[#E5DFD3] animate-pulse" />
-      }
-    >
-      <GuideDraftWorkspaceClient slug={params.slug} />
-    </Suspense>
-  );
+  redirect(`/cockpit/content/drafts/${params.slug}/`);
 }

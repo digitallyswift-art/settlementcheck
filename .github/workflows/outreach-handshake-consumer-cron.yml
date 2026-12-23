@@ -1,0 +1,32 @@
+name: Outreach handshake consumer (leads.supply_gap + crm.coverage_changed)
+
+on:
+  schedule:
+    # Every 15 minutes during UK working hours (08:00–18:00 UK time, Mon–Fri).
+    # Winter and summer handled by two cron rows (07/17 UTC and 08/18 UTC).
+    - cron: '*/15 7-17 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  run-outreach-handshake-consumer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Drain leads.supply_gap + crm.coverage_changed handshakes
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET is not set."
+            exit 1
+          fi
+          HTTP_CODE="$(curl -sS -o /tmp/body -w '%{http_code}' -X POST \
+            "https://settlementcheck.co.uk/api/cron/outreach-handshake-consumer/" \
+            -H "Authorization: Bearer ${CRON_SECRET}")"
+          echo "HTTP ${HTTP_CODE}"
+          cat /tmp/body || true
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "outreach handshake consumer failed (HTTP ${HTTP_CODE})."
+            exit 1
+          fi

@@ -13,12 +13,12 @@ import {
   type LeadDetail,
   type LeadEventRow,
   type LeadRow,
-} from './crm-types'
+} from '@/lib/crm/crm-types'
 import { evaluateLead } from './lead-evaluation'
 import { buildWithheldSummary } from './lead-summary-text'
 import { claimFirmLabel, isManualClaim, leadArea, readSigningDeadlineAnswer } from './lead-stage'
 import { buildTimeline } from './lead-timeline'
-import { SIGNING_DEADLINE_ANSWER_LABELS } from './crm-types'
+import { SIGNING_DEADLINE_ANSWER_LABELS } from '@/lib/crm/crm-types'
 import { workingMinutesBetween, formatWorkingDuration } from './working-time-elapsed'
 
 export interface BuildLeadDetailArgs {

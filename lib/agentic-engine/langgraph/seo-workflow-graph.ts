@@ -24,6 +24,7 @@ import { SafeFs } from '../services/safe-fs';
 import { SeoOpportunitySelector } from '../services/seo-opportunity-selector';
 import { SeoStorageService } from '../services/seo-storage-service';
 import { TopicGapDiscoveryService } from '../services/topic-gap-discovery';
+import { emitHandshake } from '@/lib/cockpit/handshakes';
 import type { AutonomousSeoActionPackage } from '../types';
 import { buildConsolidatedOpportunitySubgraph } from './consolidated-opportunity-subgraph';
 import {
@@ -342,6 +343,35 @@ async function aggregateAndStageNode(
         dryRun: state.dryRun,
       });
       handoffSummary = `handoff=${enqueueRes.enqueued}/${discovery.candidates.length}(${enqueueRes.backend})`;
+
+      // Emit seo.gap_topic handshakes to the Content segment. Idempotency key
+      // ties each handshake to the (query, windowEnd) pair so a repeat run on
+      // the same GSC window is a no-op (engineering-standards §9).
+      if (!state.dryRun) {
+        const windowEnd = state.gscData.endDate;
+        const windowStart = state.gscData.startDate;
+        for (const candidate of discovery.candidates) {
+          try {
+            await emitHandshake({
+              kind: 'seo.gap_topic',
+              idempotencyKey: `seo.gap_topic:${candidate.primary_query}:${windowEnd}`,
+              payload: {
+                query: candidate.primary_query,
+                impressions: candidate.impressions_28d,
+                position: 0, // not stored on candidate; 0 marks unknown
+                windowStart,
+                windowEnd,
+              },
+              producerJobId: state.runId,
+            });
+          } catch (emitErr) {
+            console.warn(
+              '[Graph1->Content handshake] seo.gap_topic emit failed (non-fatal):',
+              emitErr
+            );
+          }
+        }
+      }
     }
   } catch (handoffErr) {
     console.warn('[Graph1->Graph2 Handoff] Non-fatal error while enqueueing missing topics:', handoffErr);

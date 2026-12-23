@@ -12,14 +12,14 @@ import {
   ESTIMATED_DEADLINE_NOTE,
   RECEIVED_RANGES,
   RECEIVED_RANGE_LABELS,
-} from '@/lib/leads/crm-types';
+} from '@/lib/crm/crm-types';
 import type {
   CrmTab,
   LeadListItem,
   LeadListRequest,
   LeadListResponseData,
   ReceivedRange,
-} from '@/lib/leads/crm-types';
+} from '@/lib/crm/crm-types';
 import { cockpitFetch, formatLondonDate, formatLondonDateTime, formatMoney } from './leads-api';
 import { LeadStageBadge, NeedsActionList } from './LeadStageBadge';
 

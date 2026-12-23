@@ -5,11 +5,11 @@ import { supabase } from '@/lib/supabase'
 import {
   ACCEPTED_STATUS_LIST,
   type ApiResponse,
-} from '@/lib/leads/crm-types'
-import { loadCrmLead } from '@/lib/leads/crm-loader'
+} from '@/lib/crm/crm-types'
+import { loadCrmLead } from '@/lib/crm/crm-loader'
 import { insertLeadEvent } from '@/lib/leads/lead-events'
 import { claimFirmLabel } from '@/lib/leads/lead-stage'
-import { resolvePartnerFirm } from '@/lib/leads/partner-firm'
+import { resolvePartnerFirm } from '@/lib/crm/partner-firm'
 import { LEAD_ID_RE } from '@/lib/leads/record-handoff'
 import {
   buildSarExportBundle,

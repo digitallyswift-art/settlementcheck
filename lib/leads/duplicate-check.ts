@@ -3,7 +3,7 @@
  * Pure TypeScript: no database, no network.
  * Excludes self, test leads (benchmark_data.is_test), and erased leads.
  */
-import type { DuplicateLeadMatch, LeadBenchmarkData } from './crm-types'
+import type { DuplicateLeadMatch, LeadBenchmarkData } from '@/lib/crm/crm-types'
 
 export const DUPLICATE_WINDOW_DAYS = 30
 const MS_PER_DAY = 24 * 60 * 60 * 1000
