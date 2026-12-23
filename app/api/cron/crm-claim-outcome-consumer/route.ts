@@ -30,7 +30,7 @@ import {
 } from '@/lib/cockpit/handshakes';
 import { validateHandshakePayload, type CrmClaimOutcomePayload } from '@/lib/cockpit/handshakes/contracts';
 import { insertLeadEvent } from '@/lib/leads/lead-events';
-import type { LeadEventType } from '@/lib/leads/crm-types';
+import type { LeadEventType } from '@/lib/crm/crm-types';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
