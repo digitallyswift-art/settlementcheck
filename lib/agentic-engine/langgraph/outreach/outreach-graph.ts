@@ -186,7 +186,7 @@ function runComplianceGate(
   for (const word of BRAND_BANNED_US_WORDS) {
     if (new RegExp(`\\b${word}\\b`, 'i').test(text)) brandFindings.push(`US/banned term: "${word}"`);
   }
-  if (!/unsubscribe|opt out|stop receiving/i.test(text)) {
+  if (!/\b(unsubscribe|opt out|opt-out|stop receiving|reply (?:with )?stop|remove your firm)\b/i.test(text)) {
     brandFindings.push('Missing unsubscribe line');
   }
 
