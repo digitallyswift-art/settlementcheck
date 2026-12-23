@@ -29,7 +29,7 @@ export default function CrmWorkflowPage() {
       <div>
         <h1 className="font-serif text-2xl font-bold text-ink leading-h2">CRM worker set</h1>
         <p className="mt-1 text-body-sm text-muted">
-          Five deterministic workers. No LangGraph, no model calls. Each runs on its own cron or
+          Deterministic workers. No LangGraph, no model calls. Each runs on its own cron or
           in response to a handshake.
         </p>
       </div>

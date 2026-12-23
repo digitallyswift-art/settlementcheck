@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { CLAIM_HOLD_LABEL, claimHoldExpiresAt } from '@/lib/leads/claim-hold';
 import { consentAllowsMultipleFirms } from '@/lib/leads/consent-version';
 import { matchAndLockTerritoryTool } from '../tools/territorial-tools';
+import { emitHandshake } from '@/lib/cockpit/handshakes';
 import {
   SlaWatchdogReport,
   SlaReroutedClaim,
@@ -64,6 +65,24 @@ export class SlaWatchdogWorker {
                 continue;
               }
               expiredClaims++;
+
+              // Emit crm.claim_outcome -> Leads so the cross-segment outbox records the hold expiry.
+              if (claim.lead_id && claim.panel_firm_id) {
+                try {
+                  await emitHandshake({
+                    kind: 'crm.claim_outcome',
+                    idempotencyKey: `crm.claim_outcome:${claim.lead_id}:${claim.panel_firm_id}:hold_expired:${timestamp}`,
+                    payload: {
+                      leadId: claim.lead_id,
+                      firmId: claim.panel_firm_id,
+                      outcome: 'hold_expired',
+                      recordedAt: timestamp,
+                    },
+                  });
+                } catch (err) {
+                  console.error('SLA watchdog: crm.claim_outcome emit failed:', err instanceof Error ? err.message : err);
+                }
+              }
 
               const previousFirmId = claim.panel_firm_id;
               const previousFirmName = claim.solicitor_panel?.firm_name || 'Primary Panel Firm';

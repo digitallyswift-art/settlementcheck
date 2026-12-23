@@ -37,6 +37,8 @@ import { buildLeadDetail } from '@/lib/leads/lead-detail-view';
 import { claimFirmLabel } from '@/lib/leads/lead-stage';
 import { resolvePartnerFirm } from '@/lib/crm/partner-firm';
 import { LEAD_ID_RE, prepareHandoff, writeHandoff } from '@/lib/leads/record-handoff';
+import { emitHandshake } from '@/lib/cockpit/handshakes';
+import type { CrmClaimOutcomePayload } from '@/lib/cockpit/handshakes/contracts';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -561,6 +563,35 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       return fail(`${savedText}, but the timeline entry was not saved: ${ev.message}. Add a note to record it.`, 500, true);
     }
     if (postEventError) return fail(postEventError.text, 500, true);
+
+    // Emit crm.claim_outcome -> Leads for the outcomes that cross the segment boundary.
+    const outcomeMap: Partial<Record<LeadEventType, CrmClaimOutcomePayload['outcome']>> = {
+      firm_declined: 'declined',
+      firm_accepted: 'accepted',
+      firm_completed: 'completed',
+    };
+    const outcome = outcomeMap[eventRow.type];
+    if (outcome && eventRow.panel_firm_id) {
+      try {
+        const recordedAt = now.toISOString();
+        await emitHandshake({
+          kind: 'crm.claim_outcome',
+          idempotencyKey: `crm.claim_outcome:${id}:${eventRow.panel_firm_id}:${outcome}:${recordedAt}`,
+          payload: {
+            leadId: id,
+            firmId: eventRow.panel_firm_id,
+            outcome,
+            recordedAt,
+          },
+        });
+      } catch (err) {
+        console.error(
+          '[Cockpit Leads API] crm.claim_outcome emit failed for lead',
+          id,
+          err instanceof Error ? err.message : err,
+        );
+      }
+    }
 
     // Reload so the screen shows what is now stored.
     const reloaded = await loadCrmLead(supabase, id);

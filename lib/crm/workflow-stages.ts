@@ -109,6 +109,36 @@ export const CRM_WORKER_STAGES: readonly CrmWorkerStage[] = [
     consumes: [],
     produces: ['crm.coverage_changed'],
   },
+  {
+    id: 'crm-leads-verified-consumer',
+    modulePath: 'lib/agentic-engine/workers/crm-leads-verified-consumer-worker.ts',
+    exportName: 'CrmLeadsVerifiedConsumer',
+    stepNumber: '6',
+    title: 'leads.verified consumer',
+    subtitle: 'Handshake-driven matcher',
+    reads: 'segment_handshakes (leads.verified); leads',
+    writes: 'lead_claims (hold); segment_handshakes (done/rejected)',
+    handsOffTo: 'SLA watchdog + panel firm portal',
+    plainEnglish:
+      'Thin outbox consumer: claims leads.verified handshakes, runs the deterministic territorial matcher, and marks each handshake done.',
+    consumes: ['leads.verified'],
+    produces: [],
+  },
+  {
+    id: 'crm-outreach-applied-consumer',
+    modulePath: 'lib/agentic-engine/workers/crm-outreach-applied-consumer-worker.ts',
+    exportName: 'CrmOutreachAppliedConsumer',
+    stepNumber: '7',
+    title: 'outreach.applied consumer',
+    subtitle: 'Backfill prospect link',
+    reads: 'segment_handshakes (outreach.applied); solicitor_applications',
+    writes: 'solicitor_applications.outreach_prospect_id',
+    handsOffTo: 'Panel onboarding review',
+    plainEnglish:
+      'Links an applicant back to the outreach prospect that invited them, so onboarding can see which campaign drove each application.',
+    consumes: ['outreach.applied'],
+    produces: [],
+  },
 ] as const;
 
 export const CRM_HANDSHAKE_CONSUMERS: readonly string[] = ['leads.verified', 'outreach.applied'];
