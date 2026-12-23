@@ -1,14 +1,7 @@
-import SegmentPlaceholder from '@/app/cockpit/components/SegmentPlaceholder';
+import TopicQueueClient from '@/app/cockpit/components/TopicQueueClient';
 
 export const metadata = { robots: { index: false, follow: false } };
 
 export default function ContentQueuePage() {
-  return (
-    <SegmentPlaceholder
-      segmentLabel="Content · Topic Queue"
-      pathname="/cockpit/content/queue/"
-      phase="Phase 2"
-      ownsIn="Replaces /cockpit/guides/queue/ — see components/TopicQueueClient.tsx"
-    />
-  );
+  return <TopicQueueClient />;
 }
