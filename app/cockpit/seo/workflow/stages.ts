@@ -35,7 +35,7 @@ export const SEO_WORKFLOW_STAGES: VisualWorkflowStage[] = [
     writes: 'Per-opportunity trace',
     handsOffTo: 'Aggregate & stage',
     plainEnglish:
-      'Runs the five-node writer → safety → critic → risk → finalize chain once per opportunity. Each run is independent so one bad opportunity cannot stall the queue.',
+      'Runs the five-node writer → safety → critic → risk → finalise chain once per opportunity. Each run is independent so one bad opportunity cannot stall the queue.',
   },
   {
     id: 'seo_strategist_writer',
@@ -81,14 +81,14 @@ export const SEO_WORKFLOW_STAGES: VisualWorkflowStage[] = [
     kind: 'code',
     reads: 'Critic output · route protection flags',
     writes: 'Deployment risk tier',
-    handsOffTo: 'Finalize package',
+    handsOffTo: 'Finalise package',
     plainEnglish:
       'Classifies the package as LOW, MEDIUM or HIGH risk. HIGH risk is never auto-applied. The cockpit approvals queue is the human gate for the rest.',
   },
   {
     id: 'finalize_package',
     stepNumber: 'Step 2e',
-    title: 'Finalize package',
+    title: 'Finalise package',
     subtitle: 'Assemble the stageable artifact',
     kind: 'code',
     reads: 'Draft · risk tier · adversarial notes',
