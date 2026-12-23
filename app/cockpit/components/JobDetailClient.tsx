@@ -124,7 +124,7 @@ export default function JobDetailClient({ jobId }: { jobId: string }) {
 
         {job?.slug && (
           <Link
-            href={`/cockpit/guides/draft/${job.slug}/`}
+            href={`/cockpit/content/drafts/${job.slug}/`}
             className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0B1F3A] text-white text-xs font-semibold inline-flex items-center"
           >
             Open Guide Workspace →

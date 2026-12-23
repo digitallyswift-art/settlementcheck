@@ -1,14 +1,12 @@
-import SegmentPlaceholder from '@/app/cockpit/components/SegmentPlaceholder';
+import { Suspense } from 'react';
+import SystemMapClient from './SystemMapClient';
 
 export const metadata = { robots: { index: false, follow: false } };
 
 export default function CockpitMapPage() {
   return (
-    <SegmentPlaceholder
-      segmentLabel="System Map"
-      pathname="/cockpit/map/"
-      phase="Phase 4"
-      ownsIn="Whole-system diagram: one box per segment, one arrow per handshake kind, live pending counts on each arrow."
-    />
+    <Suspense fallback={<p className="text-body-sm text-muted">Loading system map</p>}>
+      <SystemMapClient />
+    </Suspense>
   );
 }

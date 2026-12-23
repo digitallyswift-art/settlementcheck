@@ -272,7 +272,7 @@ export default function TopicQueueClient() {
                 {item.status === 'QUEUED' && (
                   <>
                     <Link
-                      href={`/cockpit/guides/draft/${item.slug}/`}
+                      href={`/cockpit/content/drafts/${item.slug}/`}
                       className="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center"
                     >
                       Prepare Draft →
@@ -298,7 +298,7 @@ export default function TopicQueueClient() {
                       {requeueingSlug === item.slug ? 'Re-queueing…' : 'Re-queue'}
                     </button>
                     <Link
-                      href={`/cockpit/guides/draft/${item.slug}/`}
+                      href={`/cockpit/content/drafts/${item.slug}/`}
                       className="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center"
                     >
                       Retry Draft →
@@ -317,7 +317,7 @@ export default function TopicQueueClient() {
                 )}
                 {item.status === 'AWAITING_SIGN_OFF' && (
                   <Link
-                    href={`/cockpit/guides/draft/${item.slug}/`}
+                    href={`/cockpit/content/drafts/${item.slug}/`}
                     className="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#0B1F3A] text-white text-xs font-semibold inline-flex items-center"
                   >
                     Review Draft →

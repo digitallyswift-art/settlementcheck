@@ -129,13 +129,13 @@ export default function GuidesHubClient() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href={nextSlug ? `/cockpit/guides/draft/${nextSlug}/` : '/cockpit/guides/queue/'}
+            href={nextSlug ? `/cockpit/content/drafts/${nextSlug}/` : '/cockpit/content/queue/'}
             className="min-h-[42px] px-4 py-2 rounded-xl bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center justify-center shadow-sm"
           >
             {nextSlug ? 'Draft Next Guide →' : 'Add Topic in Queue →'}
           </Link>
           <Link
-            href="/cockpit/guides/queue/"
+            href="/cockpit/content/queue/"
             className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-[#E5DFD3] hover:bg-[#EFEAE0] text-[#0B1F3A] text-xs font-semibold inline-flex items-center"
           >
             Topic Queue ({queuedTopics.length})
@@ -220,7 +220,7 @@ export default function GuidesHubClient() {
                     </a>
                   )}
                   <Link
-                    href={`/cockpit/guides/draft/${pr.slug}/`}
+                    href={`/cockpit/content/drafts/${pr.slug}/`}
                     className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0B1F3A] hover:bg-[#16325B] text-white text-xs font-semibold inline-flex items-center"
                   >
                     Open Workspace →
