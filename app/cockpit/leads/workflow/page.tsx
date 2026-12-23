@@ -11,12 +11,92 @@
  * matches the canonical CASE_DOSSIER_NODES export.
  */
 
-import VisualWorkflowDiagram from '@/app/cockpit/components/VisualWorkflowDiagram';
+import VisualJourneyCard, {
+  type BucketConnection,
+  type JourneyStep,
+} from '@/app/cockpit/components/VisualJourneyCard';
 import type { VisualWorkflowStage } from '@/app/cockpit/components/VisualWorkflowDiagram';
-import { getCaseDossierMermaidDiagram } from '@/lib/agentic-engine/langgraph/case-dossier/case-dossier-graph';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { robots: { index: false, follow: false } };
+
+const LEADS_JOURNEY_STEPS: JourneyStep[] = [
+  {
+    number: '1',
+    title: 'Verify employee & check statutory floor',
+    shortCue: 'Confirms the employee email via OTP and calculates UK statutory minimums.',
+    actor: 'Automatic',
+    whatHappens:
+      'Once an employee verifies their email, deterministic TypeScript calculators work out their statutory redundancy pay, notice pay, and holiday pay using April 2026 UK caps.',
+    whyItProtectsYou:
+      'Pure deterministic code (never AI guesswork). If the calculation cannot run, it stops safely rather than ever quoting £0.',
+    realExample:
+      'Employee with 6 years service and £48,000 salary is verified; statutory minimum floor and tax-free £30,000 threshold are calculated instantly.',
+    technicalNodes: 'Node 1 (Triage statutory floor)',
+  },
+  {
+    number: '2',
+    title: 'Check clauses & market range',
+    shortCue: 'Flags employer-nominated solicitors, s.203 clauses, and typical offer bands.',
+    actor: 'Automatic',
+    whatHappens:
+      'Three isolated safety workers run in parallel: checking if the employer steered them to a captive firm, scanning Section 203 ERA 1996 terms, and benchmarking the offer against typical UK ranges.',
+    whyItProtectsYou:
+      'Each worker is isolated so if one optional check is unavailable, the employee dossier still completes cleanly and marks that section clearly.',
+    realExample:
+      'Flags that the employer offered £0 towards legal fees (below the standard s.203 contribution) so the matched solicitor sees it immediately.',
+    technicalNodes: 'Nodes 2 to 4 (Captive threat, Contract clauses, Market benchmark)',
+  },
+  {
+    number: '3',
+    title: 'Match local solicitor & open hold',
+    shortCue: 'Finds an SRA-regulated panel firm in their postcode and opens a working-hours hold.',
+    actor: 'Automatic',
+    whatHappens:
+      'Compiles the pre-flight case summary, matches an eligible SRA-regulated panel solicitor by postcode area, and opens a 4 UK working-hour exclusivity hold.',
+    whyItProtectsYou:
+      'Prevents multiple firms chasing the same employee at once. If no panel firm covers that postcode, it safely notifies Outreach without sharing any personal details.',
+    realExample:
+      'Enquiry in BS8 matches a Bristol panel firm and starts a 4 working-hour hold (skipping evenings, weekends, and bank holidays).',
+    technicalNodes: 'Node 5 (Compile and lock territory)',
+  },
+  {
+    number: '4',
+    title: 'SRA safety gate & handoff',
+    shortCue: 'Strips any legal-advice phrasing before a panel firm ever sees the summary.',
+    actor: 'Automatic',
+    highlight: true,
+    whatHappens:
+      'A mandatory SRA Rule 5.1 compliance gate sanitises the case summary so it stays strictly descriptive, then hands it to CRM (and flags uncovered postcodes to Outreach using counts only).',
+    whyItProtectsYou:
+      'Guarantees SettlementCheck stays an independent information and matching service, never crossing into regulated legal advice, with zero PII leaked to Outreach.',
+    realExample:
+      'Clean, redacted summary is sent to the matched firm; you can track or intervene at any time in Enquiries.',
+    technicalNodes: 'Nodes 6, 7a, 7b (SRA compliance gate, Supply-gap & Verified handshakes)',
+    cta: { label: 'Open Enquiries queue →', href: '/cockpit/leads/' },
+  },
+];
+
+const LEADS_CONNECTIONS: BucketConnection[] = [
+  {
+    direction: 'Sends to CRM',
+    title: 'Verified enquiries',
+    detail: 'Hands matched enquiries to CRM so holds, SLAs, and firm outcomes are tracked.',
+    href: '/cockpit/crm/',
+  },
+  {
+    direction: 'Sends to Outreach',
+    title: 'Uncovered postcode demand',
+    detail: 'Sends counts-only postcode demand (zero personal data) when no local firm is available.',
+    href: '/cockpit/leads/unmatched/',
+  },
+  {
+    direction: 'Sends to SEO',
+    title: 'Commercial page value',
+    detail: 'Tells SEO which guides actually generate verified employee enquiries.',
+    href: '/cockpit/seo/',
+  },
+];
 
 const STAGES: VisualWorkflowStage[] = [
   {
@@ -117,38 +197,33 @@ const STAGES: VisualWorkflowStage[] = [
   },
 ];
 
-export default async function LeadsWorkflowPage() {
-  const mermaid = await getCaseDossierMermaidDiagram();
-
+export default function LeadsWorkflowPage() {
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="font-serif text-2xl text-[#0B1F3A]">Leads workflow</h1>
-        <p className="mt-1 text-sm text-[#475569]">
-          Case-dossier graph, drawn live from the compiled LangGraph instance. Every stage lists what it reads, what it writes, where it hands off and a plain-English summary.
+      <header className="space-y-1">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#A64120]">
+          Leads · How It Works
+        </span>
+        <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#0B1F3A]">
+          Leads Workflow
+        </h1>
+        <p className="text-xs sm:text-sm text-[#475569]">
+          How a verified employee enquiry is checked for UK statutory minimums, matched to a local panel solicitor, and safely handed off.
         </p>
       </header>
 
-      <VisualWorkflowDiagram
-        heading="Graph 4 · Case dossier"
-        subheading="Six deterministic stages, plus two terminal emit nodes that connect Leads to CRM and Outreach"
-        stages={STAGES}
+      <VisualJourneyCard
+        heading="From verified enquiry to local solicitor match"
+        scheduleNote="Runs automatically on every OTP-verified enquiry"
+        steps={LEADS_JOURNEY_STEPS}
+        connections={LEADS_CONNECTIONS}
+        technicalDiagram={{
+          toggleLabel: `technical pipeline (${STAGES.length} deterministic nodes)`,
+          heading: 'Graph 4 · Case dossier',
+          subheading: 'Six deterministic stages plus two terminal handoff emitters to CRM and Outreach.',
+          stages: STAGES,
+        }}
       />
-
-      <section
-        aria-labelledby="mermaid-source-heading"
-        className="rounded-2xl border border-[#E5DFD3] bg-white p-5"
-      >
-        <h2 id="mermaid-source-heading" className="font-serif text-lg text-[#0B1F3A]">
-          Current Mermaid source
-        </h2>
-        <p className="mt-1 text-xs text-[#64748B]">
-          Live output of <code className="font-mono text-[11px]">compiledGraph.getGraph().drawMermaid()</code>. A snapshot of this is also committed to <code className="font-mono text-[11px]">docs/cockpit/leads-workflow.md</code>.
-        </p>
-        <pre className="mt-3 overflow-x-auto rounded-lg bg-[#F7F4EE] p-4 text-xs text-[#0B1F3A]">
-          <code>{mermaid}</code>
-        </pre>
-      </section>
     </div>
   );
 }

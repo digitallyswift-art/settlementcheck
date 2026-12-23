@@ -111,10 +111,10 @@ export default function OutcomesTab({
       <section className="bg-white rounded-xl border border-[#E5DFD3] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="font-serif text-lg font-bold text-[#0B1F3A]">
-            Empirical SEO Outcomes Ledger
+            Approved Changes History
           </h2>
           <p className="text-xs text-[#475569] mt-0.5">
-            Longitudinal Day 7, Day 14, and Day 28 GSC checkpoints measured against immutable Day 0 baselines
+            Tracks Google clicks and rankings at Day 7, Day 14, and Day 28 compared to before each change went live.
           </p>
         </div>
 
@@ -123,28 +123,28 @@ export default function OutcomesTab({
             type="button"
             onClick={onAuditOutcomes}
             disabled={isAuditingOutcomes}
-            className="min-h-[42px] px-4 py-2 rounded-lg bg-[#0B1F3A] hover:bg-[#1A2F4E] text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0B1F3A] hover:bg-[#1A2F4E] text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             <RefreshIcon className={`w-3.5 h-3.5 ${isAuditingOutcomes ? 'animate-spin' : ''}`} />
-            <span>{isAuditingOutcomes ? 'Syncing GSC' : 'Sync Live GSC Outcomes'}</span>
+            <span>{isAuditingOutcomes ? 'Checking Google...' : 'Refresh Google results'}</span>
           </button>
 
           <button
             type="button"
             onClick={onRunWatchdog}
             disabled={actionLoadingId === 'RUN_WATCHDOG'}
-            className="min-h-[42px] px-3.5 py-2 rounded-lg border border-[#E5DFD3] bg-[#F7F4EE] hover:bg-[#EFEAE0] text-[#0B1F3A] text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+            className="min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E5DFD3] bg-[#F7F4EE] hover:bg-[#EFEAE0] text-[#0B1F3A] text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             <ShieldIcon className="w-3.5 h-3.5" />
-            <span>{actionLoadingId === 'RUN_WATCHDOG' ? 'Running Watchdog' : 'Degradation Watchdog'}</span>
+            <span>{actionLoadingId === 'RUN_WATCHDOG' ? 'Checking...' : 'Check for drops'}</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenPolicies}
-            className="min-h-[42px] px-3.5 py-2 rounded-lg border border-[#E5DFD3] bg-white hover:bg-[#F7F4EE] text-[#0B1F3A] text-xs font-semibold"
+            className="min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E5DFD3] bg-white hover:bg-[#F7F4EE] text-[#0B1F3A] text-xs font-semibold"
           >
-            Policies ({activePoliciesCount})
+            Guardrail rules ({activePoliciesCount})
           </button>
         </div>
       </section>

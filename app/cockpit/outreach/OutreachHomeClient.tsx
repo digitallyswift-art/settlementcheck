@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import CockpitKpiStrip from '@/app/cockpit/components/CockpitKpiStrip';
+import { CheckCircleIcon, ShieldIcon } from '@/app/cockpit/components/CockpitIcons';
 
 interface ProspectRow {
   id: string;
@@ -15,27 +17,22 @@ interface ProspectRow {
 }
 
 const STAGE_LABEL: Record<string, string> = {
-  new: 'New',
-  researching: 'Researching',
-  ineligible: 'Ineligible',
-  drafted: 'Drafted',
-  awaiting_approval: 'Awaiting approval',
-  approved: 'Approved',
-  sent: 'Sent',
+  new: 'New prospect',
+  researching: 'Checking SRA details',
+  ineligible: 'Not eligible',
+  drafted: 'Draft ready',
+  awaiting_approval: 'Awaiting your approval',
+  approved: 'Approved to send',
+  sent: 'Email sent',
   replied: 'Replied',
   followed_up: 'Followed up',
-  applied: 'Applied',
+  applied: 'Applied to panel',
   closed: 'Closed',
-};
-
-const FLAG_STATE_LABEL: Record<string, string> = {
-  true: 'On',
-  false: 'Off',
 };
 
 export default function OutreachHomeClient() {
   const [rows, setRows] = useState<ProspectRow[]>([]);
-  const [flag, setFlag] = useState<string | null>(null);
+  const [sendEnabled, setSendEnabled] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,7 +48,7 @@ export default function OutreachHomeClient() {
         };
         if (!aborted) {
           setRows(data.prospects ?? []);
-          setFlag(data.sendEnabled ?? 'false');
+          setSendEnabled(data.sendEnabled === 'true');
         }
       } catch (err) {
         if (!aborted) setError(err instanceof Error ? err.message : 'Load error');
@@ -59,90 +56,163 @@ export default function OutreachHomeClient() {
         if (!aborted) setLoading(false);
       }
     }
-    load();
+    void load();
     return () => {
       aborted = true;
     };
   }, []);
 
-  if (loading) return <p className="text-body-sm text-muted">Loading prospects</p>;
-  if (error) return <p className="text-body-sm text-coral">Could not load prospects: {error}</p>;
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <div className="h-24 rounded-2xl bg-white border border-[#E5DFD3] animate-pulse" />
+        <div className="h-48 rounded-2xl bg-white border border-[#E5DFD3] animate-pulse" />
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="rounded-xl border border-[#F3C4B5] bg-[#FDF2EE] px-4 py-3 text-xs text-[#A64120]">
+        Could not load prospects: {error}
+      </div>
+    );
+  }
 
   const awaiting = rows.filter((r) => r.stage === 'awaiting_approval').length;
-  const drafted = rows.filter((r) => r.stage === 'drafted').length;
+  const approvedOrSent = rows.filter((r) => r.stage === 'approved' || r.stage === 'sent').length;
+  const replied = rows.filter((r) => r.stage === 'replied').length;
+  const applied = rows.filter((r) => r.stage === 'applied').length;
 
   return (
     <div className="space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-h2 text-ink">Outreach · Prospects</h1>
-        <p className="text-body-sm text-muted">
-          Panel outreach to SRA-regulated firms. Fed by leads.supply_gap handshakes; pauses on
-          crm.coverage_changed.
+      <header className="space-y-1">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#A64120]">
+          Outreach · Solicitor Recruitment
+        </span>
+        <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#0B1F3A]">
+          Prospect Firms
+        </h1>
+        <p className="text-xs sm:text-sm text-[#475569]">
+          SRA-regulated UK employment law firms matched to postcode areas where you need panel coverage. Every email waits for your approval before sending.
         </p>
       </header>
 
-      <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <div className="rounded border border-border bg-card p-4">
-          <p className="text-caption text-muted">Awaiting owner approval</p>
-          <p className="mt-1 text-h3 text-ink">{awaiting}</p>
-        </div>
-        <div className="rounded border border-border bg-card p-4">
-          <p className="text-caption text-muted">Drafts (blocked or pending gate)</p>
-          <p className="mt-1 text-h3 text-ink">{drafted}</p>
-        </div>
-        <div className="rounded border border-border bg-card p-4">
-          <p className="text-caption text-muted">Live send feature flag</p>
-          <p className="mt-1 text-h3 text-ink">
-            {flag ? FLAG_STATE_LABEL[flag] ?? flag : 'Off'}
+      {/* Clear Safe-Mode vs Live Sending Banner */}
+      <div
+        className={`rounded-2xl border px-4 py-3.5 flex items-start gap-3 text-xs ${
+          sendEnabled
+            ? 'bg-white border-[#0B1F3A]/20 text-[#0B1F3A]'
+            : 'bg-[#FDF2EE] border-[#F3C4B5] text-[#0B1F3A]'
+        }`}
+      >
+        {sendEnabled ? (
+          <CheckCircleIcon className="w-4 h-4 text-[#0B1F3A] shrink-0 mt-0.5" />
+        ) : (
+          <ShieldIcon className="w-4 h-4 text-[#A64120] shrink-0 mt-0.5" />
+        )}
+        <div>
+          <strong className="block font-semibold">
+            {sendEnabled
+              ? 'Live sending is active'
+              : 'Safe Mode is active (drafts only)'}
+          </strong>
+          <p className="text-[#475569] mt-0.5">
+            {sendEnabled
+              ? 'Approved prospect emails will be sent automatically after you sign them off.'
+              : 'No outreach emails will leave the system while Safe Mode is on. You can review and approve drafts safely.'}
           </p>
-          <p className="mt-1 text-caption text-muted">OUTREACH_SEND_ENABLED</p>
         </div>
-      </section>
+      </div>
 
-      <section className="rounded border border-border bg-card">
-        <table className="w-full text-body-sm">
-          <thead className="bg-paper-2 text-ink">
-            <tr>
-              <th className="px-3 py-2 text-left">Firm</th>
-              <th className="px-3 py-2 text-left">Stage</th>
-              <th className="px-3 py-2 text-left">Areas</th>
-              <th className="px-3 py-2 text-right">Fit</th>
-              <th className="px-3 py-2 text-left">Updated</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-t border-border">
-                <td className="px-3 py-2">
-                  <Link
-                    href={`/cockpit/outreach/prospects/${r.id}/`}
-                    className="text-ink underline"
-                  >
-                    {r.firm_name}
-                  </Link>
-                  <span className="ml-2 text-caption text-muted">SRA {r.sra_number}</span>
-                </td>
-                <td className="px-3 py-2 text-muted">{STAGE_LABEL[r.stage] ?? r.stage}</td>
-                <td className="px-3 py-2 text-muted">{r.postcode_areas.join(', ')}</td>
-                <td className="px-3 py-2 text-right text-ink">{r.fit_score ?? '-'}</td>
-                <td className="px-3 py-2 text-muted">
-                  {new Date(r.updated_at).toLocaleString('en-GB', {
-                    timeZone: 'Europe/London',
-                    dateStyle: 'short',
-                    timeStyle: 'short',
-                  })}
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 && (
+      <CockpitKpiStrip
+        ariaLabel="Outreach summary"
+        items={[
+          {
+            label: 'Awaiting approval',
+            value: awaiting,
+            hint: awaiting === 0 ? 'Nothing waiting' : 'Ready for your sign-off',
+            accent: awaiting > 0,
+          },
+          {
+            label: 'Approved / Sent',
+            value: approvedOrSent,
+            hint: 'Queued or delivered invitations',
+          },
+          {
+            label: 'Replied',
+            value: replied,
+            hint: 'Firms in conversation',
+          },
+          {
+            label: 'Applied to panel',
+            value: applied,
+            hint: 'Submitted /for-solicitors/ form',
+            href: '/cockpit/crm/',
+          },
+        ]}
+      />
+
+      <section className="rounded-2xl border border-[#E5DFD3] bg-white overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="bg-[#F7F4EE] border-b border-[#E5DFD3] font-mono text-[10px] uppercase text-[#64748B]">
               <tr>
-                <td colSpan={5} className="px-3 py-6 text-center text-muted">
-                  No prospects yet. Add rows in outreach_prospects and the graph picks them up.
-                </td>
+                <th className="px-4 py-3 text-left">Firm</th>
+                <th className="px-4 py-3 text-left">Stage</th>
+                <th className="px-4 py-3 text-left">Postcodes</th>
+                <th className="px-4 py-3 text-right">Fit score</th>
+                <th className="px-4 py-3 text-left">Updated</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-[#EFEAE0]">
+              {rows.map((r) => (
+                <tr key={r.id} className="hover:bg-[#F7F4EE]/50 transition-colors">
+                  <td className="px-4 py-3">
+                    <Link
+                      href={`/cockpit/outreach/prospects/${r.id}/`}
+                      className="font-semibold text-[#0B1F3A] hover:text-[#A64120] underline"
+                    >
+                      {r.firm_name}
+                    </Link>
+                    <div className="font-mono text-[10px] text-[#64748B] mt-0.5">
+                      SRA {r.sra_number}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`inline-block text-[10px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                        r.stage === 'awaiting_approval'
+                          ? 'bg-[#FDF2EE] text-[#A64120] border-[#F3C4B5]'
+                          : 'bg-[#F7F4EE] text-[#0B1F3A] border-[#E5DFD3]'
+                      }`}
+                    >
+                      {STAGE_LABEL[r.stage] ?? r.stage}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-[#475569]">
+                    {(r.postcode_areas ?? []).join(', ') || '–'}
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono tabular-nums font-semibold text-[#0B1F3A]">
+                    {r.fit_score ?? '–'}
+                  </td>
+                  <td className="px-4 py-3 text-[#64748B]">
+                    {new Date(r.updated_at).toLocaleDateString('en-GB', {
+                      day: '2-digit',
+                      month: 'short',
+                    })}
+                  </td>
+                </tr>
+              ))}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-[#64748B]">
+                    No prospect firms yet. Prospects appear automatically when unmatched employee enquiries highlight an uncovered postcode area.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
   );
