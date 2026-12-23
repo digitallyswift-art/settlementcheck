@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/security/admin-auth';
 import { supabase } from '@/lib/supabase';
-import type { ApiResponse, LeadDetail } from '@/lib/leads/crm-types';
-import { loadCrmLead } from '@/lib/leads/crm-loader';
-import { resolvePartnerFirm } from '@/lib/leads/partner-firm';
+import type { ApiResponse, LeadDetail } from '@/lib/crm/crm-types';
+import { loadCrmLead } from '@/lib/crm/crm-loader';
+import { resolvePartnerFirm } from '@/lib/crm/partner-firm';
 import { buildLeadDetail } from '@/lib/leads/lead-detail-view';
 import {
   DUPLICATE_WINDOW_DAYS,

@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyAdminRequest } from '@/lib/security/admin-auth'
 import { supabase } from '@/lib/supabase'
-import type { ApiResponse } from '@/lib/leads/crm-types'
+import type { ApiResponse } from '@/lib/crm/crm-types'
 import {
   PANEL_FIRM_COLUMNS,
   evaluateFirmComplianceAlerts,
   parseCompliancePatch,
   type ComplianceAlert,
   type PanelFirmRow,
-} from '@/lib/leads/firm-metrics'
+} from '@/lib/crm/firm-metrics'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0

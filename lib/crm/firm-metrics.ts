@@ -4,8 +4,8 @@
  * All working-time calculations delegate to `lib/leads/working-time-elapsed.ts`.
  */
 import { ACCEPTED_STATUS_LIST, type LeadClaimRow, type LeadEventRow } from './crm-types'
-import { londonDateKey } from './london-time'
-import { formatWorkingDuration, workingMinutesBetween } from './working-time-elapsed'
+import { londonDateKey } from '@/lib/leads/london-time'
+import { formatWorkingDuration, workingMinutesBetween } from '@/lib/leads/working-time-elapsed'
 
 export const COMPLIANCE_ALERT_WINDOW_DAYS = 30
 export const SRA_CHECK_MAX_AGE_DAYS = 365

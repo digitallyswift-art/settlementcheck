@@ -23,7 +23,7 @@ import {
   type LeadBenchmarkData,
   type LeadOutcome,
   type SigningDeadlineAnswer,
-} from './crm-types'
+} from '@/lib/crm/crm-types'
 import type { MatterStage } from '../portal-sandbox'
 
 export interface PortalMatterView {

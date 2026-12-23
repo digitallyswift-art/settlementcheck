@@ -10,7 +10,7 @@ import {
   type LeadActionRequest,
   type LeadActionResponseData,
   type LeadEventType,
-} from '@/lib/leads/crm-types';
+} from '@/lib/crm/crm-types';
 import {
   REFUSALS,
   checkClose,
@@ -31,11 +31,11 @@ import {
   type GuardResult,
 } from '@/lib/leads/action-guards';
 import { claimHoldExpiresAt, formatHoldEnd } from '@/lib/leads/claim-hold';
-import { loadCrmLead } from '@/lib/leads/crm-loader';
+import { loadCrmLead } from '@/lib/crm/crm-loader';
 import { insertLeadEvent } from '@/lib/leads/lead-events';
 import { buildLeadDetail } from '@/lib/leads/lead-detail-view';
 import { claimFirmLabel } from '@/lib/leads/lead-stage';
-import { resolvePartnerFirm } from '@/lib/leads/partner-firm';
+import { resolvePartnerFirm } from '@/lib/crm/partner-firm';
 import { LEAD_ID_RE, prepareHandoff, writeHandoff } from '@/lib/leads/record-handoff';
 
 export const dynamic = 'force-dynamic';

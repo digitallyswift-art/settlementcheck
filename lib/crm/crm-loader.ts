@@ -14,7 +14,7 @@ import {
   type LeadEventSummary,
   type LeadRow,
 } from './crm-types'
-import { chunk, fetchAllPaged } from './paged-fetch'
+import { chunk, fetchAllPaged } from '@/lib/leads/paged-fetch'
 
 export interface LoadedLead {
   lead: LeadRow

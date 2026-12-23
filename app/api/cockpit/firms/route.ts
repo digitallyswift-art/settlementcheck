@@ -6,15 +6,15 @@ import {
   type ApiResponse,
   type LeadClaimRow,
   type LeadEventRow,
-} from '@/lib/leads/crm-types'
-import { normaliseClaimRow } from '@/lib/leads/crm-loader'
+} from '@/lib/crm/crm-types'
+import { normaliseClaimRow } from '@/lib/crm/crm-loader'
 import { fetchAllPaged } from '@/lib/leads/paged-fetch'
 import {
   PANEL_FIRM_COLUMNS,
   buildFirmsDirectory,
   type FirmsDirectoryResponseData,
   type PanelFirmRow,
-} from '@/lib/leads/firm-metrics'
+} from '@/lib/crm/firm-metrics'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0

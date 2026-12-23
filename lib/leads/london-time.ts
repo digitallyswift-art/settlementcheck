@@ -11,7 +11,7 @@ import {
   RECEIVED_RANGE_LABELS,
   type ReceivedRange,
   type ReceivedRangeView,
-} from './crm-types'
+} from '@/lib/crm/crm-types'
 
 const UK_TIME_ZONE = 'Europe/London'
 

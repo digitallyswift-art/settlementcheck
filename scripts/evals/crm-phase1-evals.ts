@@ -10,7 +10,7 @@ import {
   type LeadClaimRow,
   type LeadEventSummary,
   type LeadRow,
-} from '../../lib/leads/crm-types'
+} from '@/lib/crm/crm-types'
 import { MULTI_FIRM_CONSENT_VERSIONS } from '../../lib/leads/consent-version'
 import { formatHoldEnd } from '../../lib/leads/claim-hold'
 import { currentFirmLabel, getConsentScope, getEstimatedDeadline, getLeadStage } from '../../lib/leads/lead-stage'
@@ -25,7 +25,7 @@ import {
 } from '../../lib/leads/london-time'
 import { formatWorkingDuration, workingMinutesBetween } from '../../lib/leads/working-time-elapsed'
 import { chunk, fetchAllPaged } from '../../lib/leads/paged-fetch'
-import { normaliseFirmName, sameFirm } from '../../lib/leads/firm-name'
+import { normaliseFirmName, sameFirm } from '@/lib/crm/firm-name'
 import {
   REFUSALS,
   checkClose,

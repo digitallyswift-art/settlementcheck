@@ -12,7 +12,7 @@ import {
   SIGNING_DEADLINE_ANSWER_LABELS,
   type LeadRow,
   type SigningDeadlineAnswer,
-} from './crm-types'
+} from '@/lib/crm/crm-types'
 import { outwardCodeOnly, previewLeaksIdentity } from './dossier-preview'
 
 export type WithheldSummaryResult = { ok: true; text: string } | { ok: false; reason: string }

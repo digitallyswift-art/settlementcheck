@@ -9,7 +9,7 @@ import {
   type ClaimStatus,
   type LeadEventType,
   type LeadOutcome,
-} from './crm-types'
+} from '@/lib/crm/crm-types'
 import type { MatterStage } from '../portal-sandbox'
 
 export const PORTAL_STAGE_ACTIONS = [

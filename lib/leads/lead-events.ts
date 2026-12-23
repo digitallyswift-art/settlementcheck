@@ -1,6 +1,6 @@
 /** Writes one row to lead_events (add-only history). Server side only: the caller passes the client. */
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { LeadEventType } from './crm-types'
+import type { LeadEventType } from '@/lib/crm/crm-types'
 
 export interface NewLeadEvent {
   lead_id: string

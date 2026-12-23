@@ -1,6 +1,6 @@
 'use client';
 
-import type { ApiResponse } from '@/lib/leads/crm-types';
+import type { ApiResponse } from '@/lib/crm/crm-types';
 
 type GetIdToken = () => Promise<string | null>;
 
