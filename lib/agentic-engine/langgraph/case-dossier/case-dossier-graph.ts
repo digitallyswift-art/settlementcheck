@@ -14,11 +14,18 @@
  *            ▼
  *     sra_compliance_gate           (mandatory SRA boundary sanitization)
  *            │
+ *            ├─► emit_supply_gap     (only when no panel firm matched; counts-only payload)
+ *            │       │
+ *            ▼       ▼
+ *     emit_verified_handshake       (always; one leads.verified per lead)
+ *            │
  *            ▼
  *           END
  */
 
 import { END, START, StateGraph } from '@langchain/langgraph';
+import { emitHandshake } from '@/lib/cockpit/handshakes';
+import { extractOutwardCode } from '../../tools/territorial-tools';
 import {
   enforceSraRegulatoryBoundary,
   sanitizeAdvicePhrasing,
@@ -366,6 +373,143 @@ export function buildCaseDossierGraph(overrides: CaseDossierWorkerOverrides = {}
     };
   }
 
+  /**
+   * Terminal emit node — leads.verified (Leads → CRM).
+   *
+   * Fires for every lead that reaches sra_compliance_gate (OTP-verified lead
+   * with a complete dossier). Idempotency key is `leads.verified:${leadId}`,
+   * so re-invoking the graph for the same lead is a no-op in the outbox.
+   *
+   * Payload is counts-and-codes only: lead id, outward postcode code, case
+   * type. No name, email, phone or free text (PII hard rule, inventory §9).
+   */
+  async function emitVerifiedHandshakeNode(
+    state: CaseDossierGraphStateType
+  ): Promise<Partial<CaseDossierGraphStateType>> {
+    const startedAt = Date.now();
+    const leadId = state.context.leadId || state.dossierId;
+    const postcode = state.context.postcode || '';
+    const postcodeArea = postcode ? extractOutwardCode(postcode.toUpperCase()) : '';
+    const caseType = state.context.disputeReason || 'other';
+
+    try {
+      const result = await emitHandshake({
+        kind: 'leads.verified',
+        payload: { leadId, postcodeArea, caseType },
+        idempotencyKey: `leads.verified:${leadId}`,
+      });
+      return {
+        traceEvents: [
+          {
+            node: 'emit_verified_handshake',
+            durationMs: Date.now() - startedAt,
+            status: result.ok ? 'OK' : 'DEGRADED',
+            detail: result.ok
+              ? `duplicate=${result.duplicate}, postcodeArea=${postcodeArea}, caseType=${caseType}`
+              : `validation_failed: ${result.error}`,
+            timestamp: new Date().toISOString(),
+          },
+        ],
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error('[case-dossier] emit_verified_handshake failed (non-fatal to dossier):', msg);
+      return {
+        traceEvents: [
+          {
+            node: 'emit_verified_handshake',
+            durationMs: Date.now() - startedAt,
+            status: 'DEGRADED',
+            detail: `emit_failed: ${msg}`,
+            timestamp: new Date().toISOString(),
+          },
+        ],
+      };
+    }
+  }
+
+  /**
+   * Terminal emit node — leads.supply_gap (Leads → Outreach).
+   *
+   * Fires when the compiled dossier has no matched panel firm (no firm in
+   * area, nationwide-offer or truly unmatched). Payload is COUNTS ONLY:
+   * postcode area, case type, count=1 for this live emit, window dates for
+   * the day it was recorded. Never includes a lead id, name, email or phone.
+   *
+   * Idempotency key is `leads.supply_gap:${postcodeArea}:${caseType}:${windowEnd}`,
+   * so multiple leads in the same area + case type + day collapse to one
+   * outbox row. That matches the aggregation pattern the no-match-followup
+   * cron uses for stale unmatched leads, so Outreach sees a single demand
+   * signal per segment × day rather than per lead.
+   *
+   * Hard rule (§9): Outreach receives no employee PII.
+   */
+  async function emitSupplyGapNode(
+    state: CaseDossierGraphStateType
+  ): Promise<Partial<CaseDossierGraphStateType>> {
+    const startedAt = Date.now();
+    const postcode = state.context.postcode || '';
+    const postcodeArea = postcode ? extractOutwardCode(postcode.toUpperCase()) : 'UNKNOWN';
+    const caseType = state.context.disputeReason || 'other';
+    const now = new Date();
+    const windowEnd = now.toISOString().slice(0, 10); // YYYY-MM-DD
+    const windowStart = windowEnd;
+
+    try {
+      const result = await emitHandshake({
+        kind: 'leads.supply_gap',
+        payload: {
+          postcodeArea,
+          caseType,
+          count: 1,
+          windowStart,
+          windowEnd,
+        },
+        idempotencyKey: `leads.supply_gap:${postcodeArea}:${caseType}:${windowEnd}`,
+      });
+      return {
+        traceEvents: [
+          {
+            node: 'emit_supply_gap',
+            durationMs: Date.now() - startedAt,
+            status: result.ok ? 'OK' : 'DEGRADED',
+            detail: result.ok
+              ? `duplicate=${result.duplicate}, postcodeArea=${postcodeArea}, caseType=${caseType}`
+              : `validation_failed: ${result.error}`,
+            timestamp: new Date().toISOString(),
+          },
+        ],
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error('[case-dossier] emit_supply_gap failed (non-fatal to dossier):', msg);
+      return {
+        traceEvents: [
+          {
+            node: 'emit_supply_gap',
+            durationMs: Date.now() - startedAt,
+            status: 'DEGRADED',
+            detail: `emit_failed: ${msg}`,
+            timestamp: new Date().toISOString(),
+          },
+        ],
+      };
+    }
+  }
+
+  /**
+   * Route selector after sra_compliance_gate. Both branches always run
+   * `emit_verified_handshake` (every OTP-verified lead is a demand signal the
+   * CRM must know about). Leads with no matched firm also run
+   * `emit_supply_gap`, so Outreach gets a counts-only demand signal per area.
+   */
+  function routeAfterSraGate(
+    state: CaseDossierGraphStateType
+  ): 'emit_verified_handshake' | 'emit_both' {
+    const matched = state.finalDossier?.territorialRouting?.matchedFirmId;
+    return matched ? 'emit_verified_handshake' : 'emit_both';
+  }
+
   return new StateGraph(CaseDossierGraphState)
     .addNode('triage_statutory', triageStatutoryNode)
     .addNode('detect_captive_threat', detectCaptiveThreatNode)
@@ -373,6 +517,8 @@ export function buildCaseDossierGraph(overrides: CaseDossierWorkerOverrides = {}
     .addNode('compute_market_benchmark', computeMarketBenchmarkNode)
     .addNode('compile_and_lock_territory', compileAndLockTerritoryNode)
     .addNode('sra_compliance_gate', sraComplianceGateNode)
+    .addNode('emit_verified_handshake', emitVerifiedHandshakeNode)
+    .addNode('emit_supply_gap', emitSupplyGapNode)
     .addEdge(START, 'triage_statutory')
     .addEdge(START, 'detect_captive_threat')
     .addEdge(START, 'audit_contract_clauses')
@@ -387,7 +533,12 @@ export function buildCaseDossierGraph(overrides: CaseDossierWorkerOverrides = {}
       'compile_and_lock_territory'
     )
     .addEdge('compile_and_lock_territory', 'sra_compliance_gate')
-    .addEdge('sra_compliance_gate', END)
+    .addConditionalEdges('sra_compliance_gate', routeAfterSraGate, {
+      emit_verified_handshake: 'emit_verified_handshake',
+      emit_both: 'emit_supply_gap',
+    })
+    .addEdge('emit_supply_gap', 'emit_verified_handshake')
+    .addEdge('emit_verified_handshake', END)
     .compile();
 }
 
@@ -412,4 +563,30 @@ export async function executeCaseDossierGraph(
     sraSanitizedCount: finalState.sraSanitizedCount,
     traceEvents: finalState.traceEvents,
   };
+}
+
+/**
+ * Canonical node list for Graph 4, in topology order. Mirrors the edges
+ * declared in `buildCaseDossierGraph` and is used by the workflow-diagram
+ * drift test under scripts/evals/.
+ */
+export const CASE_DOSSIER_NODES = [
+  'triage_statutory',
+  'detect_captive_threat',
+  'audit_contract_clauses',
+  'compute_market_benchmark',
+  'compile_and_lock_territory',
+  'sra_compliance_gate',
+  'emit_supply_gap',
+  'emit_verified_handshake',
+] as const;
+
+/**
+ * Returns a Mermaid flowchart definition of the compiled Graph 4 workflow,
+ * rendered via the LangGraph runtime (no hand-maintained diagram). The same
+ * compiled graph serves /cockpit/leads/workflow/ and the drift test.
+ */
+export async function getCaseDossierMermaidDiagram(): Promise<string> {
+  const drawable = await defaultCaseDossierGraph.getGraphAsync();
+  return drawable.drawMermaid();
 }

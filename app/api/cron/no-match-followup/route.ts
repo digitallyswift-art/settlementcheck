@@ -6,6 +6,8 @@ import { addWorkingDays } from '@/lib/leads/working-days';
 import { sendNoSolicitorFoundEmail } from '@/lib/leads/lead-ingestion-service';
 import { buildTrackedUrl } from '@/lib/utm';
 import { selectNoMatchRecipients, NO_FIRM_ACCEPTED_STATUSES, DAY5_ACCEPTED_STATUSES } from '@/lib/leads/no-match-selection';
+import { extractOutwardCode } from '@/lib/agentic-engine/tools/territorial-tools';
+import { emitHandshake } from '@/lib/cockpit/handshakes';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +38,8 @@ interface FollowupLeadRow {
   benchmark_data: Record<string, unknown> | null;
   partner_id: string | null;
   closed_at: string | null;
+  postcode: string | null;
+  reason: string | null;
 }
 
 async function handleNoMatchFollowup(req: NextRequest) {
@@ -85,7 +89,16 @@ async function handleNoMatchFollowup(req: NextRequest) {
       closedSkipped: 0,
       // A firm accepted in the moments before sending: email not sent (correctly).
       acceptedBeforeSendLeadIds: [] as string[],
+      // Count of leads.supply_gap handshakes emitted (grouped by postcode area × case type × day).
+      supplyGapEmitted: 0,
+      supplyGapFailed: 0,
     };
+
+    // Aggregates supply-gap counts across all pages for a single idempotent emit per
+    // (postcodeArea, caseType, windowEnd). Outreach receives no PII — counts only.
+    const supplyGapBuckets = new Map<string, { postcodeArea: string; caseType: string; count: number }>();
+    const windowEnd = new Date().toISOString().slice(0, 10);
+    const windowStart = windowEnd;
 
     // Keyset pagination on (created_at, id): sent leads leave the filter, so offset paging would skip rows,
     // and an id tie-breaker guarantees two leads with identical created_at at a page boundary are never skipped.
@@ -95,7 +108,7 @@ async function handleNoMatchFollowup(req: NextRequest) {
     for (;;) {
       const { data: rows, error: leadsError } = await supabase
         .from('leads')
-        .select('id, first_name, email, created_at, benchmark_data, partner_id, closed_at')
+        .select('id, first_name, email, created_at, benchmark_data, partner_id, closed_at, postcode, reason')
         .eq('consent', true)
         .eq('email_verified', true)
         .is('no_match_email_sent_at', null)
@@ -152,6 +165,17 @@ async function handleNoMatchFollowup(req: NextRequest) {
       summary.waitingOnHoldLeadIds.push(...selection.waitingOnHoldLeadIds);
       const eligible = selection.eligible;
       summary.eligible += eligible.length;
+
+      // Bucket by (postcode area, case type) for the supply-gap emit after the loop.
+      // Counts only — no lead id, email or name leaves this scope.
+      for (const lead of eligible) {
+        const postcodeArea = lead.postcode ? extractOutwardCode(lead.postcode.toUpperCase()) : 'UNKNOWN';
+        const caseType = (lead.reason || 'other').trim() || 'other';
+        const key = `${postcodeArea}::${caseType}`;
+        const entry = supplyGapBuckets.get(key);
+        if (entry) entry.count += 1;
+        else supplyGapBuckets.set(key, { postcodeArea, caseType, count: 1 });
+      }
 
       if (!enabled || dryRun) {
         summary.dryRunLeadIds.push(...eligible.map((l) => l.id));
@@ -243,6 +267,40 @@ async function handleNoMatchFollowup(req: NextRequest) {
           summary.failures.push(`${lead.id}: sent_marker_not_saved`);
           console.error('No-match follow-up marker update failed (possible duplicate next run):', lead.id, markError.message);
         }
+      }
+    }
+
+    // Emit leads.supply_gap once per (postcodeArea, caseType, day). Counts only —
+    // never a lead id, name, email or phone (PII hard rule, inventory §9). Idempotent
+    // on `leads.supply_gap:${postcodeArea}:${caseType}:${windowEnd}`, so repeated
+    // cron runs on the same day collapse to one outbox row per bucket. The emit
+    // runs even when the email is disabled or in dry-run mode: Outreach needs
+    // demand signals before the no-match email is switched on.
+    for (const bucket of supplyGapBuckets.values()) {
+      try {
+        const result = await emitHandshake({
+          kind: 'leads.supply_gap',
+          payload: {
+            postcodeArea: bucket.postcodeArea,
+            caseType: bucket.caseType,
+            count: bucket.count,
+            windowStart,
+            windowEnd,
+          },
+          idempotencyKey: `leads.supply_gap:${bucket.postcodeArea}:${bucket.caseType}:${windowEnd}`,
+        });
+        if (result.ok) {
+          summary.supplyGapEmitted += 1;
+        } else {
+          summary.supplyGapFailed += 1;
+          console.warn('No-match follow-up: leads.supply_gap validation failed:', result.error);
+        }
+      } catch (emitErr) {
+        summary.supplyGapFailed += 1;
+        console.error(
+          'No-match follow-up: leads.supply_gap emit failed:',
+          emitErr instanceof Error ? emitErr.message : 'unknown'
+        );
       }
     }
 

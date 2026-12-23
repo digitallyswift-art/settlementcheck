@@ -9,7 +9,7 @@
     "check:links": "node scripts/check-links.mjs",
     "seo:check": "node scripts/check-links.mjs",
     "archive:gsc": "node scripts/archive-gsc.mjs",
-    "test:evals": "npx tsx scripts/evals/eval-runner.mjs && npx tsx scripts/evals/crm-phase1-evals.ts && npx tsx scripts/evals/crm-phase2-evals.ts && npx tsx scripts/evals/crm-phase3-evals.ts && npx tsx scripts/cockpit/generate-content-workflow-diagram.ts --check",
+    "test:evals": "npx tsx scripts/evals/eval-runner.mjs && npx tsx scripts/evals/crm-phase1-evals.ts && npx tsx scripts/evals/crm-phase2-evals.ts && npx tsx scripts/evals/crm-phase3-evals.ts && npx tsx scripts/cockpit/generate-content-workflow-diagram.ts --check && npx tsx scripts/evals/cockpit-handshakes-pii.ts && npx tsx scripts/evals/case-dossier-graph-drift.ts && npx tsx scripts/cockpit/verify-seo-workflow-stages.ts",
     "sentinel:serp": "node scripts/sentinel/serp-sentinel.mjs",
     "sentinel:statutory": "npx tsx scripts/sentinel/statutory-drift-watcher.ts",
     "sentinel:act": "npx tsx scripts/sentinel/run-seo-orchestrator.ts",
