@@ -1,4 +1,5 @@
-import VisualWorkflowDiagram from '@/app/cockpit/components/VisualWorkflowDiagram';
+import Link from 'next/link';
+import SeoJourneyClient from './SeoJourneyClient';
 import { SEO_WORKFLOW_STAGES, SEO_WORKFLOW_HEADING, SEO_WORKFLOW_SUBHEADING } from './stages';
 
 export const metadata = { robots: { index: false, follow: false } };
@@ -6,68 +7,69 @@ export const metadata = { robots: { index: false, follow: false } };
 export default function SeoWorkflowPage() {
   return (
     <div className="space-y-6">
-      <header>
-        <span className="font-mono text-[10px] font-bold uppercase tracking-eyebrow text-coral">
-          SEO Segment · Workflow
+      <header className="space-y-1">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#A64120]">
+          SEO · How It Works
         </span>
-        <h1 className="font-serif text-2xl font-bold text-ink">SEO workflow</h1>
-        <p className="text-xs sm:text-sm text-muted mt-0.5">
-          How existing-page optimisations move from raw GSC data to a reviewable package.
+        <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#0B1F3A]">
+          SEO Workflow
+        </h1>
+        <p className="text-xs sm:text-sm text-[#475569]">
+          A simple 4-step journey showing how SettlementCheck spots Google opportunities, checks them for safety, and waits for your approval.
         </p>
       </header>
 
-      <section className="rounded-2xl bg-card border border-rule p-4 sm:p-5 space-y-3">
-        <h2 className="font-serif text-lg font-bold text-ink">What this workflow does</h2>
-        <dl className="space-y-3 text-xs sm:text-sm text-ink">
-          <div>
-            <dt className="font-semibold text-ink">What it does</dt>
-            <dd className="text-muted mt-0.5">
-              Reads live Google Search Console query and page data for existing guides, drafts calibrated
-              title, meta and FAQ changes, runs them through a deterministic safety gate and an adversarial
-              critic, and stages the result for human approval.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-semibold text-ink">Why it exists</dt>
-            <dd className="text-muted mt-0.5">
-              Keeps the striking-distance work on-brief: every change is grounded in live search data and
-              checked against SERP budgets, brand voice and protected-route rules before a human ever sees it.
-              Nothing ships without an approval.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-semibold text-ink">How it supports settlementcheck.co.uk</dt>
-            <dd className="text-muted mt-0.5">
-              Protects root-domain authority by preserving transactional calculator intent (AGENTS.md
-              anti-decoupling law), keeps statutory figures sourced from lib/statutory-rates.ts, and surfaces
-              gaps where a query has impressions but no matching guide page.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-semibold text-ink">What it hands to and receives from other segments</dt>
-            <dd className="text-muted mt-0.5">
-              Emits <code className="font-mono text-[11px]">seo.gap_topic</code> to Content when a query has
-              demand and no page. Consumes <code className="font-mono text-[11px]">content.published</code>{' '}
-              from Content to record a Day 0 GSC baseline on every new guide, and
-              <code className="font-mono text-[11px]"> seo.page_commercial_value</code> from Leads to feed
-              cohort priority with verified-lead counts.
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <VisualWorkflowDiagram
-        heading={SEO_WORKFLOW_HEADING}
-        subheading={SEO_WORKFLOW_SUBHEADING}
-        stages={SEO_WORKFLOW_STAGES}
+      <SeoJourneyClient
+        technicalHeading={SEO_WORKFLOW_HEADING}
+        technicalSubheading={SEO_WORKFLOW_SUBHEADING}
+        technicalStages={SEO_WORKFLOW_STAGES}
       />
 
-      <section className="rounded-2xl bg-paper border border-rule p-4 text-xs text-muted">
-        <p>
-          The stage descriptions above are the single source of truth for both the diagram and{' '}
-          <code className="font-mono text-[11px]">docs/cockpit/seo-workflow.md</code> (generated Mermaid).
-          A unit test fails if a node in the compiled SEO graph has no matching stage description here.
-        </p>
+      {/* Visual Connections to Other Buckets */}
+      <section className="rounded-2xl bg-white border border-[#E5DFD3] p-5 space-y-3">
+        <h2 className="font-serif text-base font-bold text-[#0B1F3A]">
+          How SEO connects to the rest of your cockpit
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <Link
+            href="/cockpit/content/queue/"
+            className="rounded-xl bg-[#F7F4EE] hover:bg-[#EFEAE0] border border-[#E5DFD3] p-3.5 transition-colors block"
+          >
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#A64120] block">
+              Sends to Content
+            </span>
+            <strong className="text-[#0B1F3A] block mt-1">Missing guide topics</strong>
+            <span className="text-[#475569] block mt-0.5">
+              Searches with demand but no dedicated page go straight to your Topic Queue.
+            </span>
+          </Link>
+
+          <Link
+            href="/cockpit/content/published/"
+            className="rounded-xl bg-[#F7F4EE] hover:bg-[#EFEAE0] border border-[#E5DFD3] p-3.5 transition-colors block"
+          >
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#A64120] block">
+              Receives from Content
+            </span>
+            <strong className="text-[#0B1F3A] block mt-1">Newly published guides</strong>
+            <span className="text-[#475569] block mt-0.5">
+              Starts Day 0 Google tracking automatically as soon as you approve a new guide.
+            </span>
+          </Link>
+
+          <Link
+            href="/cockpit/leads/"
+            className="rounded-xl bg-[#F7F4EE] hover:bg-[#EFEAE0] border border-[#E5DFD3] p-3.5 transition-colors block"
+          >
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#A64120] block">
+              Receives from Leads
+            </span>
+            <strong className="text-[#0B1F3A] block mt-1">Commercial page value</strong>
+            <span className="text-[#475569] block mt-0.5">
+              Prioritises pages that generate verified employee enquiries over vanity traffic.
+            </span>
+          </Link>
+        </div>
       </section>
     </div>
   );

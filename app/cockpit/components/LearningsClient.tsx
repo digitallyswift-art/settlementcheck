@@ -10,47 +10,8 @@ import type {
 } from '@/lib/agentic-engine/types';
 import type { SeoActionsApiResponse, WorkflowMapApiResponse } from '../types';
 import OutcomesTab from './OutcomesTab';
-import VisualWorkflowDiagram, { type VisualWorkflowStage } from './VisualWorkflowDiagram';
 import PolicyDrawer from './PolicyDrawer';
-
-const LEARNING_LOOPS: VisualWorkflowStage[] = [
-  {
-    id: 'loop1',
-    stepNumber: 'Loop 1',
-    title: 'Per-Draft Compliance Patch',
-    subtitle: 'Immediate self-correction',
-    kind: 'code',
-    reads: 'Draft JSON + AntiAiQualityGuard',
-    writes: 'Targeted field patch (max 2 retries)',
-    handsOffTo: 'Review-Required PR',
-    plainEnglish:
-      'Runs during every guide draft and revision. Catches em dashes, banned buzzwords, or missing April 2026 statutory caps before you ever see the draft.',
-  },
-  {
-    id: 'loop2',
-    stepNumber: 'Loop 2',
-    title: 'Post-PR Human Diff Learner',
-    subtitle: 'Learns from your edits',
-    kind: 'human',
-    reads: 'Git diff between agent draft & merged PR',
-    writes: 'Day 0 Cohort + Auto-Digest PR',
-    handsOffTo: 'Memory Vault (.md) & Loop 3',
-    plainEnglish:
-      'Runs automatically when a guide PR closes or merges. Measures how much you edited the draft and distils your preferences into an Auto-Digest PR.',
-  },
-  {
-    id: 'loop3',
-    stepNumber: 'Loop 3',
-    title: 'Weekly Cohort Learner',
-    subtitle: 'Day 7 / 14 / 28 / 60 GSC checks',
-    kind: 'code',
-    reads: 'Live GSC impressions, clicks & position',
-    writes: 'Cohort graduation + pattern digest',
-    handsOffTo: 'Graph 1 at Day 28',
-    plainEnglish:
-      'Runs Sundays at 06:00 UTC. Checks whether new guides got indexed by Day 14 and graduates them into Graph 1 at Day 28.',
-  },
-];
+import { CheckCircleIcon, ChevronDownIcon, ChevronUpIcon } from './CockpitIcons';
 
 export default function LearningsClient() {
   const { getIdToken } = useAuth();
@@ -62,6 +23,7 @@ export default function LearningsClient() {
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [watchdogReport, setWatchdogReport] = useState<any | null>(null);
   const [showPolicies, setShowPolicies] = useState(false);
+  const [showHowItWorks, setShowHowItWorks] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
@@ -84,7 +46,7 @@ export default function LearningsClient() {
           setPolicies(seoJson.policies || []);
         }
       } else {
-        setError(`Failed to load outcomes ledger (HTTP ${seoRes.status}).`);
+        setError(`Could not load SEO results (HTTP ${seoRes.status}).`);
       }
       if (wfRes.ok) {
         const wfJson = (await wfRes.json()) as WorkflowMapApiResponse;
@@ -93,7 +55,7 @@ export default function LearningsClient() {
         }
       }
     } catch (err: any) {
-      setError(err?.message || 'Network error loading learnings data.');
+      setError(err?.message || 'Network error loading SEO results.');
     }
   }, [getIdToken]);
 
@@ -167,26 +129,31 @@ export default function LearningsClient() {
     }
   };
 
+  const improvedCount = outcomesLedger.filter((e) => e.status === 'PERMANENT' || e.status === 'APPLIED').length;
+  const trialCount = outcomesLedger.filter((e) => e.status === 'CANARY').length;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#D9603B]">
-            Feedback Loops &amp; Historical Outcomes
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="space-y-1">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#A64120]">
+            SEO · Results &amp; History
           </span>
-          <h1 className="font-serif text-2xl font-bold text-[#0B1F3A]">Learnings &amp; Loops</h1>
-          <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
-            Inspect how Loops 1, 2 &amp; 3 learn from edits and real Google Search Console performance.
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#0B1F3A]">
+            SEO Outcomes
+          </h1>
+          <p className="text-xs sm:text-sm text-[#475569]">
+            See whether approved changes and new guides actually improved your Google visibility.
           </p>
         </div>
 
         <Link
-          href="/cockpit/memory/"
-          className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0B1F3A] text-white text-xs font-semibold inline-flex items-center self-start"
+          href="/cockpit/system/memory/"
+          className="min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-[#F7F4EE] border border-[#E5DFD3] text-[#0B1F3A] text-xs font-semibold inline-flex items-center self-start sm:self-auto transition-colors"
         >
-          Open Memory Vault (.md) →
+          View saved SEO rules
         </Link>
-      </div>
+      </header>
 
       {error && (
         <div className="p-4 rounded-xl bg-[#F4E1DC] border border-[#A8341F]/30 text-xs text-[#A8341F] font-semibold flex items-center justify-between gap-2">
@@ -201,43 +168,77 @@ export default function LearningsClient() {
         </div>
       )}
 
-      <VisualWorkflowDiagram
-        heading="The 3 Learning & Feedback Loops"
-        subheading="Every published article and optimisation feeds empirical data back into the system."
-        stages={LEARNING_LOOPS}
-      />
+      {/* 4 At-a-Glance Visual KPI Cards */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="SEO results summary">
+        <KpiTile label="Changes tracked" value={outcomesLedger.length} hint="Total approved updates" />
+        <KpiTile label="Confirmed wins" value={improvedCount} hint="Kept after 14-day check" accent={improvedCount > 0} />
+        <KpiTile label="In 14-day trial" value={trialCount} hint="Being monitored now" />
+        <KpiTile label="New guides tracked" value={cohorts.length} hint="Watched from Day 0 to 28" />
+      </section>
 
-      {/* New-Page Launch Cohorts History */}
-      <section className="rounded-2xl bg-white border border-[#E5DFD3] p-4 sm:p-5 space-y-3">
+      {/* Collapsible plain-English explainer (replaces duplicate 3-loop diagram) */}
+      <div className="rounded-2xl bg-white/80 border border-[#E5DFD3] px-4 py-3">
+        <button
+          type="button"
+          onClick={() => setShowHowItWorks((v) => !v)}
+          className="w-full flex items-center justify-between gap-2 text-left text-xs font-semibold text-[#0B1F3A]"
+        >
+          <span className="inline-flex items-center gap-2">
+            <CheckCircleIcon className="w-4 h-4 text-[#A64120]" />
+            <span>How we measure whether a change worked</span>
+          </span>
+          {showHowItWorks ? (
+            <ChevronUpIcon className="w-4 h-4 text-[#64748B]" />
+          ) : (
+            <ChevronDownIcon className="w-4 h-4 text-[#64748B]" />
+          )}
+        </button>
+        {showHowItWorks && (
+          <div className="mt-3 pt-3 border-t border-[#E5DFD3] grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#475569]">
+            <div className="rounded-xl bg-[#F7F4EE] p-3 space-y-1">
+              <strong className="text-[#0B1F3A] block">1. 14-day safety trial</strong>
+              <p>Every approved title or FAQ change is watched against Google Search Console for 14 days.</p>
+            </div>
+            <div className="rounded-xl bg-[#F7F4EE] p-3 space-y-1">
+              <strong className="text-[#0B1F3A] block">2. Automatic protection</strong>
+              <p>If clicks or rankings drop unexpectedly, the watchdog flags it so you can undo in one click.</p>
+            </div>
+            <div className="rounded-xl bg-[#F7F4EE] p-3 space-y-1">
+              <strong className="text-[#0B1F3A] block">3. New guide tracking</strong>
+              <p>New guides are checked at Day 7, 14, and 28 to verify Google has indexed them and visitors are arriving.</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* New Guides Performance Table */}
+      <section className="rounded-2xl bg-white border border-[#E5DFD3] p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="font-serif text-lg font-bold text-[#0B1F3A]">
-              New-Page Launch Cohorts (Loop 2 &amp; Loop 3)
-            </h2>
+            <h2 className="font-serif text-lg font-bold text-[#0B1F3A]">New Guides Performance</h2>
             <p className="text-xs text-[#475569]">
-              Tracks Day 0 publish → Day 7/14 indexing → Day 28 graduation into Graph 1.
+              Tracks Google views for newly published guides across their first 28 days.
             </p>
           </div>
-          <span className="font-mono text-xs px-2.5 py-1 rounded bg-[#F7F4EE] border border-[#E5DFD3] text-[#0B1F3A]">
+          <span className="font-mono text-xs tabular-nums px-2.5 py-1 rounded-full bg-[#F7F4EE] border border-[#E5DFD3] text-[#0B1F3A]">
             {cohorts.length} tracked
           </span>
         </div>
 
         {cohorts.length === 0 ? (
-          <p className="text-xs text-[#64748B] bg-[#F7F4EE] p-3.5 rounded-xl border border-dashed border-[#CBD5E1]">
-            No Graph 2 guides published yet. Once your first guide PR merges, its Day 0–60 cohort appears here.
+          <p className="text-xs text-[#64748B] bg-[#F7F4EE] p-4 rounded-xl border border-dashed border-[#CBD5E1]">
+            No newly published guides tracked yet. Once you approve a guide in the Content tab, its Day 7, 14, and 28 Google views will appear here.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-[#E5DFD3] font-mono text-[10px] uppercase text-[#64748B]">
-                  <th className="py-2 pr-3">Guide</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2 pr-3">Edit Distance</th>
-                  <th className="py-2 pr-3">Day 7 Impr</th>
-                  <th className="py-2 pr-3">Day 14 Impr</th>
-                  <th className="py-2">Day 28 Impr</th>
+                  <th className="py-2 pr-3">Guide page</th>
+                  <th className="py-2 pr-3">Stage</th>
+                  <th className="py-2 pr-3">Day 7 views</th>
+                  <th className="py-2 pr-3">Day 14 views</th>
+                  <th className="py-2">Day 28 views</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EFEAE0]">
@@ -247,14 +248,13 @@ export default function LearningsClient() {
                       /guides/{c.slug}/
                     </td>
                     <td className="py-2.5 pr-3">
-                      <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#FDF2EE] text-[#D9603B] border border-[#F3C4B5]">
-                        {c.cohort_status}
+                      <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#FDF2EE] text-[#A64120] border border-[#F3C4B5]">
+                        {c.cohort_status.replace(/_/g, ' ')}
                       </span>
                     </td>
-                    <td className="py-2.5 pr-3 font-mono">{c.human_edit_distance}</td>
-                    <td className="py-2.5 pr-3 font-mono">{c.day7_impressions ?? '—'}</td>
-                    <td className="py-2.5 pr-3 font-mono">{c.day14_impressions ?? '—'}</td>
-                    <td className="py-2.5 font-mono">{c.day28_impressions ?? '—'}</td>
+                    <td className="py-2.5 pr-3 font-mono tabular-nums">{c.day7_impressions ?? '–'}</td>
+                    <td className="py-2.5 pr-3 font-mono tabular-nums">{c.day14_impressions ?? '–'}</td>
+                    <td className="py-2.5 font-mono tabular-nums">{c.day28_impressions ?? '–'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -282,6 +282,34 @@ export default function LearningsClient() {
         onClose={() => setShowPolicies(false)}
         onPromotePolicy={handlePromotePolicy}
       />
+    </div>
+  );
+}
+
+function KpiTile({
+  label,
+  value,
+  hint,
+  accent = false,
+}: {
+  label: string;
+  value: number;
+  hint: string;
+  accent?: boolean;
+}) {
+  return (
+    <div className="rounded-2xl bg-white border border-[#E5DFD3] p-4 space-y-1">
+      <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
+        {label}
+      </span>
+      <span
+        className={`block font-serif text-2xl sm:text-3xl font-bold tabular-nums leading-tight ${
+          accent ? 'text-[#A64120]' : 'text-[#0B1F3A]'
+        }`}
+      >
+        {value}
+      </span>
+      <span className="block text-[11px] text-[#64748B]">{hint}</span>
     </div>
   );
 }

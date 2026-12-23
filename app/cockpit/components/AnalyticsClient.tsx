@@ -56,12 +56,17 @@ export default function AnalyticsClient() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#D9603B]">
-          GA4, GSC &amp; Conversion Funnel
+      <header className="space-y-1">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#A64120]">
+          Analytics · Traffic &amp; Conversions
         </span>
-        <h1 className="font-serif text-2xl font-bold text-[#0B1F3A]">Site Analytics</h1>
-      </div>
+        <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#0B1F3A]">
+          Site Analytics
+        </h1>
+        <p className="text-xs sm:text-sm text-[#475569]">
+          Live Google Analytics (visitors &amp; calculator completions) alongside Google Search Console (how people find you on Google).
+        </p>
+      </header>
 
       <PerformanceTab
         monitorData={monitorData}

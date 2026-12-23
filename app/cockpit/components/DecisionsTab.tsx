@@ -101,10 +101,10 @@ export default function DecisionsTab({
 
   const queueTabs: Array<{ id: DecisionQueueFilter; label: string; count: number }> = [
     { id: 'ALL', label: 'All', count: packages.length },
-    { id: 'READY_TO_DEPLOY', label: 'Ready to Deploy', count: readyCount },
-    { id: 'PROTECTED_CORE', label: 'Protected Core', count: protectedCount },
-    { id: 'LIVE_CANARY', label: 'Live / Canary', count: liveCount },
-    { id: 'REJECTED_ROLLED_BACK', label: 'Rejected', count: rejectedCount },
+    { id: 'READY_TO_DEPLOY', label: 'Ready to review', count: readyCount },
+    { id: 'PROTECTED_CORE', label: 'Core pages', count: protectedCount },
+    { id: 'LIVE_CANARY', label: '14-day trial / Live', count: liveCount },
+    { id: 'REJECTED_ROLLED_BACK', label: 'Declined', count: rejectedCount },
   ];
 
   return (
@@ -147,27 +147,27 @@ export default function DecisionsTab({
                 onChange={e => onRiskFilterChange(e.target.value as RiskFilter)}
                 className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-[#E5DFD3] bg-white text-xs font-medium text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#D9603B]"
               >
-                <option value="ALL_RISK">All Risk Tiers</option>
-                <option value="LOW_RISK">Low Risk Only</option>
-                <option value="MEDIUM_RISK">Medium Risk</option>
-                <option value="HIGH_CRITICAL_RISK">High / Critical Risk</option>
+                <option value="ALL_RISK">All safety levels</option>
+                <option value="LOW_RISK">Safe changes only</option>
+                <option value="MEDIUM_RISK">Standard review</option>
+                <option value="HIGH_CRITICAL_RISK">Review carefully</option>
               </select>
             </label>
 
             <label className="block">
-              <span className="sr-only">Filter by strategy</span>
+              <span className="sr-only">Filter by change type</span>
               <select
                 value={strategyFilter}
                 onChange={e => onStrategyFilterChange(e.target.value)}
                 className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-[#E5DFD3] bg-white text-xs font-medium text-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#D9603B]"
               >
-                <option value="ALL">All Strategies</option>
-                <option value="CONTENT_DEPTH_UPGRADE">Content Depth Upgrade</option>
-                <option value="META_RECALIBRATION">Meta Recalibration</option>
-                <option value="STATUTORY_COMPARISON_TABLE">Statutory Comparison Table</option>
-                <option value="STATUTORY_CASE_STUDY">Statutory Case Study</option>
-                <option value="IN_PROSE_INTERNAL_LINK">In-Prose Internal Link</option>
-                <option value="DIGITAL_PR_PITCH">Digital PR Pitch</option>
+                <option value="ALL">All change types</option>
+                <option value="CONTENT_DEPTH_UPGRADE">Page depth upgrade</option>
+                <option value="META_RECALIBRATION">Title &amp; Google snippet</option>
+                <option value="STATUTORY_COMPARISON_TABLE">Comparison table</option>
+                <option value="STATUTORY_CASE_STUDY">Worked example</option>
+                <option value="IN_PROSE_INTERNAL_LINK">Helpful internal link</option>
+                <option value="DIGITAL_PR_PITCH">Digital PR outreach</option>
               </select>
             </label>
           </div>
@@ -181,8 +181,8 @@ export default function DecisionsTab({
                 className="min-h-[42px] px-3.5 py-2 rounded-lg bg-[#0B1F3A] hover:bg-[#1A2F4E] text-white text-xs font-semibold transition-colors disabled:opacity-50"
               >
                 {actionLoadingId === 'BATCH_LOW_RISK'
-                  ? 'Deploying'
-                  : `Deploy ${lowRiskPendingCount} Low-Risk`}
+                  ? 'Applying...'
+                  : `Approve ${lowRiskPendingCount} safe change${lowRiskPendingCount === 1 ? '' : 's'}`}
               </button>
             )}
             <button
@@ -191,7 +191,7 @@ export default function DecisionsTab({
               className="min-h-[42px] px-3.5 py-2 rounded-lg border border-[#E5DFD3] bg-[#F7F4EE] hover:bg-[#EFEAE0] text-[#0B1F3A] text-xs font-semibold inline-flex items-center gap-1.5"
             >
               <ShieldIcon className="w-3.5 h-3.5" />
-              <span>Policies ({activePoliciesCount})</span>
+              <span>Guardrail rules ({activePoliciesCount})</span>
             </button>
           </div>
         </div>

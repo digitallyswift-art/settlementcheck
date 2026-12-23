@@ -315,5 +315,20 @@ export async function pendingDepthByKind(): Promise<PendingDepthByKind[]> {
   }));
 }
 
+/**
+ * Counts cross-segment handshakes that failed validation (`status = 'failed'`).
+ */
+export async function countFailedHandshakes(): Promise<number> {
+  const { count, error } = await supabase
+    .from('segment_handshakes')
+    .select('*', { count: 'exact', head: true })
+    .eq('status', 'failed');
+
+  if (error) {
+    throw new Error(`countFailedHandshakes failed: ${error.message}`);
+  }
+  return count ?? 0;
+}
+
 export { HANDSHAKE_DIRECTIONS } from './contracts';
 export type { HandshakeKind } from './contracts';

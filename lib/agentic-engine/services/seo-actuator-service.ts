@@ -562,11 +562,30 @@ export class SeoActuatorService {
   }
 
   /**
+   * Single source of truth for whether an SEO package is awaiting human approval.
+   * Mirrors DecisionsTab.tsx (neither live nor rejected/rolled back).
+   */
+  public static isPendingApprovalStatus(status: string): boolean {
+    const isLive = status === 'CANARY' || status === 'APPLIED' || status === 'PERMANENT';
+    const isRejected = status === 'REJECTED' || status === 'ROLLED_BACK';
+    return !isLive && !isRejected;
+  }
+
+  /**
    * Reads all current packages across Supabase, in-memory state, and repo/tmp staging artifacts
    */
   public static async getAllPackages(): Promise<AppliedSeoRecord[]> {
     const { packages } = await this.getAllPackagesWithSource();
     return packages;
+  }
+
+  /**
+   * Counts SEO packages currently awaiting human approval using the exact same
+   * package resolution and status filter as /cockpit/seo/opportunities/.
+   */
+  public static async countAwaitingApproval(): Promise<number> {
+    const packages = await this.getAllPackages();
+    return packages.filter((p) => this.isPendingApprovalStatus(p.status)).length;
   }
 
   /**

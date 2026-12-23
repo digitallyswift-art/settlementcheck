@@ -15,64 +15,12 @@ import type {
   RiskFilter,
   SeoActionsApiResponse,
 } from '../types';
-import VisualWorkflowDiagram, { type VisualWorkflowStage } from './VisualWorkflowDiagram';
 import DecisionsTab from './DecisionsTab';
 import PolicyDrawer from './PolicyDrawer';
 import SerpDiffModal from './SerpDiffModal';
 import InlineEditModal from './InlineEditModal';
 import RejectModal from './RejectModal';
-import { PlayIcon, RefreshIcon, ShieldIcon } from './CockpitIcons';
-
-const GRAPH1_STAGES: VisualWorkflowStage[] = [
-  {
-    id: 'gsc_pull',
-    stepNumber: '1/4',
-    title: 'GSC Pull & Cluster',
-    subtitle: '28d queries & rankings',
-    kind: 'code',
-    reads: 'Live Google Search Console',
-    writes: 'Top opportunities + Topic Queue gaps',
-    handsOffTo: 'Strategist & Writer',
-    plainEnglish:
-      'Pure code (0 tokens). Finds existing pages in striking distance (pos 5–20) and hands off unmapped UK queries into Topic Queue.',
-  },
-  {
-    id: 'strategist',
-    stepNumber: '2/4',
-    title: 'Strategist & Writer',
-    subtitle: 'Reads live TSX + drafts diff',
-    kind: 'llm',
-    reads: 'Live page H1/FAQs + Learned Weights',
-    writes: 'Title, Meta, FAQ & Link package',
-    handsOffTo: 'Deterministic Safety Gate',
-    plainEnglish:
-      'Reads the actual live page first so it never duplicates existing headings, then drafts targeted CTR and depth improvements.',
-  },
-  {
-    id: 'safety_gate',
-    stepNumber: '3/4',
-    title: 'Deterministic Safety Gate',
-    subtitle: 'Pixel budget, law & blast radius',
-    kind: 'code',
-    reads: 'Draft package + Policy Rules',
-    writes: 'Risk tier (LOW / MEDIUM / HIGH)',
-    handsOffTo: 'Adversarial Critic',
-    plainEnglish:
-      'Pure TypeScript (0 tokens). Enforces 570px SERP pixel limits, April 2026 statutory figures, and protects core money pages.',
-  },
-  {
-    id: 'critic',
-    stepNumber: '4/4',
-    title: 'Adversarial Critic & Canary',
-    subtitle: 'Independent review -> 14d Canary',
-    kind: 'llm',
-    reads: 'Validated package',
-    writes: 'APPROVE or safer Counter-Plan',
-    handsOffTo: 'Your Approval -> 14d Canary',
-    plainEnglish:
-      'Reviews every package independently. Approved changes deploy in 14-day Canary observation with automatic regression rollback.',
-  },
-];
+import { PlayIcon, RefreshIcon } from './CockpitIcons';
 
 export default function OptimisationsClient() {
   const { getIdToken } = useAuth();
@@ -335,16 +283,19 @@ export default function OptimisationsClient() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#D9603B]">
-            Graph 1 · Existing Page Optimiser
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#A64120]">
+            SEO · Review Queue
           </span>
-          <h1 className="font-serif text-2xl font-bold text-[#0B1F3A]">SEO Optimisations</h1>
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#0B1F3A]">
+            SEO Opportunities
+          </h1>
           <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
-            Last scan: {lastRunAt ? new Date(lastRunAt).toLocaleString('en-GB') : 'Not recorded'}
+            Suggested Google title and FAQ improvements waiting for your approval. Last scan:{' '}
+            {lastRunAt ? new Date(lastRunAt).toLocaleString('en-GB') : 'Not recorded'}.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleTriggerScan}
@@ -352,20 +303,13 @@ export default function OptimisationsClient() {
             className="min-h-[42px] px-4 py-2 rounded-xl bg-[#D9603B] hover:bg-[#C24D29] text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             <PlayIcon className="w-3.5 h-3.5" />
-            <span>{actionLoadingId === 'TRIGGER_RUN' ? 'Dispatching…' : 'Run Graph 1 Scan'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowPolicyDrawer(true)}
-            className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-[#E5DFD3] text-[#0B1F3A] text-xs font-semibold inline-flex items-center gap-1.5"
-          >
-            <ShieldIcon className="w-3.5 h-3.5" />
-            <span>Policies ({policies.length})</span>
+            <span>{actionLoadingId === 'TRIGGER_RUN' ? 'Scanning…' : 'Scan for new ideas'}</span>
           </button>
           <button
             type="button"
             onClick={loadData}
             disabled={isLoading}
+            aria-label="Refresh SEO opportunities"
             className="min-h-[42px] px-3 py-2 rounded-xl bg-white border border-[#E5DFD3] text-[#0B1F3A] text-xs font-semibold"
           >
             <RefreshIcon className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -378,12 +322,6 @@ export default function OptimisationsClient() {
           {banner}
         </div>
       )}
-
-      <VisualWorkflowDiagram
-        heading="How Existing Pages Are Optimised"
-        subheading="Runs daily at 03:30 UTC. Every change enters a 14-day Canary observation window."
-        stages={GRAPH1_STAGES}
-      />
 
       <DecisionsTab
         packages={packages}

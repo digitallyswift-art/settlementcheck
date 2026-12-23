@@ -1,18 +1,16 @@
 'use client';
 
 /**
- * Content Workflow - diagram + plain-English explainer.
- *
- * The stages below mirror the compiled research-publisher graph
- * (research-publisher-graph.ts + topic-publisher-subgraph.ts).
- * A Mermaid snapshot of the same compiled graph lives at
- * docs/cockpit/content-workflow.md and is drift-tested in CI by
- * scripts/cockpit/generate-content-workflow-diagram.ts --check.
+ * Content Workflow - 4-step plain-English visual journey + collapsible
+ * 7-node technical pipeline (mirrors research-publisher-graph.ts).
  */
 
 import React from 'react';
-import Link from 'next/link';
-import VisualWorkflowDiagram, { type VisualWorkflowStage } from './VisualWorkflowDiagram';
+import VisualJourneyCard, {
+  type BucketConnection,
+  type JourneyStep,
+} from './VisualJourneyCard';
+import type { VisualWorkflowStage } from './VisualWorkflowDiagram';
 
 const CONTENT_WORKFLOW_STAGES: VisualWorkflowStage[] = [
   {
@@ -101,108 +99,111 @@ const CONTENT_WORKFLOW_STAGES: VisualWorkflowStage[] = [
   },
 ];
 
+const CONTENT_JOURNEY_STEPS: JourneyStep[] = [
+  {
+    number: '1',
+    title: 'Pick top topic',
+    shortCue: 'Selects the highest-demand topic and checks it is not a duplicate.',
+    actor: 'Automatic',
+    whatHappens:
+      'Every Monday and Thursday at 07:00 UTC (or when you click Draft now), the system picks up to 2 top-priority topics from your Topic Queue and compares them against every live page on your site.',
+    whyItProtectsYou:
+      'If a topic overlaps heavily with an existing guide, it stops before spending AI tokens and redirects it to SEO as a small FAQ addition instead of creating competing pages.',
+    realExample:
+      'Picks "settlement agreement notice pay tax" from the queue, confirms no existing guide covers it, and passes it to research.',
+    technicalNodes: 'Nodes 1 to 3 (Load queue, Select topics, Dedupe check)',
+  },
+  {
+    number: '2',
+    title: 'Research UK law & draft',
+    shortCue: 'Grounds the guide in GOV.UK & HMRC rules, then writes a clear UK draft.',
+    actor: 'AI + Safety rules',
+    whatHappens:
+      'A research step checks legislation.gov.uk and HMRC Employment Income Manual guidance, then a writer drafts a clear, empathetic 900 to 1,400 word UK guide with worked examples and FAQs.',
+    whyItProtectsYou:
+      'Every statutory figure is tied to April 2026 UK rates (such as the £751/week GB cap and £30,000 tax exemption), with zero US terminology and zero invented statistics.',
+    realExample:
+      'Drafts an Answer-First guide explaining PENP notice tax rules with a realistic UK redundancy example.',
+    technicalNodes: 'Nodes 4 to 5 (Research topic, Draft guide)',
+  },
+  {
+    number: '3',
+    title: 'Compliance & legal checks',
+    shortCue: 'Verifies SRA, FCA, brand voice, and statutory accuracy before you see it.',
+    actor: 'Automatic',
+    whatHappens:
+      'Automated checks scan the draft for banned buzzwords, em dashes, legal accuracy, and SRA/CAP compliance. If anything fails, it patches the exact field automatically (up to 2 retries).',
+    whyItProtectsYou:
+      'You never waste time editing low-quality or non-compliant drafts. Only drafts that pass both hard-coded checks and an independent reviewer reach your inbox.',
+    realExample:
+      'Catches an outdated figure or stiff phrasing, fixes it automatically, and prepares a live Vercel preview link.',
+    technicalNodes: 'Node 6 (Compliance & critic gate)',
+  },
+  {
+    number: '4',
+    title: 'Preview & publish',
+    shortCue: 'You inspect the live preview page and decide whether to publish.',
+    actor: 'You decide',
+    highlight: true,
+    whatHappens:
+      'The finished draft appears in Sign-Off with a real preview URL. Clicking Approve & Publish deploys it live and starts Day 0 Google tracking automatically.',
+    whyItProtectsYou:
+      'Nothing goes live on settlementcheck.co.uk without your sign-off. You can also request revisions or decline a topic.',
+    realExample:
+      'You check the preview, click Approve & Publish, and the guide goes live with Day 7/14/28 Google tracking.',
+    technicalNodes: 'Node 7 (Human sign-off & Day 0 baseline)',
+    cta: { label: 'Open Sign-Off queue →', href: '/cockpit/content/' },
+  },
+];
+
+const CONTENT_CONNECTIONS: BucketConnection[] = [
+  {
+    direction: 'Receives from SEO',
+    title: 'Missing guide topics',
+    detail: 'Searches with real UK demand but no matching page arrive in your Topic Queue automatically.',
+    href: '/cockpit/content/queue/',
+  },
+  {
+    direction: 'Sends to SEO',
+    title: 'Newly published guides',
+    detail: 'Starts Day 0 Google tracking and hands guides over to SEO Outcomes at Day 28.',
+    href: '/cockpit/seo/outcomes/',
+  },
+  {
+    direction: 'Reads from System',
+    title: 'Editorial rules & lessons',
+    detail: 'Uses your saved brand rules and legal compliance lessons on every draft.',
+    href: '/cockpit/system/memory/',
+  },
+];
+
 export default function ContentWorkflowClient() {
   return (
     <div className="space-y-6">
-      <header>
-        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#D9603B]">
-          Content Segment
+      <header className="space-y-1">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#A64120]">
+          Content · How It Works
         </span>
-        <h1 className="font-serif text-2xl text-[#0B1F3A]">How new guides get shipped</h1>
-        <p className="text-sm text-[#475569] mt-0.5">
-          The research-publisher graph in plain English. Diagram and prose are generated
-          from the compiled graph; drift is caught in CI.
+        <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#0B1F3A]">
+          Content Workflow
+        </h1>
+        <p className="text-xs sm:text-sm text-[#475569]">
+          How a queued UK topic turns into a legally checked, previewable guide waiting for your approval.
         </p>
       </header>
 
-      <section className="rounded-2xl bg-white border border-[#E5DFD3] p-4 sm:p-5 space-y-3">
-        <h2 className="font-serif text-lg font-bold text-[#0B1F3A]">
-          Four questions people ask first
-        </h2>
-        <dl className="space-y-3 text-sm text-[#0B1F3A]">
-          <div>
-            <dt className="font-serif font-bold">What triggers a new guide?</dt>
-            <dd className="text-[#475569] mt-0.5">
-              Either the Mon or Thu 07:00 UTC cron picks the highest-priority queued topic,
-              or you trigger a specific slug from the topic queue. Each run is hard-capped
-              at 2 new guides.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-serif font-bold">Who writes it?</dt>
-            <dd className="text-[#475569] mt-0.5">
-              Two LLM nodes, in order: a research agent grounded in GOV.UK and HMRC sources,
-              then a drafter agent that writes the UK guide and FAQs. Both run against
-              deterministic guardrails before and after.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-serif font-bold">How does it avoid cannibalising existing pages?</dt>
-            <dd className="text-[#475569] mt-0.5">
-              The dedupe check runs before any LLM spend. If token overlap with a live page
-              is at or above 0.72, the topic is sent back to the SEO segment as an additive
-              FAQ and the slug is suppressed for 60 days.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-serif font-bold">What happens after it ships?</dt>
-            <dd className="text-[#475569] mt-0.5">
-              Merging the PR records a Day 0 baseline in seo_launch_cohorts and emits the
-              content.published handshake to the SEO segment. Day 7, 14, 28 and 60
-              checkpoints are tracked on the published page.
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <VisualWorkflowDiagram
-        heading="Research-publisher graph"
-        subheading="Parent graph (nodes 1 to 2 and 7) with the per-topic subgraph fanned out (nodes 3 to 6)"
-        stages={CONTENT_WORKFLOW_STAGES}
+      <VisualJourneyCard
+        heading="From topic idea to live UK guide"
+        scheduleNote="Runs Mon & Thu at 07:00 UTC (or on demand)"
+        steps={CONTENT_JOURNEY_STEPS}
+        connections={CONTENT_CONNECTIONS}
+        technicalDiagram={{
+          toggleLabel: 'technical pipeline (7 engineering nodes)',
+          heading: 'Research-publisher graph',
+          subheading: 'Parent graph (nodes 1 to 2 and 7) with per-topic drafting subgraph (nodes 3 to 6).',
+          stages: CONTENT_WORKFLOW_STAGES,
+        }}
       />
-
-      <section className="rounded-2xl bg-white border border-[#E5DFD3] p-4 sm:p-5 space-y-3">
-        <h2 className="font-serif text-lg font-bold text-[#0B1F3A]">
-          Source of truth
-        </h2>
-        <ul className="list-disc list-inside text-sm text-[#475569] space-y-1">
-          <li>
-            Parent graph:{' '}
-            <code className="font-mono text-[12px]">
-              lib/agentic-engine/langgraph/research-publisher/research-publisher-graph.ts
-            </code>
-          </li>
-          <li>
-            Per-topic subgraph:{' '}
-            <code className="font-mono text-[12px]">
-              lib/agentic-engine/langgraph/research-publisher/topic-publisher-subgraph.ts
-            </code>
-          </li>
-          <li>
-            Mermaid snapshot:{' '}
-            <code className="font-mono text-[12px]">docs/cockpit/content-workflow.md</code>{' '}
-            (regenerate with{' '}
-            <code className="font-mono text-[12px]">
-              npx tsx scripts/cockpit/generate-content-workflow-diagram.ts
-            </code>
-            )
-          </li>
-        </ul>
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Link
-            href="/cockpit/content/queue/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1F3A] bg-white border border-[#E5DFD3] hover:bg-[#F7F4EE] rounded-xl px-3 py-1.5"
-          >
-            Topic queue
-          </Link>
-          <Link
-            href="/cockpit/content/published/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1F3A] bg-white border border-[#E5DFD3] hover:bg-[#F7F4EE] rounded-xl px-3 py-1.5"
-          >
-            Published guides
-          </Link>
-        </div>
-      </section>
     </div>
   );
 }

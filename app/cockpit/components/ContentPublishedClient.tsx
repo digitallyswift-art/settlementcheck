@@ -35,6 +35,19 @@ function daysSince(iso?: string | null): number | null {
   return Math.floor(ms / (24 * 60 * 60 * 1000));
 }
 
+function plainCohortLabel(status: SeoLaunchCohortRecord['cohort_status']): string {
+  switch (status) {
+    case 'GRADUATED_TO_G1':
+      return 'Tracking in SEO';
+    case 'INDEX_ALERT':
+      return 'Needs indexing check';
+    case 'ARCHIVED':
+      return 'Archived';
+    default:
+      return '28-day watch';
+  }
+}
+
 function cohortBadgeClass(status: SeoLaunchCohortRecord['cohort_status']): string {
   switch (status) {
     case 'GRADUATED_TO_G1':
@@ -44,7 +57,7 @@ function cohortBadgeClass(status: SeoLaunchCohortRecord['cohort_status']): strin
     case 'ARCHIVED':
       return 'bg-white text-[#64748B] border-[#E5DFD3]';
     default:
-      return 'bg-[#FDF2EE] text-[#D9603B] border-[#F3C4B5]';
+      return 'bg-[#FDF2EE] text-[#A64120] border-[#F3C4B5]';
   }
 }
 
@@ -173,7 +186,7 @@ export default function ContentPublishedClient() {
                   <span
                     className={`font-mono text-[10px] px-2 py-0.5 rounded border shrink-0 ${cohortBadgeClass(c.cohort_status)}`}
                   >
-                    {c.cohort_status}
+                    {plainCohortLabel(c.cohort_status)}
                   </span>
                 </div>
                 <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
