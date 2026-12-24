@@ -6,33 +6,36 @@ import HeroQuickStart from '@/components/HeroQuickStart'
 
 /* ── Data ────────────────────────────────────────────────────────── */
 const STATS = [
-  { n: '10 days', l: 'ACAS review window (guidance)' },
-  { n: '£751',    l: 'Weekly pay cap 2026/27' },
-  { n: '£0',      l: 'To calculate your statutory baseline' },
-  { n: 'Net pay', l: 'PILON and £30k exemption split' },
+  { n: '10 days', l: 'Time to consider an offer (ACAS guidance)' },
+  { n: '£751',    l: 'Most a week counts towards redundancy (2026/27)' },
+  { n: '£0',      l: 'To check what you are owed' },
+  { n: 'Net pay', l: 'See what is taxed and what you keep' },
 ]
 
 const STEPS = [
   {
     n: '01',
-    t: 'How does the offer compare?',
-    d: 'Enter your salary, service, and offer. See your calculated statutory redundancy baseline, notice pay, and how your offer compares against UK benchmarks.',
+    t: 'Is the offer fair?',
+    d: 'Enter your salary, years of service, and the offer. See the redundancy pay and notice pay you are owed, and how your offer compares with others like it.',
   },
   {
     n: '02',
-    t: 'How much will HMRC take?',
-    d: 'See what HMRC taxes under ITEPA 2003 and what sits inside the £30,000 tax-free limit. Spot non-competes or reference clauses that could affect your next job.',
+    t: 'What do you actually keep?',
+    d: 'See how much of the money is tax-free (up to £30,000) and how much the taxman takes. We also flag clauses, like non-competes, that could affect your next job.',
   },
   {
     n: '03',
     t: 'Who pays for the solicitor?',
     d: (
       <>
-        Under s.203(3) ERA 1996, a settlement is only binding once you take independent legal advice. Employers standardly offer a capped contribution (typically £350 to £500+ plus VAT) upon completion, though extra or abortive work depends on your solicitor&apos;s terms.{' '}
+        A settlement only becomes binding once a solicitor advises you on it, and employers standardly pay towards that advice on completion. For a standard review the contribution often covers the fee.{' '}
         <Link href="/get-matched/" className="underline hover:text-coral transition-colors font-medium">
           Connect with an SRA-regulated specialist
         </Link>{' '}
         to review your terms.
+        <span className="block mt-2.5 text-[12.5px] leading-[1.5] text-muted">
+          Independent advice is a validity condition under Section 203(3) ERA 1996, not a payment you are owed. The contribution is capped, typically £350 to £500 + VAT or higher. Work beyond the cap, or if you do not sign, depends on your solicitor&apos;s terms.
+        </span>
       </>
     ),
   },
@@ -74,12 +77,19 @@ const TRUST: { t: string; d: React.ReactNode }[] = [
     d: 'We separate statutory redundancy and ex-gratia compensation from Payment in Lieu of Notice (PILON), so you see your estimated net take-home figure after tax.',
   },
   {
-    t: 'Employer legal fee contribution',
-    d: 'While Section 203(3) requires independent advice, employers standardly offer a capped contribution (typically £350 to £500+ plus VAT) upon completion. Fees beyond the cap, or if you do not sign, depend on your solicitor\u2019s terms.',
+    t: 'The employer usually contributes to the advice',
+    d: (
+      <>
+        A solicitor must advise you before a settlement is binding, and employers standardly pay towards that advice on completion. For a standard review the contribution often covers the fee.
+        <span className="block mt-2 text-[12.5px] leading-[1.5] text-muted">
+          Independent advice is a validity condition under Section 203(3) ERA 1996, not a payment you are owed. The contribution is capped, typically £350 to £500 + VAT or higher. Work beyond the cap, or if you do not sign, depends on your solicitor&apos;s terms.
+        </span>
+      </>
+    ),
   },
   {
-    t: 'SRA-regulated solicitor panel',
-    d: 'We connect you with vetted employment law solicitors authorised and regulated by the Solicitors Regulation Authority who act exclusively in your best interest.',
+    t: 'An independent, SRA-regulated solicitor',
+    d: 'When you ask, we connect you with an employment solicitor who is independent of your employer and authorised and regulated by the Solicitors Regulation Authority (SRA). We check a firm is SRA-regulated before we pass your enquiry on.',
   },
 ]
 
@@ -127,7 +137,7 @@ export default function HomeClient({
   ctaLabel = 'Calculate my estimate →',
   ctaHref = '/calculator/',
   howItWorksTitle = 'Three steps. Sixty seconds. Free to check.',
-  howItWorksLead = 'From an unread draft in your inbox to clear numbers. Free to calculate, with a standard capped employer fee contribution if a solicitor completes your agreement.',
+  howItWorksLead = 'From an offer you are not sure about to clear numbers you can trust. Free to check. If a solicitor completes your agreement, the employer standardly covers a capped fee contribution.',
   taxSectionTitle = 'How much tax will you pay on your employment settlement?',
   workedExamples,
 }: HomeProps = {}) {
@@ -144,7 +154,7 @@ export default function HomeClient({
             <div className="hero-grid grid gap-6 sm:gap-8 md:gap-12 lg:gap-14 items-center lg:grid-cols-[1.05fr_1fr]">
               <div className="flex flex-col min-w-0">
                 <p className="text-[13px] font-medium text-muted m-0 mb-3">
-                  April 2026 UK statutory rates (£751/wk cap) · Independent, SRA-regulated solicitor panel
+                  April 2026 UK statutory rates (£751/wk cap) · Independent, SRA-regulated solicitors
                 </p>
 
                 <h1 className="sc-h1 max-sm:text-[31px] max-sm:leading-[1.08] mb-4 md:mb-5">
@@ -184,7 +194,7 @@ export default function HomeClient({
                           </svg>
                         ),
                         label: 'Your actual take-home figure',
-                        detail: 'See net pay after tax, PILON, and the £30k exemption split.',
+                        detail: 'See what lands in your bank after tax, once notice pay and the £30,000 tax-free amount are separated.',
                       },
                       {
                         icon: (
@@ -275,6 +285,37 @@ export default function HomeClient({
           </div>
         </section>
 
+        {/* ── TRUST STRIP (early reassurance for a suspicious reader) ── */}
+        <section className="bg-paper border-b border-rule py-7 md:py-9">
+          <div className="sc-container">
+            <div className="max-w-[760px] flex flex-col gap-2.5">
+              <p className="sc-body text-ink font-semibold text-balance">
+                Every other settlement calculator was built by a law firm that wants your case. This one was not.
+              </p>
+              <p className="sc-body">
+                There is no firm behind your result, so the figures reflect your situation, not what someone wants you to believe. Free to check, and we never ask for your email to show you the numbers.
+              </p>
+            </div>
+            <div className="mt-6 pt-5 border-t border-rule flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+              <span className="text-[12px] font-semibold text-muted uppercase tracking-wider shrink-0">
+                The figures come from UK law and official data:
+              </span>
+              <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 list-none p-0 m-0">
+                {[
+                  'April 2026 rates (SI 2026/310)',
+                  'Tax rules (ITEPA 2003)',
+                  'Redundancy (ERA 1996)',
+                  'Tribunal data (MoJ and HMCTS)',
+                ].map((label) => (
+                  <li key={label} className="text-[13px] font-medium text-ink whitespace-nowrap">
+                    {label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
         {/* ── HOW IT WORKS ──────────────────────────────────────── */}
         <section id="how" className="py-section bg-paper">
           <div className="sc-container">
@@ -299,75 +340,6 @@ export default function HomeClient({
             </div>
             <div className="mt-8 md:mt-10 flex justify-center">
               <Link href={ctaHref} className="btn-accent w-full sm:w-auto min-h-[48px]">{ctaLabel}</Link>
-            </div>
-          </div>
-        </section>
-
-        {/* ── UK EMPLOYMENT TRIBUNAL BACKLOG TRACKER ─────────── */}
-        <section className="py-section bg-card border-b border-rule">
-          <div className="sc-container">
-            <div className="max-w-[720px] mb-10">
-              <h2 className="sc-section-h2 m-0">
-                Track UK Employment Tribunal wait times across 10 Great Britain hearing centres.
-              </h2>
-              <p className="sc-lead mt-3">
-                Take the offer on the table, or wait 270 to 540 days for a hearing? Check real MoJ wait times across 10 Great Britain centres before you decide with your solicitor.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-0 md:divide-x divide-rule border-y border-rule py-6 mb-8">
-              <div className="md:pr-7 flex flex-col justify-between">
-                <div>
-                  <h3 className="sc-h3 mb-2">46,510 open single claims</h3>
-                  <p className="sc-body">
-                    Inspect active open caseloads published by the Ministry of Justice and HMCTS across major hearing centres including London Central, Watford, Midlands West, Manchester, and Scotland.
-                  </p>
-                </div>
-                <div className="mt-4 text-[12px] font-sans font-medium text-muted">
-                  Source: MoJ &amp; HMCTS Quarterly Statistics
-                </div>
-              </div>
-
-              <div className="md:px-7 flex flex-col justify-between">
-                <div>
-                  <h3 className="sc-h3 mb-2">Regional hearing wait times</h3>
-                  <p className="sc-body">
-                    Compare average days to preliminary and final merits hearings by region, from 270 days up to 540 days in London Central, to understand realistic tribunal timelines.
-                  </p>
-                </div>
-                <div className="mt-4 text-[12px] font-sans font-medium text-muted">
-                  Coverage: 10 Great Britain Hearing Centres
-                </div>
-              </div>
-
-              <div className="md:pl-7 flex flex-col justify-between">
-                <div>
-                  <h3 className="sc-h3 mb-2">Illustrative defence cost context</h3>
-                  <p className="sc-body">
-                    Review illustrative employer legal defence cost ranges alongside regional backlog pressure ratings to prepare informed questions for your independent SRA-regulated solicitor.
-                  </p>
-                </div>
-                <div className="mt-4 text-[12px] font-sans font-medium text-muted">
-                  Interactive Regional Pressure Map
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-paper-2 border border-rule rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-              <div className="flex flex-col gap-1.5 text-center sm:text-left">
-                <span className="sc-h3">
-                  Check wait times at your nearest Employment Tribunal centre
-                </span>
-                <span className="text-[14px] leading-relaxed text-muted">
-                  Free interactive tracker built on MoJ &amp; HMCTS data. No login or email required.
-                </span>
-              </div>
-              <Link
-                href="/tribunal-backlog-tracker/"
-                className="btn-ghost whitespace-nowrap w-full sm:w-auto px-6 py-3 min-h-[44px]"
-              >
-                Open Tribunal Backlog Tracker →
-              </Link>
             </div>
           </div>
         </section>
@@ -408,6 +380,75 @@ export default function HomeClient({
         </section>
         )}
 
+        {/* ── UK EMPLOYMENT TRIBUNAL BACKLOG TRACKER ─────────── */}
+        <section className="py-section bg-paper border-b border-rule">
+          <div className="sc-container">
+            <div className="max-w-[720px] mb-10">
+              <h2 className="sc-section-h2 m-0">
+                Track UK Employment Tribunal wait times across 10 Great Britain hearing centres.
+              </h2>
+              <p className="sc-lead mt-3">
+                Take the offer on the table, or wait 270 to 540 days for a hearing? Check real MoJ wait times across 10 Great Britain centres before you decide with your solicitor.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-0 md:divide-x divide-rule border-y border-rule py-6 mb-8">
+              <div className="md:pr-7 flex flex-col justify-between">
+                <div>
+                  <h3 className="sc-h3 mb-2">46,510 claims still waiting</h3>
+                  <p className="sc-body">
+                    See how many cases are still open, using figures published by the Ministry of Justice and HMCTS, across major hearing centres including London Central, Watford, Midlands West, Manchester, and Scotland.
+                  </p>
+                </div>
+                <div className="mt-4 text-[12px] font-sans font-medium text-muted">
+                  Source: MoJ &amp; HMCTS Quarterly Statistics
+                </div>
+              </div>
+
+              <div className="md:px-7 flex flex-col justify-between">
+                <div>
+                  <h3 className="sc-h3 mb-2">Regional hearing wait times</h3>
+                  <p className="sc-body">
+                    Compare average days to preliminary and final merits hearings by region, from 270 days up to 540 days in London Central, to understand realistic tribunal timelines.
+                  </p>
+                </div>
+                <div className="mt-4 text-[12px] font-sans font-medium text-muted">
+                  Coverage: 10 Great Britain Hearing Centres
+                </div>
+              </div>
+
+              <div className="md:pl-7 flex flex-col justify-between">
+                <div>
+                  <h3 className="sc-h3 mb-2">What it costs an employer to fight</h3>
+                  <p className="sc-body">
+                    See rough ranges for what defending a claim can cost an employer, next to how busy each region is. It helps you prepare the right questions for your independent SRA-regulated solicitor.
+                  </p>
+                </div>
+                <div className="mt-4 text-[12px] font-sans font-medium text-muted">
+                  Interactive Regional Pressure Map
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-paper-2 border border-rule rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+              <div className="flex flex-col gap-1.5 text-center sm:text-left">
+                <span className="sc-h3">
+                  Check wait times at your nearest Employment Tribunal centre
+                </span>
+                <span className="text-[14px] leading-relaxed text-muted">
+                  Free interactive tracker built on MoJ &amp; HMCTS data. No login or email required.
+                </span>
+              </div>
+              <Link
+                href="/tribunal-backlog-tracker/"
+                className="btn-ghost whitespace-nowrap w-full sm:w-auto px-6 py-3 min-h-[44px]"
+              >
+                Open Tribunal Backlog Tracker →
+              </Link>
+            </div>
+          </div>
+        </section>
+
         {/* ── TRUST ─────────────────────────────────────────────── */}
         <section id="about" className="py-section bg-card border-b border-rule">
           <div className="sc-container">
@@ -415,7 +456,7 @@ export default function HomeClient({
               <div className="flex flex-col gap-3.5">
                 <h2 className="sc-section-h2">Built for the employee. Not the employer.</h2>
                 <p className="sc-lead">
-                  Most settlement calculators online are built by one law firm trying to win your case. Ours is independent. Panel firms pay a fixed subscription or introducer fee to receive your case summary when you ask for a callback, in line with SRA Rule 5.1. Every panel solicitor acts independently in your best interest.
+                  Most settlement calculators online are built by one law firm trying to win your case. Ours is independent. Firms we work with pay a fixed introducer fee to receive your case summary when you ask for a callback, in line with SRA Rule 5.1. Every solicitor we connect you with is independent and SRA-regulated.
                 </p>
               </div>
 
@@ -660,7 +701,7 @@ export default function HomeClient({
               <div>
                 <h2 className="sc-section-h2 text-white" style={{ maxWidth: '20ch' }}>Check where your opening offer stands.</h2>
                 <p className="sc-lead mt-3" style={{ color: 'rgba(247,244,238,0.78)', maxWidth: '46ch' }}>
-                  Compare your offer against UK statutory baselines and see your net take-home in 7 questions. No email required.
+                  Check your offer against the UK rules and see what you keep after tax, in about 60 seconds. No email required.
                 </p>
               </div>
               <Link href={ctaHref} className="btn-accent whitespace-nowrap w-full sm:w-auto sm:self-start md:self-auto min-h-[48px]">

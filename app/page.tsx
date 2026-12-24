@@ -203,7 +203,7 @@ const faqSchema = {
       name: 'How does the solicitor matching service work?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'The calculator and solicitor matching service are live and free to use today. When you submit your details and confirm your consent, we introduce your enquiry to an independent SRA-regulated employment solicitor from our panel who acts solely in your best interest.',
+        text: 'The calculator and solicitor matching service are live and free to use today. When you submit your details and confirm your consent, we introduce your enquiry to an independent, SRA-regulated employment solicitor who is independent of your employer.',
       },
     },
     {
@@ -245,11 +245,11 @@ export default function HomePage() {
       <HomeClient
         title={
           <>
-            Settlement Agreement<br />
-            Calculator UK (2026)
+            Is your settlement offer<br />
+            actually fair?
           </>
         }
-        lead="Compare your settlement or compromise offer against UK statutory baselines for free. See your redundancy pay, taxable notice pay, and tax-free amount in 60 seconds."
+        lead="Check your offer free against the UK rules that decide what you're owed. See your redundancy pay, your notice pay, and how much is tax-free, in about 60 seconds. No email."
         statutoryRows={statutoryRows}
         pageLinks={[
           { href: '/calculator/', label: 'Settlement Agreement Calculator' },
