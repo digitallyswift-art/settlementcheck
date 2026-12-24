@@ -215,11 +215,25 @@ export class ConversionCopywriterAgent {
   } {
     const q = query.toLowerCase().trim();
     const slug = (destinationRoute || '').toLowerCase();
+    // Known acronyms and brand terms that must stay upper-case even when the
+    // user searches in lower case (e.g. "nhs mars calculator" → "NHS MARS Calculator").
+    const ACRONYMS = new Set([
+      'nhs', 'mars', 'uk', 'eu', 'gb', 'ni', 'us', 'usa', 'hmrc', 'acas',
+      'sra', 'fca', 'cma', 'asa', 'cap', 'ico', 'tupe', 'pilon', 'penp',
+      'pida', 'itepa', 'era', 'tulrca', 'faq', 'ceo', 'cfo', 'cto', 'hr',
+      'pcp', 'pip', 's111a', 'et1', 'et3', 'mp',
+    ]);
+    const LOWER_WORDS = new Set(['a', 'an', 'of', 'to', 'the', 'for', 'in', 'on', 'and', 'or']);
     const titleCase = query
       .trim()
       .split(/\s+/)
       .filter(Boolean)
-      .map(w => (w.length <= 3 && /^(uk|a|an|of|to|the|for|in|on|and|or)$/i.test(w) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
+      .map(w => {
+        const lower = w.toLowerCase();
+        if (ACRONYMS.has(lower)) return lower.toUpperCase();
+        if (LOWER_WORDS.has(lower)) return lower;
+        return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+      })
       .join(' ');
 
     if (q.includes('fair work agency') || slug.includes('fair-work-agency')) return { topic: 'FAIR_WORK_AGENCY', titleCase };
