@@ -85,6 +85,98 @@ function plainRiskBadge(riskTier: string, isProtected: boolean): { label: string
   };
 }
 
+/**
+ * Decides whether the critic's counter-proposal is genuinely safer from an
+ * SEO / AEO perspective, not merely a cosmetic reword of the primary rec.
+ *
+ * The Safer version strip is only surfaced to the user when at least one of
+ * these concrete, measurable safety wins applies. Otherwise we suppress it,
+ * because a false "Safer version available" costs the user trust and
+ * approval time for no real protection.
+ */
+function evaluateCounterProposalSafety(
+  primaryTitle: string,
+  primaryMeta: string,
+  primaryFaqQ: string,
+  counter: NonNullable<CockpitSeoPackage['adversarialReview']>['counterProposal'],
+  pkg: CockpitSeoPackage,
+): { isSafer: boolean; reasons: string[] } {
+  if (!counter) return { isSafer: false, reasons: [] };
+
+  const reasons: string[] = [];
+  const saferTitle = (counter.calibratedTitle || '').trim();
+  const saferMeta = (counter.calibratedMetaDescription || '').trim();
+  const saferFaqQ = (counter.faqQuestion || '').trim();
+  const primary = {
+    title: (primaryTitle || '').trim(),
+    meta: (primaryMeta || '').trim(),
+    faqQ: (primaryFaqQ || '').trim(),
+  };
+
+  // 1. Scope de-escalation on a protected or high-traffic route.
+  //    FULL_META_AND_FAQ -> ADDITIVE_CONTENT_AND_LINKS preserves the existing
+  //    title and meta while still adding the information-gain FAQ.
+  const primaryScope = pkg.actuationScope || 'FULL_META_AND_FAQ';
+  const counterScope = counter.actuationScope;
+  if (
+    counterScope === 'ADDITIVE_CONTENT_AND_LINKS' &&
+    primaryScope !== 'ADDITIVE_CONTENT_AND_LINKS'
+  ) {
+    reasons.push(
+      pkg.isProtectedRoute
+        ? 'Leaves the core money page title and meta untouched; adds the FAQ only.'
+        : 'Keeps the live title and meta untouched; adds the FAQ and internal link only.',
+    );
+  }
+
+  // 2. Title preservation when the primary would overwrite the live H1.
+  //    Protects existing anchor equity on pages already ranking in the top 20.
+  const pos = pkg.selectionDetail?.weightedPosition ?? pkg.position ?? 0;
+  const liveH1 = (pkg.livePageSnapshot?.h1 || pkg.targetPageExistingH1 || '').trim();
+  const primaryRewritesTitle =
+    Boolean(primary.title) && liveH1 && primary.title.toLowerCase() !== liveH1.toLowerCase();
+  const saferKeepsTitle =
+    !saferTitle ||
+    saferTitle.toLowerCase() === liveH1.toLowerCase() ||
+    saferTitle.toLowerCase() === primary.title.toLowerCase();
+  if (primaryRewritesTitle && saferKeepsTitle && pos > 0 && pos <= 20) {
+    reasons.push(
+      `Keeps the existing page title at rank #${Math.round(pos)}; the primary rewrite risks anchor drift.`,
+    );
+  }
+
+  // 3. Statutory citation anchor present in safer, missing from primary.
+  //    AEO engines cite answers that lead with a legislative reference.
+  const STAT_CITES = /(ERA 1996|ITEPA 2003|TULRCA 1992|PIDA 1998|Equality Act 2010|Section 203|s\.?162|s\.?402D|s\.?403|SI 2026\/310)/i;
+  if (STAT_CITES.test(saferMeta) && !STAT_CITES.test(primary.meta)) {
+    reasons.push('Anchors a statutory citation (ERA / ITEPA / TULRCA) in the meta description for AEO citation.');
+  }
+
+  // 4. AEO-ready FAQ that leads with a statute reference in sentence 1.
+  const saferFaqA = (counter.faqAnswer || '').trim();
+  const primaryFaqA = (pkg.faqAnswer || '').trim();
+  const leadsWithStatute = (ans: string) => STAT_CITES.test(ans.split(/[.!?]/)[0] || '');
+  if (saferFaqA && leadsWithStatute(saferFaqA) && !leadsWithStatute(primaryFaqA)) {
+    reasons.push('Opens the FAQ answer with a statute citation so AI Overviews can lift it.');
+  }
+
+  // 5. Counter-proposal materially differs (not a cosmetic reword).
+  //    If none of the above fired and the copy is near-identical to the primary,
+  //    this is not a real counter-proposal; drop it to avoid decision fatigue.
+  const nearIdenticalMeta =
+    primary.meta.length > 0 &&
+    saferMeta.length > 0 &&
+    Math.abs(primary.meta.length - saferMeta.length) < 10 &&
+    primary.meta.slice(0, 40).toLowerCase() === saferMeta.slice(0, 40).toLowerCase();
+  const nearIdenticalFaq =
+    primary.faqQ.length > 0 && saferFaqQ.toLowerCase() === primary.faqQ.toLowerCase();
+  if (reasons.length === 0 && (nearIdenticalMeta || nearIdenticalFaq)) {
+    return { isSafer: false, reasons: [] };
+  }
+
+  return { isSafer: reasons.length > 0, reasons };
+}
+
 function plainStatusLabel(status: string, canaryDaysLeft: number | null): string {
   switch (status) {
     case 'CANARY':
@@ -368,9 +460,20 @@ export default function OpportunityDecisionCard({
         )}
       </div>
 
-      {/* Safer Alternative — compact header; full before/after preview expands on click */}
+      {/* Safer Alternative — surfaced only when the counter-proposal is
+          genuinely safer from an SEO/AEO perspective (scope de-escalation,
+          anchor preservation, statutory citation anchor, AEO lead, etc.).
+          If the critic produced a cosmetic reword only, we suppress it. */}
       {pkg.adversarialReview?.counterProposal && isPending && (() => {
         const counter = pkg.adversarialReview.counterProposal;
+        const safety = evaluateCounterProposalSafety(
+          title,
+          metaDesc,
+          pkg.faqQuestion || '',
+          counter,
+          pkg,
+        );
+        if (!safety.isSafer) return null;
         const saferTitle = counter.calibratedTitle || '';
         const saferMeta = counter.calibratedMetaDescription || '';
         const saferFaqQ = counter.faqQuestion || '';
@@ -397,16 +500,16 @@ export default function OpportunityDecisionCard({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="text-xs text-[#0B1F3A] flex flex-wrap items-center gap-x-2 gap-y-1">
                 <strong className="text-[#0B1F3A]">Safer version available</strong>
-                <span className="text-[#475569]">
-                  Keeps your current rankings protected while applying the update.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowSaferReason((v) => !v)}
-                  className="font-semibold text-[#A64120] hover:underline"
-                >
-                  {showSaferReason ? 'Hide note' : 'Why?'}
-                </button>
+                <span className="text-[#475569]">{safety.reasons[0]}</span>
+                {(safety.reasons.length > 1 || criticSummary) && (
+                  <button
+                    type="button"
+                    onClick={() => setShowSaferReason((v) => !v)}
+                    className="font-semibold text-[#A64120] hover:underline"
+                  >
+                    {showSaferReason ? 'Hide note' : 'Why?'}
+                  </button>
+                )}
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
@@ -434,9 +537,20 @@ export default function OpportunityDecisionCard({
             </div>
 
             {showSaferReason && (
-              <p className="text-xs text-[#475569] leading-relaxed pt-1 border-t border-[#E5DFD3]">
-                {criticSummary}
-              </p>
+              <div className="pt-1 border-t border-[#E5DFD3] space-y-1">
+                {safety.reasons.length > 1 && (
+                  <ul className="text-xs text-[#475569] leading-relaxed list-disc pl-4 space-y-0.5">
+                    {safety.reasons.slice(1).map((r) => (
+                      <li key={r}>{r}</li>
+                    ))}
+                  </ul>
+                )}
+                {criticSummary && (
+                  <p className="text-xs text-[#475569] leading-relaxed italic">
+                    Critic note: {criticSummary}
+                  </p>
+                )}
+              </div>
             )}
 
             {showSaferPreview && (
