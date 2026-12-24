@@ -116,6 +116,7 @@ export default function OpportunityDecisionCard({
   onApplyCounterPlan,
 }: OpportunityDecisionCardProps) {
   const [showFaqAnswer, setShowFaqAnswer] = useState(false);
+  const [showSaferReason, setShowSaferReason] = useState(false);
   const [showTechnical, setShowTechnical] = useState(false);
 
   const route =
@@ -145,6 +146,18 @@ export default function OpportunityDecisionCard({
     titlePixels <= SERP_PIXEL_BUDGETS.DESKTOP_TITLE_MAX_PX && title.length >= 30;
 
   const baselineTitle = pkg.tradeOffSummary?.baselineLiveTitle || h1 || 'Current page headline';
+  const titleChanged =
+    Boolean(title.trim()) &&
+    !pkg.tradeOffSummary?.preservesLiveTitle &&
+    title.trim().toLowerCase() !== baselineTitle.trim().toLowerCase();
+  const hasNewMeta = Boolean(metaDesc.trim());
+  const hasNewFaq = Boolean(pkg.faqQuestion?.trim());
+
+  const changeItems: string[] = [];
+  if (titleChanged) changeItems.push('Title');
+  if (hasNewMeta) changeItems.push('Google description');
+  if (hasNewFaq) changeItems.push('New FAQ');
+
   const criticVerdict =
     pkg.langGraphTrace?.criticVerdict || pkg.adversarialReview?.verdict || 'NOT_RUN';
   const criticSummary =
@@ -189,153 +202,201 @@ export default function OpportunityDecisionCard({
         </div>
       )}
 
-      {/* 1. WHAT & WHY — Scannable Header */}
-      <div className="space-y-2.5">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[11px] font-semibold text-[#A64120] bg-[#FDF2EE] px-2 py-0.5 rounded-md border border-[#F3C4B5]/70">
-                {route}
-              </span>
-              <span
-                className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border inline-flex items-center gap-1 ${riskBadge.tone}`}
-              >
-                {isProtected && <ShieldIcon className="w-3 h-3" />}
-                <span>{riskBadge.label}</span>
-              </span>
+      {/* 1. HEADER — Route, Search Phrase & Inline Metrics */}
+      <div className="space-y-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[11px] font-semibold text-[#0B1F3A] bg-[#F7F4EE] px-2 py-0.5 rounded-md border border-[#E5DFD3]">
+              {route}
+            </span>
+            <span
+              className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border inline-flex items-center gap-1 ${riskBadge.tone}`}
+            >
+              {isProtected && <ShieldIcon className="w-3 h-3" />}
+              <span>{riskBadge.label}</span>
+            </span>
+            {!isPending && (
               <span
                 className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
                   isLiveOrCanary
                     ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]'
-                    : isRejectedOrRolledBack
-                    ? 'bg-[#F4E1DC] text-[#A8341F] border-[#A8341F]/30'
-                    : 'bg-[#F7F4EE] text-[#475569] border-[#E5DFD3]'
+                    : 'bg-[#F4E1DC] text-[#A8341F] border-[#A8341F]/30'
                 }`}
               >
                 {plainStatusLabel(pkg.status, canaryDaysLeft)}
               </span>
-            </div>
-            <h3 className="font-serif text-lg sm:text-xl font-bold tracking-[-0.01em] text-[#0B1F3A] leading-snug mt-2">
-              Search phrase: &ldquo;{pkg.query}&rdquo;
-            </h3>
+            )}
           </div>
 
-          {/* 3 Compact Visual Search Stats */}
           {(pos > 0 || impr > 0) && (
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="px-2.5 py-1.5 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] text-center min-w-[68px]">
-                <span className="block text-[10px] text-[#64748B] font-medium">Google rank</span>
-                <span className="font-serif text-sm font-bold tabular-nums text-[#0B1F3A]">
-                  #{pos > 0 ? pos.toFixed(0) : '–'}
-                </span>
-              </div>
-              <div className="px-2.5 py-1.5 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] text-center min-w-[74px]">
-                <span className="block text-[10px] text-[#64748B] font-medium">Views / mo</span>
-                <span className="font-serif text-sm font-bold tabular-nums text-[#0B1F3A]">
-                  {impr.toLocaleString('en-GB')}
-                </span>
-              </div>
-              <div className="px-2.5 py-1.5 rounded-xl bg-[#F7F4EE] border border-[#E5DFD3] text-center min-w-[64px]">
-                <span className="block text-[10px] text-[#64748B] font-medium">Click rate</span>
-                <span className="font-serif text-sm font-bold tabular-nums text-[#0B1F3A]">
-                  {ctr}%
-                </span>
-              </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#64748B] tabular-nums shrink-0">
+              <span>
+                Rank <strong className="text-[#0B1F3A] font-semibold">#{pos > 0 ? pos.toFixed(0) : '–'}</strong>
+              </span>
+              <span aria-hidden="true" className="text-[#CBD5E1]">·</span>
+              <span>
+                <strong className="text-[#0B1F3A] font-semibold">{impr.toLocaleString('en-GB')}</strong> views/mo
+              </span>
+              <span aria-hidden="true" className="text-[#CBD5E1]">·</span>
+              <span>
+                <strong className="text-[#0B1F3A] font-semibold">{ctr}%</strong> clicks
+              </span>
             </div>
           )}
         </div>
 
-        {/* One-line plain-English why */}
+        <h3 className="font-serif text-lg sm:text-xl font-bold tracking-[-0.01em] text-[#0B1F3A] leading-snug">
+          &ldquo;{pkg.query}&rdquo;
+        </h3>
+
         <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
           {plainEnglishReason(pkg.selectionDetail?.diagnosis, pos, impr, ctr)}
         </p>
       </div>
 
-      {/* 2. VISUAL BEFORE -> AFTER PREVIEW */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        {/* Before */}
-        <div className="rounded-xl bg-[#F7F4EE]/80 border border-[#E5DFD3] p-4 space-y-1.5">
-          <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
-            Before · Live on site now
-          </span>
-          <p className="text-sm text-[#475569] leading-snug">{baselineTitle}</p>
-        </div>
-
-        {/* After — Realistic Google Search Result Preview */}
-        <div className="rounded-xl bg-white border-2 border-[#0B1F3A]/15 p-4 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#A64120]">
-              After · How it will look on Google
-            </span>
-            <span
-              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
-                titleFitsGoogle
-                  ? 'bg-[#F7F4EE] text-[#0B1F3A] border border-[#E5DFD3]'
-                  : 'bg-[#F4ECD7] text-[#8A5F16] border border-[#B5802A]/40'
-              }`}
-            >
-              <CheckCircleIcon className="w-3 h-3" />
-              <span>{titleFitsGoogle ? 'Fits Google' : 'Check length'}</span>
-            </span>
-          </div>
-          <span className="block text-[11px] text-[#475569] truncate">
-            settlementcheck.co.uk{route}
-          </span>
-          <p className="text-sm sm:text-[15px] font-semibold text-[#0B1F3A] leading-snug">
-            {title}
-          </p>
-          {metaDesc && (
-            <p className="text-xs text-[#475569] leading-relaxed line-clamp-2">{metaDesc}</p>
-          )}
-        </div>
-      </div>
-
-      {/* Optional New FAQ Preview */}
-      {pkg.faqQuestion && (
-        <div className="rounded-xl bg-[#F7F4EE]/60 border border-[#E5DFD3] px-4 py-3 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
-              Plus a new FAQ added to the page
-            </span>
-            {pkg.faqAnswer && (
-              <button
-                type="button"
-                onClick={() => setShowFaqAnswer(!showFaqAnswer)}
-                className="text-xs font-semibold text-[#0B1F3A] hover:text-[#A64120] inline-flex items-center gap-1"
-              >
-                <span>{showFaqAnswer ? 'Hide answer' : 'Read answer'}</span>
-                {showFaqAnswer ? (
-                  <ChevronUpIcon className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDownIcon className="w-3.5 h-3.5" />
-                )}
-              </button>
+      {/* 2. WHAT'S CHANGING — Single Scannable Preview with Coral Highlights */}
+      <div className="rounded-xl border border-[#E5DFD3] bg-[#FBF9F5] p-4 space-y-3">
+        {/* Legend strip so the user knows in 1 second what is changing vs untouched */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#E5DFD3]/80">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="font-semibold text-[#0B1F3A]">What changes:</span>
+            {changeItems.length > 0 ? (
+              changeItems.map((item) => (
+                <span
+                  key={item}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FDF2EE] text-[#A64120] border border-[#F3C4B5]"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D9603B]" aria-hidden="true" />
+                  {item}
+                </span>
+              ))
+            ) : (
+              <span className="text-[#64748B]">Minor page metadata update</span>
             )}
           </div>
-          <p className="text-xs sm:text-sm font-semibold text-[#0B1F3A]">{pkg.faqQuestion}</p>
-          {showFaqAnswer && pkg.faqAnswer && (
-            <p className="text-xs text-[#475569] leading-relaxed bg-white p-3 rounded-lg border border-[#E5DFD3]">
-              {pkg.faqAnswer}
-            </p>
+          <span
+            className={`text-[11px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
+              titleFitsGoogle
+                ? 'bg-white text-[#475569] border border-[#E5DFD3]'
+                : 'bg-[#F4ECD7] text-[#8A5F16] border border-[#B5802A]/40'
+            }`}
+          >
+            <CheckCircleIcon className="w-3 h-3" />
+            <span>{titleFitsGoogle ? 'Fits Google' : 'Check length'}</span>
+          </span>
+        </div>
+
+        {/* Google Search Preview — Changed parts highlighted in Coral Ink (#A64120) */}
+        <div className="rounded-xl bg-white border border-[#E5DFD3] p-4 space-y-2">
+          <span className="block text-[11px] text-[#64748B] truncate">
+            settlementcheck.co.uk{route}
+          </span>
+
+          {/* Title row: if changed, show muted Before + Coral After; if unchanged, label as unchanged */}
+          {titleChanged ? (
+            <div className="space-y-1.5">
+              <div className="flex items-baseline gap-2 text-xs text-[#64748B]">
+                <span className="font-mono text-[10px] uppercase tracking-[0.06em] shrink-0">
+                  Before
+                </span>
+                <span className="line-through decoration-[#94A3B8]">{baselineTitle}</span>
+              </div>
+              <div className="rounded-lg bg-[#FDF2EE] border-l-[3px] border-[#D9603B] px-3 py-1.5">
+                <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[#A64120] mb-0.5">
+                  New title
+                </span>
+                <p className="text-sm sm:text-[15px] font-semibold text-[#A64120] leading-snug">
+                  {title}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm sm:text-[15px] font-semibold text-[#475569] leading-snug">
+                {title || baselineTitle}
+              </p>
+              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#F7F4EE] text-[#64748B] border border-[#E5DFD3]">
+                Title unchanged
+              </span>
+            </div>
+          )}
+
+          {/* Description row: highlighted in Coral Ink so it stands out immediately */}
+          {hasNewMeta && (
+            <div className="rounded-lg bg-[#FDF2EE] border-l-[3px] border-[#D9603B] px-3 py-2">
+              <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[#A64120] mb-0.5">
+                New Google description
+              </span>
+              <p className="text-xs sm:text-sm font-medium text-[#A64120] leading-relaxed">
+                {metaDesc}
+              </p>
+            </div>
           )}
         </div>
-      )}
 
-      {/* Safer Alternative Banner (only if Critic proposed a counter-plan) */}
-      {pkg.adversarialReview?.counterProposal && isPending && (
-        <div className="rounded-xl border border-[#D9603B]/40 bg-[#FDF2EE] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="text-xs text-[#0B1F3A]">
-            <strong className="block text-[#A64120]">Safer alternative suggested</strong>
-            <span className="text-[#475569]">{criticSummary}</span>
+        {/* Optional New FAQ Preview — matching Coral highlight */}
+        {hasNewFaq && (
+          <div className="rounded-xl bg-[#FDF2EE]/70 border border-[#F3C4B5] px-4 py-3 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#A64120]">
+                New FAQ added to page
+              </span>
+              {pkg.faqAnswer && (
+                <button
+                  type="button"
+                  onClick={() => setShowFaqAnswer(!showFaqAnswer)}
+                  className="text-xs font-semibold text-[#0B1F3A] hover:text-[#A64120] inline-flex items-center gap-1"
+                >
+                  <span>{showFaqAnswer ? 'Hide answer' : 'Read answer'}</span>
+                  {showFaqAnswer ? (
+                    <ChevronUpIcon className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDownIcon className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              )}
+            </div>
+            <p className="text-xs sm:text-sm font-semibold text-[#A64120]">{pkg.faqQuestion}</p>
+            {showFaqAnswer && pkg.faqAnswer && (
+              <p className="text-xs text-[#475569] leading-relaxed bg-white p-3 rounded-lg border border-[#E5DFD3]">
+                {pkg.faqAnswer}
+              </p>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={() => onApplyCounterPlan(pkg)}
-            disabled={isBusy}
-            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#0B1F3A] hover:bg-[#1A2F4E] text-white text-xs font-semibold shrink-0 transition-colors disabled:opacity-50"
-          >
-            Approve safer version
-          </button>
+        )}
+      </div>
+
+      {/* Safer Alternative Notice (compact by default; details expand on click) */}
+      {pkg.adversarialReview?.counterProposal && isPending && (
+        <div className="rounded-xl border border-[#E5DFD3] bg-[#F7F4EE] px-4 py-3 space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="text-xs text-[#0B1F3A] flex flex-wrap items-center gap-x-2 gap-y-1">
+              <strong className="text-[#0B1F3A]">Safer version available</strong>
+              <span className="text-[#475569]">
+                Keeps your current rankings protected while applying the update.
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowSaferReason((v) => !v)}
+                className="font-semibold text-[#A64120] hover:underline"
+              >
+                {showSaferReason ? 'Hide note' : 'Why?'}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => onApplyCounterPlan(pkg)}
+              disabled={isBusy}
+              className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#0B1F3A] hover:bg-[#1A2F4E] text-white text-xs font-semibold shrink-0 transition-colors disabled:opacity-50 self-start sm:self-auto"
+            >
+              Approve safer version
+            </button>
+          </div>
+          {showSaferReason && (
+            <p className="text-xs text-[#475569] leading-relaxed pt-1 border-t border-[#E5DFD3]">
+              {criticSummary}
+            </p>
+          )}
         </div>
       )}
 
