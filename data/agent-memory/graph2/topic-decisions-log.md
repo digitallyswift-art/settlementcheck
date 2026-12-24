@@ -6,3 +6,8 @@
 | Date (UTC) | Slug / Query | Decision | Reason / Target Route | Cooldown Until |
 | :--- | :--- | :--- | :--- | :--- |
 | *(Seed)* | — | — | Initialised Graph 2 episodic decision log. | — |
+
+## 2026-12-24 · Published /guides/average-payout-for-unfair-dismissal/
+- _Source Run_: `loop2_1798076121157`
+- _Evidence_: PR merged (https://github.com/digitallyswift-art/settlementcheck/pull/34); semantic_draft_json edit distance 0.
+- Approved archetype `DISPUTE_SCENARIO` for query "average payout for unfair dismissal" (Day 0 cohort incubating; graduates to Graph 1 at Day 28).
