@@ -53,7 +53,7 @@
     },
     "copyPackage": {
       "calibratedTitle": "Settlement Agreement Calculator UK (2026) | SettlementCheck",
-      "calibratedMetaDescription": "Calculate your UK settlement agreement payout under 2026 statutory rates (£751/wk cap). Free 2-minute check. SRA solicitor review advice contribution.",
+      "calibratedMetaDescription": "Calculate your UK settlement agreement payout under 2026 statutory rates (£751/wk cap). Free 2-minute check. SRA solicitor review & fee contribution.",
       "answerFirstFaq": {
         "question": "How is a settlement agreement payout calculated under UK employment law?",
         "answer": "Under UK employment law and the Employment Rights Act 1996, statutory redundancy is capped at £751 per week, while genuine compensation up to £30,000 is tax-free under Section 403 of ITEPA 2003.",
@@ -63,7 +63,7 @@
         "sourceRoute": "/guides/how-to-negotiate-a-settlement-agreement/",
         "targetRoute": "/",
         "anchorText": "settlement agreement calculator",
-        "surroundingText": "If you have received an exit proposal, verify where you stand against official statutory baselines using our [settlement agreement calculator](/) before negotiating."
+        "surroundingText": "Check where you stand with our [settlement agreement calculator](/) before signing."
       },
       "ctaText": "Calculate my estimate →",
       "brandComplianceReport": {
@@ -233,17 +233,17 @@
     },
     "copyPackage": {
       "calibratedTitle": "NHS Settlement Agreements & MARS (2026) | SettlementCheck",
-      "calibratedMetaDescription": "Check your NHS settlement agreement or MARS payout under UK employment law. Free confidential check. See tax exemptions and SRA solicitor review terms.",
+      "calibratedMetaDescription": "Nhs Mars Calculator and UK settlement agreements in 2026: what it means for your offer, statutory caps (£751/wk), and £30,000 tax-free. Free check.",
       "answerFirstFaq": {
-        "question": "How is a UK settlement agreement calculated under 2026 statutory rates?",
-        "answer": "Under Section 162 of the Employment Rights Act 1996, statutory redundancy is capped at £751 per week, while genuine compensation up to £30,000 is tax-free under Section 403 of ITEPA 2003. Notice pay (PILON) remains taxable under s.402D.",
-        "characterCount": 236
+        "question": "How is a settlement agreement payout calculated under UK employment law?",
+        "answer": "Under UK employment law and the Employment Rights Act 1996, statutory redundancy is capped at £751 per week, while genuine compensation up to £30,000 is tax-free under Section 403 of ITEPA 2003.",
+        "characterCount": 194
       },
       "contextualInternalLinkBlock": {
         "sourceRoute": "/guides/how-to-negotiate-a-settlement-agreement/",
         "targetRoute": "/guides/nhs-settlement-agreements/",
         "anchorText": "nhs mars calculator",
-        "surroundingText": "If you have received an exit proposal, verify where you stand against official statutory baselines using our [nhs mars calculator](/guides/nhs-settlement-agreements/) before negotiating."
+        "surroundingText": "Check where you stand with our [nhs mars calculator](/guides/nhs-settlement-agreements/) before signing."
       },
       "ctaText": "Calculate my estimate →",
       "brandComplianceReport": {
@@ -411,17 +411,17 @@
     },
     "copyPackage": {
       "calibratedTitle": "Redundancy Pay Cap 2026 (£751/wk) | SettlementCheck",
-      "calibratedMetaDescription": "Check the UK statutory redundancy pay cap for 2026 (£751/week limit). See maximum statutory entitlement (£22,530) and tax-free rules. Free check.",
+      "calibratedMetaDescription": "Redundancy pay in 2026: statutory cap £751/week under ERA 1996 s.162, plus how it compares with a settlement agreement offer. Free UK check.",
       "answerFirstFaq": {
-        "question": "What is the UK statutory redundancy pay cap in 2026?",
-        "answer": "From 6 April 2026, the statutory redundancy weekly pay cap in Great Britain is £751 per week under the Employment Rights Act 1996, giving a maximum statutory payout of £22,530 for 20 qualifying years. All statutory redundancy pay is tax-free under the £30,000 threshold of ITEPA 2003.",
-        "characterCount": 284
+        "question": "What is the statutory redundancy pay cap in a 2026 settlement agreement?",
+        "answer": "Under the Employment Rights Act 1996, the statutory redundancy weekly pay cap is £751 per week in Great Britain (£783 in Northern Ireland), capped at 20 years service. Any fair settlement agreement offer should exceed this statutory floor, which forms the mandatory statutory baseline.",
+        "characterCount": 285
       },
       "contextualInternalLinkBlock": {
         "sourceRoute": "/guides/redundancy-pay-cap-2026/",
         "targetRoute": "/redundancy-calculator/",
         "anchorText": "redundancy pay calculator",
-        "surroundingText": "If you have received an exit proposal, verify where you stand against official statutory baselines using our [redundancy pay calculator](/redundancy-calculator/) before negotiating."
+        "surroundingText": "Check where you stand with our [redundancy pay calculator](/redundancy-calculator/) before signing."
       },
       "ctaText": "Calculate my estimate →",
       "brandComplianceReport": {
@@ -594,15 +594,15 @@
       "calibratedTitle": "Settlement Agreement Tax Calculator 2026 | SettlementCheck",
       "calibratedMetaDescription": "Calculate tax on your UK settlement agreement. See your £30,000 statutory tax exemption (ITEPA 2003). Free check. SRA solicitor advice contribution.",
       "answerFirstFaq": {
-        "question": "How is a UK settlement agreement calculated under 2026 statutory rates?",
-        "answer": "Under Section 162 of the Employment Rights Act 1996, statutory redundancy is capped at £751 per week, while genuine compensation up to £30,000 is tax-free under Section 403 of ITEPA 2003. Notice pay (PILON) remains taxable under s.402D.",
-        "characterCount": 236
+        "question": "How is a settlement agreement taxed under UK employment law?",
+        "answer": "Under Section 403 of ITEPA 2003, genuine compensation payments up to £30,000 are completely tax-free. Any contractual earnings, accrued holiday pay, or payment in lieu of notice (PILON) remain subject to normal income tax and National Insurance.",
+        "characterCount": 245
       },
       "contextualInternalLinkBlock": {
         "sourceRoute": "/guides/tax-free-settlement-30000/",
         "targetRoute": "/settlement-agreement-tax-calculator/",
         "anchorText": "settlement agreement tax",
-        "surroundingText": "If you have received an exit proposal, verify where you stand against official statutory baselines using our [settlement agreement tax](/settlement-agreement-tax-calculator/) before negotiating."
+        "surroundingText": "Check where you stand with our [settlement agreement tax](/settlement-agreement-tax-calculator/) before signing."
       },
       "ctaText": "Calculate my estimate →",
       "brandComplianceReport": {
@@ -770,17 +770,17 @@
     },
     "copyPackage": {
       "calibratedTitle": "Average Settlement Payout UK 2026 | SettlementCheck",
-      "calibratedMetaDescription": "See official UK settlement agreement benchmarks and statutory redundancy caps (£751/wk). Free 2-minute valuation. SRA solicitor review guidance.",
+      "calibratedMetaDescription": "How much is a typical UK settlement agreement worth in 2026? Benchmark your offer against statutory caps (£751/wk) and £30,000 tax-free. Free check.",
       "answerFirstFaq": {
-        "question": "What is an average settlement agreement payout in the UK?",
-        "answer": "A typical UK settlement offer includes statutory or enhanced redundancy (capped at £751 per week under ERA 1996), contractual notice pay, and 1 to 3 months gross salary as ex-gratia compensation. Genuine compensation up to £30,000 is tax-free under Section 403 of ITEPA 2003.",
-        "characterCount": 275
+        "question": "How much compensation can I get in a UK settlement agreement?",
+        "answer": "Settlement agreement payouts depend on your continuous service, salary, and potential statutory claims, with genuine compensation up to £30,000 being tax-free under Section 403 of ITEPA 2003. Employers calculate offers starting from your statutory redundancy floor (£751 per week cap under ERA 1996) plus contractual notice pay.",
+        "characterCount": 328
       },
       "contextualInternalLinkBlock": {
         "sourceRoute": "/guides/how-to-negotiate-a-settlement-agreement/",
         "targetRoute": "/guides/average-settlement-agreement-payout-uk/",
         "anchorText": "average settlement agreement amount uk",
-        "surroundingText": "If you have received an exit proposal, verify where you stand against official statutory baselines using our [average settlement agreement amount uk](/guides/average-settlement-agreement-payout-uk/) before negotiating."
+        "surroundingText": "Check where you stand with our [average settlement agreement amount uk](/guides/average-settlement-agreement-payout-uk/) before signing."
       },
       "ctaText": "Calculate my estimate →",
       "brandComplianceReport": {
@@ -948,17 +948,17 @@
     },
     "copyPackage": {
       "calibratedTitle": "Fair Work Agency UK (2026) | SettlementCheck",
-      "calibratedMetaDescription": "Calculate your UK settlement agreement payout under 2026 statutory rates (£751/wk cap). Free 2-minute check. SRA solicitor review advice contribution.",
+      "calibratedMetaDescription": "How the Fair Work Agency enforces UK employment rights in 2026. Settlement calculator checks your offer against £751/wk statutory caps. Free check.",
       "answerFirstFaq": {
-        "question": "How is a settlement agreement payout calculated under UK employment law?",
-        "answer": "Under UK employment law and the Employment Rights Act 1996, statutory redundancy is capped at £751 per week, while genuine compensation up to £30,000 is tax-free under Section 403 of ITEPA 2003.",
-        "characterCount": 194
+        "question": "What does the Fair Work Agency do, and how does it affect my settlement agreement?",
+        "answer": "The Fair Work Agency is the UK regulator created under the Employment Rights Act 2025 to enforce core employment rights, including unpaid wages, holiday pay and statutory sick pay. It does not decide the value of a settlement agreement, but any underpayment it enforces still forms part of your statutory baseline when you check an offer. Independent solicitor advice is required under Section 203(3) ERA 1996.",
+        "characterCount": 410
       },
       "contextualInternalLinkBlock": {
         "sourceRoute": "/guides/how-to-negotiate-a-settlement-agreement/",
         "targetRoute": "/guides/fair-work-agency/",
         "anchorText": "fair work agency",
-        "surroundingText": "If you have received an exit proposal, verify where you stand against official statutory baselines using our [fair work agency](/guides/fair-work-agency/) before negotiating."
+        "surroundingText": "Check where you stand with our [fair work agency](/guides/fair-work-agency/) before signing."
       },
       "ctaText": "Calculate my estimate →",
       "brandComplianceReport": {
