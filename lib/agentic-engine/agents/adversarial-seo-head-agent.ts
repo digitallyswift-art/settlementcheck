@@ -401,7 +401,9 @@ export class AdversarialSeoHeadAgent {
     const safeMeta = ConversionCopywriterAgent.craftCalibratedMetaDescription(
       input.primaryAnchorQuery || input.query,
       STATUTORY_RATES_2026_27.weeklyCapGB,
-      STATUTORY_RATES_2026_27.taxFreeLimit
+      STATUTORY_RATES_2026_27.taxFreeLimit,
+      undefined,
+      normPath
     );
 
     const highAuthFaq = this.craftHighAuthorityAeoFaq(input.query, normPath);

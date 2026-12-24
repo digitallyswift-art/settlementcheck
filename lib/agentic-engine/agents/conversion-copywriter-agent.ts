@@ -180,74 +180,284 @@ export class ConversionCopywriterAgent {
   }
 
   /**
-   * Formats a calibrated Meta Description (strictly 140-155 chars) with natural English, complete sentences, and correct statutory citations
+   * Classifies the query + destination route into a topic bucket that drives
+   * genuinely tailored meta descriptions, FAQs and in-prose snippets.
+   * Added December 2026 to stop generic "Calculate your UK settlement agreement payout"
+   * copy leaking onto topic-specific guides (fair work agency, holiday pay, garden
+   * leave, protective award, discrimination, whistleblowing etc.).
    */
-  public static craftCalibratedMetaDescription(
+  public static deriveTopicContext(
     query: string,
-    statutoryCap: number = STATUTORY_RATES_2026_27.weeklyCapGB,
-    taxFreeThreshold: number = STATUTORY_RATES_2026_27.taxFreeLimit,
-    intent?: string
-  ): string {
+    destinationRoute?: string
+  ): {
+    topic:
+      | 'FAIR_WORK_AGENCY'
+      | 'HOLIDAY_PAY'
+      | 'GARDEN_LEAVE'
+      | 'PROTECTIVE_AWARD'
+      | 'WHISTLEBLOWING'
+      | 'DISCRIMINATION'
+      | 'CONSTRUCTIVE_DISMISSAL'
+      | 'UNFAIR_DISMISSAL'
+      | 'RESTRICTIVE_COVENANT'
+      | 'REFERENCE_CLAUSE'
+      | 'WITHOUT_PREJUDICE'
+      | 'TAX'
+      | 'PILON'
+      | 'COMPROMISE'
+      | 'GOV_ACAS'
+      | 'REDUNDANCY'
+      | 'BENCHMARK'
+      | 'NEGOTIATION'
+      | 'EMOTIONAL_DISPUTE'
+      | 'GENERIC';
+    titleCase: string;
+  } {
     const q = query.toLowerCase().trim();
-    const isPilon = q.includes('pilon') || q.includes('notice pay');
-    const isTax = intent === 'TAX_STATUTORY_EXEMPTION' || q.includes('tax') || isPilon || q.includes('30000') || q.includes('30k');
-    const isBenchmark = /how much|average|typical|worth|benchmark|fair offer|what should i ask|amount/i.test(q);
-    const isRedundancy = q.includes('redundancy') || intent === 'REDUNDANCY_DISPUTE';
-    const isNegotiation = /negotiat|counter offer|sign|refus|cooling off/i.test(q);
-    const isCompromise = intent === 'COMPROMISE_AGREEMENT_LEGACY' || q.includes('compromise');
-    const isGov = intent === 'GOV_ACAS_BENCHMARK' || q.includes('gov') || q.includes('acas');
-    const isEmotionalDispute =
-      intent === 'EMOTIONAL_DISPUTE' ||
-      /constructive|discrimination|bullying|harassment|pressured|pip|sick leave|protected conversation|without prejudice/i.test(q);
+    const slug = (destinationRoute || '').toLowerCase();
+    const titleCase = query
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map(w => (w.length <= 3 && /^(uk|a|an|of|to|the|for|in|on|and|or)$/i.test(w) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
+      .join(' ');
 
-    let candidates: string[] = [];
+    if (q.includes('fair work agency') || slug.includes('fair-work-agency')) return { topic: 'FAIR_WORK_AGENCY', titleCase };
+    if (/holiday pay|annual leave|accrued leave/.test(q) || slug.includes('holiday-pay')) return { topic: 'HOLIDAY_PAY', titleCase };
+    if (q.includes('garden leave') || slug.includes('garden-leave')) return { topic: 'GARDEN_LEAVE', titleCase };
+    if (q.includes('protective award') || slug.includes('protective-award')) return { topic: 'PROTECTIVE_AWARD', titleCase };
+    if (/whistleblow|public interest disclosure|pida/.test(q) || slug.includes('whistleblow')) return { topic: 'WHISTLEBLOWING', titleCase };
+    if (/discriminat|equality act|protected characteristic|race|sex|disability|age discrimination/.test(q) || slug.includes('discrimination')) return { topic: 'DISCRIMINATION', titleCase };
+    if (q.includes('constructive') || slug.includes('constructive-dismissal')) return { topic: 'CONSTRUCTIVE_DISMISSAL', titleCase };
+    if (/restrictive covenant|non-compete|non compete|non-solicit/.test(q) || slug.includes('restrictive-covenant')) return { topic: 'RESTRICTIVE_COVENANT', titleCase };
+    if (/reference|job reference/.test(q) || slug.includes('reference-clause') || slug.includes('job-reference')) return { topic: 'REFERENCE_CLAUSE', titleCase };
+    if (/without prejudice|s\.?111a|protected conversation|section 111a/.test(q) || slug.includes('without-prejudice') || slug.includes('111a')) return { topic: 'WITHOUT_PREJUDICE', titleCase };
+    if (q.includes('pilon') || q.includes('notice pay') || slug.includes('pilon') || slug.includes('notice-pay')) return { topic: 'PILON', titleCase };
+    if (q.includes('tax') || q.includes('30000') || q.includes('30k') || slug.includes('tax')) return { topic: 'TAX', titleCase };
+    if (q.includes('compromise') || slug.includes('compromise')) return { topic: 'COMPROMISE', titleCase };
+    if (q.includes('gov') || q.includes('acas')) return { topic: 'GOV_ACAS', titleCase };
+    if (q.includes('unfair dismissal') || slug.includes('unfair-dismissal')) return { topic: 'UNFAIR_DISMISSAL', titleCase };
+    if (q.includes('redundancy') || slug.includes('redundancy')) return { topic: 'REDUNDANCY', titleCase };
+    if (/how much|average|typical|worth|benchmark|fair offer|what should i ask|amount/.test(q)) return { topic: 'BENCHMARK', titleCase };
+    if (/negotiat|counter offer|refus|cooling off/.test(q)) return { topic: 'NEGOTIATION', titleCase };
+    if (/bullying|harassment|pressured|pip|sick leave/.test(q)) return { topic: 'EMOTIONAL_DISPUTE', titleCase };
+    return { topic: 'GENERIC', titleCase };
+  }
 
-    if (isEmotionalDispute) {
-      candidates = [
-        `Check your UK settlement rights under Section 203 ERA 1996 & ACAS guidelines. Free confidential review. SRA solicitor advice contribution terms.`,
-        `Review your UK settlement agreement rights under Section 203 ERA 1996. Free confidential check. Customary employer legal fee contribution applies.`,
-        `Check your UK settlement rights under Section 203 ERA 1996 (£${taxFreeThreshold.toLocaleString('en-GB')} tax-free limit). Free check. Customary employer legal contribution applies.`,
-      ];
-    } else if (isTax) {
-      candidates = [
-        `Calculate tax on your UK settlement agreement. See your £${taxFreeThreshold.toLocaleString('en-GB')} statutory tax exemption (ITEPA 2003). Free check. SRA solicitor advice contribution.`,
-        `Calculate how much tax you will pay on your UK settlement agreement. Free 2026 tax calculator (£${taxFreeThreshold.toLocaleString('en-GB')} exemption). SRA solicitor review terms.`,
-        `Check tax on your UK settlement agreement under 2026 statutory rates (£${taxFreeThreshold.toLocaleString('en-GB')} tax-free exemption). Free check. SRA solicitor advice contribution.`,
-        `Calculate tax on your settlement agreement under UK law (£${taxFreeThreshold.toLocaleString('en-GB')} tax-free threshold). Free check. Customary employer legal contribution applies.`,
-      ];
-    } else if (isCompromise) {
-      candidates = [
-        `Calculate your compromise agreement payout under 2026 UK statutory rates (£${statutoryCap}/wk cap). Free check. Customary employer legal contribution applies.`,
-        `Check your compromise agreement payout against 2026 UK statutory rates (£${statutoryCap}/wk cap). Free 2-minute check. SRA solicitor review contribution.`,
-        `Calculate your compromise agreement payout under 2026 UK statutory rates (£${statutoryCap}/wk cap). Free check. SRA solicitor advice contribution terms.`,
-      ];
-    } else if (isGov) {
-      candidates = [
-        `Calculate your settlement payout against 2026 UK government statutory rates (£${statutoryCap}/wk cap). Free check. SRA solicitor advice contribution terms.`,
-        `Check your settlement agreement payout against official 2026 UK statutory rates (£${statutoryCap}/wk cap). Free check. SRA solicitor advice contribution.`,
-        `Compare your settlement offer to 2026 UK government statutory redundancy rates (£${statutoryCap}/wk cap). Free check. SRA solicitor review contribution.`,
-      ];
-    } else {
-      // General & transactional settlement calculator queries
-      candidates = [
-        `Calculate your UK settlement agreement payout under 2026 statutory rates (£${statutoryCap}/wk cap). Free 2-minute check. SRA solicitor review & fee contribution.`,
-        `Calculate your settlement agreement payout under 2026 UK statutory rates (£${statutoryCap}/wk cap). Free check. Customary employer legal contribution applies.`,
-        `Check your settlement agreement payout against 2026 UK statutory rates (£${statutoryCap}/wk cap). Free check. Customary employer legal contribution applies.`,
-      ];
-    }
-
+  /**
+   * Picks the first candidate that fits the 140-155 character SERP budget after sanitation.
+   * Falls back to the closest-fit candidate (trimmed or padded with a neutral tail) so a
+   * tailored, topic-specific description always wins over the generic calculator template.
+   */
+  private static pickFittingDescription(candidates: string[], fallback: string): string {
     for (const cand of candidates) {
       const sanitized = this.sanitizeCopy(cand);
       if (sanitized.length >= 140 && sanitized.length <= 155) {
         return sanitized;
       }
     }
-
-    const fallback = isTax
-      ? `Calculate tax on your UK settlement agreement under 2026 statutory rates (£${taxFreeThreshold.toLocaleString('en-GB')} tax-free exemption). Free check. SRA solicitor advice contribution.`
-      : `Calculate your UK settlement agreement payout under 2026 statutory rates (£${statutoryCap}/wk cap). Free 2-minute check. SRA solicitor review & fee contribution.`;
-
+    // Second pass: prefer the longest topic-tailored candidate that is still SERP-safe (<= 155)
+    const sanitizedCandidates = candidates
+      .map(c => this.sanitizeCopy(c))
+      .filter(c => c.length <= 155 && c.length >= 120)
+      .sort((a, b) => b.length - a.length);
+    if (sanitizedCandidates.length > 0) return sanitizedCandidates[0];
     return this.sanitizeCopy(fallback);
+  }
+
+  /**
+   * Formats a calibrated Meta Description (strictly 140-155 chars) with natural English, complete sentences, and correct statutory citations
+   */
+  public static craftCalibratedMetaDescription(
+    query: string,
+    statutoryCap: number = STATUTORY_RATES_2026_27.weeklyCapGB,
+    taxFreeThreshold: number = STATUTORY_RATES_2026_27.taxFreeLimit,
+    intent?: string,
+    destinationRoute?: string
+  ): string {
+    const q = query.toLowerCase().trim();
+    const { topic, titleCase } = this.deriveTopicContext(query, destinationRoute);
+    const taxFmt = `£${taxFreeThreshold.toLocaleString('en-GB')}`;
+    const capFmt = `£${statutoryCap}`;
+
+    // Topic-first routing (overrides legacy intent buckets for the new slugs).
+    switch (topic) {
+      case 'FAIR_WORK_AGENCY': {
+        const candidates = [
+          `How the Fair Work Agency enforces UK employment rights in 2026. Settlement calculator checks your offer against ${capFmt}/wk statutory caps. Free check.`,
+          `Fair Work Agency 2026 explained: what it enforces, your rights, and how a settlement offer compares to statutory baselines (${capFmt}/wk cap). Free check.`,
+          `What the Fair Work Agency does in 2026, how it affects settlement agreements, and how to check your offer against ${capFmt}/wk statutory rates. Free check.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'HOLIDAY_PAY': {
+        const candidates = [
+          `How accrued holiday pay is calculated and taxed in a UK settlement agreement under the Working Time Regulations. Free check. SRA solicitor review contribution.`,
+          `Accrued holiday pay in a settlement agreement: how it is calculated under the Working Time Regulations, and why it is taxed as earnings. Free 2026 check.`,
+          `Holiday pay in a UK settlement: how accrual is worked out, why it is fully taxable as earnings, and how to check your offer. Free 2026 statutory check.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'GARDEN_LEAVE': {
+        const candidates = [
+          `Garden leave in a UK settlement agreement: how notice pay is treated, when it is enforceable, and how to check your offer under 2026 statutory rules. Free check.`,
+          `Garden leave explained: how it affects notice pay, PILON tax under ITEPA 2003 s.402D, and how to check your settlement offer. Free 2026 statutory check.`,
+          `What garden leave means for your UK settlement agreement, notice pay treatment, and how to check your offer against 2026 statutory baselines. Free check.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'PROTECTIVE_AWARD': {
+        const candidates = [
+          `Protective award 2026: up to 180 days gross pay under TULRCA 1992 s.189 for failure to consult on collective redundancy. Free calculator and eligibility check.`,
+          `Calculate a protective award for collective redundancy failures under TULRCA 1992 s.189 (up to 180 days gross pay from 6 April 2026). Free UK check.`,
+          `Protective award calculator: up to 180 days gross pay where an employer fails to consult on collective redundancy (TULRCA 1992 s.189). Free 2026 check.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'WHISTLEBLOWING': {
+        const candidates = [
+          `Whistleblowing settlements in the UK: how PIDA protects you, why there is no compensation cap, and how to check an offer. Free 2026 statutory review.`,
+          `Whistleblowing and UK settlement agreements under the Public Interest Disclosure Act 1998. Uncapped tribunal awards and ${taxFmt} tax-free limit. Free check.`,
+          `How a whistleblowing claim affects your settlement agreement under PIDA 1998. Uncapped tribunal awards, ${taxFmt} tax-free under ITEPA 2003. Free check.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'DISCRIMINATION': {
+        const candidates = [
+          `Discrimination and UK settlement agreements under the Equality Act 2010. Uncapped injury-to-feelings awards and ${taxFmt} tax-free limit. Free 2026 check.`,
+          `How Equality Act 2010 discrimination claims affect a settlement offer: Vento bands, uncapped awards, and ${taxFmt} tax-free limit. Free UK check.`,
+          `Discrimination settlement claims under the Equality Act 2010: Vento injury-to-feelings bands, uncapped compensation, ${taxFmt} tax-free. Free UK check.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'CONSTRUCTIVE_DISMISSAL': {
+        const candidates = [
+          `Constructive dismissal and UK settlement agreements: ERA 1996 s.95(1)(c), evidence of fundamental breach, and how to check your offer. Free 2026 check.`,
+          `How a constructive dismissal claim affects a settlement offer under ERA 1996 s.95(1)(c). Free check against 2026 statutory caps (${capFmt}/wk).`,
+          `Constructive dismissal explained: proving fundamental breach, how it strengthens a settlement, and how to check your offer. Free UK 2026 check.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'UNFAIR_DISMISSAL': {
+        const candidates = [
+          `Unfair dismissal and UK settlement agreements under ERA 1996 s.94. From Jan 2027 the compensatory cap is removed. Free 2026 statutory check.`,
+          `Check an unfair dismissal settlement offer under ERA 1996 s.94 against 2026 statutory caps (${capFmt}/wk basic, ${taxFmt} tax-free). Free UK check.`,
+          `How unfair dismissal affects a UK settlement agreement under ERA 1996 s.94. Basic award capped at ${capFmt}/wk in 2026. Free statutory check.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'RESTRICTIVE_COVENANT': {
+        const candidates = [
+          `Restrictive covenants in UK settlement agreements: how non-compete and non-solicit clauses are enforced and how to check your offer. Free 2026 check.`,
+          `How restrictive covenants (non-compete, non-solicit) affect a UK settlement agreement and its value. Free 2026 statutory check against ${capFmt}/wk cap.`,
+          `Restrictive covenants and settlement agreements: enforceability, consideration, and how to check your offer under 2026 statutory baselines. Free check.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'REFERENCE_CLAUSE': {
+        const candidates = [
+          `Reference clauses in UK settlement agreements: what an agreed reference should include, Bartholomew duties, and how to check your offer. Free 2026 check.`,
+          `Agreed reference clauses in a UK settlement: scope, enforceability under Bartholomew v Hackney LBC, and how to check your offer. Free 2026 check.`,
+          `How to handle the agreed reference in a UK settlement agreement: scope, employer duties, and how to check your offer. Free 2026 statutory check.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'WITHOUT_PREJUDICE': {
+        const candidates = [
+          `Without prejudice and Section 111A ERA 1996 explained: when protected conversations bind, and how to check your settlement offer. Free 2026 UK check.`,
+          `Protected conversations under Section 111A ERA 1996: scope, limits, and how they affect a settlement offer. Free 2026 UK statutory check.`,
+          `When is a settlement conversation 'without prejudice'? Section 111A ERA 1996 scope and limits, with a free 2026 statutory offer check.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'PILON': {
+        const candidates = [
+          `How PILON and notice pay are taxed in a UK settlement under ITEPA 2003 s.402D (PENP). Fully taxable as earnings. Free 2026 settlement check.`,
+          `PILON tax explained: Post-Employment Notice Pay under ITEPA 2003 s.402D is fully taxable, not part of the ${taxFmt} exemption. Free 2026 check.`,
+          `Notice pay (PILON) in a UK settlement agreement: taxed as earnings under ITEPA 2003 s.402D, separate from the ${taxFmt} exemption. Free 2026 check.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'TAX': {
+        const candidates = [
+          `Calculate tax on your UK settlement agreement. See your ${taxFmt} statutory tax exemption (ITEPA 2003). Free check. SRA solicitor advice contribution.`,
+          `Calculate how much tax you will pay on your UK settlement agreement. Free 2026 tax calculator (${taxFmt} exemption). SRA solicitor review terms.`,
+          `Check tax on your UK settlement agreement under 2026 statutory rates (${taxFmt} tax-free exemption). Free check. SRA solicitor advice contribution.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'COMPROMISE': {
+        const candidates = [
+          `Calculate your compromise agreement payout under 2026 UK statutory rates (${capFmt}/wk cap). Free check. Customary employer legal contribution applies.`,
+          `Check your compromise agreement payout against 2026 UK statutory rates (${capFmt}/wk cap). Free 2-minute check. SRA solicitor review contribution.`,
+          `Calculate your compromise agreement payout under 2026 UK statutory rates (${capFmt}/wk cap). Free check. SRA solicitor advice contribution terms.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'GOV_ACAS': {
+        const candidates = [
+          `Calculate your settlement payout against 2026 UK government statutory rates (${capFmt}/wk cap). Free check. SRA solicitor advice contribution terms.`,
+          `Check your settlement agreement payout against official 2026 UK statutory rates (${capFmt}/wk cap). Free check. SRA solicitor advice contribution.`,
+          `Compare your settlement offer to 2026 UK government statutory redundancy rates (${capFmt}/wk cap). Free check. SRA solicitor review contribution.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'REDUNDANCY': {
+        const candidates = [
+          `Redundancy pay in 2026: statutory cap ${capFmt}/week under ERA 1996 s.162, plus how it compares with a settlement agreement offer. Free UK check.`,
+          `Calculate your UK redundancy pay under 2026 statutory rates (${capFmt}/wk cap, ERA 1996 s.162). Free 2-minute check against any settlement offer.`,
+          `Check your redundancy pay and any settlement top-up against 2026 statutory rates (${capFmt}/wk cap, ERA 1996 s.162). Free UK statutory check.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'BENCHMARK': {
+        const candidates = [
+          `How much is a typical UK settlement agreement worth in 2026? Benchmark your offer against statutory caps (${capFmt}/wk) and ${taxFmt} tax-free. Free check.`,
+          `Benchmark your UK settlement agreement offer against 2026 statutory baselines (${capFmt}/wk cap, ${taxFmt} tax-free under ITEPA 2003). Free check.`,
+          `What is a typical settlement agreement payout in the UK in 2026? Free benchmark against statutory caps (${capFmt}/wk) and ${taxFmt} tax-free.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'NEGOTIATION': {
+        const candidates = [
+          `How to negotiate a UK settlement agreement in 2026: statutory baselines (${capFmt}/wk cap), ACAS Code 4, and how to check your offer. Free UK check.`,
+          `Negotiating a UK settlement agreement: what the statutory baseline is (${capFmt}/wk cap), how ACAS Code 4 applies, and when to take advice. Free check.`,
+          `Negotiation guide for UK settlement agreements in 2026: statutory floors, ACAS Code 4 timing, and how to check your offer. Free 2-minute check.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'EMOTIONAL_DISPUTE': {
+        const candidates = [
+          `Check your UK settlement rights under Section 203 ERA 1996 & ACAS guidelines. Free confidential review. SRA solicitor advice contribution terms.`,
+          `Review your UK settlement agreement rights under Section 203 ERA 1996. Free confidential check. Customary employer legal fee contribution applies.`,
+          `Check your UK settlement rights under Section 203 ERA 1996 (${taxFmt} tax-free limit). Free check. Customary employer legal contribution applies.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+      case 'GENERIC':
+      default: {
+        // Query-weaving: pull the noun phrase from titleCase so even unclassified
+        // queries get a description that references what the user searched for.
+        const nounPhrase = titleCase.replace(/\s+UK\s*$/i, '').trim();
+        if (nounPhrase && !/settlement agreement calculator/i.test(nounPhrase)) {
+          const woven = [
+            `${nounPhrase} and UK settlement agreements in 2026: what it means for your offer, statutory caps (${capFmt}/wk), and ${taxFmt} tax-free. Free check.`,
+            `How ${nounPhrase.toLowerCase()} affects a UK settlement agreement under 2026 statutory rates (${capFmt}/wk cap, ${taxFmt} tax-free). Free UK check.`,
+            `${nounPhrase} explained for UK settlement agreements: 2026 statutory baselines (${capFmt}/wk cap), ${taxFmt} tax-free. Free statutory check.`,
+          ];
+          return this.pickFittingDescription(
+            woven,
+            `Calculate your UK settlement agreement payout under 2026 statutory rates (${capFmt}/wk cap). Free 2-minute check. SRA solicitor review & fee contribution.`
+          );
+        }
+        const candidates = [
+          `Calculate your UK settlement agreement payout under 2026 statutory rates (${capFmt}/wk cap). Free 2-minute check. SRA solicitor review & fee contribution.`,
+          `Calculate your settlement agreement payout under 2026 UK statutory rates (${capFmt}/wk cap). Free check. Customary employer legal contribution applies.`,
+          `Check your settlement agreement payout against 2026 UK statutory rates (${capFmt}/wk cap). Free check. Customary employer legal contribution applies.`,
+        ];
+        return this.pickFittingDescription(candidates, candidates[0]);
+      }
+    }
   }
 
   /**
@@ -257,9 +467,72 @@ export class ConversionCopywriterAgent {
     query: string,
     intent?: string,
     weeklyCap: number = STATUTORY_RATES_2026_27.weeklyCapGB,
-    taxFreeThreshold: number = STATUTORY_RATES_2026_27.taxFreeLimit
+    taxFreeThreshold: number = STATUTORY_RATES_2026_27.taxFreeLimit,
+    destinationRoute?: string
   ): { question: string; answer: string } {
     const q = query.toLowerCase().trim();
+    const taxFmt = `£${taxFreeThreshold.toLocaleString('en-GB')}`;
+    const { topic } = this.deriveTopicContext(query, destinationRoute);
+
+    // Topic-first FAQs tailored to the destination slug + query noun phrase.
+    switch (topic) {
+      case 'FAIR_WORK_AGENCY':
+        return {
+          question: 'What does the Fair Work Agency do, and how does it affect my settlement agreement?',
+          answer: `The Fair Work Agency is the UK regulator created under the Employment Rights Act 2025 to enforce core employment rights, including unpaid wages, holiday pay and statutory sick pay. It does not decide the value of a settlement agreement, but any underpayment it enforces still forms part of your statutory baseline when you check an offer. Independent solicitor advice is required under Section 203(3) ERA 1996.`,
+        };
+      case 'HOLIDAY_PAY':
+        return {
+          question: 'How is accrued holiday pay calculated and taxed in a UK settlement agreement?',
+          answer: `Under the Working Time Regulations 1998, accrued but untaken statutory holiday must be paid on termination. It is calculated from a week's pay (ERA 1996 ss.221-224) and, as contractual earnings, is fully subject to income tax and National Insurance. It does not count towards the ${taxFmt} ex-gratia exemption under ITEPA 2003 s.403.`,
+        };
+      case 'GARDEN_LEAVE':
+        return {
+          question: 'How is garden leave treated in a UK settlement agreement?',
+          answer: `Garden leave means your employer keeps paying you during notice but excuses you from work. The pay is contractual earnings, fully taxable under PAYE, and does not qualify for the ${taxFmt} ex-gratia exemption. Garden leave must be supported by an express contractual clause or your consent, and often interacts with restrictive covenants that a solicitor should review under Section 203(3) ERA 1996.`,
+        };
+      case 'PROTECTIVE_AWARD':
+        return {
+          question: 'How is a protective award calculated under TULRCA 1992?',
+          answer: `A protective award under section 189 of the Trade Union and Labour Relations (Consolidation) Act 1992 is up to 180 days' gross pay per affected employee from 6 April 2026, where an employer fails to collectively consult on redundancies of 20 or more. It is in addition to any statutory redundancy pay and any settlement agreement sum.`,
+        };
+      case 'WHISTLEBLOWING':
+        return {
+          question: 'How does a whistleblowing claim affect a UK settlement agreement?',
+          answer: `Under the Public Interest Disclosure Act 1998, workers who suffer detriment or dismissal after a protected disclosure have uncapped tribunal compensation. This typically increases settlement value well above the statutory redundancy floor, while genuine ex-gratia compensation up to ${taxFmt} remains tax-free under ITEPA 2003 s.403. Independent advice is required under ERA 1996 s.203(3).`,
+        };
+      case 'DISCRIMINATION':
+        return {
+          question: 'How does a discrimination claim affect a UK settlement agreement?',
+          answer: `Under the Equality Act 2010, discrimination compensation is uncapped and includes injury to feelings under the Vento bands (£1,200 to £58,700 for 2026-27). This often raises settlement value materially above the statutory redundancy floor, while genuine ex-gratia compensation up to ${taxFmt} remains tax-free under ITEPA 2003 s.403.`,
+        };
+      case 'CONSTRUCTIVE_DISMISSAL':
+        return {
+          question: 'What does constructive dismissal mean for a UK settlement agreement?',
+          answer: `Under ERA 1996 s.95(1)(c), constructive dismissal is where an employer's fundamental breach of contract forces you to resign. A credible constructive dismissal claim typically raises settlement value above the statutory redundancy floor, with genuine ex-gratia sums up to ${taxFmt} tax-free under ITEPA 2003 s.403. Independent advice is required under ERA 1996 s.203(3).`,
+        };
+      case 'UNFAIR_DISMISSAL':
+        return {
+          question: 'How does an unfair dismissal claim affect a UK settlement agreement?',
+          answer: `Under ERA 1996 s.94, unfair dismissal gives a basic award calculated like statutory redundancy (${`£${weeklyCap}`}/week cap in 2026) plus a compensatory award. From 1 January 2027, the compensatory cap is removed in Great Britain under the Employment Rights Act 2025, raising settlement leverage. Genuine ex-gratia sums up to ${taxFmt} remain tax-free under ITEPA 2003 s.403.`,
+        };
+      case 'RESTRICTIVE_COVENANT':
+        return {
+          question: 'How do restrictive covenants affect a UK settlement agreement?',
+          answer: `Restrictive covenants (non-compete, non-solicit, non-dealing) must go no further than reasonably necessary to protect a legitimate business interest to be enforceable. In a settlement, extra consideration is usually offered to reinforce or extend them. An SRA-regulated solicitor should review them under ERA 1996 s.203(3) before you sign.`,
+        };
+      case 'REFERENCE_CLAUSE':
+        return {
+          question: 'What should an agreed reference clause in a UK settlement include?',
+          answer: `An agreed reference clause should attach the exact reference wording and require the employer to send that text in response to reference requests. Under Bartholomew v Hackney LBC [1999], employers owe a duty of care to be fair and accurate, so settlement references are typically short and factual. A solicitor should review the clause under ERA 1996 s.203(3).`,
+        };
+      case 'WITHOUT_PREJUDICE':
+        return {
+          question: 'When is a settlement conversation protected under Section 111A ERA 1996?',
+          answer: `Section 111A of the Employment Rights Act 1996 makes pre-termination settlement conversations inadmissible in ordinary unfair dismissal claims. The protection does not cover discrimination, whistleblowing or breach of contract claims. "Without prejudice" protection under common law applies only where there is an existing dispute. Independent solicitor advice is required under ERA 1996 s.203(3).`,
+        };
+    }
+
     const isPilon = q.includes('pilon') || q.includes('notice pay');
     const isTax = intent === 'TAX_STATUTORY_EXEMPTION' || q.includes('tax') || isPilon || q.includes('30000') || q.includes('30k');
     const isBenchmark = /how much|average|typical|worth|benchmark|fair offer|what should i ask|amount/i.test(q);
@@ -516,9 +789,9 @@ export class ConversionCopywriterAgent {
 
     // Deterministic baselines
     let title = this.craftCalibratedTitle(q);
-    let metaDesc = this.craftCalibratedMetaDescription(q, weeklyCap, taxFree, intent);
+    let metaDesc = this.craftCalibratedMetaDescription(q, weeklyCap, taxFree, intent, dest);
 
-    let defaultFaq = this.craftAnswerFirstFaq(q, intent, weeklyCap, taxFree);
+    let defaultFaq = this.craftAnswerFirstFaq(q, intent, weeklyCap, taxFree, dest);
     if (livePage.exists && this.isDuplicateFaqQuestion(defaultFaq.question, livePage.existingFaqQuestions)) {
       const nonDuplicateVariants = [
         {
@@ -560,7 +833,33 @@ export class ConversionCopywriterAgent {
         : dest === '/calculator/'
         ? '/guides/how-to-negotiate-a-settlement-agreement/'
         : '/calculator/';
-    let contextualSnippet = `If you have received an exit proposal, verify where you stand against official statutory baselines using our [${q}](${linkTarget}) before negotiating.`;
+    // Tailor the contextual snippet to the topic so it stops reading as a generic
+     // "exit proposal" preamble on topic guides like Fair Work Agency or holiday pay.
+     const { topic: snippetTopic } = this.deriveTopicContext(q, dest);
+     const snippetLeadIn: Record<string, string> = {
+       FAIR_WORK_AGENCY: `The Fair Work Agency can enforce unpaid wages and holiday pay, but it does not value a settlement offer.`,
+       HOLIDAY_PAY: `Unpaid holiday on termination is calculated under the Working Time Regulations and taxed as earnings.`,
+       GARDEN_LEAVE: `Garden leave pay is fully taxable contractual earnings, not part of the ${`£${taxFree.toLocaleString('en-GB')}`} ex-gratia exemption.`,
+       PROTECTIVE_AWARD: `A protective award under TULRCA 1992 s.189 stacks on top of statutory redundancy and any settlement sum.`,
+       WHISTLEBLOWING: `Whistleblowing claims under PIDA 1998 attract uncapped tribunal awards, which typically raise a settlement's value.`,
+       DISCRIMINATION: `Equality Act 2010 claims attract uncapped awards plus Vento injury-to-feelings bands, which usually lift settlement value.`,
+       CONSTRUCTIVE_DISMISSAL: `A credible constructive dismissal claim under ERA 1996 s.95(1)(c) typically lifts settlement value above the statutory floor.`,
+       UNFAIR_DISMISSAL: `From 1 January 2027 the unfair dismissal compensatory cap is removed under the Employment Rights Act 2025.`,
+       RESTRICTIVE_COVENANT: `Restrictive covenants in a settlement are usually reinforced with extra consideration, so solicitor review matters.`,
+       REFERENCE_CLAUSE: `An agreed reference clause should attach the exact reference wording the employer will send.`,
+       WITHOUT_PREJUDICE: `Section 111A ERA 1996 protection covers ordinary unfair dismissal only, not discrimination or whistleblowing.`,
+       PILON: `PILON is fully taxable under ITEPA 2003 s.402D, separate from the ${`£${taxFree.toLocaleString('en-GB')}`} ex-gratia exemption.`,
+       TAX: `Only genuine ex-gratia compensation up to ${`£${taxFree.toLocaleString('en-GB')}`} is tax-free under ITEPA 2003 s.403.`,
+       COMPROMISE: `"Compromise agreement" is the old name for what is now a settlement agreement under ERA 1996 s.203.`,
+       GOV_ACAS: `The UK government does not publish a full settlement calculator, only basic statutory redundancy figures.`,
+       REDUNDANCY: `The 2026 statutory redundancy weekly cap is ${`£${weeklyCap}`}/week under ERA 1996 s.162.`,
+       BENCHMARK: `A fair UK settlement offer typically starts from the statutory redundancy floor plus notice pay and any ex-gratia uplift.`,
+       NEGOTIATION: `ACAS Code 4 suggests at least 10 calendar days to consider a written settlement offer, though employers can set deadlines.`,
+       EMOTIONAL_DISPUTE: `An independent solicitor must advise on a settlement agreement for it to waive statutory claims under ERA 1996 s.203(3).`,
+       GENERIC: `If you have received an exit proposal, verify where you stand against official statutory baselines before negotiating.`,
+     };
+     const leadIn = snippetLeadIn[snippetTopic] || snippetLeadIn.GENERIC;
+     let contextualSnippet = `${leadIn} Check where you stand with our [${q}](${linkTarget}) before signing.`;
 
     // Attempt AI synthesis for tailored high-converting copy
     try {
