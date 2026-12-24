@@ -102,7 +102,7 @@ async function refreshSupabase(dryRun: boolean): Promise<void> {
 
   const { data, error } = await supabase
     .from('seo_autonomous_actions')
-    .select('id, query, status, target_canonical_url, seo_brief')
+    .select('id, query, status, target_canonical_url, seo_brief, copy_package, contextual_link_snippet')
     .in('status', REFRESHABLE_STATUSES);
   if (error) {
     console.error('[refresh-staged-copy] Supabase select failed:', error.message);
@@ -115,8 +115,10 @@ async function refreshSupabase(dryRun: boolean): Promise<void> {
 
   console.log(`\n[refresh-staged-copy] Supabase: refreshing ${data.length} row(s)...`);
   let written = 0;
+  let counterRewrites = 0;
   for (const row of data) {
-    const brief = (row as any).seo_brief || {};
+    const brief = ((row as any).seo_brief || {}) as any;
+    const copyPackage = ((row as any).copy_package || {}) as any;
     const query = row.query as string;
     const canonical = (row.target_canonical_url as string) || '';
     const dest =
@@ -125,6 +127,47 @@ async function refreshSupabase(dryRun: boolean): Promise<void> {
       '/';
     const intent = brief?.searchIntent as string | undefined;
     const { meta, faq } = craft(query, dest, intent);
+
+    const linkTarget = copyPackage?.contextualInternalLinkBlock?.targetRoute || '/calculator/';
+    const snippet = `Check where you stand with our [${query}](${linkTarget}) before signing.`;
+
+    // Keep the copy_package jsonb consistent with the top-level columns.
+    const newCopyPackage = {
+      ...copyPackage,
+      calibratedMetaDescription: meta,
+      answerFirstFaq: {
+        ...(copyPackage?.answerFirstFaq || {}),
+        question: faq.question,
+        answer: faq.answer,
+        characterCount: faq.answer.length,
+      },
+      contextualInternalLinkBlock: copyPackage?.contextualInternalLinkBlock
+        ? { ...copyPackage.contextualInternalLinkBlock, surroundingText: snippet }
+        : copyPackage?.contextualInternalLinkBlock,
+    };
+
+    // Rewrite the adversarial critic's counter-proposal inside seo_brief so the
+    // cockpit's "Safer version" preview shows topic-tailored copy, not the stale
+    // generic template. The critic's own title and scope are left as-is; only the
+    // meta description, FAQ and link snippet are regenerated.
+    let newBrief = brief;
+    const cp = brief?.adversarialReview?.counterProposal;
+    if (cp && typeof cp === 'object') {
+      newBrief = {
+        ...brief,
+        adversarialReview: {
+          ...brief.adversarialReview,
+          counterProposal: {
+            ...cp,
+            calibratedMetaDescription: meta,
+            faqQuestion: faq.question,
+            faqAnswer: faq.answer,
+            contextualLinkSnippet: snippet,
+          },
+        },
+      };
+      counterRewrites++;
+    }
 
     console.log(`  [${row.status}] ${row.id} :: ${query} -> (${meta.length}c) ${meta.slice(0, 80)}...`);
     if (dryRun) continue;
@@ -135,6 +178,9 @@ async function refreshSupabase(dryRun: boolean): Promise<void> {
         calibrated_meta_description: meta,
         faq_question: faq.question,
         faq_answer: faq.answer,
+        contextual_link_snippet: snippet,
+        copy_package: newCopyPackage,
+        seo_brief: newBrief,
         updated_at: new Date().toISOString(),
       })
       .eq('id', row.id);
@@ -144,7 +190,9 @@ async function refreshSupabase(dryRun: boolean): Promise<void> {
       written++;
     }
   }
-  console.log(`[refresh-staged-copy] Supabase: wrote ${written} row(s)${dryRun ? ' (dry-run)' : ''}.`);
+  console.log(
+    `[refresh-staged-copy] Supabase: wrote ${written} row(s) (${counterRewrites} counter-proposals rewritten)${dryRun ? ' (dry-run)' : ''}.`,
+  );
 }
 
 async function main(): Promise<void> {
