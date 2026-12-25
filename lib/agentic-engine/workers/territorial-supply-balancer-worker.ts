@@ -27,6 +27,7 @@ const DEFAULT_OPS_ALERT_EMAIL =
 
 interface LeadDemandRow {
   id: string;
+  benchmark_data?: { is_test?: boolean } | null;
   postcode: string | null;
   postcode_region: string | null;
   postcode_lat: number | string | null;
@@ -137,7 +138,7 @@ export class TerritorialSupplyBalancerWorker {
       ] = await Promise.all([
         supabase
           .from('leads')
-          .select('id, postcode, postcode_region, postcode_lat, postcode_lng, practice_area, created_at')
+          .select('id, postcode, postcode_region, postcode_lat, postcode_lng, practice_area, created_at, benchmark_data')
           .eq('consent', true)
           .gte('created_at', cutoffIso),
         supabase
@@ -157,7 +158,10 @@ export class TerritorialSupplyBalancerWorker {
       if (claimsError) console.warn('SupplyBalancer claims error:', claimsError.message);
       if (panelError) console.warn('SupplyBalancer panel error:', panelError.message);
 
-      const leads = Array.isArray(leadRows) ? (leadRows as LeadDemandRow[]) : [];
+      // Canary and test leads now carry a postcode, so keep them out of regional demand.
+      const leads = (Array.isArray(leadRows) ? (leadRows as LeadDemandRow[]) : []).filter(
+        (lead) => lead.benchmark_data?.is_test !== true,
+      );
       const expiredClaims = Array.isArray(claimRows) ? (claimRows as ExpiredClaimRow[]) : [];
       const panel = Array.isArray(panelRows) ? (panelRows as PanelCapacityRow[]) : [];
 

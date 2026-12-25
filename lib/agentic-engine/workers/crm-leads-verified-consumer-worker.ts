@@ -16,6 +16,7 @@ import {
   markHandshakeRejected,
 } from '@/lib/cockpit/handshakes';
 import { supabase } from '@/lib/supabase';
+import { UNKNOWN_POSTCODE_AREA } from '@/lib/postcodes';
 import { matchAndLockTerritoryTool } from '../tools/territorial-tools';
 
 export interface LeadsVerifiedConsumerReport {
@@ -58,6 +59,15 @@ export class CrmLeadsVerifiedConsumer {
         if (leadErr) throw new Error(`lead lookup failed: ${leadErr.message}`);
         if (!leadRow) {
           await markHandshakeRejected({ id: row.id, reason: `lead ${payload.leadId} not found` });
+          rejected++;
+          continue;
+        }
+
+        if (!leadRow.postcode && payload.postcodeArea === UNKNOWN_POSTCODE_AREA) {
+          await markHandshakeRejected({
+            id: row.id,
+            reason: 'postcode missing: review this enquiry and introduce it by hand',
+          });
           rejected++;
           continue;
         }

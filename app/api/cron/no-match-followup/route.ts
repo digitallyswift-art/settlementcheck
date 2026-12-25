@@ -6,7 +6,7 @@ import { addWorkingDays } from '@/lib/leads/working-days';
 import { sendNoSolicitorFoundEmail } from '@/lib/leads/lead-ingestion-service';
 import { buildTrackedUrl } from '@/lib/utm';
 import { selectNoMatchRecipients, NO_FIRM_ACCEPTED_STATUSES, DAY5_ACCEPTED_STATUSES } from '@/lib/leads/no-match-selection';
-import { extractOutwardCode } from '@/lib/agentic-engine/tools/territorial-tools';
+import { toPostcodeArea } from '@/lib/postcodes';
 import { emitHandshake } from '@/lib/cockpit/handshakes';
 
 export const dynamic = 'force-dynamic';
@@ -169,7 +169,7 @@ async function handleNoMatchFollowup(req: NextRequest) {
       // Bucket by (postcode area, case type) for the supply-gap emit after the loop.
       // Counts only — no lead id, email or name leaves this scope.
       for (const lead of eligible) {
-        const postcodeArea = lead.postcode ? extractOutwardCode(lead.postcode.toUpperCase()) : 'UNKNOWN';
+        const postcodeArea = toPostcodeArea(lead.postcode);
         const caseType = (lead.reason || 'other').trim() || 'other';
         const key = `${postcodeArea}::${caseType}`;
         const entry = supplyGapBuckets.get(key);

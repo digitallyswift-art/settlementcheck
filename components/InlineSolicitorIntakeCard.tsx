@@ -4,6 +4,8 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Ga4TelemetryClient } from '@/components/telemetry/Ga4TelemetryClient'
 import { trackClientEvent } from '@/lib/telemetry'
 import { hasAnalyticsConsent } from '@/lib/consent'
+import PostcodeInput from '@/components/PostcodeInput'
+import { isPlausibleUkPostcode, normalisePostcode, type PostcodeLookup } from '@/lib/postcodes'
 import PostSubmitConflictCard from '@/components/PostSubmitConflictCard'
 
 interface Props {
@@ -112,6 +114,8 @@ export default function InlineSolicitorIntakeCard({
   const [name, setName] = useState('')
   const [email, setEmail] = useState(initialEmail)
   const [phone, setPhone] = useState('')
+  const [postcode, setPostcode] = useState('')
+  const [postcodeLookup, setPostcodeLookup] = useState<PostcodeLookup | null>(null)
   const [contactTime, setContactTime] = useState<'Morning' | 'Afternoon' | 'Evening' | null>(null)
   const [consent, setConsent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -144,6 +148,7 @@ export default function InlineSolicitorIntakeCard({
         if (restoredName) setName(restoredName)
         if (!initialEmail && restoredEmail) setEmail(restoredEmail)
         if (typeof parsed.phone === 'string' && parsed.phone) setPhone(parsed.phone)
+        if (typeof parsed.postcode === 'string' && parsed.postcode) setPostcode(parsed.postcode)
         if (parsed.contactTime === 'Morning' || parsed.contactTime === 'Afternoon' || parsed.contactTime === 'Evening') {
           setContactTime(parsed.contactTime)
         }
@@ -164,12 +169,12 @@ export default function InlineSolicitorIntakeCard({
     try {
       sessionStorage.setItem(
         'sc_intake_draft',
-        JSON.stringify({ name, email, phone, contactTime, step })
+        JSON.stringify({ name, email, phone, postcode, contactTime, step })
       )
     } catch {
       // Safe fallback
     }
-  }, [name, email, phone, contactTime, step, submitted])
+  }, [name, email, phone, postcode, contactTime, step, submitted])
 
   const hasPhoneInput = phone.trim().length > 0
 
@@ -313,6 +318,15 @@ export default function InlineSolicitorIntakeCard({
       return
     }
 
+    if (!isPlausibleUkPostcode(postcode)) {
+      // A restored or edited draft can reach step 3 without one, so return to step 2.
+      setStep(2)
+      setError('Please enter your full UK postcode, for example SW1A 1AA.')
+      trackClientEvent('intake_validation_error', { field: 'postcode' })
+      setTimeout(() => document.getElementById('sc-postcode')?.focus(), 60)
+      return
+    }
+
     const trimmedPhone = phone.trim()
     const cleanedPhone = trimmedPhone.replace(/[\s\-\(\)]/g, '')
     if (cleanedPhone.length > 0 && cleanedPhone.length < 7) {
@@ -430,6 +444,14 @@ export default function InlineSolicitorIntakeCard({
         firstName: name.trim(),
         email: email.trim().toLowerCase(),
         phone: trimmedPhone,
+        postcode: normalisePostcode(postcode.trim()),
+        ...(postcodeLookup
+          ? {
+              postcode_region: postcodeLookup.region || postcodeLookup.country,
+              postcode_lat: postcodeLookup.latitude,
+              postcode_lng: postcodeLookup.longitude,
+            }
+          : {}),
         verdict,
         offerAmount: offerNum > 0 ? offerNum : null,
         salary: salaryNum > 0 ? salaryNum : null,
@@ -736,6 +758,23 @@ export default function InlineSolicitorIntakeCard({
                     onChange={(e) => setName(e.target.value)}
                     className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#D8D2C6] text-base text-[#0B1F3A] placeholder-[#5E6A7D] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] focus:border-transparent transition bg-white"
                   />
+                </div>
+
+                <div>
+                  <label htmlFor="sc-postcode" className="block text-[13.5px] font-semibold text-[#0B1F3A] mb-1">
+                    Home postcode <span className="text-[#C24D29]">*</span>
+                  </label>
+                  <PostcodeInput
+                    id="sc-postcode"
+                    variant="boxed"
+                    value={postcode}
+                    onChange={setPostcode}
+                    onValidated={setPostcodeLookup}
+                    onFallbackValid={() => setPostcodeLookup(null)}
+                  />
+                  <p className="m-0 text-[12px] text-[#525D70] leading-[1.35]">
+                    Used to find a solicitor who covers your area.
+                  </p>
                 </div>
 
                 <div>

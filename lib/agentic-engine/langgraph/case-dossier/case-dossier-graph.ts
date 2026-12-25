@@ -25,7 +25,7 @@
 
 import { END, START, StateGraph } from '@langchain/langgraph';
 import { emitHandshake } from '@/lib/cockpit/handshakes';
-import { extractOutwardCode } from '../../tools/territorial-tools';
+import { toPostcodeArea, UNKNOWN_POSTCODE_AREA } from '@/lib/postcodes';
 import {
   enforceSraRegulatoryBoundary,
   sanitizeAdvicePhrasing,
@@ -110,6 +110,16 @@ function buildDegradedBenchmarkReport(context: EmployeeMatterContext): MarketBen
     tacticalNegotiationPoints: [
       'Market benchmark worker degraded during pre-flight; solicitor to verify market comparators directly during initial consultation.',
     ],
+  };
+}
+
+function skippedEmitTrace(node: 'emit_verified_handshake' | 'emit_supply_gap', startedAt: number) {
+  return {
+    node,
+    durationMs: Date.now() - startedAt,
+    status: 'OK' as const,
+    detail: 'skipped: test, demo or read-only run',
+    timestamp: new Date().toISOString(),
   };
 }
 
@@ -387,9 +397,12 @@ export function buildCaseDossierGraph(overrides: CaseDossierWorkerOverrides = {}
     state: CaseDossierGraphStateType
   ): Promise<Partial<CaseDossierGraphStateType>> {
     const startedAt = Date.now();
+    // Test, demo, unsaved and read-only runs must not create work for the CRM.
+    if (state.context.skipLockInsert) {
+      return { traceEvents: [skippedEmitTrace('emit_verified_handshake', startedAt)] };
+    }
     const leadId = state.context.leadId || state.dossierId;
-    const postcode = state.context.postcode || '';
-    const postcodeArea = postcode ? extractOutwardCode(postcode.toUpperCase()) : '';
+    const postcodeArea = toPostcodeArea(state.context.postcode);
     const caseType = state.context.disputeReason || 'other';
 
     try {
@@ -403,9 +416,11 @@ export function buildCaseDossierGraph(overrides: CaseDossierWorkerOverrides = {}
           {
             node: 'emit_verified_handshake',
             durationMs: Date.now() - startedAt,
-            status: result.ok ? 'OK' : 'DEGRADED',
+            status: result.ok && postcodeArea !== UNKNOWN_POSTCODE_AREA ? 'OK' : 'DEGRADED',
             detail: result.ok
-              ? `duplicate=${result.duplicate}, postcodeArea=${postcodeArea}, caseType=${caseType}`
+              ? `duplicate=${result.duplicate}, postcodeArea=${postcodeArea}, caseType=${caseType}${
+                  postcodeArea === UNKNOWN_POSTCODE_AREA ? ', needs_manual_review=postcode_missing' : ''
+                }`
               : `validation_failed: ${result.error}`,
             timestamp: new Date().toISOString(),
           },
@@ -448,8 +463,10 @@ export function buildCaseDossierGraph(overrides: CaseDossierWorkerOverrides = {}
     state: CaseDossierGraphStateType
   ): Promise<Partial<CaseDossierGraphStateType>> {
     const startedAt = Date.now();
-    const postcode = state.context.postcode || '';
-    const postcodeArea = postcode ? extractOutwardCode(postcode.toUpperCase()) : 'UNKNOWN';
+    if (state.context.skipLockInsert) {
+      return { traceEvents: [skippedEmitTrace('emit_supply_gap', startedAt)] };
+    }
+    const postcodeArea = toPostcodeArea(state.context.postcode);
     const caseType = state.context.disputeReason || 'other';
     const now = new Date();
     const windowEnd = now.toISOString().slice(0, 10); // YYYY-MM-DD

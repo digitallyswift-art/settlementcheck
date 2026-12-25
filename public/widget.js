@@ -46,6 +46,7 @@
         name: '',
         email: '',
         phone: '',
+        postcode: '',
         consent: false
       };
       this.calculatedResult = null;
@@ -268,6 +269,9 @@
 
       if (leadName) leadName.addEventListener('input', (e) => this.formData.name = e.target.value);
       if (leadEmail) leadEmail.addEventListener('input', (e) => this.formData.email = e.target.value);
+      const leadPostcode = this.shadowRoot.getElementById('lead-postcode');
+      if (leadPostcode) leadPostcode.value = this.formData.postcode;
+      if (leadPostcode) leadPostcode.addEventListener('input', (e) => this.formData.postcode = e.target.value);
       if (leadPhone) leadPhone.addEventListener('input', (e) => this.formData.phone = e.target.value);
       if (leadConsent) leadConsent.addEventListener('change', (e) => this.formData.consent = e.target.checked);
     }
@@ -523,6 +527,13 @@
           <span class="error-message" id="phone-error">Please enter your phone number.</span>
         </div>
 
+        <div class="input-group">
+          <div class="input-wrapper">
+            <input type="text" id="lead-postcode" class="form-input" placeholder="Home postcode, e.g. SW1A 1AA" aria-label="Home postcode" autocomplete="postal-code" maxlength="8" value="" required />
+          </div>
+          <span class="error-message" id="postcode-error">Please enter your full UK postcode.</span>
+        </div>
+
         <label class="checkbox-container">
           <input type="checkbox" id="lead-consent" ${this.formData.consent ? 'checked' : ''} required />
           <div class="custom-checkbox">
@@ -639,6 +650,12 @@
 
         if (!this.formData.phone.trim() || this.formData.phone.trim().length < 6) {
           const err = this.shadowRoot.getElementById('phone-error');
+          if (err) err.classList.add('visible');
+          valid = false;
+        }
+
+        if (!/^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(this.formData.postcode.trim())) {
+          const err = this.shadowRoot.getElementById('postcode-error');
           if (err) err.classList.add('visible');
           valid = false;
         }
@@ -873,6 +890,7 @@
         first_name: this.formData.name,
         email: this.formData.email,
         phone: this.formData.phone,
+        postcode: this.formData.postcode.trim().toUpperCase(),
         verdict: r.verdict,
         offer_amount: parseFloat(this.formData.offer) || 0,
         salary: parseFloat(this.formData.salary),

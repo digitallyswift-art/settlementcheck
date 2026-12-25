@@ -59,3 +59,15 @@ export async function lookupPostcode(raw: string): Promise<PostcodeLookup | null
     return null
   }
 }
+
+export const UNKNOWN_POSTCODE_AREA = 'UNKNOWN'
+
+/**
+ * Outward code only ("SW1A 1AA", "sw1a1aa" or "SW1A" all give "SW1A").
+ * Anything else gives UNKNOWN, so a full postcode or free text never enters a handshake.
+ */
+export function toPostcodeArea(raw: string | null | undefined): string {
+  const value = (raw || '').trim().toUpperCase()
+  if (isPlausibleUkPostcode(value)) return normalisePostcode(value).split(' ')[0]
+  return /^[A-Z]{1,2}\d[A-Z\d]?$/.test(value) ? value : UNKNOWN_POSTCODE_AREA
+}
