@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Nav from '@/components/Nav'
-import { CLAIM_HOLD_LABEL } from '@/lib/leads/claim-hold'
 import Footer from '@/components/Footer'
 import FaqAccordion from '@/components/FaqAccordion'
 import { SETTLEMENT_CHECK_PUBLISHER } from '@/lib/seo/schema-constants'
@@ -18,7 +17,7 @@ const FAQS = [
   },
   {
     q: 'How quickly will a solicitor respond?',
-    a: `Your request goes first to the nearest panel firm covering your area, which has ${CLAIM_HOLD_LABEL} to accept it. If it does not, the request passes to another panel firm. Only one firm takes it on. We aim to have a solicitor contact you within one working day. We also aim to let you know if no firm can take your request.`,
+    a: 'We cannot promise a response time. We share a summary of your case with SRA-regulated firms, on our panel or contacted by us directly, to find one that can take it on. If a firm accepts, it will contact you. We also aim to let you know if no firm can take your request. If you have a signing deadline, do not wait for us. Speak to a solicitor now.',
   },
   {
     q: 'How long do I have to review the agreement?',
@@ -48,12 +47,12 @@ const faqSchema = {
 export const metadata: Metadata = {
   title: 'How It Works: Step-by-Step Guide | SettlementCheck',
   description:
-    'Check your offer against April 2026 UK statutory rates (£751/wk) in 60 seconds, then connect with one SRA-regulated solicitor. Capped employer fee contributions apply on completion.',
+    'Check your offer against April 2026 UK statutory rates (£751/wk) in 60 seconds, then ask for an introduction to an SRA-regulated solicitor. Employers usually contribute to fees.',
   alternates: { canonical: 'https://settlementcheck.co.uk/how-it-works/' },
   openGraph: {
     title: 'How SettlementCheck Works: Step-by-Step | SettlementCheck',
     description:
-      'Check your offer against April 2026 UK statutory rates (£751/wk) in 60 seconds, then connect with one SRA-regulated solicitor. Capped employer fee contributions apply on completion.',
+      'Check your offer against April 2026 UK statutory rates (£751/wk) in 60 seconds, then ask for an introduction to an SRA-regulated solicitor. Employers usually contribute to fees.',
     url: 'https://settlementcheck.co.uk/how-it-works/',
     type: 'website',
     images: [{ url: '/og-image.png', width: 1200, height: 630 }],
@@ -79,7 +78,7 @@ export default function HowItWorks() {
               Updated for April 2026 UK statutory rates · Checked against ERA 1996 s.203 &amp; ACAS Code 4
             </p>
             <p className="sc-lead mb-7">
-              Got a draft settlement agreement in your inbox? Check your calculated statutory baseline in 60 seconds with no email required, then choose whether to connect with one independent SRA-regulated solicitor.
+              Got a draft settlement agreement in your inbox? Check your calculated statutory baseline in 60 seconds with no email required, then choose whether to ask for an introduction to an independent SRA-regulated solicitor.
             </p>
             <div className="flex flex-col items-center gap-2">
               <Link href="/calculator/" className="btn-accent">
@@ -139,11 +138,11 @@ export default function HowItWorks() {
               {
                 step: '02',
                 title: 'What happens when you choose a solicitor?',
-                summary: 'After viewing your baseline, you can request an introduction to one independent, SRA-regulated employment solicitor from our panel.',
+                summary: 'After viewing your baseline, you can ask for an introduction to an independent, SRA-regulated employment solicitor. We look for a firm that can take your case on.',
                 bullets: [
                   'Only one firm takes on your request. There is no auction and no cold-call list.',
                   "Before one accepts, SRA-regulated firms may see your figures, age, postcode area, type of issue and employer's name. Only the firm that accepts receives your name and contact details. Your employer never does.",
-                  'We aim to have a solicitor contact you within one working day of your request.',
+                  'A firm will contact you only if it accepts your request. If you have a signing deadline, do not wait for us. Speak to a solicitor now.',
                   'Do not send unreviewed financial proposals directly to HR, as unreviewed correspondence can waive legal privilege or trigger offer revocation before signing.',
                 ],
                 icon: (
@@ -218,7 +217,7 @@ export default function HowItWorks() {
                 SettlementCheck helps UK employees check where they stand when handed a settlement agreement or redundancy offer, without sales pressure or hidden email gates.
               </p>
               <p>
-                We are an independent introduction service, not a law firm, and we do not provide legal advice. Every solicitor on our panel is independently SRA-regulated and vetted for UK employment settlement work.
+                We are an independent introduction service, not a law firm, and we do not provide legal advice. The firms we approach for you are SRA-regulated.
               </p>
               <p>
                 Our calculator uses published April 2026 statutory rates (£751/week GB cap under SI 2026/310) to provide objective baselines. It does not replace a solicitor&apos;s review of your contract, notice wording, and personal circumstances.
