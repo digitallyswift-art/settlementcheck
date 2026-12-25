@@ -251,7 +251,7 @@ export default function DataExportBox({
       {/* Attribution & Legal Invariant Footer */}
       <div className="pt-2 border-t border-rule flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-muted">
         <div>
-          Official Data Provenance: <span className="text-ink font-medium">{sourceAttribution}</span>
+          Source: <span className="text-ink font-medium">{sourceAttribution}</span>
         </div>
         <div className="text-muted-2">
           UK Crown Copyright &amp; Open Government Licence v3.0 Compatible

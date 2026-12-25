@@ -429,8 +429,8 @@ export default function IsMyOfferFairGuide() {
                 {
                   href: '/reports/uk-settlement-index-2026/',
                   title: 'UK Employment Settlement Index 2026',
-                  description: '2026 sector severance multiples across 8 major UK employment sectors.',
-                  tag: '2026 Report',
+                  description: 'Statutory redundancy, unfair dismissal and tax figures for 2026/27, each with its legislation source.',
+                  tag: '2026 Figures',
                 },
               ]}
             />

@@ -489,7 +489,7 @@ export default function CalculatorsClient() {
               badge: 'MoJ Open Data Tracker',
               title: 'UK Employment Tribunal Backlog Tracker',
               description:
-                'Track 50,000+ open UK Employment Tribunal single claims, regional listing wait times (up to 540 days in London), and employer defence cost exposure.',
+                'Ministry of Justice figures on open employment tribunal claims, how long claims take to close, and new claims by region.',
               cta: 'Open tribunal tracker →',
             },
             {
@@ -502,11 +502,11 @@ export default function CalculatorsClient() {
             },
             {
               href: '/reports/uk-settlement-index-2026/',
-              badge: '2026 Benchmark Report',
+              badge: '2026 Statutory Figures',
               title: 'UK Employment Settlement Index 2026',
               description:
-                'Sector-by-sector UK severance multiples, April 2026 statutory baseline analysis, and HMRC Post-Employment Notice Pay (PENP) compliance findings.',
-              cta: 'Read 2026 Settlement Index →',
+                'Statutory redundancy, unfair dismissal and tax figures for 2026/27, each with its legislation source.',
+              cta: 'See the 2026 figures →',
             },
             {
               href: '/redundancy/',

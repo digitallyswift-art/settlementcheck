@@ -363,7 +363,7 @@ export default function SettlementTaxCalculatorPage() {
           },
           {
             href: '/reports/uk-settlement-index-2026/',
-            label: 'UK Employment Settlement Index 2026 Benchmarks',
+            label: 'UK Employment Settlement Index 2026: Statutory Figures',
           },
         ]}
       />

@@ -78,7 +78,7 @@ function getVerdictFraming(
   }
   return {
     heading: 'Strong numbers. Could the fine print still cost you?',
-    subtext: "A settlement isn't binding until signed off by an independent solicitor (s.203 ERA 1996).",
+    subtext: "A settlement agreement isn't binding until you've had independent advice, usually from a solicitor (s.203 ERA 1996).",
     benefit1: 'Catch non-compete clauses or tax traps on your £30,000 exemption before signing',
     ctaLabel: 'Arrange my s.203 solicitor sign-off →',
   }

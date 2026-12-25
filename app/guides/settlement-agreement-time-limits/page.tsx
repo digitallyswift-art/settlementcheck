@@ -48,7 +48,7 @@ const FAQS = [
   },
   {
     q: 'Can your employer set a 24 or 48-hour deadline to sign?',
-    a: 'Employers sometimes impose short deadlines. Setting unrealistic 24 or 48-hour deadlines can constitute improper behaviour under Section 111A(4) ERA 1996. If improper behaviour occurs, settlement negotiations lose statutory confidentiality in an employment tribunal.',
+    a: 'Employers sometimes impose short deadlines. Setting unrealistic 24 or 48-hour deadlines can constitute improper behaviour under Section 111A(4) ERA 1996. If a tribunal finds improper behaviour, the discussions may lose Section 111A protection in an ordinary unfair dismissal claim.',
   },
   {
     q: 'How is the employment tribunal time limit calculated?',
@@ -60,11 +60,11 @@ const FAQS = [
   },
   {
     q: 'How long after signing a settlement agreement do you receive payment?',
-    a: 'Most settlement agreements state that your employer will pay within 14 to 28 calendar days. The agreement defines the exact payment date or payroll run. If your employer misses the deadline, you can enforce payment as a debt in the County Court.',
+    a: 'The agreement sets the payment date. It may be a fixed number of days or a named payroll run, so check the payment clause before you sign. If your employer misses the deadline, you can enforce payment as a debt in the County Court.',
   },
   {
     q: 'Who pays for the solicitor review within the deadline?',
-    a: "Under Section 203(3) ERA 1996, independent solicitor advice is mandatory for a settlement agreement to be legally valid. In UK commercial practice, employers standardly provide a capped contribution (typically £350 to £500+ plus VAT, and up to £1,500 in complex cases) directly to your solicitor upon completion of the agreement. If you choose not to sign or instructions exceed the cap, legal fees remain subject to the solicitor's terms.",
+    a: "Under Section 203(3) ERA 1996, advice from a relevant independent adviser, such as a solicitor, is mandatory for a settlement agreement to be legally valid. In UK commercial practice, employers standardly provide a capped contribution (typically £350 to £500+ plus VAT, and up to £1,500 in complex cases) directly to your solicitor upon completion of the agreement. If you choose not to sign or instructions exceed the cap, legal fees remain subject to the solicitor's terms.",
   },
 ]
 
@@ -258,7 +258,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
                 Do settlement agreement negotiations stop the employment tribunal clock?
               </h2>
               <p className="sc-body text-[14px] text-ink mb-4 leading-relaxed font-medium">
-                A settlement agreement does not pause the employment tribunal time limit: 6 months less 1 day from a termination on or after 1 October 2026 (3 months less 1 day if earlier). Under ACAS Code of Practice 4, employers should allow at least 10 calendar days to consider written terms. Only starting ACAS Early Conciliation halts the statutory limitation clock. Settlement payouts customarily arrive within 14 to 28 calendar days.
+                A settlement agreement does not pause the employment tribunal time limit: 6 months less 1 day from a termination on or after 1 October 2026 (3 months less 1 day if earlier). Under ACAS Code of Practice 4, employers should allow at least 10 calendar days to consider written terms. Only starting ACAS Early Conciliation halts the statutory limitation clock. Your agreement sets when you are paid.
               </p>
 
               {/* Structured Metrics Grid */}
@@ -336,7 +336,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
                   },
                   {
                     highlight: 'Payment Execution:',
-                    text: 'Agreed settlement payouts usually arrive within 14 to 28 calendar days of signing or your final payroll date.',
+                    text: 'The agreement sets the date you are paid, so check the payment clause before you sign.',
                   },
                 ].map((item, idx) => (
                   <li key={idx} className="flex items-start gap-3">
@@ -555,7 +555,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
                   <tr>
                     <td className="p-3 font-medium text-ink">4. Payment Execution Window</td>
                     <td className="p-3 text-muted">Contractual terms</td>
-                    <td className="p-3 font-mono font-bold text-coral">14 to 28 days</td>
+                    <td className="p-3 font-mono font-bold text-coral">Set by your agreement</td>
                     <td className="p-3 text-muted">Legally binding payment term. Enforceable in County Court.</td>
                   </tr>
                 </tbody>
@@ -614,7 +614,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
               Settlement talks are normally protected from disclosure in ordinary unfair dismissal claims. But under Section 111A(4) ERA 1996, confidentiality is lost if an employer acts improperly.
             </p>
             <p className="sc-body mb-4">
-              Imposing an unreasonable deadline of 24 or 48 hours constitutes improper behaviour under ACAS guidance. If your employer does this, the conversation loses statutory secrecy.
+              Imposing an unreasonable deadline of 24 or 48 hours may constitute improper behaviour under Acas guidance. If a tribunal finds that it did, the conversation may lose Section 111A protection in an ordinary unfair dismissal claim.
             </p>
             <p className="sc-body mb-4">
               You can then present the aggressive deadline to an employment tribunal as supporting evidence. This rule encourages employers to grant reasonable time extensions.
@@ -729,7 +729,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
               Once both parties sign and your solicitor issues the adviser certificate, the settlement agreement becomes legally binding. You then await agreed funds.
             </p>
             <p className="sc-body mb-4">
-              Standard commercial agreements specify payment within 14 to 28 calendar days. This timeframe usually matches the next regular company payroll run.
+              Your agreement sets the payment date. It may be a fixed number of days after signing or leaving, or a named payroll run.
             </p>
 
             <h3 className="font-semibold text-ink text-base mb-2">Tax treatment of settlement payments</h3>
@@ -1004,7 +1004,7 @@ export default function SettlementAgreementTimeLimitsGuide() {
                 {
                   href: '/guides/how-long-does-a-settlement-agreement-take/',
                   title: 'How Long Does a Settlement Agreement Take?',
-                  description: 'Detailed breakdown of the negotiation process, solicitor certification speeds, and bank payout windows.',
+                  description: 'Detailed breakdown of the negotiation process, the adviser stage, and how payment dates are set.',
                   tag: 'Timeline Guide',
                 },
                 {

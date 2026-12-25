@@ -2,22 +2,23 @@ import type { Metadata } from 'next'
 import Script from 'next/script'
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
-import TribunalBacklogClient from './TribunalBacklogClient'
+import TribunalBacklog from './TribunalBacklog'
 import { safeJsonLdStringify } from '@/lib/seo/safe-json-ld'
 import { SETTLEMENT_CHECK_PUBLISHER } from '@/lib/seo/schema-constants'
+import { LATEST_QUARTER, TRIBUNAL_RELEASE, WEEKS_TO_CLOSE } from '@/lib/tribunal-statistics'
+
+const META_DESCRIPTION = `${LATEST_QUARTER.open.toLocaleString('en-GB')} single employment tribunal claims were open at ${TRIBUNAL_RELEASE.asAt}. Half of those closed that quarter took ${WEEKS_TO_CLOSE.latest.median} weeks or less. See the MoJ figures.`
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: 'UK Employment Tribunal Backlog Tracker | SettlementCheck',
-  description:
-    'Track UK Employment Tribunal backlogs and regional hearing wait times across 10 Great Britain centres (46,510 open single claims), plus illustrative employer defence cost estimates.',
+  description: META_DESCRIPTION,
   alternates: {
     canonical: 'https://settlementcheck.co.uk/tribunal-backlog-tracker/',
   },
   openGraph: {
     title: 'UK Employment Tribunal Backlog Tracker | SettlementCheck',
-    description:
-      'Interactive tracker of 46,510 open UK Employment Tribunal single claims across 10 Great Britain hearing centres. View regional wait times and illustrative employer defence costs.',
+    description: META_DESCRIPTION,
     url: 'https://settlementcheck.co.uk/tribunal-backlog-tracker/',
     type: 'article',
     locale: 'en_GB',
@@ -25,9 +26,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'UK Employment Tribunal Backlog Tracker & Regional Wait Times (2026)',
-    description:
-      'MoJ and HMCTS regional tribunal wait times: London Central 540 days, Watford 490 days, Midlands West 420 days. See what regional delays mean for settlement timelines.',
+    title: 'UK Employment Tribunal Backlog Tracker | SettlementCheck',
+    description: META_DESCRIPTION,
   },
 }
 
@@ -39,10 +39,10 @@ export default function TribunalBacklogTrackerPage() {
         '@type': 'WebPage',
         '@id': 'https://settlementcheck.co.uk/tribunal-backlog-tracker/#webpage',
         url: 'https://settlementcheck.co.uk/tribunal-backlog-tracker/',
-        name: 'UK Employment Tribunal Backlog Tracker & Regional Wait Times',
+        name: 'UK Employment Tribunal Backlog Tracker',
         publisher: SETTLEMENT_CHECK_PUBLISHER,
         description:
-          'Interactive tracker analysing Ministry of Justice and HMCTS Employment Tribunal backlogs, regional wait times to preliminary and final hearings, and illustrative employer legal cost estimates.',
+          META_DESCRIPTION,
         breadcrumb: {
           '@id': 'https://settlementcheck.co.uk/tribunal-backlog-tracker/#breadcrumb',
         },
@@ -75,9 +75,9 @@ export default function TribunalBacklogTrackerPage() {
       {
         '@type': 'Dataset',
         '@id': 'https://settlementcheck.co.uk/tribunal-backlog-tracker/#dataset',
-        name: 'UK Employment Tribunal Regional Wait Times & Illustrative Defence Cost Dataset',
+        name: 'Employment Tribunal Single Claims: Backlog, Time to Close and Regional Receipts',
         description:
-          'Quarterly dataset combining Ministry of Justice and HMCTS open single claim counts and regional listing wait times across 10 Great Britain hearing centres with SettlementCheck illustrative employer defence cost estimates.',
+          'Ministry of Justice figures for single employment tribunal claims in Great Britain: claims received, closed and open by quarter, age at closure, and claims received by region.',
         url: 'https://settlementcheck.co.uk/tribunal-backlog-tracker/',
         license: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
         isAccessibleForFree: true,
@@ -98,17 +98,17 @@ export default function TribunalBacklogTrackerPage() {
             contentUrl: 'https://settlementcheck.co.uk/data/moj-tribunal-backlog-2026.json',
           },
         ],
-        temporalCoverage: '2025/2026',
+        temporalCoverage: '2022-10-01/2026-09-30',
         spatialCoverage: {
           '@type': 'Place',
           name: 'Great Britain (England, Wales, Scotland)',
         },
         variableMeasured: [
-          'Active Open Single Employment Tribunal Claims (MoJ / HMCTS)',
-          'Average Days to Preliminary Hearing by Tribunal Hearing Centre (MoJ / HMCTS)',
-          'Average Days to Final Merits Hearing by Tribunal Hearing Centre (MoJ / HMCTS)',
-          'Illustrative Employer Legal Defence Cost Estimates (SettlementCheck)',
-          'Regional Hearing Centre Pressure Rating (SettlementCheck)',
+          'Single claims received per quarter',
+          'Single claims closed per quarter',
+          'Single claims open at quarter end',
+          'Age of single claims when closed (weeks)',
+          'Single claims received by region',
         ],
       },
     ],
@@ -124,7 +124,7 @@ export default function TribunalBacklogTrackerPage() {
       <Nav />
       <main className="min-h-screen bg-paper text-ink pt-8 pb-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <TribunalBacklogClient />
+          <TribunalBacklog />
         </div>
       </main>
       <Footer />

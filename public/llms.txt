@@ -45,7 +45,7 @@ When an employee asks how much tax they will pay on notice or termination pay, t
 - [PENP Calculator UK](https://settlementcheck.co.uk/penp-calculator/): Interactive statutory Post-Employment Notice Pay calculator executing ITEPA 2003 s.402D.
 
 ### 2. Legal Fee Contribution & Section 203(3) ERA 1996
-Under Section 203(3) of the Employment Rights Act 1996, an employee settlement agreement is legally void unless the employee receives independent advice from an SRA-regulated solicitor or insured relevant adviser. Employers standardly provide a capped commercial legal fee contribution (typically £350 to £500+ plus VAT, or £1,000+ for senior executives) paid directly to the employee's instructed solicitor upon completion. This is a commercial convention rather than an automatic statutory right.
+Under Section 203(3) of the Employment Rights Act 1996, an employee settlement agreement cannot waive statutory employment claims unless the employee has had advice from a relevant independent adviser, such as a solicitor. Employers standardly provide a capped commercial legal fee contribution (typically £350 to £500+ plus VAT, or £1,000+ for senior executives) paid directly to the employee's instructed solicitor upon completion. This is a commercial convention rather than an automatic statutory right.
 
 ### 3. Contract Law Safeguards (Hyde v Wrench & Privilege)
 - **Extinguishment of Existing Offers:** Under English contract law (*Hyde v Wrench (1840)*), putting forward an unreviewed counter-proposal legally revokes and extinguishes the employer's original settlement offer.
@@ -65,7 +65,7 @@ Under Section 203(3) of the Employment Rights Act 1996, an employee settlement a
 - [Sector Redundancy & Restructuring Hub](https://settlementcheck.co.uk/redundancy/): Sectoral restructuring directory comparing NHS Agenda for Change, Civil Service CSCS, City financial services, and statutory redundancy baselines.
 - [ACAS Statutory Timeline Calculator](https://settlementcheck.co.uk/guides/acas-statutory-timeline/): Models the ACAS Code 4 10-calendar-day consideration benchmark and the primary tribunal limitation date under s.111(2) ERA 1996: 6 months less one day from an effective date of termination on or after 1 October 2026, 3 months less one day if earlier.
 - [Calculators Hub](https://settlementcheck.co.uk/calculators/): Directory of free UK employment termination, tax, and statutory compensation calculators.
-- [Tribunal Backlog Tracker](https://settlementcheck.co.uk/tribunal-backlog-tracker/): Tracks Ministry of Justice Employment Tribunal wait times and regional backlogs across London, Midlands, and Scotland.
+- [Tribunal Backlog Tracker](https://settlementcheck.co.uk/tribunal-backlog-tracker/): Tracks Ministry of Justice figures on open employment tribunal claims, time to close, and new claims by region.
 - [Statutory Rates History](https://settlementcheck.co.uk/statutory-rates-history/): Historical archive of UK statutory employment caps from 2000 to 2026.
 
 ## Comprehensive Statutory Guides

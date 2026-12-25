@@ -252,7 +252,7 @@ export default function AcasStatutoryTimelinePage() {
                     Section 203(3) ERA 1996 (Valid Settlement Waiver)
                   </span>
                   <p className="text-[14px] text-muted leading-relaxed">
-                    Sets six statutory conditions for a binding waiver, including written terms, specific proceedings, and independent legal advice from an insured solicitor.
+                    Sets six statutory conditions for a binding waiver, including written terms, specific proceedings, and advice from an insured, relevant independent adviser.
                   </p>
                   <p className="text-[13px] text-muted leading-relaxed">
                     Fee transparency: Employers standardly contribute £350 to £500+ plus VAT upon completion; excess or abortive work depends on your solicitor engagement terms.
@@ -407,7 +407,7 @@ export default function AcasStatutoryTimelinePage() {
                 {
                   href: '/tribunal-backlog-tracker/',
                   title: 'Tribunal Backlog Tracker',
-                  description: 'Regional employment tribunal wait times and hearing delays.',
+                  description: 'Ministry of Justice figures on open employment tribunal claims, how long claims take to close, and new claims by region.',
                   tag: 'Tool',
                 },
               ]}

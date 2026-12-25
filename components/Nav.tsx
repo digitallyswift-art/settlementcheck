@@ -72,7 +72,7 @@ const CALCULATOR_GROUPS = [
       {
         href: '/tribunal-backlog-tracker/',
         label: 'Tribunal Backlog Tracker',
-        sub: 'MoJ regional hearing delays & employer defence costs',
+        sub: 'Open claims and time to close, from MoJ data',
       },
     ],
   },

@@ -39,7 +39,7 @@ const FAQS = [
   },
   {
     q: 'Can an employer withdraw a settlement agreement after I have signed it?',
-    a: 'Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement is not binding until both parties sign and your independent solicitor signs the adviser certificate. If your employer has not yet countersigned, they retain the legal right to withdraw under contract law (Routledge v Grant). Once both sides execute the agreement, neither party can withdraw.',
+    a: 'Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement is not binding until both parties sign and you have had advice from a relevant independent adviser, such as a solicitor. If your employer has not yet countersigned, they retain the legal right to withdraw under contract law (Routledge v Grant). Once both sides execute the agreement, neither party can withdraw.',
   },
   {
     q: 'How long do I have to accept a settlement agreement offer?',
@@ -171,7 +171,7 @@ export default function CanEmployerWithdrawSettlementGuide() {
                 Can an employer revoke a settlement agreement before signing?
               </h2>
               <p className="sc-body text-[14px] text-ink mb-4 leading-relaxed">
-                Yes. Under UK common law (<em>Routledge v Grant</em>), an offer is not binding until both parties sign and an independent solicitor certifies it under Section 203 of the Employment Rights Act 1996. An employer can withdraw an unaccepted offer before final execution. However, sudden ultimatums may breach ACAS Code 4 guidance and remove Section 111A confidentiality for ordinary unfair dismissal claims.
+                Yes. Under UK common law (<em>Routledge v Grant</em>), an offer can be withdrawn before it is accepted. A settlement agreement is not binding until both parties sign and you have had advice from a relevant independent adviser, such as a solicitor, under Section 203 of the Employment Rights Act 1996. An employer can withdraw an unaccepted offer before final execution. However, sudden ultimatums may breach ACAS Code 4 guidance and remove Section 111A confidentiality for ordinary unfair dismissal claims.
               </p>
 
               {/* Structured Metrics Grid */}
@@ -222,10 +222,10 @@ export default function CanEmployerWithdrawSettlementGuide() {
               <p className="text-[15px] font-semibold text-ink mb-3">Six core legal rules to know</p>
               <ul className="flex flex-col gap-3">
                 {[
-                  'A settlement offer is not binding until both parties sign and an independent solicitor signs the statutory certificate.',
+                  'A settlement agreement is not binding until both parties sign and you have had advice from a relevant independent adviser, such as a solicitor.',
                   'Making a formal counter-offer extinguishes the initial offer under English contract law (Hyde v Wrench).',
                   'ACAS Code 4 (para 12) recommends 10 calendar days as general guidance, though an unaccepted offer can carry a deadline (Routledge v Grant).',
-                  'Threatening immediate dismissal if you do not sign counts as improper behaviour under Section 111A(4) ERA 1996 for ordinary unfair dismissal claims.',
+                  'Threatening immediate dismissal if you do not sign may count as improper behaviour under Section 111A(4) ERA 1996 for ordinary unfair dismissal claims.',
                   'Withdrawing an offer returns you to your normal employment contract rather than ending your employment automatically.',
                   'Employers standardly contribute £350 to £500+ plus VAT toward independent legal advice upon completion, with excess or abortive work subject to solicitor engagement terms.',
                 ].map((item) => (
@@ -277,7 +277,7 @@ export default function CanEmployerWithdrawSettlementGuide() {
               ))}
             </ul>
             <p className="sc-body mb-4">
-              Until your solicitor signs the statutory certificate and both sides sign the contract, the draft remains &quot;Subject to Contract&quot;. Either party can withdraw up to that point.
+              Until you have had advice from a relevant independent adviser, such as a solicitor, and both sides sign, the draft remains &quot;Subject to Contract&quot;. Either party can withdraw up to that point.
             </p>
           </div>
         </section>

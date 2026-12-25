@@ -98,7 +98,7 @@ export default function StatutoryRatesHistoryPage() {
             contentUrl: 'https://settlementcheck.co.uk/data/statutory-rates-history-2000-2026.json',
           },
         ],
-        temporalCoverage: '2000-04-06/2027-04-05',
+        temporalCoverage: '2000-02-01/2027-04-05',
         spatialCoverage: {
           '@type': 'Place',
           name: 'Great Britain (England, Wales, Scotland)',

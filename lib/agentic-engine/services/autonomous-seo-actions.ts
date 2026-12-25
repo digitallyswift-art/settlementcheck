@@ -214,24 +214,22 @@ export class AutonomousSeoActionService {
         if (isDisputeOrPr) {
           // Macro Action: DIGITAL_PR_PITCH
           const asset =
-            lowerQ.includes('rate') || lowerQ.includes('history')
+            ['rate', 'history', 'index', 'average', 'payout'].some((term) => lowerQ.includes(term))
               ? '/statutory-rates-history/'
-              : lowerQ.includes('index') || lowerQ.includes('average') || lowerQ.includes('payout')
-              ? '/reports/uk-settlement-index-2026/'
               : '/tribunal-backlog-tracker/';
 
           const prBrief: DigitalPrPitchBrief = {
             pitchAngle:
-              'MoJ Employment Tribunal backlog delays (averaging 48+ weeks) making pre-tribunal settlement agreements the commercial standard in 2026',
+              'Statutory limits changed on 6 April 2026 and change again on 1 January 2027',
             targetJournalists:
               'Legal & HR Correspondents at Personnel Today, People Management, Law Society Gazette, Employment Law Journal',
             hookHeadline:
-              'UK Employment Tribunal Backlog Reaches 500+ Day Delays as April 2026 Statutory Rates Rise to £751/wk',
+              'April 2026: Statutory Redundancy Cap Rises to £751/wk and Unfair Dismissal Cap Ends on 1 January 2027',
             keyStatSummary:
-              'MoJ data reveals multi-year delays across regional tribunals; statutory weekly redundancy cap reaches £751 and compensatory cap £123,543 from 6 April 2026 (removed where employment ends on or after 1 January 2027).',
+              'Statutory weekly redundancy cap reaches £751 and compensatory cap £123,543 from 6 April 2026 (removed where employment ends on or after 1 January 2027). Quote any tribunal wait time directly from the MoJ Tribunal Statistics Quarterly.',
             sourceDataAsset: asset,
             recommendedOutreachCopy:
-              'Pitch exclusive data from SettlementCheck tracking MoJ backlog delays to legal journalists, demonstrating why employers and employees are actively settling prior to tribunal claims.',
+              'Offer journalists the statutory rates history, with every figure cited to legislation.gov.uk or the MoJ Tribunal Statistics Quarterly.',
           };
 
           actions.push({

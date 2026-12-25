@@ -536,7 +536,7 @@ export default function SettlementAgreementRestrictiveCovenantsGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">How do solicitors negotiate restrictive covenants?</h2>
             <p className="guide-body mb-4">
-              Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement is not binding until an independent solicitor advises you on its terms.
+              Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement is not binding until you have had advice from a relevant independent adviser, such as a solicitor.
             </p>
             <p className="guide-body mb-4">
               During that review, your solicitor will examine each restriction and discuss practical amendments with your employer:

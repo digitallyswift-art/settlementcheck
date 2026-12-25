@@ -15,14 +15,14 @@ const STATIC_METADATA: Metadata = {
     absolute: 'Settlement Negotiation Calculator UK 2026 | SettlementCheck',
   },
   description:
-    'Compare your UK settlement offer against April 2026 statutory baselines (£751/wk cap), tribunal wait times, and ACAS 10-day guidance. Free instant check.',
+    'Compare your UK settlement offer against April 2026 statutory baselines (£751/wk cap), tribunal timescales, and ACAS 10-day guidance. Free instant check.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/negotiate-settlement-calculator/',
   },
   openGraph: {
     title: 'Settlement Negotiation Calculator UK 2026 | SettlementCheck',
     description:
-      'Compare your UK settlement offer against April 2026 statutory baselines (£751/wk cap), tribunal wait times, and ACAS 10-day guidance. Free instant check.',
+      'Compare your UK settlement offer against April 2026 statutory baselines (£751/wk cap), tribunal timescales, and ACAS 10-day guidance. Free instant check.',
     url: 'https://settlementcheck.co.uk/negotiate-settlement-calculator/',
     type: 'website',
     locale: 'en_GB',
@@ -32,7 +32,7 @@ const STATIC_METADATA: Metadata = {
     card: 'summary_large_image',
     title: 'Settlement Negotiation Calculator UK 2026 | SettlementCheck',
     description:
-      'Compare your UK settlement offer against April 2026 statutory baselines (£751/wk cap), tribunal wait times, and ACAS 10-day guidance. Free instant check.',
+      'Compare your UK settlement offer against April 2026 statutory baselines (£751/wk cap), tribunal timescales, and ACAS 10-day guidance. Free instant check.',
   },
 }
 
@@ -118,7 +118,7 @@ export default function NegotiateSettlementCalculatorPage() {
             Settlement Negotiation Calculator UK 2026
           </h1>
           <p className="text-base sm:text-lg text-[#0B1F3A]/80 max-w-2xl mx-auto leading-relaxed">
-            Compare your employer&apos;s settlement offer against your calculated statutory baseline, MoJ tribunal averages, and ~10–18 month tribunal wait times before speaking with a solicitor.
+            Compare your employer&apos;s settlement offer against your calculated statutory baseline, MoJ tribunal averages, and how long tribunal claims take before speaking with a solicitor.
           </p>
         </div>
 

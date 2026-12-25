@@ -298,6 +298,6 @@ export async function auditSettlementAgreement(
     tacticalNegotiationPoints,
     recommendedCounterOffer,
     officialBenchmark,
-    disclaimer: 'This audit provides statutory verification checks and objective negotiation preparation information. Under Section 203(3) Employment Rights Act 1996, a settlement agreement is only legally binding once certified by an independent qualified SRA-regulated solicitor.',
+    disclaimer: 'This audit provides statutory verification checks and objective negotiation preparation information. Under Section 203(3) Employment Rights Act 1996, a settlement agreement is only legally binding once the employee has had advice from a relevant independent adviser, such as a solicitor.',
   };
 }

@@ -336,7 +336,7 @@ export default function AcasEarlyConciliationTimelineGuide() {
             <div className="space-y-4">
               <h2 className="guide-h2">4. What should you check with an independent solicitor?</h2>
               <p className="guide-body">
-                Under Section 203(3) ERA 1996, a settlement agreement is not binding until an independent solicitor advises you on its terms. Employers standardly contribute £350 to £500+ plus VAT toward that review upon completion.
+                Under Section 203(3) ERA 1996, a settlement agreement is not binding until you have had advice from a relevant independent adviser, such as a solicitor. Employers standardly contribute £350 to £500+ plus VAT toward that review upon completion.
               </p>
               <p className="guide-body">
                 If your solicitor carries out extra negotiation or the agreement does not complete, excess or abortive work remains subject to your solicitor engagement terms. Always confirm your exact limitation dates with an SRA-regulated solicitor before letting statutory deadlines pass.
@@ -386,7 +386,7 @@ export default function AcasEarlyConciliationTimelineGuide() {
                 {
                   href: '/tribunal-backlog-tracker/',
                   title: 'UK Employment Tribunal Backlog Tracker',
-                  description: 'Track MoJ regional hearing wait times (up to 540 days in London) and employer defence cost exposure.',
+                  description: 'Ministry of Justice figures on open employment tribunal claims, how long claims take to close, and new claims by region.',
                   tag: 'MoJ Data Tracker',
                 },
                 {

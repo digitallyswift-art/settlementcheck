@@ -194,10 +194,8 @@ async function seoStrategistWriterNode(
     const lowerQ = opp.query.toLowerCase();
     if (actionType === 'DIGITAL_PR_PITCH') {
       const asset =
-        lowerQ.includes('rate') || lowerQ.includes('history')
+        ['rate', 'history', 'index', 'average', 'payout'].some((term) => lowerQ.includes(term))
           ? '/statutory-rates-history/'
-          : lowerQ.includes('index') || lowerQ.includes('average') || lowerQ.includes('payout')
-            ? '/reports/uk-settlement-index-2026/'
             : '/tribunal-backlog-tracker/';
 
       // Zero-fabrication: only statute-backed figures from lib/statutory-rates.ts. Tribunal wait-time

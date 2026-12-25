@@ -220,7 +220,7 @@ export default function SettlementAgreementSickLeaveGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">2. Why do employers propose settlement agreements during sick leave?</h2>
             <p className="sc-body mb-4">
-              Managing long-term sickness absence is legally complex and time-consuming for employers. To dismiss fairly for ill-health capability under Section 98 ERA 1996 <sup>1</sup>, an employer must follow a documented process that often takes three to nine months.
+              Managing long-term sickness absence is legally complex and time-consuming for employers. To dismiss fairly for ill-health capability under Section 98 ERA 1996 <sup>1</sup>, an employer must follow a documented process that can take time.
             </p>
             <p className="sc-body mb-6">
               During a formal capability procedure, your employer is expected to:
@@ -454,7 +454,7 @@ export default function SettlementAgreementSickLeaveGuide() {
                 <tbody>
                   {[
                     ['Outcome', 'Mutually agreed exit package', 'Unilateral dismissal by employer'],
-                    ['Timeline', 'Typically 1 to 3 weeks', '3 to 9 months of capability hearings'],
+                    ['Timeline', 'Depends on how quickly terms are agreed', 'Depends on your employer\'s capability procedure'],
                     ['Financial package', 'Ex-gratia compensation + notice pay (or garden leave)', 'Contractual or statutory notice pay only'],
                     ['Tax advantages', 'Up to £30,000 tax-free under ITEPA s.403', 'No tax-free compensation package'],
                     ['Future reference', 'Agreed written reference schedule', 'Standard factual reference'],

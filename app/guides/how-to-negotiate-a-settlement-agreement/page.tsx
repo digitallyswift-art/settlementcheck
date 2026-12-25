@@ -54,7 +54,7 @@ const FAQS = [
   },
   {
     q: 'How long do settlement negotiations usually take?',
-    a: 'ACAS Code of Practice 4 recommends giving you at least 10 calendar days to consider an initial written offer. This is guidance rather than a strict legal right. Straightforward talks with one or two counter-proposals usually conclude within one to three weeks.',
+    a: 'ACAS Code of Practice 4 recommends giving you at least 10 calendar days to consider an initial written offer. This is guidance rather than a strict legal right. There is no official figure for how long talks take. It depends on how many points you need to agree.',
   },
   {
     q: 'Can my employer withdraw the offer if I ask for more?',
@@ -154,7 +154,7 @@ export default function HowToNegotiateGuide() {
                 </li>
                 <li className="flex items-start gap-3">
                   <CheckIcon />
-                  <span className="text-[15px] text-ink leading-relaxed">Under Section 203(3) of the Employment Rights Act 1996, the agreement is not binding until an independent solicitor advises you on it.</span>
+                  <span className="text-[15px] text-ink leading-relaxed">Under Section 203(3) of the Employment Rights Act 1996, the agreement is not binding until you have had advice from a relevant independent adviser, such as a solicitor.</span>
                 </li>
                 <li className="flex items-start gap-3">
                   <CheckIcon />

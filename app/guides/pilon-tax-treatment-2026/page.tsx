@@ -451,7 +451,7 @@ export default function PilonTaxTreatmentGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">Who pays the legal fees for a settlement agreement?</h2>
             <p className="sc-body mb-4">
-              Employers standardly provide a capped contribution (typically £350 to £500 + VAT or higher) directly to your solicitor upon completion. Under Section 203(3) of the Employment Rights Act 1996, the agreement is only binding once an independent solicitor advises you.
+              Employers standardly provide a capped contribution (typically £350 to £500 + VAT or higher) directly to your solicitor upon completion. Under Section 203(3) of the Employment Rights Act 1996, the agreement is only binding once you have had advice from a relevant independent adviser, such as a solicitor.
             </p>
             <p className="sc-body">
               This contribution is tax-exempt under ITEPA 2003 s.413A and does not use up your £30,000 limit. Abortive costs or work beyond the agreed cap remain subject to your solicitor&apos;s engagement terms.

@@ -157,7 +157,7 @@ export default function HowItWorks() {
               {
                 step: '03',
                 title: 'Who pays for the solicitor and what do they check?',
-                summary: 'Under Section 203(3) ERA 1996, a settlement agreement is only legally binding once an independent solicitor advises you on it.',
+                summary: 'Under Section 203(3) ERA 1996, a settlement agreement is only legally binding once you have had advice from a relevant independent adviser, such as a solicitor.',
                 bullets: [
                   'Employers standardly provide a capped contribution (typically £350 to £500+ plus VAT) directly to your solicitor upon completion.',
                   'If the agreement does not complete or negotiations go beyond the cap, fees depend on your solicitor\'s engagement terms.',

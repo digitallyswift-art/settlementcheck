@@ -140,14 +140,14 @@ export default function HarassmentDiscriminationCalculatorPage() {
 
         <div className="bg-white border border-[#E2DCCE] rounded-2xl p-6 sm:p-8 space-y-5 text-[#0B1F3A]">
           <h2 className="text-2xl font-serif font-bold text-[#0B1F3A]">
-            Comparing a Settlement Offer Against Tribunal Wait Times
+            Comparing a Settlement Offer With a Tribunal Claim
           </h2>
           <p className="text-body leading-relaxed text-[#0B1F3A]/85">
-            Because Equality Act 2010 claims are uncapped and Section 111A confidentiality does not shield discrimination or harassment, employers often negotiate an ex-gratia settlement to avoid a public hearing. Check official Ministry of Justice averages and current HMCTS tribunal wait times before speaking with an independent solicitor.
+            Because Equality Act 2010 claims are uncapped and Section 111A confidentiality does not shield discrimination or harassment, employers often negotiate an ex-gratia settlement to avoid a public hearing. Check official Ministry of Justice averages and the latest tribunal backlog figures before speaking with an independent solicitor.
           </p>
           <div className="pt-4 border-t border-[#E2DCCE] flex flex-wrap items-center justify-between gap-4">
             <span className="text-xs text-[#0B1F3A]/70">
-              Compare tribunal averages and wait times:
+              Compare tribunal averages and backlog figures:
             </span>
             <div className="flex flex-wrap gap-3">
               <Link

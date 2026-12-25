@@ -8,6 +8,7 @@ import RelatedArticles from '@/components/RelatedArticles'
 import DynamicFaqSection from '@/components/seo/DynamicFaqSection'
 import { resolveDynamicSeoMetadata } from '@/lib/seo/dynamic-metadata'
 import { safeJsonLdStringify } from '@/lib/seo/safe-json-ld'
+import { TIME_TO_CLOSE_SENTENCE, TIME_TO_CLOSE_SHORT, TRIBUNAL_RELEASE } from '@/lib/tribunal-statistics'
 
 const STATIC_METADATA: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
@@ -55,7 +56,7 @@ const FAQS = [
   },
   {
     q: 'How long does an employment tribunal claim take compared to a settlement?',
-    a: 'HMCTS tribunal data shows full merit hearings typically take 12 to 18 months. For settlement agreements, Paragraph 12 of ACAS Code of Practice 4 recommends 10 calendar days as general guidance rather than a binding legal right. Under contract law (Hyde v Wrench), making a counter-proposal rejects the original offer, so speak to an independent solicitor before replying to HR to protect legal privilege.',
+    a: TIME_TO_CLOSE_SENTENCE + ' For settlement agreements, Paragraph 12 of ACAS Code of Practice 4 recommends 10 calendar days as general guidance rather than a binding legal right. Under contract law (Hyde v Wrench), making a counter-proposal rejects the original offer, so speak to an independent solicitor before replying to HR to protect legal privilege.',
   },
   {
     q: 'How are workplace harassment and discrimination awards calculated?',
@@ -371,9 +372,9 @@ export default function TribunalAverageAwardsGuide() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="border border-rule rounded-lg p-5 bg-paper-2/40">
-                  <h3 className="font-sans text-[14px] font-semibold text-ink uppercase tracking-wider mb-3">Employment Tribunal Hearing</h3>
+                  <h3 className="font-sans text-[14px] font-semibold text-ink uppercase tracking-wider mb-3">Employment Tribunal Claim</h3>
                   <ul className="list-disc pl-4 text-[14px] text-muted space-y-2">
-                    <li>Typically takes ~10 to 18 months (310 to 540 days across GB hearing centres) to reach a full hearing.</li>
+                    <li>{TIME_TO_CLOSE_SENTENCE}</li>
                     <li>Legal representation costs are rarely recoverable even if you win.</li>
                     <li>Lost earnings awards are reduced pound-for-pound by new job income.</li>
                     <li>Hearings are public and judgments are indexed online.</li>
@@ -395,14 +396,14 @@ export default function TribunalAverageAwardsGuide() {
                   <thead className="bg-paper border-b border-rule text-ink font-semibold">
                     <tr>
                       <th className="p-3.5 sm:p-4">Factor</th>
-                      <th className="p-3.5 sm:p-4 text-crimson">Employment Tribunal Hearing</th>
+                      <th className="p-3.5 sm:p-4 text-crimson">Employment Tribunal Claim</th>
                       <th className="p-3.5 sm:p-4 text-ink font-semibold">Settlement Agreement</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-rule text-ink">
                     <tr className="hover:bg-paper/50">
                       <td className="p-3.5 sm:p-4 font-medium">Resolution Timeline</td>
-                      <td className="p-3.5 sm:p-4 text-muted">~10 to 18 months of litigation</td>
+                      <td className="p-3.5 sm:p-4 text-muted">{TIME_TO_CLOSE_SHORT} (MoJ, {TRIBUNAL_RELEASE.period})</td>
                       <td className="p-3.5 sm:p-4 font-semibold">Subject to agreement (ACAS Code 4 suggests 10 calendar days as guidance)</td>
                     </tr>
                     <tr className="hover:bg-paper/50">

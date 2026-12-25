@@ -143,13 +143,13 @@ const sitemapData: SitemapCategory[] = [
       {
         title: 'Tribunal Backlog & Wait-Time Tracker',
         href: '/tribunal-backlog-tracker/',
-        description: 'Interactive tracker of 50,000+ open UK Employment Tribunal claims, regional listing delays, and employer defence cost exposure.',
+        description: 'Ministry of Justice figures on open employment tribunal claims, how long claims take to close, and new claims by region.',
         badge: 'Data Asset',
       },
       {
         title: 'UK Employment Settlement Index 2026',
         href: '/reports/uk-settlement-index-2026/',
-        description: 'Annual 2026 UK settlement agreement benchmark report analysing 8-sector severance multiples, £751 weekly cap, and HMRC PENP compliance.',
+        description: 'Statutory redundancy, unfair dismissal and tax figures for 2026/27, each with its legislation source.',
         badge: 'Report',
       },
     ],
@@ -378,7 +378,7 @@ const sitemapData: SitemapCategory[] = [
       {
         title: 'How Long Does a Settlement Agreement Take? UK Timeline',
         href: '/guides/how-long-does-a-settlement-agreement-take/',
-        description: 'Full UK settlement agreement timeline covering negotiation, solicitor certification, and bank payout dates.',
+        description: 'Each stage of a UK settlement agreement, from offer to independent advice, signing, and payment.',
       },
       {
         title: 'Whistleblowing Settlement Agreements UK (Part IVA ERA 1996)',

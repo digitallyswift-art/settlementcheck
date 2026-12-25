@@ -48,7 +48,7 @@ const GUIDES = [
     href: '/guides/how-long-does-a-settlement-agreement-take/',
     eyebrow: 'Timeline & Payouts',
     title: 'How Long Does a Settlement Agreement Take? UK 2026 Timeline',
-    description: 'Offered a settlement agreement? Learn the full UK timeline, Acas 10-day consideration rule, solicitor certification speed, and bank payout dates.',
+    description: 'Offered a settlement agreement? See each stage, the Acas 10-day guidance, the independent advice step, and how your payment date is set.',
     readTime: '8 min read',
   },
   {

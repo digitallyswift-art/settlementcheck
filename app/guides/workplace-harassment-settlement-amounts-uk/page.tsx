@@ -33,7 +33,7 @@ const KEY_TAKEAWAYS: string[] = [
   "Injury to feelings compensation is structured around the April 2026 Vento bands, spanning from £1,300 to over £62,900.",
   "Claims brought under the Equality Act 2010 carry no statutory compensation cap for financial losses at an employment tribunal.",
   "Genuine termination payments and injury compensation remain tax-free up to £30,000 under Section 403 of ITEPA 2003.",
-  "You must receive independent legal advice from an SRA-regulated solicitor for a settlement agreement to be legally binding."
+  "You must receive advice from a relevant independent adviser, such as a solicitor, for a settlement agreement to be legally binding."
 ]
 
 const SECTIONS: Array<{
@@ -98,7 +98,7 @@ const SECTIONS: Array<{
       "Employers customarily contribute towards your legal fees, with standard contributions typically ranging from £350 to £500 plus VAT. While there is no strict statutory duty forcing employers to pay legal costs, this practice is nearly universal to ensure the agreement is valid. You can learn more about managing your exit terms in our [discrimination settlement agreements guide](/guides/discrimination-settlement-agreements/)."
     ],
     "bullets": [
-      "Mandatory solicitor certification confirms you understood the terms and waiver of claims.",
+      "Independent advice, usually from a solicitor, covers the terms and the claims you waive.",
       "Employer fee contributions usually cover standard review and negotiation time.",
       "Confidentiality clauses must be carefully reviewed to ensure they do not breach public interest disclosures."
     ],
@@ -126,11 +126,11 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     "q": "How long do I have to sign a workplace harassment settlement agreement?",
-    "a": "There is no fixed statutory deadline to sign, but employers typically impose a strict consideration window of 7 to 14 calendar days. Rushing the decision without proper legal advice from an SRA-regulated solicitor can invalidate the process or leave you undercompensated."
+    "a": "There is no fixed statutory deadline to sign, but your employer can set a deadline. The Acas Code says a minimum of 10 calendar days should generally be allowed, unless the parties agree otherwise. Without independent advice, the agreement cannot waive your statutory employment claims."
   },
   {
     "q": "Can I bring a harassment claim after signing a settlement agreement?",
-    "a": "No. Once a settlement agreement is validly signed and accompanied by an independent solicitor certificate, it acts as a full and final waiver of all specified claims listed in the agreement, preventing you from pursuing a tribunal claim later."
+    "a": "No. Once a settlement agreement is validly signed and you have had advice from a relevant independent adviser, such as a solicitor, it acts as a full and final waiver of all specified claims listed in the agreement, preventing you from pursuing a tribunal claim later."
   },
   {
     "q": "What if I feel pressured to sign the agreement quickly?",

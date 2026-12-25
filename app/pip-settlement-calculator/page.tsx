@@ -69,7 +69,7 @@ const pipSchema = {
           '@type': 'HowToStep',
           position: 1,
           name: 'Calculate employer capability process savings',
-          text: 'Assess the salary, management hours, and procedural costs saved by the employer avoiding a 60 to 90-day capability process under Acas Code 1.',
+          text: 'Assess the salary, management hours, and procedural costs saved by the employer avoiding a capability process that follows Acas Code 1.',
         },
         {
           '@type': 'HowToStep',
@@ -87,7 +87,7 @@ const pipSchema = {
           '@type': 'HowToStep',
           position: 4,
           name: 'Ensure independent legal advice contribution',
-          text: 'Under Section 203(3) ERA 1996, the settlement waiver is void without independent solicitor certification. Employers standardly contribute £500 to £1,000+ VAT directly to your solicitor upon completion.',
+          text: 'Under Section 203(3) ERA 1996, the settlement waiver is void without advice from a relevant independent adviser, such as a solicitor. Employers standardly contribute £500 to £1,000+ VAT directly to your solicitor upon completion.',
         },
       ],
     },
@@ -116,7 +116,7 @@ const pipSchema = {
           name: 'Does my employer pay for my solicitor to advise on a PIP settlement agreement?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Yes. Under Section 203(3) of the Employment Rights Act 1996, independent legal advice from an SRA-regulated solicitor is required to make the settlement waiver legally binding. Employers standardly provide a capped fee contribution (typically £500 to £1,000 plus VAT) paid directly to your chosen solicitor upon completion.',
+            text: 'Usually, in part. Under Section 203(3) of the Employment Rights Act 1996, advice from a relevant independent adviser, such as a solicitor, is required to make the settlement waiver legally binding. Employers standardly provide a capped fee contribution (typically £500 to £1,000 plus VAT) paid directly to your chosen solicitor upon completion.',
           },
         },
       ],
@@ -162,7 +162,7 @@ export default function PipSettlementCalculatorPage() {
             Why UK Employers Offer Settlement Agreements During a PIP
           </h2>
           <p className="text-body leading-relaxed text-[#0B1F3A]/85">
-            A Performance Improvement Plan (PIP) is frequently used by HR departments not to rehabilitate performance, but to build a documentary trail to justify a capability dismissal. However, executing a legally robust capability process under the <strong>Acas Code of Practice 1 on Disciplinary and Grievance Procedures</strong> takes 60 to 90 days, demands substantial senior management hours, and exposes the employer to costly Employment Tribunal litigation under Section 98 of the Employment Rights Act 1996.
+            A Performance Improvement Plan (PIP) is frequently used by HR departments not to rehabilitate performance, but to build a documentary trail to justify a capability dismissal. However, executing a legally robust capability process under the <strong>Acas Code of Practice 1 on Disciplinary and Grievance Procedures</strong> takes time, demands substantial senior management hours, and exposes the employer to costly Employment Tribunal litigation under Section 98 of the Employment Rights Act 1996.
           </p>
           <p className="text-body leading-relaxed text-[#0B1F3A]/85">
             Under <strong>Section 111A of the Employment Rights Act 1996</strong>, employers can initiate confidential pre-termination negotiations (a &quot;protected conversation&quot;) to propose an agreed settlement exit. By calculating what the company saves in salary, management overhead, and tribunal risk, employees gain strong standing to negotiate fair ex-gratia compensation and full legal fee coverage.
@@ -187,7 +187,7 @@ export default function PipSettlementCalculatorPage() {
             <div className="bg-[#F7F4EE] p-4 rounded-xl border border-[#E2DCCE]">
               <strong className="text-sm text-[#0B1F3A] block mb-1">3. Employer-Funded Legal Advice</strong>
               <span>
-                Under Section 203(3) ERA 1996, statutory claim waivers are unenforceable without advice from an independent solicitor. Employers standardly contribute £500 to £1,000 + VAT directly to your chosen solicitor.
+                Under Section 203(3) ERA 1996, statutory claim waivers are unenforceable without advice from a relevant independent adviser, such as a solicitor. Employers standardly contribute £500 to £1,000 + VAT directly to your chosen solicitor.
               </span>
             </div>
             <div className="bg-[#F7F4EE] p-4 rounded-xl border border-[#E2DCCE]">

@@ -59,7 +59,7 @@ const FAQS: FaqItem[] = [
   },
   {
     q: 'Who pays the legal fees when reviewing a redundancy settlement agreement?',
-    a: 'To make a settlement agreement binding under Section 203(3) ERA 1996, you must receive independent legal advice from an SRA-regulated solicitor. Employers standardly offer a capped fee contribution (typically £350 to £500+ plus VAT) paid directly to your solicitor upon completion. Any excess or abortive work is subject to your solicitor engagement terms.',
+    a: 'To make a settlement agreement binding under Section 203(3) ERA 1996, you must receive advice from a relevant independent adviser, such as a solicitor. Employers standardly offer a capped fee contribution (typically £350 to £500+ plus VAT) paid directly to your solicitor upon completion. Any excess or abortive work is subject to your solicitor engagement terms.',
   },
 ]
 
