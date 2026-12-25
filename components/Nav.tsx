@@ -163,7 +163,7 @@ export default function Nav() {
         className="sticky top-0 z-50 border-b border-rule"
         style={{ background: 'rgba(247,244,238,0.92)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}
       >
-        <div className="sc-container px-4 sm:px-6 xl:px-8 flex items-center justify-between gap-4 xl:gap-8 h-[56px] lg:h-[68px]">
+        <div className="sc-container px-4 sm:px-6 xl:px-8 flex items-center justify-between gap-2 sm:gap-4 xl:gap-8 h-[56px] lg:h-[68px]">
 
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 flex-shrink-0" aria-label="SettlementCheck home">
@@ -173,7 +173,7 @@ export default function Nav() {
               <path d="M6 11.5L9.5 15L16 7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </span>
-          <span className="font-serif text-[20px] font-420 tracking-[-0.01em]">
+          <span className="font-serif text-base sm:text-xl leading-body sm:leading-body font-420 tracking-[-0.01em]">
             <span className="text-coral-ink">Settlement</span><span className="text-ink">Check</span>
           </span>
         </Link>
@@ -413,17 +413,17 @@ export default function Nav() {
         </div>
 
         {/* Mobile / Tablet Header Controls */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 lg:hidden shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2.5 -mr-3 min-w-0 lg:hidden">
           {!isResultsPage && !isGuidesRoute && (
             <Link
               href="/calculator/"
               aria-hidden={!showMobileHeaderCta}
               tabIndex={showMobileHeaderCta ? 0 : -1}
-              className={`btn-accent min-h-[44px] text-[12.5px] sm:text-[14px] px-3 sm:px-4 py-2 whitespace-nowrap font-bold transition-opacity duration-200 ${
+              className={`btn-accent min-h-11 text-xs sm:text-sm px-3 sm:px-4 py-1 sm:py-2 sm:whitespace-nowrap font-bold transition-opacity duration-200 ${
                 showMobileHeaderCta ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
               }`}
             >
-              Check my offer →
+              <span>Check my offer<span className="hidden sm:inline"> →</span></span>
             </Link>
           )}
           <button
