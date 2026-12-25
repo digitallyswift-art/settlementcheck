@@ -313,10 +313,10 @@ export default function RedundancyPayCapGuide() {
                   rows: [
                     ['Your details', 'Age 45, 15 years of service, earning £1,000 per week'],
                     ['Weekly pay used', '£751 (cap applies, reducing from £1,000)'],
-                    ['Age multiplier', '1.5 weeks per year (age 41 and over)'],
-                    ['Calculation', '15 x 1.5 x £751 = £16,897.50 statutory redundancy'],
+                    ['Age multiplier', '1.5 weeks for each full year at 41 or over (4 years), 1 week for earlier years (11 years)'],
+                    ['Calculation', '(4 x 1.5) + (11 x 1) = 17 weeks x £751 = £12,767 statutory redundancy'],
                   ],
-                  note: 'Even with the age multiplier working in your favour, the cap reduces your payment compared to an uncapped figure of £22,500.',
+                  note: 'Even with the age multiplier working in your favour, the cap reduces your payment compared to an uncapped figure of £17,000.',
                 },
               ].map(({ title, rows, note }) => (
                 <div key={title} className="rounded-xl border border-rule overflow-hidden">

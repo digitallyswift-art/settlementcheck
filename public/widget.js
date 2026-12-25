@@ -691,8 +691,9 @@
         const weeklyPay = Math.min(salary / 52, weeklyCapUsed);
         const completedYears = Math.min(Math.floor(totalMonths / 12), STATUTORY_RATES.maxServiceYears);
         for (let i = 0; i < completedYears; i++) {
-          const ageInYear = age - i;
-          const multiplier = ageInYear < 22 ? 0.5 : ageInYear <= 40 ? 1.0 : 1.5;
+          // Age at the start of this year: the higher rate needs the whole year (ERA 1996 s.162)
+          const ageAtStart = age - i - 1;
+          const multiplier = ageAtStart >= 41 ? 1.5 : ageAtStart >= 22 ? 1.0 : 0.5;
           redundancy += weeklyPay * multiplier;
         }
         redundancy = Math.round(redundancy);

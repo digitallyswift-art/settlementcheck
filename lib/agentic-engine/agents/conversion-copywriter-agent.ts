@@ -8,6 +8,7 @@
  * - Non-negotiables: Zero em dashes (—), short sentences (< 20 words), active voice
  */
 
+import { calcRedundancy } from '@/lib/calculations'
 import { callAI } from '@/lib/ai/gateway';
 import { sanitizeMarketingClaims } from '../guardrails/cap-code-claims-guard';
 import { SeoPolicyRegistry } from '../services/seo-policy-registry';
@@ -629,24 +630,24 @@ export class ConversionCopywriterAgent {
     const yearsOfService = 6;
     const age = 43;
 
-    // ERA 1996 s.162: Age 41+ receives 1.5 weeks pay per year of service, subject to weekly cap
-    const multiplierWeeks = yearsOfService * 1.5; // 9 weeks
-    const redundancyFloor = Math.round(multiplierWeeks * weeklyCap); // 9 * £751 = £6,759
+    // ERA 1996 s.162 age bands, from the same function the calculator uses
+    const redundancyFloor = calcRedundancy(grossSalary, yearsOfService * 12, age, weeklyCap);
+    const multiplierWeeks = redundancyFloor / Math.min(grossSalary / 52, weeklyCap);
 
     // PILON: 1 month notice pay (fully taxable under s.402D ITEPA 2003)
     const noticePayPilon = Math.round(grossSalary / 12); // £4,333
 
     // Ex-gratia compensation negotiated as settlement consideration
     const exGratia = 20000;
-    const totalOffer = redundancyFloor + noticePayPilon + exGratia; // £31,092
+    const totalOffer = redundancyFloor + noticePayPilon + exGratia;
 
-    // Tax treatment: redundancy (£6,759) + ex-gratia (£20,000) = £26,759 (under £30k threshold)
+    // Tax treatment: redundancy + ex-gratia stays under the £30k threshold
     const taxFreePortion = redundancyFloor + exGratia;
     const taxablePortion = noticePayPilon;
     const estimatedNetTakeHome = Math.round(taxFreePortion + (taxablePortion * 0.68)); // ~32% basic tax + NIC
 
     const narrative = this.sanitizeCopy(
-      `For an employee earning £${grossSalary.toLocaleString('en-GB')} with ${yearsOfService} years continuous service aged ${age}, the statutory redundancy floor under Section 162 of the Employment Rights Act 1996 is £${redundancyFloor.toLocaleString('en-GB')} (calculated as 9 weeks at the 2026 cap of £${weeklyCap} per week). Notice pay of £${noticePayPilon.toLocaleString('en-GB')} is treated as general earnings under Section 402D ITEPA 2003 and taxed normally. An ex-gratia compensation payment of £${exGratia.toLocaleString('en-GB')} brings the total offer to £${totalOffer.toLocaleString('en-GB')}, of which £${taxFreePortion.toLocaleString('en-GB')} is completely tax-free under Section 403 of ITEPA 2003. Under Section 203(3) ERA 1996, independent legal advice is required for a binding waiver, with employers standardly offering a capped contribution (£350 to £500+ plus VAT) upon completion.`
+      `For an employee earning £${grossSalary.toLocaleString('en-GB')} with ${yearsOfService} years continuous service aged ${age}, the statutory redundancy floor under Section 162 of the Employment Rights Act 1996 is £${redundancyFloor.toLocaleString('en-GB')} (calculated as ${multiplierWeeks} weeks at the 2026 cap of £${weeklyCap} per week). Notice pay of £${noticePayPilon.toLocaleString('en-GB')} is treated as general earnings under Section 402D ITEPA 2003 and taxed normally. An ex-gratia compensation payment of £${exGratia.toLocaleString('en-GB')} brings the total offer to £${totalOffer.toLocaleString('en-GB')}, of which £${taxFreePortion.toLocaleString('en-GB')} is completely tax-free under Section 403 of ITEPA 2003. Under Section 203(3) ERA 1996, independent legal advice is required for a binding waiver, with employers standardly offering a capped contribution (£350 to £500+ plus VAT) upon completion.`
     );
 
     return {

@@ -100,7 +100,7 @@ const WEEKLY_PAY_CAP = WEEKLY_CAP_GB;
 
 // ERA 1996 ss.162-163 — statutory redundancy pay.
 // Counts completed years only (no rounding up). Multiplier per year
-// based on the employee's age during that year, counting back from leaving date.
+// based on the employee's age for the whole of that year, counting back from leaving date.
 export function calcRedundancy(
   salary: number,
   totalMonths: number,
@@ -117,9 +117,10 @@ function ageWeightedWeeksPay(salary: number, totalMonths: number, age: number, w
   const completedYears = Math.min(Math.floor(totalMonths / 12), MAX_SERVICE_YEARS);
   let total = 0;
   for (let i = 0; i < completedYears; i++) {
-    const ageInYear = age - i;
-    // ERA 1996 s.162 / s.119: 0.5× for each year under 22, 1× for 22-40, 1.5× for 41+
-    const multiplier = ageInYear < 22 ? 0.5 : ageInYear <= 40 ? 1.0 : 1.5;
+    // Age at the START of this year of employment. s.162(2) and s.119(2) give the higher rate
+    // only for a year in which the employee was not below that age, so for the whole year.
+    const ageAtStart = age - i - 1;
+    const multiplier = ageAtStart >= 41 ? 1.5 : ageAtStart >= 22 ? 1.0 : 0.5;
     total += weeklyPay * multiplier;
   }
   return Math.round(total);

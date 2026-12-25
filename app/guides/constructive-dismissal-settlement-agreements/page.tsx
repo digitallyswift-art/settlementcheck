@@ -288,9 +288,9 @@ export default function ConstructiveDismissalGuide() {
               The basic award calculation is:
             </p>
             <ul className="list-disc pl-5 sc-body mb-4 space-y-1">
-              <li>1.5 weeks of pay for each year of service completed over the age of 41.</li>
-              <li>1 week of pay for each year of service completed between the ages of 22 and 40.</li>
-              <li>0.5 weeks of pay for each year of service completed under the age of 21.</li>
+              <li>1.5 weeks of pay for each full year of service in which you were 41 or over.</li>
+              <li>1 week of pay for each other full year in which you were 22 or over.</li>
+              <li>0.5 weeks of pay for each remaining full year of service.</li>
             </ul>
             <p className="sc-body mb-6">
               The maximum service counted is 20 years. This means the maximum basic award in 2026 is £22,530 <sup>2</sup>.

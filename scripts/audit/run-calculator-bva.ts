@@ -84,7 +84,7 @@ const TEST_CASES: TestCase[] = [
     name: 'SRP Age transition 21 to 22 (Age 22, 2 years service)',
     calculator: 'Redundancy',
     inputs: { salary: 26000, totalMonths: 24, age: 22 }, // weekly = £500
-    expected: { redundancy: 750 }, // 1 yr at 22 (1.0x) + 1 yr at 21 (0.5x) = 1.5 wks * £500 = £750
+    expected: { redundancy: 500 }, // both years began under 22: 2 x 0.5 = 1.0 wk * £500 = £500
     rule: 'ERA 1996 s.162 (Age 21 to 22 transition)',
     boundaryTested: 'Age 21/22 transition boundary',
   },
@@ -102,7 +102,7 @@ const TEST_CASES: TestCase[] = [
     name: 'SRP Age transition 40 to 41 (Age 41, 3 years service)',
     calculator: 'Redundancy',
     inputs: { salary: 31200, totalMonths: 36, age: 41 }, // weekly = £600
-    expected: { redundancy: 2100 }, // 1 yr at 41 (1.5x) + 2 yrs at 40,39 (2.0x) = 3.5 wks * £600 = £2100
+    expected: { redundancy: 1800 }, // no whole year at 41+: 3 x 1.0 = 3 wks * £600 = £1800
     rule: 'ERA 1996 s.162 (Age 40 to 41 transition)',
     boundaryTested: 'Age 40/41 transition boundary',
   },
@@ -111,7 +111,7 @@ const TEST_CASES: TestCase[] = [
     name: 'SRP Upper age band (Age 50, 10 years service)',
     calculator: 'Redundancy',
     inputs: { salary: 31200, totalMonths: 120, age: 50 }, // weekly = £600
-    expected: { redundancy: 9000 }, // 10 yrs * 1.5x * £600 = £9000
+    expected: { redundancy: 8700 }, // 9 x 1.5 + 1 x 1.0 = 14.5 wks * £600 = £8700
     rule: 'ERA 1996 s.162 (1.5x multiplier for 41+)',
     boundaryTested: 'Upper band (41+)',
   },
@@ -120,7 +120,7 @@ const TEST_CASES: TestCase[] = [
     name: 'SRP Weekly pay just below GB statutory cap (Age 50, 10 years, £750/wk)',
     calculator: 'Redundancy',
     inputs: { salary: 39000, totalMonths: 120, age: 50 }, // weekly = £750
-    expected: { redundancy: 11250 }, // 10 yrs * 1.5x * £750 = £11,250
+    expected: { redundancy: 10875 }, // 14.5 wks * £750 = £10,875
     rule: 'ERA 1996 s.227 (Weekly cap threshold)',
     boundaryTested: 'Just below GB weekly cap (£750 vs £751)',
   },
@@ -129,7 +129,7 @@ const TEST_CASES: TestCase[] = [
     name: 'SRP Weekly pay exactly at GB statutory cap (Age 50, 10 years, £751/wk)',
     calculator: 'Redundancy',
     inputs: { salary: 39052, totalMonths: 120, age: 50 }, // weekly = £751
-    expected: { redundancy: 11265 }, // 10 yrs * 1.5x * £751 = £11,265
+    expected: { redundancy: 10890 }, // 14.5 wks * £751 = £10,890
     rule: 'ERA 1996 s.227 / SI 2026/310 (£751 cap)',
     boundaryTested: 'Exact GB weekly cap (£751)',
   },
@@ -138,7 +138,7 @@ const TEST_CASES: TestCase[] = [
     name: 'SRP Weekly pay well above GB statutory cap (Age 50, 10 years, £1,500/wk)',
     calculator: 'Redundancy',
     inputs: { salary: 78000, totalMonths: 120, age: 50 }, // weekly = £1500, capped at £751
-    expected: { redundancy: 11265 }, // 10 yrs * 1.5x * £751 = £11,265
+    expected: { redundancy: 10890 }, // 14.5 wks * £751 = £10,890
     rule: 'ERA 1996 s.227 (Cap enforcement)',
     boundaryTested: 'Above GB weekly cap (£1500 capped at £751)',
   },
@@ -156,7 +156,7 @@ const TEST_CASES: TestCase[] = [
     name: 'SRP Service crossing 40/41 band boundary (Age 55, 20 yrs service)',
     calculator: 'Redundancy',
     inputs: { salary: 52000, totalMonths: 240, age: 55 }, // weekly = £1000, capped at £751
-    expected: { redundancy: 20653 }, // 15 yrs @ 1.5x + 5 yrs @ 1.0x = 27.5 wks * £751 = £20,653
+    expected: { redundancy: 20277 }, // 14 yrs @ 1.5x + 6 yrs @ 1.0x = 27 wks * £751 = £20,277
     rule: 'ERA 1996 s.162 (Cross-band counting back from termination age)',
     boundaryTested: '20 years service crossing 40/41 threshold',
   },

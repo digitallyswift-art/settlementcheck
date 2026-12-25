@@ -1453,6 +1453,19 @@ console.log('\n--- Tribunal Time Limit 6-Month Regime (S.I. 2026/954) ---');
   assert(calcBasicAward(39052, 18, 30, 751) === 751 && calcRedundancy(39052, 18, 30, 751) === 0, 'Basic award: 18 months earns one year (six-month qualifying period) while redundancy pay stays at 0');
   assert(calcBasicAward(39052, 5, 30, 751) === 0, 'Basic award: under six months earns nothing');
   assert(calcBasicAward(39052, 18, 30, 751, 24) === 0, 'Basic award: pre-2027 two-year qualifying period still gates 18 months');
+
+  // Age bands (ERA 1996 s.162(2)): the higher rate needs the whole year at that age. £751 a week.
+  const weeks = (age, years) => calcRedundancy(39052, years * 12, age, 751) / 751;
+  for (const [age, years, expected] of [[22, 2, 1], [23, 2, 1.5], [41, 2, 2], [42, 2, 2.5], [44, 6, 7.5], [61, 20, 30]]) {
+    assert(Math.abs(weeks(age, years) - expected) < 0.001, `Age bands: age ${age} with ${years} years earns ${expected} weeks`);
+  }
+
+  // The embeddable widget carries its own copy of the formula: hold it to the calculator.
+  const widgetSrc = fs.readFileSync(path.resolve('public/widget.js'), 'utf8');
+  const widgetBands = widgetSrc.match(/const ageAtStart = ([^;]+);\s*const multiplier = ([^;]+);/);
+  const libSrc = fs.readFileSync(path.resolve('lib/calculations.ts'), 'utf8');
+  const libBands = libSrc.match(/const ageAtStart = ([^;]+);\s*const multiplier = ([^;]+);/);
+  assert(Boolean(widgetBands && libBands) && widgetBands[1] === libBands[1] && widgetBands[2] === libBands[2], 'Age bands: widget formula matches lib/calculations.ts');
 }
 
 // Summary Report

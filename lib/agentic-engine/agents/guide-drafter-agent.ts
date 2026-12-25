@@ -6,6 +6,7 @@
  * retries fix only failing fields without regenerating passing sections.
  */
 
+import { calcRedundancy } from '@/lib/calculations'
 import { callAI } from '@/lib/ai/gateway';
 import type { AIProvider } from '@/lib/ai/types';
 import { STATUTORY_RATES_2026_27, VENTO_BANDS_2026_27 } from '@/lib/statutory-rates';
@@ -149,7 +150,7 @@ function buildDeterministicFallbackDraft(brief: GuideResearchBrief): GuideDraftD
       heading: item.heading,
       paragraphs: [
         `Under UK employment law (${item.statutoryAnchor || 'Employment Rights Act 1996'}), employees researching ${brief.primaryQuery} need to separate contractual pay from genuine termination compensation. From 6 April 2026, the statutory weekly pay cap in Great Britain is £${STATUTORY_RATES_2026_27.weeklyCapGB} (£${STATUTORY_RATES_2026_27.weeklyCapNI} in Northern Ireland), and the maximum statutory basic award is £${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}.`,
-        `Check every line item carefully. For example, an employee aged 45 with 6 complete years of service earning £900 a week has their statutory weekly pay capped at £${STATUTORY_RATES_2026_27.weeklyCapGB}, giving 9 capped weeks or £${(9 * STATUTORY_RATES_2026_27.weeklyCapGB).toLocaleString('en-GB')} tax-free under s.403 ITEPA 2003. Any contractual notice or Post-Employment Notice Pay (PENP) under s.402D ITEPA 2003 is taxed separately through PAYE.`,
+        `Check every line item carefully. For example, an employee aged 45 with 6 complete years of service earning £900 a week has their statutory weekly pay capped at £${STATUTORY_RATES_2026_27.weeklyCapGB}, giving 8 capped weeks or £${calcRedundancy(900 * 52, 72, 45, STATUTORY_RATES_2026_27.weeklyCapGB).toLocaleString('en-GB')} tax-free under s.403 ITEPA 2003. Any contractual notice or Post-Employment Notice Pay (PENP) under s.402D ITEPA 2003 is taxed separately through PAYE.`,
         `Before signing any written exit terms, verify how your employer has handled contractual notice, accrued holiday, bonus clauses, and post-employment covenants. You can cross-check your statutory floor and tax breakdown using our ${contextualLink} before speaking with an SRA-regulated employment solicitor under Section 203(3) ERA 1996.`,
       ],
       bullets: item.keyPoints.length > 0 ? item.keyPoints : undefined,
