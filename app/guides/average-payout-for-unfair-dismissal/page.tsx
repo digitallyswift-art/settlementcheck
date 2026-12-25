@@ -67,7 +67,7 @@ const SECTIONS: Array<{
       "When workplace disputes involve whistleblowing or unlawful discrimination under the Equality Act 2010, no statutory compensation cap applies, whether dismissal takes effect before or after 1 January 2027. In those circumstances, settlements can also account for injury to feelings under the Ninth Addendum Vento bands, which span from £1,300 for isolated incidents up to £62,900 or more in the most severe cases."
     ],
     "calloutTitle": "April 2026 Worked Settlement Example",
-    "calloutBody": "An employee aged 44 with 6 years of service earning £60,000 per year (£1,153.85 weekly) faces unfair dismissal. Basic Award: 6 years × 1.5 multiplier × £751 cap = £6,759. Estimated compensatory loss over 4 months: £15,000 net pay plus £2,000 pension loss = £17,000. Benchmark baseline: £23,759. A standard commercial settlement offer would sit around £25,000 to £32,000 ex-gratia plus 3 months' contractual notice."
+    "calloutBody": "An employee aged 44 with 6 years of service earning £60,000 per year (£1,153.85 weekly) faces unfair dismissal. Basic Award: (3 years × 1.5 weeks) + (3 years × 1 week) = 7.5 weeks × £751 cap = £5,632.50. Estimated compensatory loss over 4 months: £15,000 net pay plus £2,000 pension loss = £17,000. Benchmark baseline: £22,632.50. A standard commercial settlement offer would sit around £25,000 to £32,000 ex-gratia plus 3 months' contractual notice."
   },
   {
     "id": "tax-rules-penp-and-exemption",
