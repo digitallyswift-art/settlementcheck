@@ -100,7 +100,7 @@ function LeavingDateSection({ leadId, email, source }: { leadId?: string; email:
       setError(
         err instanceof Error && err.message
           ? err.message
-          : "We couldn't save this. Try again, or tell your solicitor on the call."
+          : "We couldn't save this. Please try again."
       );
     } finally {
       setSaving(false);
@@ -299,7 +299,7 @@ function EmployerDetailsSection({ leadId, email, source }: { leadId?: string; em
     return (
       <section className={SECTION}>
         <SavedLine>
-          <strong>Employer details saved.</strong> Your solicitor can run their conflict check before they call.
+          <strong>Employer details saved.</strong> A firm will need this for its conflict check before taking your case on.
         </SavedLine>
       </section>
     );
