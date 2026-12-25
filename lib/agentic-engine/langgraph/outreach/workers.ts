@@ -6,6 +6,7 @@
  */
 
 import Anthropic from '@anthropic-ai/sdk';
+import { extractJsonFromAiContent } from '@/lib/ai/extract-json';
 import { supabase } from '@/lib/supabase';
 import { resend } from '@/lib/resend';
 import { claimHandshakes } from '@/lib/cockpit/handshakes';
@@ -199,7 +200,7 @@ export async function draftOutreachMessage(
     });
     const textBlock = response.content.find((b) => b.type === 'text');
     if (!textBlock || textBlock.type !== 'text') return fallbackDraft;
-    const parsed = JSON.parse(textBlock.text) as { subject?: string; body?: string };
+    const parsed = extractJsonFromAiContent(textBlock.text) as { subject?: string; body?: string };
     if (!parsed.subject || !parsed.body) return fallbackDraft;
     return {
       subject: parsed.subject,

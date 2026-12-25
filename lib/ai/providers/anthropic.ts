@@ -1,5 +1,6 @@
 import { AIServiceRequest, AIServiceResponse } from '../types';
 import { resolveProviderModel } from '../model-registry';
+import { extractJsonFromAiContent } from '../extract-json';
 
 /**
  * Anthropic Claude Provider Adapter
@@ -102,7 +103,7 @@ export async function callAnthropic(request: AIServiceRequest): Promise<AIServic
 
   if (request.jsonMode && rawText) {
     try {
-      structuredData = JSON.parse(rawText);
+      structuredData = extractJsonFromAiContent(rawText);
     } catch {
       // Leave structuredData undefined if not strict JSON
     }

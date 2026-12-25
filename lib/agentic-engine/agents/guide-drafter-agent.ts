@@ -7,6 +7,7 @@
  */
 
 import { calcRedundancy } from '@/lib/calculations'
+import { extractJsonFromAiContent } from '@/lib/ai/extract-json';
 import { callAI } from '@/lib/ai/gateway';
 import type { AIProvider } from '@/lib/ai/types';
 import { STATUTORY_RATES_2026_27, VENTO_BANDS_2026_27 } from '@/lib/statutory-rates';
@@ -296,7 +297,7 @@ Return JSON with keys:
         return { draft: fallback, providerUsed: response.provider || 'mock' };
       }
 
-      const parsed = JSON.parse(response.content) as Partial<GuideDraftDocument>;
+      const parsed = extractJsonFromAiContent(response.content) as Partial<GuideDraftDocument>;
       const merged: GuideDraftDocument = {
         ...fallback,
         title: parsed.title || fallback.title,
@@ -389,7 +390,7 @@ Return the complete patched GuideDraftDocument JSON with ONLY the targeted issue
         return { draft: sanitizeDraft(draft), providerUsed: response.provider || 'mock' };
       }
 
-      const parsed = JSON.parse(response.content) as Partial<GuideDraftDocument>;
+      const parsed = extractJsonFromAiContent(response.content) as Partial<GuideDraftDocument>;
       const patched: GuideDraftDocument = {
         ...draft,
         ...parsed,
@@ -486,7 +487,7 @@ Address EVERY point in FOUNDER_EDITORIAL_FEEDBACK thoroughly and return the comp
         return { draft: sanitizeDraft(draft), providerUsed: response.provider || 'mock' };
       }
 
-      const parsed = JSON.parse(response.content) as Partial<GuideDraftDocument>;
+      const parsed = extractJsonFromAiContent(response.content) as Partial<GuideDraftDocument>;
       const revised: GuideDraftDocument = {
         ...draft,
         ...parsed,

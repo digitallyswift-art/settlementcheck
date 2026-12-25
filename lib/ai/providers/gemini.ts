@@ -1,5 +1,6 @@
 import { AIMessage, AIServiceRequest, AIServiceResponse } from '../types';
 import { resolveProviderModel } from '../model-registry';
+import { extractJsonFromAiContent } from '../extract-json';
 
 /**
  * Google Gemini Provider Adapter
@@ -73,7 +74,7 @@ export async function callGemini(request: AIServiceRequest): Promise<AIServiceRe
 
   if (request.jsonMode && rawText) {
     try {
-      structuredData = JSON.parse(rawText);
+      structuredData = extractJsonFromAiContent(rawText);
     } catch {
       // Return raw text if parse fails
     }
