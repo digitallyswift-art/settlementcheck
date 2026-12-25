@@ -21,7 +21,7 @@ import type {
 } from './state';
 
 const SENDER_IDENTITY_DEFAULT = 'SettlementCheck Panel Team <team@panel.settlementcheck.co.uk>';
-const REPLY_TO_DEFAULT = 'panel@settlementcheck.co.uk';
+const REPLY_TO_DEFAULT = 'team@panel.settlementcheck.co.uk';
 const UNSUBSCRIBE_LINE =
   "If you'd rather we didn't write again, reply with STOP and we'll remove your firm from the panel outreach list.";
 
