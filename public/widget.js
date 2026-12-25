@@ -945,7 +945,7 @@
           </div>
           <h2 class="success-title">Thank you, ${this.formData.name.split(' ')[0]}</h2>
           <p class="success-message">
-            Your legal report is ready. We are connecting you with a vetted specialist employment solicitor who will review your agreement for free.
+            Your legal report is ready. We will look for an employment solicitor who can take your case on. If a firm accepts, it will contact you. If you have a signing deadline, do not wait for us.
           </p>
           <p class="success-message" style="font-size: 13px; margin-top: -12px;">
             Redirecting you to your detailed statutory breakdown report...

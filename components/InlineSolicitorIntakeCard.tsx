@@ -575,25 +575,23 @@ export default function InlineSolicitorIntakeCard({
                   Request received, {name}.
                 </h3>
                 <p className="text-[15.5px] text-[#5B6577] leading-[1.6] m-0">
+                  We will share a summary of your case with SRA-regulated firms to find one that can take it on. If a
+                  firm accepts, it will contact you{' '}
                   {phone.trim() ? (
                     <>
-                      Your summary is being offered to SRA-regulated firms. The firm that accepts will call you on{' '}
-                      <strong className="text-[#0B1F3A]">{phone.trim()}</strong>
+                      on <strong className="text-[#0B1F3A]">{phone.trim()}</strong>
                       {contactTime ? (
                         <>
-                          {' '}during your preferred <strong>{contactTime.toLowerCase()}</strong> window.
+                          , aiming for your preferred <strong>{contactTime.toLowerCase()}</strong> window
                         </>
-                      ) : (
-                        '.'
-                      )}{' '}
-                      We aim for this within one working day.
+                      ) : null}
                     </>
                   ) : (
                     <>
-                      Your summary is being offered to SRA-regulated firms. The firm that accepts will contact you confidentially at{' '}
-                      <strong className="text-[#0B1F3A]">{email}</strong>. We aim for this within one working day.
+                      at <strong className="text-[#0B1F3A]">{email}</strong>
                     </>
                   )}
+                  . If you have a signing deadline, do not wait for us. Speak to a solicitor now.
                 </p>
               </div>
             </div>

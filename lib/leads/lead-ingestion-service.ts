@@ -781,12 +781,12 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
   const safeHeaderLogoUrl = escapeHtml(headerLogoUrl)
 
   const preheaderText = phoneProvided
-    ? `We aim to have an independent SRA-regulated solicitor call you within one working day (${safeContactTime.toLowerCase()}). Your employer is never notified.`
-    : 'We aim to have an independent SRA-regulated solicitor reply by private email within one working day. Your employer is never notified.'
+    ? 'We will look for an SRA-regulated firm that can take your case on. If one accepts, it will call you. Your employer is never notified.'
+    : 'We will look for an SRA-regulated firm that can take your case on. If one accepts, it will email you. Your employer is never notified.'
 
-  const contactSentence = phoneProvided
-    ? `we have received your request and are connecting you with an independent SRA-regulated employment solicitor. We aim for a phone call within one working day (${safeContactTime.toLowerCase()}). We also aim to let you know if no firm can take your request.`
-    : 'we have received your request and are connecting you with an independent SRA-regulated employment solicitor. We aim for a private email reply within one working day. We also aim to let you know if no firm can take your request.'
+  const contactSentence = `we have received your request. We will share a summary of your case with SRA-regulated firms to find one that can take it on. If a firm accepts, it will ${
+    phoneProvided ? `call you (preferred time: ${safeContactTime.toLowerCase()})` : 'email you privately'
+  }. We also aim to let you know if no firm can take your request. If you have a signing deadline, do not wait for us. Speak to a solicitor now.`
 
   const guidesTextBlock = recommendedGuides
     .map((g) => {
@@ -905,8 +905,8 @@ export function buildEmployeeConfirmationEmail(params: EmployeeConfirmationEmail
                   <td style="padding: 16px 20px;">
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size: 14px; line-height: 1.5;">
                       <tr>
-                        <td style="padding: 4px 0; color: #5B6577; width: 48%;">Expected contact</td>
-                        <td style="padding: 4px 0; color: #0B1F3A; font-weight: 600; text-align: right;">${phoneProvided ? 'Phone call, aiming for one working day' : 'Private email reply, aiming for one working day'}</td>
+                        <td style="padding: 4px 0; color: #5B6577; width: 48%;">If a firm accepts</td>
+                        <td style="padding: 4px 0; color: #0B1F3A; font-weight: 600; text-align: right;">${phoneProvided ? 'It will call you' : 'It will email you privately'}</td>
                       </tr>
                       ${phoneProvided ? `<tr>
                         <td style="padding: 8px 0 4px; color: #5B6577; border-top: 1px solid #E2DCCE;">Preferred call time</td>

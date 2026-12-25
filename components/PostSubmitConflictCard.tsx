@@ -118,9 +118,9 @@ function LeavingDateSection({ leadId, email, source }: { leadId?: string; email:
           }}
         >
           {savedAs.status === 'still_employed' ? (
-            <><strong>Still employed.</strong> Your solicitor will check your time limit with you if you leave.</>
+            <><strong>Still employed.</strong> If you leave, check your time limit with a solicitor straight away.</>
           ) : (
-            <><strong>Leaving date: {formatUkDate(savedAs.date as string)}.</strong> Your solicitor will check your tribunal time limit before they call.</>
+            <><strong>Leaving date: {formatUkDate(savedAs.date as string)}.</strong> Time limits are strict. Check yours with a solicitor now, without waiting to hear from us.</>
           )}
         </SavedLine>
       ) : (
@@ -140,7 +140,7 @@ function LeavingDateSection({ leadId, email, source }: { leadId?: string; email:
               Has your employment ended?
             </legend>
             <p className={`${SECTION_BODY} mt-1 mb-3`}>
-              Tribunal time limits run from your leaving date, so your solicitor can check yours before they call.
+              Tribunal time limits run from your leaving date, so it is worth getting yours checked early.
             </p>
             {/* Side by side when both labels fit on one line, stacked full width when they do not. */}
             <div className="flex flex-wrap gap-2 [&>button]:flex-1 [&>button]:basis-[11.5rem]">
@@ -290,7 +290,7 @@ function EmployerDetailsSection({ leadId, email, source }: { leadId?: string; em
   if (skipped) {
     return (
       <section className={SECTION}>
-        <p className={SECTION_BODY}>No problem. Your solicitor will ask for your employer&apos;s name on the first call.</p>
+        <p className={SECTION_BODY}>No problem. A firm that takes your case on will ask for your employer&apos;s name.</p>
       </section>
     );
   }
