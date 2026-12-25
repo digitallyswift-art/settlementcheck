@@ -1484,6 +1484,17 @@ console.log('\n--- Tribunal Time Limit 6-Month Regime (S.I. 2026/954) ---');
   assert(!/territorial-tools|\.insert\(/.test(workerSrc), 'leads.verified: the job cannot create holds or offers');
 }
 
+// Topic dedupe: a queued row that reduces to one token must not swallow broader topics
+{
+  const { checkTopicDuplicate } = await import('../../lib/agentic-engine/tools/topic-dedupe-checker.ts');
+  const queueRecords = [{ slug: 'settlement-agreement-tax', primary_query: 'settlement agreement tax', status: 'PUBLISHED' }];
+  const check = (slug, query) => checkTopicDuplicate(slug, query, { queueRecords, siteIndex: [], draftSlugs: [] });
+  const broader = check('pilon-settlement-agreement-tax', 'pilon settlement agreement tax uk');
+  assert(broader.recommendation === 'PROCEED_NEW_GUIDE', `Dedupe: one-token queue row does not swallow a broader topic (overlap=${broader.overlapScore})`);
+  const reworded = check('tax-on-settlement-agreements', 'tax on a settlement agreement uk');
+  assert(reworded.recommendation === 'SKIP_ALREADY_QUEUED' && reworded.matchedSource === 'topic_queue', `Dedupe: reworded duplicate of a one-token queue row is still skipped (overlap=${reworded.overlapScore})`);
+}
+
 // Summary Report
 console.log('\n====================================================');
 console.log(` Eval Results: ${passedTests}/${totalTests} Passed (${Math.round((passedTests / totalTests) * 100)}%)`);
