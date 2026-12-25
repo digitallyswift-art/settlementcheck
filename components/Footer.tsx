@@ -135,6 +135,10 @@ export default function Footer() {
           </span>
           <span>settlementcheck.co.uk</span>
         </div>
+        <p className="mt-4 text-[12px] leading-relaxed text-white/55">
+          SettlementCheck is a trading name of Digitally Swift Ltd. Registered in England and Wales, company number 16673186.
+          Registered office: Suite A, 82 James Carter Road, Bury St. Edmunds, IP28 7DE.
+        </p>
       </div>
     </footer>
   )
