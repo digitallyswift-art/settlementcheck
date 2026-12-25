@@ -308,6 +308,7 @@ async function runViewportCanary(
     failedStep = 'get-matched:step2-consent-submit';
     await page.locator('#sc-first-name').waitFor({ state: 'visible' });
     await page.locator('#sc-first-name').fill('Canary');
+    await page.locator('#sc-postcode').fill('SW1A 1AA');
     await page.locator('#sc-phone').waitFor({ state: 'visible' });
     await page.locator('#sc-phone').fill('07700900000');
     const morningBtn = page.getByRole('button', { name: 'Morning', exact: true }).first();

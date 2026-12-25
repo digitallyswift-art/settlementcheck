@@ -8,6 +8,7 @@ import { AlertTriangleIcon } from '@/app/cockpit/components/CockpitIcons';
 type HandshakeRow = {
   id: string;
   kind: string;
+  payload: { postcodeArea?: string } | null;
   from_segment: string;
   to_segment: string;
   status: 'pending' | 'accepted' | 'rejected' | 'done' | 'failed';
@@ -302,6 +303,11 @@ export default function HandshakesClient() {
                       </span>
                       <span>{formatLondonTime(row.created_at)}</span>
                     </div>
+                    {row.kind === 'leads.verified' && row.payload?.postcodeArea === 'UNKNOWN' && (
+                      <p className="text-[11px] font-semibold text-[#A64120] bg-[#FDF2EE] rounded-lg px-2.5 py-1.5 mt-1">
+                        Postcode missing. Review this enquiry by hand.
+                      </p>
+                    )}
                     {(row.validation_error || row.reject_reason) && (
                       <p className="text-[11px] text-[#A8341F] bg-[#F4E1DC] rounded-lg px-2.5 py-1.5 mt-1">
                         {row.validation_error || row.reject_reason}
