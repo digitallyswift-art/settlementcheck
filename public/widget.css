@@ -1,6 +1,4 @@
 /* SettlementCheck Embeddable Calculator Stylesheet */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400..700;1,400..700&display=swap');
-
 :host {
   display: block;
   width: 100%;
@@ -292,7 +290,7 @@
   background: var(--primary-color);
   color: #ffffff;
   border: none;
-  padding: 14px 24px;
+  padding: 14px 16px;
   font-size: 15px;
   font-family: var(--font-sans);
   font-weight: 600;
@@ -375,48 +373,72 @@
   40%, 80% { transform: translateX(4px); }
 }
 
-/* Loading Phase */
-.loading-container {
+/* Results */
+.step-question:focus {
+  outline: none;
+}
+
+.figures {
+  margin: 8px 0 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+.figures > div {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  flex: 1;
-  padding: 20px 10px;
-  animation: fadeIn 0.3s ease;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-color);
 }
 
-.loading-text {
-  font-family: var(--font-serif);
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--text-color);
-  max-width: 320px;
-  margin: 24px 0;
-  min-height: 54px;
-}
-
-.loading-bar-wrap {
-  width: 180px;
-  height: 3px;
-  background: var(--border-color);
-  border-radius: 99px;
-  overflow: hidden;
-  margin-bottom: 24px;
-}
-
-.loading-bar-fill {
-  height: 100%;
-  background: var(--primary-color);
-  width: 0%;
-  border-radius: 99px;
-}
-
-.loading-footer {
-  font-size: 12px;
+.figures dt {
+  font-size: 14px;
   color: var(--muted-text);
+}
+
+.figures dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.figures .sub {
+  padding-left: 14px;
+}
+
+.figures .sub dd {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.result-note {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted-text);
+  margin: 0 0 10px;
+}
+
+.field-label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.firm-logo {
+  display: block;
+  max-height: 36px;
+  max-width: 180px;
+}
+
+.checkbox-container a {
+  color: inherit;
+}
+
+.checkbox-container input:focus-visible ~ .custom-checkbox {
+  box-shadow: 0 0 0 3px var(--primary-color);
 }
 
 /* Success screen */
@@ -434,8 +456,8 @@
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  background: rgba(45, 90, 61, 0.1);
-  color: #2D5A3D;
+  border: 1.5px solid var(--border-color);
+  color: var(--primary-color);
   display: flex;
   align-items: center;
   justify-content: center;

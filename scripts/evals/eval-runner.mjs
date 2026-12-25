@@ -1466,6 +1466,15 @@ console.log('\n--- Tribunal Time Limit 6-Month Regime (S.I. 2026/954) ---');
     assert(Math.abs(weeks(age, years) - expected) < 0.001, `Age bands: age ${age} with ${years} years earns ${expected} weeks`);
   }
 
+  // Shortfall: notice paid on top counts toward the offer. £4,000 plus £5,192 notice against £10,074.
+  const { getVerdict, getMinimumShortfall } = await import('../../lib/calculations.ts');
+  const onTop = getVerdict(45000, 72, 42, 4000, 'redundancy', 'no', 4, 'GB', false);
+  const included = getVerdict(45000, 72, 42, 4000, 'redundancy', 'no', 4, 'GB', true);
+  assert(getMinimumShortfall(onTop) === 882 && getMinimumShortfall(included) === 6074, 'Shortfall: counts notice pay when it is paid on top of the offer');
+  const cardSrc = fs.readFileSync(path.resolve('components/InlineSolicitorIntakeCard.tsx'), 'utf8');
+  const resultsSrc = fs.readFileSync(path.resolve('app/results/ResultsClient.tsx'), 'utf8');
+  assert(cardSrc.includes('getMinimumShortfall(resultSummary)') && resultsSrc.includes('getMinimumShortfall(result)'), 'Shortfall: verdict and enquiry card share one calculation');
+
   // The embeddable widget carries its own copy of the formula: hold it to the calculator.
   const widgetSrc = fs.readFileSync(path.resolve('public/widget.js'), 'utf8');
   const widgetBands = widgetSrc.match(/const ageAtStart = ([^;]+);\s*const multiplier = ([^;]+);/);

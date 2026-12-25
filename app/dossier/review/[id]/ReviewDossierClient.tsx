@@ -227,7 +227,18 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
     conflictCheck?.signingDeadlineLabel !== 'Completed' &&
     conflictCheck?.signingDeadlineLabel !== 'Signed';
 
-  const offerHeadroom = matterSummary.keyFigures.employerOffer - matterSummary.keyFigures.statutoryMinimum;
+  // Missing details are shown as missing. Nothing here fills a gap with a typical figure.
+  const { employerOffer, statutoryMinimum, employerLegalFeeOffered } = matterSummary.keyFigures;
+  const isNI = statutoryAnalysis.jurisdiction === 'NI';
+  const { tenureYears, noticeAssumed } = matterSummary.keyFigures;
+  const hasOffer = employerOffer > 0;
+  // Every calculated figure needs both salary and service. Without them none is shown.
+  const calculated = (n: number) => (statutoryMinimum === null ? 'Not calculated' : `£${n.toLocaleString('en-GB')}`);
+  const noticeOnTop = hasOffer && !statutoryAnalysis.offerIncludesNotice;
+  const offerHeadroom = statutoryAnalysis.effectiveOffer - (statutoryMinimum ?? 0);
+  const feeText = employerLegalFeeOffered === null
+    ? 'No employer fee contribution recorded'
+    : `Fee offered: £${employerLegalFeeOffered} + VAT`;
   const employerClass1ANic = Math.round(
     statutoryAnalysis.taxableTerminationPortion * STATUTORY_RATES_2026_27.employerClass1ANICRate
   );
@@ -439,10 +450,10 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
                 Gross Salary
               </span>
               <span className="text-2xl sm:text-3xl font-serif font-bold text-[#0B1F3A] tabular-nums mt-1.5">
-                £{matterSummary.keyFigures.salary.toLocaleString('en-GB')}
+                {matterSummary.keyFigures.salary > 0 ? `£${matterSummary.keyFigures.salary.toLocaleString('en-GB')}` : 'Not given'}
               </span>
               <span className="text-xs sm:text-sm text-[#0B1F3A]/70 block mt-1.5">
-                {matterSummary.keyFigures.tenureYears} yrs service · Age {matterSummary.keyFigures.age}
+                {tenureYears === null ? 'Service not given' : `${tenureYears} yrs service`} · {matterSummary.keyFigures.age === null ? 'Age not given' : `Age ${matterSummary.keyFigures.age}`}
               </span>
             </div>
 
@@ -451,22 +462,28 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
                 Employer Offer
               </span>
               <span className={`text-2xl sm:text-3xl font-serif font-bold tabular-nums mt-1.5 ${statutoryAnalysis.isOfferBelowStatutoryMinimum ? 'text-[#D9603B]' : 'text-[#0B1F3A]'}`}>
-                £{matterSummary.keyFigures.employerOffer.toLocaleString('en-GB')}
+                {hasOffer ? `£${employerOffer.toLocaleString('en-GB')}` : 'None recorded'}
               </span>
               <span className="text-xs sm:text-sm text-[#0B1F3A]/70 block mt-1.5">
-                Fee offered: £{matterSummary.keyFigures.employerLegalFeeOffered} + VAT
+                {noticeOnTop && `Plus £${statutoryAnalysis.noticePayPilon.toLocaleString('en-GB')} notice pay on top. `}
+                {noticeAssumed && 'Assumes notice pay is included, as this was not recorded. '}
+                {feeText}
               </span>
             </div>
 
             <div className="p-4 rounded-xl bg-[#F7F4EE] border border-[#E2DCCE] flex flex-col justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-[#0B1F3A]/65 block">
-                ERA 1996 Floor
+                Notice + Redundancy Minimum
               </span>
               <span className="text-2xl sm:text-3xl font-serif font-bold text-[#0B1F3A] tabular-nums mt-1.5">
-                £{matterSummary.keyFigures.statutoryMinimum.toLocaleString('en-GB')}
+                {statutoryMinimum === null ? 'Not calculated' : `£${statutoryMinimum.toLocaleString('en-GB')}`}
               </span>
               <span className={`text-xs sm:text-sm font-semibold block mt-1.5 ${statutoryAnalysis.isOfferBelowStatutoryMinimum ? 'text-[#D9603B]' : 'text-[#0B1F3A]/75'}`}>
-                {statutoryAnalysis.isOfferBelowStatutoryMinimum
+                {statutoryMinimum === null
+                  ? 'Salary or service not given'
+                  : !hasOffer
+                  ? 'No offer to compare'
+                  : statutoryAnalysis.isOfferBelowStatutoryMinimum
                   ? `Shortfall: -£${statutoryAnalysis.statutoryShortfallDelta.toLocaleString('en-GB')}`
                   : `+£${offerHeadroom.toLocaleString('en-GB')} above floor`}
               </span>
@@ -477,10 +494,12 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
                 Tax-Free (s.403)
               </span>
               <span className="text-2xl sm:text-3xl font-serif font-bold text-white tabular-nums mt-1.5">
-                £{statutoryAnalysis.taxFreeTerminationPortion.toLocaleString('en-GB')}
+                {calculated(statutoryAnalysis.taxFreeTerminationPortion)}
               </span>
               <span className="text-xs sm:text-sm text-white/80 block mt-1.5">
-                {statutoryAnalysis.taxableTerminationPortion > 0
+                {statutoryMinimum === null
+                  ? 'Salary or service not given'
+                  : statutoryAnalysis.taxableTerminationPortion > 0
                   ? `£${statutoryAnalysis.taxableTerminationPortion.toLocaleString('en-GB')} excess (15% Class 1A)`
                   : 'Within £30k s.403 limit'}
               </span>
@@ -493,6 +512,12 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
           </div>
         </section>
 
+        {isNI && (
+          <p className="mb-6 p-4 rounded-xl bg-white border border-[#D9603B]/40 text-sm text-[#0B1F3A] leading-relaxed">
+            <strong>Northern Ireland matter:</strong> the figures use the Northern Ireland weekly pay cap. References to Great Britain legislation, caps, and time limits elsewhere in this case file do not apply. Check the Northern Ireland equivalent.
+          </p>
+        )}
+
         {/* ── Clean 2-Col Mobile / Inline Desktop Tab Grid (Zero Scrollbar) ── */}
         <div
           role="tablist"
@@ -501,7 +526,7 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
         >
           {[
             { id: 'overview', label: '1. Executive Brief' },
-            { id: 'statutory', label: '2. ERA 1996 Floor' },
+            { id: 'statutory', label: '2. Minimum Breakdown' },
             { id: 'threat', label: '3. Steering Check' },
             { id: 'clauses', label: '4. S.203 Clauses' },
             { id: 'caps', label: '5. Statutory Caps' },
@@ -530,21 +555,32 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
               <div className="bg-white rounded-2xl p-5 sm:p-7 border border-[#E2DCCE] shadow-sm">
                 <h2 className="font-serif font-bold text-xl sm:text-2xl mb-3 text-[#0B1F3A]">Matter Strategy &amp; Statutory Summary</h2>
                 <p className="text-base text-[#0B1F3A]/85 leading-relaxed mb-5 max-w-prose">
-                  The client has received a settlement offer of £{matterSummary.keyFigures.employerOffer.toLocaleString('en-GB')} with £{matterSummary.keyFigures.employerLegalFeeOffered} + VAT offered towards independent legal advice. Based on {matterSummary.keyFigures.tenureYears} completed years of service and gross annual salary of £{matterSummary.keyFigures.salary.toLocaleString('en-GB')}, the deterministic statutory floor is £{matterSummary.keyFigures.statutoryMinimum.toLocaleString('en-GB')} under ERA 1996 ss.86 &amp; 162.
+                  {hasOffer
+                    ? `The client reports a settlement offer of £${employerOffer.toLocaleString('en-GB')}${noticeOnTop ? ', with notice pay on top' : ''}.`
+                    : 'The client has not recorded a settlement offer.'}{' '}
+                  {employerLegalFeeOffered === null
+                    ? 'No employer contribution to legal fees has been recorded.'
+                    : `The employer has offered £${employerLegalFeeOffered} + VAT towards independent legal advice.`}{' '}
+                  {statutoryMinimum === null
+                    ? 'The minimum cannot be calculated because salary or length of service was not given.'
+                    : `Based on ${matterSummary.keyFigures.tenureYears} completed years of service and gross annual salary of £${matterSummary.keyFigures.salary.toLocaleString('en-GB')}, the calculated minimum is £${statutoryMinimum.toLocaleString('en-GB')} (contractual or statutory notice, whichever is longer, plus statutory redundancy pay where it applies).`}
+                  {matterSummary.keyFigures.age === null && statutoryAnalysis.statutoryRedundancyPay > 0
+                    ? ' Age was not given, so redundancy pay assumes age 40. Confirm the client\u2019s age.'
+                    : ''}
                 </p>
 
-                {statutoryAnalysis.isOfferBelowStatutoryMinimum ? (
+                {!hasOffer || statutoryMinimum === null ? null : statutoryAnalysis.isOfferBelowStatutoryMinimum ? (
                   <div className="p-4 sm:p-5 rounded-xl bg-[#D9603B]/10 border border-[#D9603B]/30 mb-5">
                     <h3 className="text-xs font-bold text-[#D9603B] uppercase tracking-wider mb-1.5">Statutory Shortfall Identified</h3>
                     <p className="text-sm sm:text-base text-[#0B1F3A] leading-relaxed m-0">
-                      The employer offer sits <strong>£{statutoryAnalysis.statutoryShortfallDelta.toLocaleString('en-GB')}</strong> below the calculated statutory redundancy and notice baseline (subject to eligibility under ERA 1996 s.141 and absence of summary dismissal for gross misconduct).
+                      The employer offer{noticeOnTop ? ', with notice pay added,' : ''} sits <strong>£{statutoryAnalysis.statutoryShortfallDelta.toLocaleString('en-GB')}</strong> below the calculated redundancy and notice baseline (subject to eligibility{isNI ? '' : ' under ERA 1996 s.141'} and absence of summary dismissal for gross misconduct).
                     </p>
                   </div>
                 ) : (
                   <div className="p-4 sm:p-5 rounded-xl bg-[#F7F4EE] border border-[#E2DCCE] mb-5">
                     <h3 className="text-xs font-bold text-[#0B1F3A] uppercase tracking-wider mb-1.5">Statutory &amp; Tax Structuring Summary</h3>
                     <p className="text-sm sm:text-base text-[#0B1F3A]/85 leading-relaxed m-0">
-                      The offer clears the calculated ERA 1996 baseline by <strong>£{offerHeadroom.toLocaleString('en-GB')}</strong>. Under ITEPA 2003 s.403, £{statutoryAnalysis.taxFreeTerminationPortion.toLocaleString('en-GB')} falls within the £30,000 exemption
+                      The offer clears the calculated notice and redundancy baseline by <strong>£{offerHeadroom.toLocaleString('en-GB')}</strong>. Under ITEPA 2003 s.403, £{statutoryAnalysis.taxFreeTerminationPortion.toLocaleString('en-GB')} falls within the £30,000 exemption
                       {statutoryAnalysis.taxableTerminationPortion > 0
                         ? ` and £${statutoryAnalysis.taxableTerminationPortion.toLocaleString('en-GB')} is taxable excess (attracting approx. £${employerClass1ANic.toLocaleString('en-GB')} Employer Class 1A NIC at 15.0% unless structured via pension).`
                         : '.'}
@@ -576,10 +612,10 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
                 <div className="space-y-3">
                   {!showDetails && (
                     <p className="text-sm text-[#0B1F3A]/75 leading-relaxed">
-                      Notice drafts and practice management exports are available once your firm accepts this matter.
+                      Draft letters and practice management exports are available once your firm accepts this matter.
                     </p>
                   )}
-                  {showDetails && (<>
+                  {showDetails && threatAssessment.counterNoticeDraft && (
                   <button
                     onClick={() => copyToClipboard(threatAssessment.counterNoticeDraft || '', 'parity-notice')}
                     className="w-full min-h-[48px] text-left px-4 py-3 rounded-xl border border-[#E2DCCE] hover:border-[#D9603B] transition-colors text-sm font-semibold text-[#0B1F3A] flex items-center justify-between gap-2"
@@ -589,10 +625,12 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
                         <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
                         <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
                       </svg>
-                      Copy Fee Parity Notice
+                      Copy draft fee letter
                     </span>
                     <span className="text-xs font-bold text-[#D9603B] shrink-0">{copiedKey === 'parity-notice' ? 'Copied!' : 'Copy'}</span>
                   </button>
+                  )}
+                  {showDetails && (<>
 
                   <button
                     onClick={() => copyToClipboard(JSON.stringify(crmPayload.clioMatterPayload, null, 2), 'clio-json')}
@@ -652,7 +690,7 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
         {activeTab === 'statutory' && (
           <div className="bg-white rounded-2xl p-5 sm:p-8 border border-[#E2DCCE] shadow-sm space-y-6">
             <div>
-              <h2 className="font-serif font-bold text-xl sm:text-2xl text-[#0B1F3A]">Statutory Entitlement Breakdown (ERA 1996)</h2>
+              <h2 className="font-serif font-bold text-xl sm:text-2xl text-[#0B1F3A]">Notice and Redundancy Breakdown</h2>
               <p className="text-sm sm:text-base text-[#0B1F3A]/80 mt-2 leading-relaxed max-w-prose">
                 Evaluated deterministically against {statutoryAnalysis.governingLegislation}. Weekly statutory cap applied: <strong>£{statutoryAnalysis.weeklyCapUsed}/wk</strong>. Maximum service years capped at: <strong>{statutoryAnalysis.maxServiceYearsApplied} years</strong>.
               </p>
@@ -670,33 +708,33 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
                 <tbody className="divide-y divide-[#E2DCCE]">
                   <tr>
                     <td className="py-4 pr-4 font-semibold text-[#0B1F3A]">Statutory Redundancy Pay (SRP)</td>
-                    <td className="py-4 pr-4 text-[#0B1F3A]/75 text-sm">ERA 1996 s.162 (Age-weighted multiplier)</td>
-                    <td className="py-4 text-right font-semibold tabular-nums">£{statutoryAnalysis.statutoryRedundancyPay.toLocaleString('en-GB')}</td>
+                    <td className="py-4 pr-4 text-[#0B1F3A]/75 text-sm">{isNI ? 'Employment Rights (NI) Order 1996 art 197' : 'ERA 1996 s.162'} (Age-weighted multiplier)</td>
+                    <td className="py-4 text-right font-semibold tabular-nums">{calculated(statutoryAnalysis.statutoryRedundancyPay)}</td>
                   </tr>
                   <tr>
-                    <td className="py-4 pr-4 font-semibold text-[#0B1F3A]">Statutory Notice Pay (PILON)</td>
-                    <td className="py-4 pr-4 text-[#0B1F3A]/75 text-sm">ERA 1996 s.86 (1 wk/yr, uncapped weekly pay)</td>
-                    <td className="py-4 text-right font-semibold tabular-nums">£{statutoryAnalysis.noticePayPilon.toLocaleString('en-GB')}</td>
+                    <td className="py-4 pr-4 font-semibold text-[#0B1F3A]">Notice Pay (PILON)</td>
+                    <td className="py-4 pr-4 text-[#0B1F3A]/75 text-sm">Longer of contractual notice and {isNI ? 'Employment Rights (NI) Order 1996 art 118' : 'ERA 1996 s.86'} (uncapped weekly pay)</td>
+                    <td className="py-4 text-right font-semibold tabular-nums">{calculated(statutoryAnalysis.noticePayPilon)}</td>
                   </tr>
                   <tr className="bg-[#F7F4EE] font-bold">
-                    <td className="py-4 px-2 text-[#0B1F3A]">Calculated Statutory Baseline</td>
-                    <td className="py-4 pr-4 text-[#0B1F3A]/75 text-sm font-normal">ERA 1996 Baseline (Subject to s.141 eligibility)</td>
-                    <td className="py-4 px-2 text-right text-lg text-[#0B1F3A] tabular-nums">£{statutoryAnalysis.statutoryMinimumTotal.toLocaleString('en-GB')}</td>
+                    <td className="py-4 px-2 text-[#0B1F3A]">Calculated Notice and Redundancy Baseline</td>
+                    <td className="py-4 pr-4 text-[#0B1F3A]/75 text-sm font-normal">Includes contractual notice where longer (subject to eligibility{isNI ? '' : ', including ERA 1996 s.141'})</td>
+                    <td className="py-4 px-2 text-right text-lg text-[#0B1F3A] tabular-nums">{statutoryMinimum === null ? 'Not calculated' : `£${statutoryMinimum.toLocaleString('en-GB')}`}</td>
                   </tr>
                   <tr>
                     <td className="py-4 pr-4 font-semibold text-[#0B1F3A]">Tax-Free Termination Exemption</td>
                     <td className="py-4 pr-4 text-[#0B1F3A]/75 text-sm">ITEPA 2003 s.403 (£30,000 threshold)</td>
-                    <td className="py-4 text-right font-semibold text-[#0B1F3A] tabular-nums">£{statutoryAnalysis.taxFreeTerminationPortion.toLocaleString('en-GB')}</td>
+                    <td className="py-4 text-right font-semibold text-[#0B1F3A] tabular-nums">{calculated(statutoryAnalysis.taxFreeTerminationPortion)}</td>
                   </tr>
                   <tr>
                     <td className="py-4 pr-4 font-semibold text-[#0B1F3A]">Taxable Termination Portion</td>
                     <td className="py-4 pr-4 text-[#0B1F3A]/75 text-sm">Subject to marginal income tax &amp; 15.0% Employer Class 1A NIC</td>
-                    <td className="py-4 text-right font-semibold tabular-nums">£{statutoryAnalysis.taxableTerminationPortion.toLocaleString('en-GB')}</td>
+                    <td className="py-4 text-right font-semibold tabular-nums">{calculated(statutoryAnalysis.taxableTerminationPortion)}</td>
                   </tr>
                   <tr>
                     <td className="py-4 pr-4 font-semibold text-[#0B1F3A]">Estimated Net Client Take-Home</td>
                     <td className="py-4 pr-4 text-[#0B1F3A]/75 text-sm">After deduction of PAYE income tax on notice &amp; excess</td>
-                    <td className="py-4 text-right text-lg font-bold text-[#D9603B] tabular-nums">£{statutoryAnalysis.estimatedNetTakeHome.toLocaleString('en-GB')}</td>
+                    <td className="py-4 text-right text-lg font-bold text-[#D9603B] tabular-nums">{calculated(statutoryAnalysis.estimatedNetTakeHome)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -711,7 +749,7 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
               <div>
                 <h2 className="font-serif font-bold text-xl sm:text-2xl text-[#0B1F3A]">Captive Steering &amp; Independence Check</h2>
                 <p className="text-sm sm:text-base text-[#0B1F3A]/75 mt-1">
-                  Section 203(3) ERA 1996 &amp; SRA Code of Conduct Rule 2.1 compliance check.
+                  Checks whether the draft ties the legal fee contribution to a firm the employer nominates.
                 </p>
               </div>
               <span className={`text-xs font-bold px-3.5 py-1.5 rounded-full border ${threatAssessment.hasCaptiveSteering ? 'bg-[#D9603B]/10 text-[#D9603B] border-[#D9603B]/30' : 'bg-[#F7F4EE] text-[#0B1F3A] border-[#E2DCCE]'}`}>
@@ -727,7 +765,7 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
                 </p>
                 {threatAssessment.feePenaltyAmount ? (
                   <p className="text-sm sm:text-base text-[#D9603B] font-semibold">
-                    Employer imposes a £{threatAssessment.feePenaltyAmount} penalty on independent legal advice.
+                    The contribution is £{threatAssessment.feePenaltyAmount} lower if the client uses their own adviser.
                   </p>
                 ) : null}
               </div>
@@ -737,13 +775,13 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h3 className="text-sm font-bold uppercase tracking-wider text-[#0B1F3A]/80">
-                    SRA Legal Fee Parity Counter-Notice (Ready for Signature)
+                    Draft fee letter for you to check
                   </h3>
                   <button
                     onClick={() => copyToClipboard(threatAssessment.counterNoticeDraft || '', 'notice-tab')}
                     className="min-h-[44px] px-4 py-2 text-sm font-semibold bg-[#D9603B] text-white rounded-xl hover:bg-[#D9603B]/90 transition-colors"
                   >
-                    {copiedKey === 'notice-tab' ? 'Copied to Clipboard' : 'Copy Notice Text'}
+                    {copiedKey === 'notice-tab' ? 'Copied to Clipboard' : 'Copy draft'}
                   </button>
                 </div>
 
@@ -923,13 +961,13 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
                     matterSummary.clientContact.email,
                     matterSummary.clientContact.phone,
                     matterSummary.clientContact.postcode,
-                    matterSummary.keyFigures.tenureYears,
-                    matterSummary.keyFigures.age,
-                    matterSummary.keyFigures.salary,
+                    tenureYears ?? 'Not given',
+                    matterSummary.keyFigures.age ?? 'Not given',
+                    matterSummary.keyFigures.salary > 0 ? matterSummary.keyFigures.salary : 'Not given',
                     matterSummary.keyFigures.employerOffer,
-                    matterSummary.keyFigures.statutoryMinimum,
-                    statutoryAnalysis.taxFreeTerminationPortion,
-                    matterSummary.keyFigures.employerLegalFeeOffered,
+                    statutoryMinimum ?? 'Not calculated',
+                    statutoryMinimum === null ? 'Not calculated' : statutoryAnalysis.taxFreeTerminationPortion,
+                    employerLegalFeeOffered ?? 'Not recorded',
                     'YES'
                   ].map(v => `"${String(v).replace(/"/g, '""')}"`);
                   const csvContent = `${headers.map(h => `"${h}"`).join(',')}\n${row.join(',')}`;

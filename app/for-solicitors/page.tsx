@@ -15,7 +15,7 @@ const SOLICITOR_FAQS = [
   },
   {
     q: 'How are employee contact details and offers verified?',
-    a: 'Enquiries made on settlementcheck.co.uk have their email address verified with a one-time code before a solicitor match. Phone numbers are optional and are not verified. Furthermore, they must enter their salary, tenure, reason for exit, and existing settlement offer into our calculator, ensuring you receive qualified matters rather than speculative enquiries.',
+    a: 'Enquiries made on settlementcheck.co.uk have their email address verified with a one-time code before a solicitor match. Phone numbers are optional and are not verified. Employees usually enter their salary, length of service, reason for leaving, and any offer into our calculator first. These figures are their own and are not checked against documents. Some enquiries arrive before an offer has been made.',
   },
   {
     q: 'What happens if a contact is unreachable?',

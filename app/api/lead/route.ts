@@ -136,6 +136,7 @@ export async function POST(req: NextRequest) {
       salary,
       monthsService: monthsService ?? months_service,
       age: body.age,
+      calcInputs: body.calcInputs,
       disputeReason: disputeReason ?? dispute_reason,
       hasDiscrimination: Boolean(
         hasDiscrimination ??

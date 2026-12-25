@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getEmailFigures, getLeadFigures } from '@/lib/leads/calc-inputs';
 import { supabase } from '@/lib/supabase';
 import { resend } from '@/lib/resend';
 import { rateLimitRequest, getRateLimitHeaders } from '@/lib/security/rate-limiter';
@@ -118,7 +119,7 @@ async function handleEnrich(req: NextRequest) {
     const { data: existing, error: fetchErr } = await supabase
       .from('leads')
       .select(
-        'id, first_name, email, phone, contact_time, verdict, offer_amount, salary, months_service, postcode, postcode_region, benchmark_data'
+        'id, first_name, email, phone, contact_time, verdict, offer_amount, salary, months_service, postcode, postcode_region, benchmark_data, source_url'
       )
       .eq('id', leadId)
       .eq('email', email)
@@ -151,7 +152,9 @@ async function handleEnrich(req: NextRequest) {
           hasDiscrimination?: boolean
         }
       | undefined;
-    const preFlightSummary = currentBenchmark.pre_flight_dossier || snapshot?.preFlightSummary || null;
+    const figures = getLeadFigures(existing);
+    const savedPreFlight = currentBenchmark.pre_flight_dossier || snapshot?.preFlightSummary || null;
+    const preFlightSummary = savedPreFlight ? { ...savedPreFlight, ...getEmailFigures(figures) } : null;
 
     // Answers arrive in separate saves (leaving date first, employer details later), so every
     // email is built from everything saved so far, not just this request.
@@ -174,9 +177,9 @@ async function handleEnrich(req: NextRequest) {
 
     if (resend && !currentBenchmark.is_test) {
       const displayName = snapshot?.displayName || existing.first_name || 'Employee';
-      const baseTriage =
-        snapshot?.triage ||
-        evaluateSraLeadTriage({
+      // Rebuilt from the lead every time. A saved copy may hold figures from before a correction.
+      const triage = {
+        ...evaluateSraLeadTriage({
           firstName: existing.first_name || 'Employee',
           email: existing.email,
           phone: existing.phone || '',
@@ -187,20 +190,20 @@ async function handleEnrich(req: NextRequest) {
           monthsService: existing.months_service ?? null,
           offerAmount: existing.offer_amount ?? null,
           verdict: existing.verdict || 'unknown',
-        });
-      // Re-run the limitation check with the employment status and leaving date given so far.
-      const triage = effectiveLimitation?.employment_status
-        ? {
-            ...baseTriage,
-            regulatoryLimitation: evaluateSraLeadTriage({
-              firstName: existing.first_name || 'Employee',
-              email: existing.email,
-              phone: existing.phone || '',
-              isStillEmployed: effectiveLimitation.employment_status === 'still_employed',
-              terminationDate: effectiveLimitation.termination_date ?? null,
-            }).regulatoryLimitation,
-          }
-        : baseTriage;
+          disputeReason: figures.reason,
+          hasDiscrimination: figures.isDiscrimination,
+          jurisdiction: figures.jurisdiction,
+          documentReadiness: snapshot?.triage?.documentReadiness ?? 'EXPLORATORY',
+          ...(effectiveLimitation?.employment_status
+            ? {
+                isStillEmployed: effectiveLimitation.employment_status === 'still_employed',
+                terminationDate: effectiveLimitation.termination_date ?? null,
+              }
+            : {}),
+        }),
+        // Same reference as the first email
+        ...(snapshot?.triage?.triageId ? { triageId: snapshot.triage.triageId as string } : {}),
+      };
       const partnerCheck = snapshot?.partnerCheck || { verified: false };
 
       let cancelledScheduled = false;

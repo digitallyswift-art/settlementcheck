@@ -20,7 +20,9 @@
  *   a matched vetted solicitor who will review my agreement for free". Covers ONE firm only.
  * - WIDGET 'widget-v2-one-solicitor' (public/widget.js, /api/leads): "sharing my details with one
  *   SRA-regulated solicitor, never my employer", fee contribution and withdrawal stated, privacy link.
- *   Covers ONE firm only.
+ *   Covers ONE firm only. From 25 Dec 2026 public/widget.js no longer posts to /api/leads: its enquiries
+ *   go straight to the firm that hosts it (/api/widget/enquiry) and are not saved as leads. /api/leads
+ *   stays only for old cached copies of the widget.
  * - UNRECORDED 'unrecorded': the route cannot know which wording the person saw (e.g. /api/leads/submit,
  *   which has no form on this site). Treat as ONE firm only.
  */

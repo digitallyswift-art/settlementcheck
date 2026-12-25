@@ -41,6 +41,10 @@ const SENSITIVE_QUERY_KEYS = [
   'years',
   'contractualNotice',
   'offerIncludesNotice',
+  'jurisdiction',
+  'lid',
+  'ltok',
+  'email',
 ]
 
 export function generateConsentId(): string {

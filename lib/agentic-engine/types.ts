@@ -37,6 +37,17 @@ export interface EmployeeMatterContext {
   age: number;
   employerOffer: number;
   noticeWeeks?: number;
+  /** Exact service. Without it, months are taken from completed years, which loses part years. */
+  monthsOfService?: number;
+  /** False when notice pay is paid on top of the offer. Defaults to true. */
+  offerIncludesNotice?: boolean;
+  /** True when the employee's age was not given and one was assumed. */
+  ageAssumed?: boolean;
+  serviceMissing?: boolean;
+  /** True when nobody recorded whether the offer includes notice pay. */
+  noticeAssumed?: boolean;
+  /** True when salary or length of service was not given, so no minimum can be calculated. */
+  figuresMissing?: boolean;
   disputeReason?: 'redundancy' | 'redundancy_collective' | 'pip' | 'constructive_dismissal' | 'discrimination' | 'unfair_dismissal' | 'other';
   isDiscrimination?: boolean;
   jurisdiction?: 'GB' | 'NI';
@@ -63,6 +74,10 @@ export interface StatutoryFloorReport {
   estimatedNetTakeHome: number;
   isOfferBelowStatutoryMinimum: boolean;
   statutoryShortfallDelta: number; // e.g. 2500 if offer is £2500 below statutory floor
+  offerIncludesNotice: boolean;
+  jurisdiction: 'GB' | 'NI';
+  verdict: 'BELOW_MINIMUM' | 'BELOW_TYPICAL' | 'WITHIN_RANGE' | 'ABOVE_TYPICAL'; // the employee's own result
+  effectiveOffer: number; // offer plus notice pay, when notice is paid on top
   governingLegislation: string;
 }
 
@@ -73,7 +88,7 @@ export interface CaptiveThreatReport {
   nominatedFirmName?: string;
   feePenaltyAmount?: number;
   counterNoticeRequired: boolean;
-  counterNoticeDraft?: string; // SRA Independence & ACAS Fee Parity demand letter
+  counterNoticeDraft?: string; // Draft fee letter for the instructed solicitor to check. Never for the employee to send.
   legalGrounds: string[];
 }
 
@@ -145,15 +160,16 @@ export interface SolicitorPreFlightDossier {
     };
     keyFigures: {
       salary: number;
-      tenureYears: number;
-      age: number;
+      tenureYears: number | null; // null when not given
+      noticeAssumed: boolean;
+      age: number | null; // null when not given
       employerOffer: number;
-      statutoryMinimum: number;
+      statutoryMinimum: number | null; // null when salary or service was not given
       targetSettlement: number;
-      employerLegalFeeOffered: number;
+      employerLegalFeeOffered: number | null; // null when not recorded: never assume a figure
       recommendedLegalFeeDemand: number;
     };
-    strategicVerdict: 'CRITICAL_STATUTORY_DEFICIT' | 'BELOW_MARKET_BENCHMARK' | 'FAIR_MARKET_RANGE' | 'ABOVE_MARKET_STANDARD';
+    strategicVerdict: 'CRITICAL_STATUTORY_DEFICIT' | 'BELOW_MARKET_BENCHMARK' | 'FAIR_MARKET_RANGE' | 'ABOVE_MARKET_STANDARD' | null; // null when there is nothing to compare
   };
   statutoryAnalysis: StatutoryFloorReport;
   threatAssessment: CaptiveThreatReport;

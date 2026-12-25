@@ -332,6 +332,12 @@ export function getVerdict(
   };
 }
 
+// How far an offer is below the calculated minimum. Uses effectiveOffer, which adds notice pay when
+// it is paid on top of the offer, so every part of the page quotes the same figure.
+export function getMinimumShortfall(result: { minimum: number; effectiveOffer: number }): number {
+  return Math.max(0, Math.round(result.minimum - result.effectiveOffer));
+}
+
 export function formatCurrency(n: number): string {
   if (!isFinite(n)) return '£-';
   return '£' + Math.round(n).toLocaleString('en-GB');

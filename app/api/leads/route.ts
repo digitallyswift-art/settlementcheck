@@ -64,6 +64,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing required contact fields' }, { status: 400 })
     }
 
+    // Consent must be explicit. A missing value is never treated as a yes.
+    if (consent !== true) {
+      return NextResponse.json({ error: 'Consent is required' }, { status: 400 })
+    }
+
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!emailRegex.test(leadEmail)) {
       return NextResponse.json({ error: 'Invalid email address' }, { status: 400 })
@@ -83,7 +88,7 @@ export async function POST(req: NextRequest) {
       offerAmount: offerAmount ?? offer_amount,
       salary,
       monthsService: monthsService ?? months_service,
-      consent: consent ?? true,
+      consent: true,
       partnerId: rawPartnerId,
       sourceUrl: sourceUrl || source_url,
       benchmarkData: benchmarkData || benchmark_data,

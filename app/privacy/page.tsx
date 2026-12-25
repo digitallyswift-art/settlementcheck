@@ -39,8 +39,8 @@ export default function Privacy() {
             <p>We collect the following data when you use our calculator or solicitor matching form:</p>
             <ul className="list-disc pl-5 space-y-1 text-sm text-gray-600">
               <li>Name and contact details (email, phone number, postcode area)</li>
-              <li>Employment details (salary, years of service, age)</li>
-              <li>Settlement details (offer amount, reason for leaving)</li>
+              <li>Employment details (salary, years of service, age, contractual notice, and whether you work in Great Britain or Northern Ireland)</li>
+              <li>Settlement details (offer amount, whether notice pay is on top, reason for leaving, and your answer about discrimination)</li>
               <li>If you give them: your employer&apos;s name, your leaving date, any signing deadline and whether you have a draft agreement</li>
               <li>Your preferred contact time</li>
               <li>IP address and browser information (via analytics, only with your consent)</li>
@@ -61,13 +61,13 @@ export default function Privacy() {
           <Section title="4. How we use your data and who receives it">
             <p className="mb-2">
               We use your personal data to match you with an independent SRA-regulated employment law solicitor at your request and to send you
-              relevant information about your enquiry. We never sell your data to third parties or share it with your employer.
+              relevant information about your enquiry. Firms may pay us a fee for an introduction. We share your case with firms only as described below, and we never share it with your employer.
             </p>
             <p className="mb-2">When you ask to be connected with a solicitor, your data is shared in two stages:</p>
             <ul className="list-disc pl-5 space-y-1 text-sm text-gray-600">
               <li>
                 <strong>Case summary to firms:</strong> SRA-regulated firms on our panel, or that we contact directly, may see a summary of your case before one accepts it.
-                It includes your figures (such as salary, length of service and offer), your age and your postcode area. It also includes the
+                It includes your figures (such as salary, length of service, notice, and offer), your age and your postcode area. It also includes the
                 type of dispute and any issues our checks found. If you gave them, it includes your employer&apos;s name, leaving date, signing
                 deadline and whether you have a draft agreement. It does not include your name, email address or phone number. Firms need your
                 employer&apos;s name to check for a conflict of interest before accepting.

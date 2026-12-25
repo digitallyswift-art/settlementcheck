@@ -331,7 +331,7 @@ function makeClaim(over: Partial<LeadClaimRow> = {}): LeadClaimRow {
       }),
       'locked preview passes previewLeaksIdentity with zero leaks'
     )
-    assert(previewRes.matter.statutoryFloor > 0, 'deterministic statutory floor computed')
+    assert((previewRes.matter.statutoryFloor ?? 0) > 0, 'deterministic statutory floor computed')
   }
 
   const acceptedRes = buildPortalMatterView({ ...lockedClaim, status: 'claimed', claimed_at: NOW.toISOString() }, rawLead, [], NOW)

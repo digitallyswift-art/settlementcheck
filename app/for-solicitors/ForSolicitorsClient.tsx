@@ -1186,8 +1186,8 @@ function SolicitorSalesPage({ onStartApplication }: SalesPageProps) {
               num: '01',
               painTitle: 'Unqualified Initial Enquiries',
               painText: '30 to 45-minute unbillable calls with callers who do not have an active settlement offer, lack qualifying employment service, or have no funding for private fees.',
-              solTitle: 'Pre-Filtered Statutory Floor',
-              solText: 'Every SettlementCheck instruction holds an active settlement offer with continuous service and statutory floor verified under the Employment Rights Act 1996.',
+              solTitle: 'Calculated Figures With the Enquiry',
+              solText: 'Each case summary includes any offer amount the employee has entered. Statutory notice and redundancy figures are calculated from the salary, age, and service they enter. Some enquiries arrive before an offer has been made.',
             },
             {
               num: '02',
@@ -1305,7 +1305,7 @@ function SolicitorSalesPage({ onStartApplication }: SalesPageProps) {
             Inspect the exact payload your fee earners receive
           </h2>
           <p style={{ fontSize: 16, color: C.muted, lineHeight: 1.6, margin: 0, fontFamily: SANS }}>
-            Your effort to extract numbers is reduced to zero. Every instruction arrives with calculated statutory minimums under the Employment Rights Act 1996 and tax treatment under ITEPA 2003.
+            Your effort to extract numbers is reduced to zero. Where the employee has used the calculator, the enquiry arrives with calculated notice and redundancy figures under the Employment Rights Act 1996 and an estimated tax treatment under ITEPA 2003.
           </p>
         </div>
 
@@ -1388,7 +1388,7 @@ function SolicitorSalesPage({ onStartApplication }: SalesPageProps) {
                     fontFamily: SANS,
                   }}
                 >
-                  CONFIRMED MANDATE
+                  SAMPLE CASE SUMMARY
                 </span>
                 <span style={{ fontSize: 13, color: '#A5B4FC', fontFamily: MONO }}>
                   REF: SC-2026-{activeDossierTab.toUpperCase()}
@@ -1946,7 +1946,7 @@ function SolicitorSalesPage({ onStartApplication }: SalesPageProps) {
             },
             {
               q: 'How are employee contact details and offers verified?',
-              a: 'Enquiries made on settlementcheck.co.uk have their email address verified with a one-time code before a solicitor match. Phone numbers are optional and are not verified. Furthermore, they must enter their salary, tenure, reason for exit, and existing settlement offer into our calculator, ensuring you receive qualified matters rather than speculative enquiries.',
+              a: 'Enquiries made on settlementcheck.co.uk have their email address verified with a one-time code before a solicitor match. Phone numbers are optional and are not verified. Employees usually enter their salary, length of service, reason for leaving, and any offer into our calculator first. These figures are their own and are not checked against documents. Some enquiries arrive before an offer has been made.',
             },
             {
               q: 'What happens if a contact is unreachable?',

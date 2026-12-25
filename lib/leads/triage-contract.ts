@@ -10,7 +10,7 @@
  * 5. Structured CRM Ingestion Payloads (Clio & LEAP schemas)
  */
 
-import { calculateTribunalDeadline, getUnfairDismissalRules } from '../statutory-rates'
+import { COMPENSATORY_AWARD_LIMIT_NI_2026_27, calculateTribunalDeadline, getUnfairDismissalRules } from '../statutory-rates'
 
 // Enum names are historical: 'QUALIFIED_2_PLUS_YEARS' now means "has the ordinary unfair dismissal
 // qualifying period" (6 months where the EDT is on or after 1 January 2027, 2 years before).
@@ -54,6 +54,8 @@ export interface SraLeadTriageInput {
   verdict?: string | null
   disputeReason?: string | null
   hasDiscrimination?: boolean
+  /** Northern Ireland has its own employment legislation. Defaults to 'GB'. */
+  jurisdiction?: 'GB' | 'NI'
   documentReadiness?: DocumentReadiness
   employerLegalFeeOffered?: number | null
   terminationDate?: string | null
@@ -90,7 +92,7 @@ export interface SraTriageDossier {
     offerAmount: number
     verdict: string
     legalFeeStatus: LegalFeeStatus
-    employerLegalFeeOffered: number
+    employerLegalFeeOffered: number | null
     standardFeeBenchmark: string
   }
   regulatoryLimitation: {
@@ -114,15 +116,18 @@ export function evaluateSraLeadTriage(input: SraLeadTriageInput): SraTriageDossi
 
   // 1. Employment & Tenure Evaluation
   const monthsService = Math.max(0, input.monthsService ?? 0)
+  const serviceGiven = input.monthsService !== null && input.monthsService !== undefined
   const salary = Math.max(0, input.salary ?? 0)
   const tenureYears = Math.round((monthsService / 12) * 10) / 10
   // Any leaving date given (past or agreed future) is the best evidence of the effective date of termination.
   const udRules = getUnfairDismissalRules(input.terminationDate || null)
-  const qualifyingPeriodMonths = udRules.qualifyingMonths
+  const isNI = input.jurisdiction === 'NI'
+  // NI: one year (ERO (NI) 1996 art 140). The Employment Rights Act 2025 changes do not apply there.
+  const qualifyingPeriodMonths = isNI ? 12 : udRules.qualifyingMonths
   const tenureClassification: TenureClassification =
     monthsService >= qualifyingPeriodMonths ? 'QUALIFIED_2_PLUS_YEARS' : 'UNDER_2_YEARS'
 
-  const disputeReason = input.disputeReason || 'redundancy'
+  const disputeReason = input.disputeReason || 'not given'
   const hasDiscrimination = Boolean(input.hasDiscrimination)
   const isStillEmployed = input.isStillEmployed !== false // default true unless specified
 
@@ -131,10 +136,13 @@ export function evaluateSraLeadTriage(input: SraLeadTriageInput): SraTriageDossi
   const verdict = input.verdict || 'unknown'
   const legalFeeOffered = input.employerLegalFeeOffered !== undefined && input.employerLegalFeeOffered !== null
     ? Math.max(0, input.employerLegalFeeOffered)
-    : 500 // standard default customary contribution
+    : null // not recorded: never assume the customary contribution was offered
+  const legalFeeText = legalFeeOffered === null ? 'not recorded' : `£${legalFeeOffered} + VAT`
 
   let legalFeeStatus: LegalFeeStatus = 'UNSPECIFIED'
-  if (legalFeeOffered >= 500) {
+  if (legalFeeOffered === null) {
+    legalFeeStatus = 'UNSPECIFIED'
+  } else if (legalFeeOffered >= 500) {
     legalFeeStatus = 'STANDARD_COVERED'
   } else if (legalFeeOffered >= 350) {
     legalFeeStatus = 'PARTIAL_COVERED'
@@ -149,7 +157,11 @@ export function evaluateSraLeadTriage(input: SraLeadTriageInput): SraTriageDossi
       ? 'Employment active: the statutory limitation clock (6 months less 1 day from termination) has not yet started.'
       : 'Employment status and termination date not captured: confirm with the client. The primary limitation date is 6 months less 1 day from a termination on or after 1 October 2026 (3 months less 1 day if earlier).'
 
-  if (!isStillEmployed && input.terminationDate) {
+  // NI time limits have not been verified for this project, so no date is given.
+  if (isNI) {
+    statutoryDeadlineNotice =
+      'Northern Ireland matter: time limits are set by separate legislation. Confirm the limitation date directly.'
+  } else if (!isStillEmployed && input.terminationDate) {
     const limit = calculateTribunalDeadline(input.terminationDate)
     if (limit) {
       const dayMs = 1000 * 60 * 60 * 24
@@ -178,15 +190,21 @@ export function evaluateSraLeadTriage(input: SraLeadTriageInput): SraTriageDossi
     matterTier = 'HIGH_VALUE_EXECUTIVE'
   } else if (hasDiscrimination || disputeReason === 'redundancy_collective') {
     matterTier = 'STANDARD_COMPLEX'
-  } else if (tenureClassification === 'UNDER_2_YEARS') {
+  } else if (serviceGiven && tenureClassification === 'UNDER_2_YEARS') {
     matterTier = 'TACTICAL_SUB_2_YEAR'
   }
 
   // 5. SRA Regulatory Compliance Notes
   const sraComplianceNotes: string[] = [
-    'Section 203(3) ERA 1996: Independent legal adviser certificate required for statutory claim waiver validity.',
-    `Customary employer legal fee contribution: £${legalFeeOffered} + VAT recorded (standard benchmark: £350 to £750 + VAT).`,
-    tenureClassification === 'QUALIFIED_2_PLUS_YEARS'
+    isNI
+      ? 'Northern Ireland matter: the conditions for a valid settlement agreement are set by separate legislation. Confirm them directly.'
+      : 'Section 203(3) ERA 1996: the employee must receive advice from a relevant independent adviser, who must be insured and identified in the agreement. An adviser certificate is common practice, not a statutory condition.',
+    `Employer legal fee contribution: ${legalFeeText}. Employers typically contribute £350 to £750 + VAT on completion, but are not required to.`,
+    isNI
+      ? `Northern Ireland matter: the unfair dismissal qualifying period is 1 year (Employment Rights (NI) Order 1996 art 140; ${serviceGiven ? `${tenureYears} years service recorded` : 'length of service not given'}) and the compensatory award is capped at £${COMPENSATORY_AWARD_LIMIT_NI_2026_27.toLocaleString('en-GB')} (art 158). The Employment Rights Act 2025 changes do not apply.`
+      : !serviceGiven
+      ? 'Length of service not given: the unfair dismissal qualifying period (ERA 1996 s.108) has not been assessed.'
+      : tenureClassification === 'QUALIFIED_2_PLUS_YEARS'
       ? `Ordinary unfair dismissal qualifying period met under ERA 1996 s.108 (${tenureYears} years service; ${qualifyingPeriodMonths === 6 ? '6 months where the EDT is on or after 1 January 2027' : '2 years for an EDT before 1 January 2027'}${udRules.assumed ? '; leaving date not given, so an EDT on or after 1 January 2027 was assumed' : ''}). Compensatory award: ${udRules.compensatoryCap === null ? 'uncapped (s.124 repealed for EDTs from 1 January 2027)' : `capped at £${udRules.compensatoryCap.toLocaleString('en-GB')} or 52 weeks' pay`}.`
       : `Below the ordinary unfair dismissal qualifying period (${tenureYears} years; ${qualifyingPeriodMonths} months required${udRules.assumed ? ', assuming an EDT on or after 1 January 2027 as no leaving date was given' : ''}). Ordinary unfair dismissal unavailable; negotiation relies on notice, process costs, or day-one protected rights.`,
     'HMRC Tax Allocation: ITEPA 2003 s.402D PENP notice pay must be partitioned from the Section 403 £30,000 exemption.',
@@ -198,10 +216,10 @@ export function evaluateSraLeadTriage(input: SraLeadTriageInput): SraTriageDossi
       name: `Settlement Agreement: ${input.firstName}`,
       description: `SRA Triage Record: ${triageId}
 --------------------------------------------------
-Tenure: ${tenureYears} years (${tenureClassification})
-Annual Salary: £${salary.toLocaleString('en-GB')}
-Employer Offer: £${offerAmount.toLocaleString('en-GB')}
-Legal Fee Status: ${legalFeeStatus} (£${legalFeeOffered} + VAT)
+Tenure: ${serviceGiven ? `${tenureYears} years (${tenureClassification})` : 'Not given'}
+Annual Salary: ${salary > 0 ? `£${salary.toLocaleString('en-GB')}` : 'Not given'}
+Employer Offer: ${offerAmount > 0 ? `£${offerAmount.toLocaleString('en-GB')}` : 'None recorded'}
+Legal Fee Status: ${legalFeeStatus} (${legalFeeText})
 Dispute Context: ${disputeReason}
 Limitation Status: ${limitationRisk}
 Readiness: ${documentReadiness}

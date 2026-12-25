@@ -124,7 +124,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   gtag('set', 'url_passthrough', false);
   try {
     var u = new URL(window.location.href);
-    ['salary','offer','age','reason','discrimination','yearsNum','monthsNum','years','contractualNotice','offerIncludesNotice'].forEach(function(k){ u.searchParams.delete(k); });
+    ['salary','offer','age','reason','discrimination','yearsNum','monthsNum','years','contractualNotice','offerIncludesNotice','jurisdiction','lid','ltok','email'].forEach(function(k){ u.searchParams.delete(k); });
     gtag('set', { page_location: u.toString() });
     if (typeof sessionStorage !== 'undefined') {
       var normPath = u.pathname.endsWith('/') ? u.pathname : (u.pathname + '/');

@@ -9,6 +9,7 @@ import {
   previewLeaksIdentity,
   redactDossierForPreview,
 } from '@/lib/leads/dossier-preview';
+import { getDossierFigures, getLeadFigures } from '@/lib/leads/calc-inputs';
 
 // Accepted firms see full details. Firms with an open hold or nationwide offer see an anonymised preview.
 
@@ -176,11 +177,8 @@ export async function GET(
     }
 
     // 3. Generate high-fidelity dossier using Agentic Engine from verified lead fields only
-    const salary = Number(leadRecord.salary || 0);
-    const years = leadRecord.months_service ? Math.floor(Number(leadRecord.months_service) / 12) : 0;
-    const offer = Number(leadRecord.offer_amount || 0);
+    const figures = getLeadFigures(leadRecord);
     const postcode = leadRecord.postcode || undefined;
-    const disputeReason = (leadRecord.dispute_category as any) || 'redundancy';
 
     // Before acceptance the employee's name, email and phone are never passed into the dossier.
     const builtDossier = await AgenticOrchestrator.executeCaseDossier({
@@ -192,12 +190,7 @@ export async function GET(
       email: isAccepted ? leadRecord.email || undefined : undefined,
       phone: isAccepted ? leadRecord.phone || undefined : undefined,
       postcode,
-      salary,
-      yearsOfService: years,
-      age: leadRecord.age ? Number(leadRecord.age) : 40,
-      employerOffer: offer,
-      disputeReason,
-      isDiscrimination: Boolean(leadRecord.is_discrimination || leadRecord.dispute_category === 'discrimination'),
+      ...getDossierFigures(figures),
       employerOfferedLegalFee: leadRecord.employer_legal_fee ? Number(leadRecord.employer_legal_fee) : undefined,
       rawAgreementText: leadRecord.raw_agreement_text || leadRecord.benchmark_data?.raw_agreement_text || undefined,
     });

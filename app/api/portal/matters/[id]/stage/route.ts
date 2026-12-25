@@ -20,7 +20,7 @@ const PORTAL_CLAIM_SELECT =
 
 const PORTAL_LEAD_SELECT =
   'id, created_at, first_name, email, phone, postcode, postcode_region, salary, age, months_service, years_service, ' +
-  'offer_amount, reason, discrimination, discrimination_flag, benchmark_data, closed_at, closed_reason, ' +
+  'offer_amount, reason, discrimination, discrimination_flag, benchmark_data, source_url, closed_at, closed_reason, ' +
   'no_match_email_sent_at, outcome, outcome_at'
 
 export async function POST(
