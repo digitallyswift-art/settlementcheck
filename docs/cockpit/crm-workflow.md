@@ -19,13 +19,13 @@ Source of truth for the diagram at `/cockpit/crm/workflow/` is
 | 3 | unclaimed-matter-alert | `lib/agentic-engine/workers/unclaimed-matter-alert-worker.ts` | `.github/workflows/b2b-supply-watchdogs.yml` |
 | 4 | sra-practising-watchdog | `lib/agentic-engine/workers/sra-practising-watchdog-worker.ts` | `.github/workflows/b2b-supply-watchdogs.yml` |
 | 5 | territorial-supply-balancer | `lib/agentic-engine/workers/territorial-supply-balancer-worker.ts` | `.github/workflows/b2b-supply-watchdogs.yml` |
-| 6 | crm-leads-verified-consumer | `lib/agentic-engine/workers/crm-leads-verified-consumer-worker.ts` | handshake `leads.verified` (polled) |
+| 6 | crm-leads-verified-consumer | `lib/agentic-engine/workers/crm-leads-verified-consumer-worker.ts` | `.github/workflows/crm-leads-verified-consumer-cron.yml` |
 | 7 | crm-outreach-applied-consumer | `lib/agentic-engine/workers/crm-outreach-applied-consumer-worker.ts` | handshake `outreach.applied` (polled) |
 
 ## Handshakes
 
 CRM consumes:
-- `leads.verified` (Leads → CRM) — triggers dispatch.
+- `leads.verified` (Leads → CRM) — confirms a firm has the enquiry, or flags it for a person. Matching itself runs when the enquiry arrives.
 - `outreach.applied` (Outreach → CRM) — backfills `solicitor_applications.outreach_prospect_id`.
 
 CRM produces:

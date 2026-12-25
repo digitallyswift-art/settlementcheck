@@ -276,6 +276,37 @@ export async function markHandshakeRejected(
   }
 }
 
+/** Put a claimed handshake back in the queue after a temporary failure. */
+export async function releaseHandshake(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('segment_handshakes')
+    .update({ status: 'pending', accepted_at: null })
+    .eq('id', id)
+    .eq('status', 'accepted');
+  if (error) {
+    throw new Error(`releaseHandshake failed: ${error.message}`);
+  }
+}
+
+/**
+ * Requeue handshakes a consumer claimed but never finished (crash or timeout).
+ * Only for consumers that are safe to run twice on the same message.
+ */
+export async function requeueStaleHandshakes(input: {
+  kind: HandshakeKind;
+  olderThanMs: number;
+}): Promise<void> {
+  const { error } = await supabase
+    .from('segment_handshakes')
+    .update({ status: 'pending', accepted_at: null })
+    .eq('kind', input.kind)
+    .eq('status', 'accepted')
+    .lt('accepted_at', new Date(Date.now() - input.olderThanMs).toISOString());
+  if (error) {
+    throw new Error(`requeueStaleHandshakes failed: ${error.message}`);
+  }
+}
+
 /**
  * Per-kind pending-depth counts, powering the dashboard card at
  * /cockpit/system/handshakes/. Separate query so it can be polled cheaply.

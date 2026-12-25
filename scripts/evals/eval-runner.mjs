@@ -1468,6 +1468,20 @@ console.log('\n--- Tribunal Time Limit 6-Month Regime (S.I. 2026/954) ---');
   assert(Boolean(widgetBands && libBands) && widgetBands[1] === libBands[1] && widgetBands[2] === libBands[2], 'Age bands: widget formula matches lib/calculations.ts');
 }
 
+// leads.verified processing job: decides from what already happened, never re-matches
+{
+  const { decideLeadsVerified } = await import('../../lib/crm/leads-verified-decision.ts');
+  const lead = { postcode: 'M1 1AE', closed_at: null, benchmark_data: null };
+  assert(decideLeadsVerified(lead, 1).action === 'done', 'leads.verified: held or offered enquiry is done');
+  assert(decideLeadsVerified(lead, 0).action === 'needs_person', 'leads.verified: no firm has it, so a person is asked');
+  assert(decideLeadsVerified({ ...lead, postcode: null }, 0).reason.startsWith('Postcode missing'), 'leads.verified: missing postcode is named');
+  assert(decideLeadsVerified({ ...lead, benchmark_data: { is_test: true } }, 0).action === 'done', 'leads.verified: test enquiry needs no action');
+  assert(decideLeadsVerified({ ...lead, closed_at: '2026-12-01' }, 0).action === 'done', 'leads.verified: closed enquiry needs no action');
+  assert(decideLeadsVerified(null, 0).action === 'needs_person', 'leads.verified: missing record is flagged');
+  const workerSrc = fs.readFileSync(path.resolve('lib/agentic-engine/workers/crm-leads-verified-consumer-worker.ts'), 'utf8');
+  assert(!/territorial-tools|\.insert\(/.test(workerSrc), 'leads.verified: the job cannot create holds or offers');
+}
+
 // Summary Report
 console.log('\n====================================================');
 console.log(` Eval Results: ${passedTests}/${totalTests} Passed (${Math.round((passedTests / totalTests) * 100)}%)`);

@@ -162,9 +162,9 @@ export default function HandshakesClient() {
             accent: totalPending > 0,
           },
           {
-            label: 'Failed checks',
+            label: 'Needs attention',
             value: failedRows.length,
-            hint: failedRows.length === 0 ? 'No validation errors' : 'Needs investigation',
+            hint: failedRows.length === 0 ? 'No problems' : 'Needs attention',
             accent: failedRows.length > 0,
           },
           {
@@ -186,7 +186,7 @@ export default function HandshakesClient() {
           <div className="flex items-center gap-2 text-xs font-bold text-[#A8341F]">
             <AlertTriangleIcon className="w-4 h-4 shrink-0" />
             <span>
-              {failedRows.length} message{failedRows.length === 1 ? '' : 's'} failed safety validation
+              {failedRows.length} message{failedRows.length === 1 ? ' needs' : 's need'} attention
             </span>
           </div>
           <ul className="space-y-1 text-xs text-[#0B1F3A]">

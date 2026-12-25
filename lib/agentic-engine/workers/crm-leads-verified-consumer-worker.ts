@@ -1,23 +1,24 @@
 /**
- * CRM consumer: leads.verified -> run deterministic territorial match -> hold lead_claims.
+ * CRM consumer: leads.verified -> confirm a firm has the enquiry, or flag it for a person.
  *
- * This is NOT a new graph. It is a thin handshake-outbox consumer that reads
- * the pending `leads.verified` queue, invokes the existing deterministic
- * matcher at lib/agentic-engine/tools/territorial-tools.ts, and marks each
- * handshake done (or rejected on a persistent failure).
+ * Read-only on leads and lead_claims. The territorial matcher already ran when the
+ * enquiry arrived, and running it again here would duplicate holds and offers.
  *
- * Idempotency: the matcher itself inserts a lead_claims row keyed to
- * (lead_id, panel_firm_id). Re-running on a duplicate handshake is a no-op.
+ * Because nothing is sent to anyone, a run is safe to repeat: a database error puts
+ * the message back in the queue, and messages left mid-run are picked up again.
  */
 
 import {
   claimHandshakes,
   markHandshakeDone,
   markHandshakeRejected,
+  releaseHandshake,
+  requeueStaleHandshakes,
 } from '@/lib/cockpit/handshakes';
 import { supabase } from '@/lib/supabase';
-import { UNKNOWN_POSTCODE_AREA } from '@/lib/postcodes';
-import { matchAndLockTerritoryTool } from '../tools/territorial-tools';
+import { decideLeadsVerified, type VerifiedLeadState } from '@/lib/crm/leads-verified-decision';
+
+const STALE_AFTER_MS = 15 * 60 * 1000;
 
 export interface LeadsVerifiedConsumerReport {
   claimed: number;
@@ -33,6 +34,8 @@ export class CrmLeadsVerifiedConsumer {
     let done = 0;
     let rejected = 0;
 
+    await requeueStaleHandshakes({ kind: 'leads.verified', olderThanMs: STALE_AFTER_MS });
+
     const { claimed, clipped } = await claimHandshakes({
       toSegment: 'crm',
       kinds: ['leads.verified'],
@@ -40,82 +43,47 @@ export class CrmLeadsVerifiedConsumer {
     });
 
     for (const row of claimed) {
-      const payload = row.payload as { leadId?: string; postcodeArea?: string; caseType?: string };
-      if (!payload?.leadId || !payload?.postcodeArea) {
-        await markHandshakeRejected({
-          id: row.id,
-          reason: 'leads.verified payload missing leadId or postcodeArea',
-        });
-        rejected++;
-        continue;
-      }
-
       try {
-        const { data: leadRow, error: leadErr } = await supabase
+        const leadId = (row.payload as { leadId?: string }).leadId;
+        if (!leadId) {
+          await markHandshakeRejected({ id: row.id, reason: 'Message has no enquiry id' });
+          rejected++;
+          continue;
+        }
+
+        const { data: lead, error: leadErr } = await supabase
           .from('leads')
-          .select('id, postcode, partner_id')
-          .eq('id', payload.leadId)
+          .select('postcode, closed_at, benchmark_data')
+          .eq('id', leadId)
           .maybeSingle();
         if (leadErr) throw new Error(`lead lookup failed: ${leadErr.message}`);
-        if (!leadRow) {
-          await markHandshakeRejected({ id: row.id, reason: `lead ${payload.leadId} not found` });
+
+        const { data: claims, error: claimErr } = await supabase
+          .from('lead_claims')
+          .select('id')
+          .eq('lead_id', leadId)
+          .limit(1);
+        if (claimErr) throw new Error(`claim lookup failed: ${claimErr.message}`);
+
+        const decision = decideLeadsVerified(lead as VerifiedLeadState | null, claims?.length ?? 0);
+        if (decision.action === 'done') {
+          await markHandshakeDone({ id: row.id });
+          done++;
+        } else {
+          await markHandshakeRejected({ id: row.id, reason: decision.reason });
           rejected++;
-          continue;
         }
-
-        if (!leadRow.postcode && payload.postcodeArea === UNKNOWN_POSTCODE_AREA) {
-          await markHandshakeRejected({
-            id: row.id,
-            reason: 'postcode missing: review this enquiry and introduce it by hand',
-          });
-          rejected++;
-          continue;
-        }
-
-        const routing = (await matchAndLockTerritoryTool.execute({
-          postcode: leadRow.postcode ?? payload.postcodeArea,
-          partnerId: leadRow.partner_id ?? undefined,
-          dossierId: payload.leadId,
-          leadId: payload.leadId,
-        })) as Record<string, unknown> | null;
-
-        if (!routing || routing.matchedFirmId == null) {
-          // Nationwide offers are also acceptable: the matcher inserts 'offered' rows itself.
-          // Only reject if the matcher clearly failed.
-          const matchedFirmId = routing?.matchedFirmId as string | undefined;
-          const isTerritoryLocked = routing?.isTerritoryLocked as boolean | undefined;
-          if (!matchedFirmId && !isTerritoryLocked) {
-            await markHandshakeRejected({
-              id: row.id,
-              reason: 'territorial matcher returned no firm and no hold',
-            });
-            rejected++;
-            continue;
-          }
-        }
-
-        await markHandshakeDone({ id: row.id });
-        done++;
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        errors.push(`${row.id}: ${message}`);
+        errors.push(`${row.id}: ${err instanceof Error ? err.message : String(err)}`);
         try {
-          await markHandshakeRejected({ id: row.id, reason: message.slice(0, 500) });
-          rejected++;
-        } catch (markErr) {
-          errors.push(
-            `${row.id}: markHandshakeRejected failed: ${markErr instanceof Error ? markErr.message : String(markErr)}`,
-          );
+          await releaseHandshake(row.id);
+        } catch (releaseErr) {
+          // The stale requeue on a later run picks it up.
+          errors.push(`${row.id}: ${releaseErr instanceof Error ? releaseErr.message : String(releaseErr)}`);
         }
       }
     }
 
-    return {
-      claimed: claimed.length,
-      done,
-      rejected,
-      clipped,
-      errors,
-    };
+    return { claimed: claimed.length, done, rejected, clipped, errors };
   }
 }
