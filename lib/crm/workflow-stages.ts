@@ -117,7 +117,7 @@ export const CRM_WORKER_STAGES: readonly CrmWorkerStage[] = [
     title: 'leads.verified consumer',
     subtitle: 'Checks a firm has it',
     reads: 'segment_handshakes (leads.verified); leads; lead_claims',
-    writes: 'segment_handshakes (done/rejected)',
+    writes: 'segment_handshakes (done/rejected); alert email to operations',
     handsOffTo: 'SLA watchdog + panel firm portal',
     plainEnglish:
       'Checks that each verified enquiry is held by or offered to a firm, and flags any that need a person. It never creates holds or offers.',

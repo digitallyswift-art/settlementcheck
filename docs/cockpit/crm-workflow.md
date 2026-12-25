@@ -25,7 +25,7 @@ Source of truth for the diagram at `/cockpit/crm/workflow/` is
 ## Handshakes
 
 CRM consumes:
-- `leads.verified` (Leads → CRM) — confirms a firm has the enquiry, or flags it for a person. Matching itself runs when the enquiry arrives.
+- `leads.verified` (Leads → CRM) — confirms a firm has the enquiry, or flags it for a person and emails `OPS_ALERT_EMAIL`. Matching itself runs when the enquiry arrives.
 - `outreach.applied` (Outreach → CRM) — backfills `solicitor_applications.outreach_prospect_id`.
 
 CRM produces:

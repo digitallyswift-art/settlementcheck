@@ -4,8 +4,10 @@
  * Read-only on leads and lead_claims. The territorial matcher already ran when the
  * enquiry arrived, and running it again here would duplicate holds and offers.
  *
- * Because nothing is sent to anyone, a run is safe to repeat: a database error puts
- * the message back in the queue, and messages left mid-run are picked up again.
+ * Flagged enquiries are emailed to the operations inbox, one email per run. Nothing
+ * goes to firms or employees, so a run is safe to repeat: a database or email error
+ * puts the message back in the queue, and messages left mid-run are picked up again.
+ * At worst an alert is sent twice. It is never marked as flagged without being sent.
  */
 
 import {
@@ -16,9 +18,18 @@ import {
   requeueStaleHandshakes,
 } from '@/lib/cockpit/handshakes';
 import { supabase } from '@/lib/supabase';
-import { decideLeadsVerified, type VerifiedLeadState } from '@/lib/crm/leads-verified-decision';
+import {
+  buildFlaggedEnquiryAlert,
+  decideLeadsVerified,
+  type FlaggedEnquiry,
+  type VerifiedLeadState,
+} from '@/lib/crm/leads-verified-decision';
+import { toPostcodeArea } from '@/lib/postcodes';
+import { resend } from '@/lib/resend';
 
 const STALE_AFTER_MS = 15 * 60 * 1000;
+const OPS_ALERT_EMAIL =
+  process.env.OPS_ALERT_EMAIL || process.env.NOTIFICATION_EMAIL || 'ops@settlementcheck.co.uk';
 
 export interface LeadsVerifiedConsumerReport {
   claimed: number;
@@ -33,6 +44,16 @@ export class CrmLeadsVerifiedConsumer {
     const errors: string[] = [];
     let done = 0;
     let rejected = 0;
+    const flagged: Array<FlaggedEnquiry & { rowId: string }> = [];
+
+    const release = async (rowId: string) => {
+      try {
+        await releaseHandshake(rowId);
+      } catch (releaseErr) {
+        // The stale requeue on a later run picks it up.
+        errors.push(`${rowId}: ${releaseErr instanceof Error ? releaseErr.message : String(releaseErr)}`);
+      }
+    };
 
     await requeueStaleHandshakes({ kind: 'leads.verified', olderThanMs: STALE_AFTER_MS });
 
@@ -70,16 +91,40 @@ export class CrmLeadsVerifiedConsumer {
           await markHandshakeDone({ id: row.id });
           done++;
         } else {
-          await markHandshakeRejected({ id: row.id, reason: decision.reason });
-          rejected++;
+          const area = toPostcodeArea((lead as VerifiedLeadState | null)?.postcode);
+          flagged.push({ rowId: row.id, leadId, postcodeArea: area, reason: decision.reason });
         }
       } catch (err) {
         errors.push(`${row.id}: ${err instanceof Error ? err.message : String(err)}`);
-        try {
-          await releaseHandshake(row.id);
-        } catch (releaseErr) {
-          // The stale requeue on a later run picks it up.
-          errors.push(`${row.id}: ${releaseErr instanceof Error ? releaseErr.message : String(releaseErr)}`);
+        await release(row.id);
+      }
+    }
+
+    if (flagged.length > 0) {
+      let sendError: string | null = null;
+      try {
+        // Resend reports most failures in the result instead of throwing.
+        const { error } = await resend.emails.send({
+          from: 'SettlementCheck Alerts <alerts@settlementcheck.co.uk>',
+          to: OPS_ALERT_EMAIL,
+          ...buildFlaggedEnquiryAlert(flagged),
+        });
+        if (error) sendError = error.message;
+      } catch (err) {
+        sendError = err instanceof Error ? err.message : String(err);
+      }
+
+      if (sendError) {
+        errors.push(`alert email failed: ${sendError}`);
+        for (const item of flagged) await release(item.rowId);
+      } else {
+        for (const item of flagged) {
+          try {
+            await markHandshakeRejected({ id: item.rowId, reason: item.reason });
+            rejected++;
+          } catch (err) {
+            errors.push(`${item.rowId}: ${err instanceof Error ? err.message : String(err)}`);
+          }
         }
       }
     }

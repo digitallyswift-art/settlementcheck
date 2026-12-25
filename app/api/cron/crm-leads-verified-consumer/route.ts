@@ -1,6 +1,6 @@
 /**
  * Consumer cron — drains pending leads.verified handshakes (Leads → CRM).
- * Confirms a firm has each enquiry or flags it for a person. Sends nothing to anyone.
+ * Confirms a firm has each enquiry or flags it for a person. Flagged enquiries are emailed to operations.
  */
 
 import { NextRequest, NextResponse } from 'next/server';

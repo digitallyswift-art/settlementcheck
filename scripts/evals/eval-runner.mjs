@@ -1470,7 +1470,7 @@ console.log('\n--- Tribunal Time Limit 6-Month Regime (S.I. 2026/954) ---');
 
 // leads.verified processing job: decides from what already happened, never re-matches
 {
-  const { decideLeadsVerified } = await import('../../lib/crm/leads-verified-decision.ts');
+  const { decideLeadsVerified, buildFlaggedEnquiryAlert } = await import('../../lib/crm/leads-verified-decision.ts');
   const lead = { postcode: 'M1 1AE', closed_at: null, benchmark_data: null };
   assert(decideLeadsVerified(lead, 1).action === 'done', 'leads.verified: held or offered enquiry is done');
   assert(decideLeadsVerified(lead, 0).action === 'needs_person', 'leads.verified: no firm has it, so a person is asked');
@@ -1479,6 +1479,8 @@ console.log('\n--- Tribunal Time Limit 6-Month Regime (S.I. 2026/954) ---');
   assert(decideLeadsVerified({ ...lead, closed_at: '2026-12-01' }, 0).action === 'done', 'leads.verified: closed enquiry needs no action');
   assert(decideLeadsVerified(null, 0).action === 'needs_person', 'leads.verified: missing record is flagged');
   const workerSrc = fs.readFileSync(path.resolve('lib/agentic-engine/workers/crm-leads-verified-consumer-worker.ts'), 'utf8');
+  const alert = buildFlaggedEnquiryAlert([{ leadId: 'abc', postcodeArea: 'M1', reason: 'No firm' }]);
+  assert(alert.subject.includes('1 enquiry needs') && ['abc', 'M1', 'No firm'].every((v) => alert.text.includes(v)), 'leads.verified: alert carries reference, area and reason');
   assert(!/territorial-tools|\.insert\(/.test(workerSrc), 'leads.verified: the job cannot create holds or offers');
 }
 
