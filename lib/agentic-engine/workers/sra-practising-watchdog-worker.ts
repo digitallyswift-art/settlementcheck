@@ -74,7 +74,9 @@ export function mapCompaniesHouseStatus(rawStatus: string | undefined | null): C
 export function mapSraRegisterStatus(payload: Record<string, unknown> | null): SraComplianceStatus {
   if (!payload) return 'unknown';
   const rawStatus = String(
-    payload.PractisingStatus ??
+    payload.AuthorisationStatus ??
+      payload.authorisationStatus ??
+      payload.PractisingStatus ??
       payload.practisingStatus ??
       payload.Status ??
       payload.status ??
@@ -90,15 +92,22 @@ export function mapSraRegisterStatus(payload: Record<string, unknown> | null): S
     return 'intervened';
   }
   if (
+    rawStatus === 'no' ||
+    rawStatus === 'false' ||
     rawStatus.includes('lapsed') ||
     rawStatus.includes('revoked') ||
     rawStatus.includes('suspended') ||
     rawStatus.includes('closed') ||
-    rawStatus.includes('not practising')
+    rawStatus.includes('not practising') ||
+    rawStatus.includes('not authorised') ||
+    rawStatus.includes('not authorized') ||
+    rawStatus.includes('no longer')
   ) {
     return 'lapsed';
   }
   if (
+    rawStatus === 'yes' ||
+    rawStatus === 'true' ||
     rawStatus.includes('authorised') ||
     rawStatus.includes('authorized') ||
     rawStatus.includes('active') ||
@@ -165,12 +174,23 @@ async function fetchSraPublicRegisterFallback(sraNumber: string): Promise<SraChe
   }
 }
 
+const DEFAULT_SRA_SEARCH_URL =
+  'https://sra-prod-apim.azure-api.net/datashare/api/V1/organisation/OrganisationSearch';
+
+function matchesSraNumber(candidate: unknown, targetCleanSra: string): boolean {
+  if (typeof candidate !== 'string' && typeof candidate !== 'number') return false;
+  const normalized = normalizeSraNumber(String(candidate));
+  if (!normalized) return false;
+  return (
+    normalized === targetCleanSra ||
+    normalized.replace(/^0+/, '') === targetCleanSra.replace(/^0+/, '')
+  );
+}
+
 export async function fetchSraRegisterStatus(sraNumber: string): Promise<SraCheckOutcome> {
   const cleanSra = normalizeSraNumber(sraNumber);
   const sraApiKey = process.env.SRA_API_KEY;
-  const sraApiBase =
-    process.env.SRA_API_URL ||
-    'https://www.sra.org.uk/api/organisation';
+  const sraApiUrl = process.env.SRA_API_URL || DEFAULT_SRA_SEARCH_URL;
 
   if (!sraApiKey) {
     return fetchSraPublicRegisterFallback(cleanSra);
@@ -180,11 +200,19 @@ export async function fetchSraRegisterStatus(sraNumber: string): Promise<SraChec
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-    const res = await fetch(`${sraApiBase}/${encodeURIComponent(cleanSra)}`, {
+    const res = await fetch(sraApiUrl, {
+      method: 'POST',
       headers: {
         Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache',
         'Ocp-Apim-Subscription-Key': sraApiKey,
       },
+      body: JSON.stringify({
+        SearchText: cleanSra,
+        NumberOfResults: 10,
+        Skip: 0,
+      }),
       signal: controller.signal,
     });
     clearTimeout(timer);
@@ -197,6 +225,31 @@ export async function fetchSraRegisterStatus(sraNumber: string): Promise<SraChec
     }
 
     const data = (await res.json()) as Record<string, unknown>;
+    const organisations = Array.isArray(data.Organisations)
+      ? (data.Organisations as Record<string, unknown>[])
+      : Array.isArray(data.organisations)
+        ? (data.organisations as Record<string, unknown>[])
+        : null;
+
+    if (organisations) {
+      const matched = organisations.find((org) =>
+        matchesSraNumber(org.SraNumber ?? org.sraNumber, cleanSra)
+      );
+      if (!matched) {
+        return {
+          status: 'lapsed',
+          detail: `SRA ID ${cleanSra} not found in SRA Data Sharing register`,
+        };
+      }
+      const status = mapSraRegisterStatus(matched);
+      const practiceName = String(matched.PracticeName ?? matched.practiceName ?? '').trim();
+      const authStatus = String(
+        matched.AuthorisationStatus ?? matched.authorisationStatus ?? ''
+      ).trim();
+      const detail = [practiceName, authStatus].filter(Boolean).join(' — ') || undefined;
+      return { status, detail };
+    }
+
     return { status: mapSraRegisterStatus(data) };
   } catch (err) {
     return {
