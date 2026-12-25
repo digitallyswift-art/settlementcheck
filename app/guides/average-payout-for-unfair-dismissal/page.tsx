@@ -10,13 +10,13 @@ import { safeJsonLdStringify } from '@/lib/seo/safe-json-ld'
 export const metadata: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: "Average Unfair Dismissal Payout UK",
-  description: "Calculate average payout for unfair dismissal under April 2026 UK rates. Review the £751 weekly cap, £123,543 maximum compensatory award, and tax rules.",
+  description: "Calculate average payout for unfair dismissal under April 2026 UK rates. Review the £751 weekly cap, compensatory award limits, and tax rules.",
   alternates: {
     canonical: "https://settlementcheck.co.uk/guides/average-payout-for-unfair-dismissal/",
   },
   openGraph: {
     title: "Average Unfair Dismissal Payout UK",
-    description: "Calculate average payout for unfair dismissal under April 2026 UK rates. Review the £751 weekly cap, £123,543 maximum compensatory award, and tax rules.",
+    description: "Calculate average payout for unfair dismissal under April 2026 UK rates. Review the £751 weekly cap, compensatory award limits, and tax rules.",
     url: "https://settlementcheck.co.uk/guides/average-payout-for-unfair-dismissal/",
     type: 'article',
     locale: 'en_GB',
@@ -25,15 +25,15 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: "Average Unfair Dismissal Payout UK",
-    description: "Calculate average payout for unfair dismissal under April 2026 UK rates. Review the £751 weekly cap, £123,543 maximum compensatory award, and tax rules.",
+    description: "Calculate average payout for unfair dismissal under April 2026 UK rates. Review the £751 weekly cap, compensatory award limits, and tax rules.",
   },
 }
 
 const KEY_TAKEAWAYS: string[] = [
-  "Statutory compensation consists of a formulaic Basic Award (up to £22,530) and a Compensatory Award for actual financial loss (capped at £123,543 from 6 April 2026).",
+  "Statutory compensation consists of a formulaic Basic Award (up to £22,530) and a Compensatory Award for actual financial loss. In Great Britain, its £123,543 cap applies only to dismissals taking effect before 1 January 2027. Later dismissals have no cap.",
   "Employers commonly offer settlement packages equivalent to 2 to 6 months of gross salary plus notice to avoid tribunal proceedings.",
   "Post-Employment Notice Pay (PENP) is strictly taxable as earnings, but ex-gratia compensation qualifies for the £30,000 tax-free exemption under Section 403 ITEPA 2003.",
-  "You have exactly 3 months less 1 day from your termination date to initiate ACAS Early Conciliation if negotiations fail."
+  "In Great Britain, you have 6 months less 1 day to start ACAS Early Conciliation if your employment ended on or after 1 October 2026 (3 months less 1 day if it ended earlier)."
 ]
 
 const SECTIONS: Array<{
@@ -50,11 +50,11 @@ const SECTIONS: Array<{
     "paragraphs": [
       "When an Employment Tribunal finds an employee has been unfairly dismissed under Section 98 of the Employment Rights Act 1996, it calculates financial remedy across two distinct heads: the Basic Award and the Compensatory Award. Knowing these exact mechanics allows you to evaluate any settlement offer against your genuine legal baseline.",
       "The Basic Award mirrors statutory redundancy pay. It is calculated using your age, continuous years of service (capped at 20 years), and gross weekly pay. From 6 April 2026, the statutory weekly pay cap in Great Britain is £751 (and £783 in Northern Ireland). Employees receive 0.5 weeks' pay per year worked under age 22, 1 week per year worked between ages 22 and 40, and 1.5 weeks' pay per year worked aged 41 and over, resulting in an absolute maximum Basic Award of £22,530.",
-      "The Compensatory Award covers net financial loss directly resulting from the dismissal, including lost wages, pension loss, and company benefits. Under Section 124 of the Employment Rights Act 1996, this award is subject to an upper cap: the lower of 52 weeks' actual gross salary or the statutory ceiling of £123,543. You can model these scenarios using our [settlement agreement calculator](/calculator/) to verify whether an employer's proposal reflects your realistic tribunal valuation."
+      "The Compensatory Award covers net financial loss directly resulting from the dismissal, including lost wages, pension loss, and company benefits. In Great Britain, Section 124 of the Employment Rights Act 1996 caps this award at the lower of 52 weeks' gross pay or £123,543 for dismissals taking effect before 1 January 2027. The Employment Rights Act 2025 removes that cap for dismissals taking effect on or after that date. You can model these scenarios using our [settlement agreement calculator](/calculator/) to verify whether an employer's proposal reflects your realistic tribunal valuation."
     ],
     "bullets": [
       "Basic Award formula: Age multiplier × service years (up to 20) × gross weekly pay (capped at £751).",
-      "Compensatory Award limit: Net financial losses capped at 52 weeks' gross pay or £123,543.",
+      "Compensatory Award limit (Great Britain): the lower of 52 weeks' gross pay or £123,543 before 1 January 2027, and no cap from that date.",
       "Duty to mitigate: Claimants must demonstrate active steps to secure replacement employment to recover full compensatory damages."
     ]
   },
@@ -64,7 +64,7 @@ const SECTIONS: Array<{
     "paragraphs": [
       "Official Ministry of Justice tribunal statistics often show median unfair dismissal compensation awards hovering between £7,000 and £14,000. However, these figures are heavily skewed downward because many claimants find new employment quickly, reducing their ongoing loss of earnings under the statutory duty to mitigate.",
       "Private settlement agreements frequently result in higher real payouts. Employers face legal defence costs ranging from £10,000 to £35,000 plus substantial internal management distraction. Consequently, sensible employers offer ex-gratia packages typically ranging from 2 to 6 months of gross salary, alongside paid notice, to secure a binding waiver of claims under Section 203 of the Employment Rights Act 1996.",
-      "When workplace disputes involve whistleblowing or unlawful discrimination under the Equality Act 2010, the statutory compensation cap of £123,543 does not apply. In those circumstances, settlements can also account for injury to feelings under the Ninth Addendum Vento bands, which span from £1,300 for isolated incidents up to £62,900 or more in the most severe cases."
+      "When workplace disputes involve whistleblowing or unlawful discrimination under the Equality Act 2010, no statutory compensation cap applies, whether dismissal takes effect before or after 1 January 2027. In those circumstances, settlements can also account for injury to feelings under the Ninth Addendum Vento bands, which span from £1,300 for isolated incidents up to £62,900 or more in the most severe cases."
     ],
     "calloutTitle": "April 2026 Worked Settlement Example",
     "calloutBody": "An employee aged 44 with 6 years of service earning £60,000 per year (£1,153.85 weekly) faces unfair dismissal. Basic Award: 6 years × 1.5 multiplier × £751 cap = £6,759. Estimated compensatory loss over 4 months: £15,000 net pay plus £2,000 pension loss = £17,000. Benchmark baseline: £23,759. A standard commercial settlement offer would sit around £25,000 to £32,000 ex-gratia plus 3 months' contractual notice."
@@ -99,7 +99,7 @@ const SECTIONS: Array<{
     "paragraphs": [
       "For a settlement agreement to be legally binding, Section 203(3) of the Employment Rights Act 1996 requires the employee to obtain advice from an independent relevant adviser, typically an SRA-regulated solicitor. The legal adviser must confirm the terms and their effect on your ability to pursue employment claims.",
       "Employers almost invariably provide a direct financial contribution towards your legal fees, customarily between £350 and £500 plus VAT for standard sign-offs, and £750 to £1,500 plus VAT where substantive negotiation is required. This fee is paid directly to your chosen solicitor upon execution of the agreement. You can arrange representation through our [independent solicitor settlement agreement review](/settlement-agreement-review/) service.",
-      "Never allow protracted negotiations to distract you from the strict statutory deadline for legal action. Under Section 111 of the Employment Rights Act 1996, you have exactly 3 months less 1 day from your effective date of termination to lodge an Early Conciliation notification with ACAS. Missing this cut-off permanently extinguishes your unfair dismissal claim, eliminating your primary negotiating position."
+      "Never allow protracted negotiations to distract you from the strict statutory deadline for legal action. In Great Britain, Section 111 of the Employment Rights Act 1996 gives you 6 months less 1 day from your effective date of termination, where that date is on or after 1 October 2026 (3 months less 1 day if it was earlier). You must lodge an Early Conciliation notification with ACAS within that time. Missing this cut-off permanently extinguishes your unfair dismissal claim, eliminating your primary negotiating position."
     ]
   }
 ]
@@ -111,7 +111,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     "q": "What is the maximum compensation I can receive for unfair dismissal in 2026?",
-    "a": "From 6 April 2026, the maximum Basic Award is £22,530 (£751 per week for up to 20 years with age multipliers). The Compensatory Award is capped at the lower of 52 weeks' gross pay or £123,543. Claims involving unlawful discrimination or whistleblowing have no statutory cap."
+    "a": "From 6 April 2026, the maximum Basic Award is £22,530 (£751 per week for up to 20 years with age multipliers). In Great Britain, the Compensatory Award is capped at the lower of 52 weeks' gross pay or £123,543 for dismissals taking effect before 1 January 2027, with no cap from that date. Claims involving unlawful discrimination or whistleblowing have no statutory cap."
   },
   {
     "q": "Is an unfair dismissal settlement payout subject to tax?",
@@ -127,7 +127,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     "q": "What is the deadline for filing an unfair dismissal claim if talks collapse?",
-    "a": "You must contact ACAS to initiate Early Conciliation within 3 months less 1 day from your effective date of termination. Entering ACAS conciliation pauses the limitation clock, but failing to register within this window extinguishes your claim."
+    "a": "In Great Britain, you must contact ACAS to start Early Conciliation within 6 months less 1 day from your effective date of termination, where that date is on or after 1 October 2026 (3 months less 1 day if it was earlier). Entering ACAS conciliation pauses the limitation clock, but failing to register within this window extinguishes your claim."
   }
 ]
 
@@ -201,7 +201,7 @@ const articleSchema = {
   url: "https://settlementcheck.co.uk/guides/average-payout-for-unfair-dismissal/",
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: "2026-12-15",
-  dateModified: "2026-12-15",
+  dateModified: "2026-12-25",
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck',
@@ -300,13 +300,13 @@ export default function AveragePayoutForUnfairDismissalGuidePage() {
               {"UK Employment Law · 2026 Rules"}
             </p>
             <h1 className="sc-h1 mb-4">{"Average Payout For Unfair Dismissal: UK Employee Rights & 2026 Rules"}</h1>
-            <p className="sc-lead mb-6">{renderProseWithLinks("Under the Employment Rights Act 1996 and April 2026 statutory rates, the average tribunal award for ordinary unfair dismissal sits between £12,000 and £18,000, although payouts via settlement agreements are often higher to reflect avoided legal risk. Statutory awards combine a basic award capped at £22,530 (£751 per week) and a compensatory award capped at the lower of 52 weeks' gross pay or £123,543. Genuine compensation for loss of employment qualifies for the first £30,000 tax-free exemption under Section 403 of ITEPA 2003.")}</p>
+            <p className="sc-lead mb-6">{renderProseWithLinks("Under the Employment Rights Act 1996 and April 2026 statutory rates, the average tribunal award for ordinary unfair dismissal sits between £12,000 and £18,000, although payouts via settlement agreements are often higher to reflect avoided legal risk. Statutory awards combine a basic award capped at £22,530 (£751 per week) and a compensatory award. In Great Britain, the compensatory award is capped at the lower of 52 weeks' gross pay or £123,543 for dismissals before 1 January 2027, with no cap from that date. Genuine compensation for loss of employment qualifies for the first £30,000 tax-free exemption under Section 403 of ITEPA 2003.")}</p>
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
               <span>7 min read</span>
               <span>·</span>
               <span>April 2026 UK Statutory Rates</span>
               <span>·</span>
-              <span>Updated 2026-12-15</span>
+              <span>Updated 2026-12-25</span>
             </div>
           </div>
         </section>
