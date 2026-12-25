@@ -20,7 +20,8 @@ import type {
   OutreachProspectRecord,
 } from './state';
 
-const SENDER_IDENTITY_DEFAULT = 'SettlementCheck Panel Team <panel@settlementcheck.co.uk>';
+const SENDER_IDENTITY_DEFAULT = 'SettlementCheck Panel Team <team@panel.settlementcheck.co.uk>';
+const REPLY_TO_DEFAULT = 'panel@settlementcheck.co.uk';
 const UNSUBSCRIBE_LINE =
   "If you'd rather we didn't write again, reply with STOP and we'll remove your firm from the panel outreach list.";
 
@@ -223,10 +224,12 @@ export async function sendOutreachEmail(
   if (!message.toAddress) {
     return { sent: false, reason: 'NO_RECIPIENT_ADDRESS' };
   }
+  const replyTo = process.env.OUTREACH_REPLY_TO || REPLY_TO_DEFAULT;
   try {
     const { data, error } = await resend.emails.send({
       from: message.fromIdentity,
       to: message.toAddress,
+      replyTo,
       subject: message.subject,
       text: message.body,
     });
