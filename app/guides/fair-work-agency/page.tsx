@@ -210,7 +210,7 @@ export default function FairWorkAgencyGuide() {
               The Fair Work Agency enforces statutory minimum standards, not private settlement terms. Your settlement agreement is a contract between you and your employer, so the FWA cannot settle disputes over negotiated amounts.
             </p>
             <p className="guide-body mb-4">
-              However, if you are owed statutory money it enforces, such as minimum wage arrears, the FWA can investigate the underlying breach. Before you sign, check that unpaid statutory sums are dealt with, because a valid settlement agreement usually waives your right to claim them later. Under Section 203(3) of the Employment Rights Act 1996, an independent solicitor must advise you before a waiver is valid, with employers standardly contributing £350 to £500+ plus VAT upon completion (excess or abortive work is subject to your solicitor engagement terms).
+              However, if you are owed statutory money it enforces, such as minimum wage arrears, the FWA can investigate the underlying breach. Before you sign, check that unpaid statutory sums are dealt with, because a valid settlement agreement usually waives your right to claim them later. Under Section 203(3) of the Employment Rights Act 1996, a relevant independent adviser, such as a solicitor, must advise you before a waiver is valid, with employers standardly contributing £350 to £500+ plus VAT upon completion (excess or abortive work is subject to your solicitor engagement terms).
             </p>
             <p className="guide-body">
               To check how your offer compares to UK benchmarks, see our guide on{' '}

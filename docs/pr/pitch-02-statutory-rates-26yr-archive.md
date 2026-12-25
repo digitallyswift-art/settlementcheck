@@ -17,7 +17,7 @@ With the entry into force of the **Employment Rights (Increase of Limits) Order 
 
 SettlementCheck (`https://settlementcheck.co.uk/statutory-rates-history/`) has published an empirical 26-year historical study tracing statutory employment limits from 2000 to 2026. The findings uncover an unprecedented post-pandemic acceleration in statutory compensation ceilings, contrasted against a multi-decade freeze in tax relief thresholds:
 
-1. **A +226.5% Increase in the Weekly Pay Cap:** The statutory weekly pay cap under Section 227 of the Employment Rights Act 1996 (ERA 1996) has expanded from **£230 per week in April 2000** to **£751 per week in April 2026**.
+1. **A +226.5% Increase in the Weekly Pay Cap:** The statutory weekly pay cap under Section 227 of the Employment Rights Act 1996 (ERA 1996) has expanded from **£230 per week in February 2000** to **£751 per week in April 2026**.
 2. **The Maximum Statutory Redundancy Award:** The absolute statutory ceiling on redundancy pay (calculated on 20 years of qualifying service at a 1.5 age multiplier) has surged from **£6,900 in 2000** to **£22,530 in 2026**.
 3. **The Unfair Dismissal Compensatory Award Cap:** The maximum compensatory cap under Section 124(1ZA) ERA 1996 has risen from **£50,000 in 2000** to **£123,543 in 2026** (+147.1%), while remaining bounded by the 52-week gross earnings cap introduced by the Enterprise and Regulatory Reform Act 2013.
 4. **Post-2022 Inflationary Velocity:** Between 2000 and 2021 (a 21-year period), the weekly cap grew by £314 (an average annual increase of approximately £15 per year). In the five years between 2021 and 2026 alone, the cap grew by £207 (an average increase of over £41 per year), driven by statutory indexation to the Retail Prices Index (RPI) under Section 34 of the Employment Relations Act 1999.
@@ -159,7 +159,7 @@ Under consumer protection rules, it is customary for employers to contribute **�
 - **Employment Rights (Increase of Limits) Order 2026 (SI 2026/310):** [legislation.gov.uk/uksi/2026/310](https://www.legislation.gov.uk/uksi/2026/310)
 - **Employment Rights Act 1996:** Sections 97, 124, 162, 203, and 227.
 - **Employment Relations Act 1999:** Section 34 (Indexation Formula).
-- **Employment Rights (Increase of Limits) Order (Northern Ireland) 2026:** SR 2026/XX (Department for the Economy).
+- **Employment Rights (Increase of Limits) Order (Northern Ireland) 2026:** SR 2026/57 (Department for the Economy).
 - **Employment Tribunal Presidential Guidance:** *Ninth Addendum to Presidential Guidance on Employment Tribunal Awards for Injury to Feelings and Psychiatric Injury* (April 2026).
 
 ---

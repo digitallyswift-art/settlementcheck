@@ -870,7 +870,7 @@ export class ConversionCopywriterAgent {
        REDUNDANCY: `The 2026 statutory redundancy weekly cap is ${`£${weeklyCap}`}/week under ERA 1996 s.162.`,
        BENCHMARK: `A fair UK settlement offer typically starts from the statutory redundancy floor plus notice pay and any ex-gratia uplift.`,
        NEGOTIATION: `ACAS Code 4 suggests at least 10 calendar days to consider a written settlement offer, though employers can set deadlines.`,
-       EMOTIONAL_DISPUTE: `An independent solicitor must advise on a settlement agreement for it to waive statutory claims under ERA 1996 s.203(3).`,
+       EMOTIONAL_DISPUTE: `A relevant independent adviser, such as a solicitor, must advise on a settlement agreement for it to waive statutory claims under ERA 1996 s.203(3).`,
        GENERIC: `If you have received an exit proposal, verify where you stand against official statutory baselines before negotiating.`,
      };
      const leadIn = snippetLeadIn[snippetTopic] || snippetLeadIn.GENERIC;

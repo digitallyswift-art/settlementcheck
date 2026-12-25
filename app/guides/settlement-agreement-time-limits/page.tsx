@@ -48,7 +48,7 @@ const FAQS = [
   },
   {
     q: 'Can your employer set a 24 or 48-hour deadline to sign?',
-    a: 'Employers sometimes impose short deadlines. Setting unrealistic 24 or 48-hour deadlines can constitute improper behaviour under Section 111A(4) ERA 1996. If improper behaviour occurs, settlement negotiations lose statutory confidentiality in an employment tribunal.',
+    a: 'Employers sometimes impose short deadlines. Setting unrealistic 24 or 48-hour deadlines can constitute improper behaviour under Section 111A(4) ERA 1996. If a tribunal finds improper behaviour, the discussions may lose Section 111A protection in an ordinary unfair dismissal claim.',
   },
   {
     q: 'How is the employment tribunal time limit calculated?',

@@ -130,7 +130,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     "q": "Can I bring a harassment claim after signing a settlement agreement?",
-    "a": "No. Once a settlement agreement is validly signed and accompanied by an independent solicitor certificate, it acts as a full and final waiver of all specified claims listed in the agreement, preventing you from pursuing a tribunal claim later."
+    "a": "No. Once a settlement agreement is validly signed and you have had advice from a relevant independent adviser, such as a solicitor, it acts as a full and final waiver of all specified claims listed in the agreement, preventing you from pursuing a tribunal claim later."
   },
   {
     "q": "What if I feel pressured to sign the agreement quickly?",

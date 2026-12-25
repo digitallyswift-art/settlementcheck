@@ -287,7 +287,7 @@ export default function StatutoryRatesHistoryClient() {
             </div>
 
             <p className="text-body text-muted leading-relaxed">
-              Limits changed each year on 1 February until 2013, and on 6 April from 2014. In 2009 the weekly cap also rose from £350 to £380 on 1 October (SI 2009/1903). Corrected in December 2026: earlier versions of this table had wrong Order numbers and pre-2014 dates, and wrong amounts for 2007 and 2009.
+              Limits changed each year on 1 February until 2013, and on 6 April from 2014. In 2009 the weekly cap also rose from £350 to £380 on 1 October (SI 2009/1903). The £50,000 compensatory limit shown for 2000 was set by section 34(4) of the Employment Relations Act 1999, not by SI 1999/3375. Corrected in December 2026: earlier versions of this table had wrong Order numbers and pre-2014 dates, and wrong amounts for 2007 and 2009.
             </p>
 
             <p className="text-body text-muted leading-relaxed">
