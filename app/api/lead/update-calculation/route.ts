@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { addCalcInputsToParams, calcInputsChanged, getEmailFigures, getLeadFigures, parseCalcInputs } from '@/lib/leads/calc-inputs'
 import { supabase } from '@/lib/supabase'
 import { resend } from '@/lib/resend'
 import { rateLimitRequest, getRateLimitHeaders } from '@/lib/security/rate-limiter'
@@ -45,7 +46,7 @@ export async function GET(req: NextRequest) {
 
     const { data: lead, error } = await supabase
       .from('leads')
-      .select('id, first_name, salary, offer_amount, months_service, verdict')
+      .select('id, first_name, salary, offer_amount, months_service, verdict, benchmark_data')
       .eq('id', verified.leadId)
       .eq('email', verified.email)
       .maybeSingle()
@@ -64,6 +65,7 @@ export async function GET(req: NextRequest) {
         yearsNum: Math.floor(totalMonths / 12),
         monthsNum: totalMonths % 12,
         verdict: lead.verdict || 'unknown',
+        calcInputs: parseCalcInputs(lead.benchmark_data?.calc_inputs),
       },
     })
   } catch {
@@ -141,12 +143,21 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    // Keep earlier answers for anything this update does not send
+    const savedInputs = parseCalcInputs(currentBenchmark.calc_inputs)
+    const sentInputs = parseCalcInputs({ ...(body.calcInputs && typeof body.calcInputs === 'object' ? body.calcInputs : {}), reason: body.reason, discrimination: body.discrimination })
+    const calcInputs = parseCalcInputs({
+      ...savedInputs,
+      ...Object.fromEntries(Object.entries(sentInputs ?? {}).filter(([, v]) => v !== null)),
+    })
+
     // No-op diff guard: never spam emails if nothing changed
     if (
       Number(existing.salary ?? 0) === salary &&
       Number(existing.offer_amount ?? 0) === offer &&
       Number(existing.months_service ?? 0) === totalMonths &&
-      (existing.verdict || 'unknown') === verdict
+      (existing.verdict || 'unknown') === verdict &&
+      !calcInputsChanged(savedInputs, calcInputs)
     ) {
       return NextResponse.json(
         { success: false, error: 'No changes detected in your calculation figures.' },
@@ -179,7 +190,22 @@ export async function POST(req: NextRequest) {
       verdict,
       disputeReason,
       hasDiscrimination,
+      jurisdiction: calcInputs?.jurisdiction ?? 'GB',
     })
+
+    const figures = getLeadFigures({
+      salary,
+      months_service: totalMonths,
+      offer_amount: offer,
+      discrimination: hasDiscrimination,
+      benchmark_data: { calc_inputs: calcInputs },
+    })
+    const preFlightSummary = currentBenchmark.pre_flight_dossier
+      ? {
+          ...currentBenchmark.pre_flight_dossier,
+          ...getEmailFigures(figures),
+        }
+      : null
 
     const snapshot = currentBenchmark.dossier_snapshot as
       | { displayName?: string; partnerCheck?: any }
@@ -226,6 +252,7 @@ export async function POST(req: NextRequest) {
           partnerCheck,
           conflictCheck,
           limitationCheck: savedLimitation,
+          preFlightSummary,
           messageId: dossierMessageId,
           disputeReason,
           hasDiscrimination,
@@ -247,6 +274,7 @@ export async function POST(req: NextRequest) {
           partnerCheck,
           conflictCheck,
           limitationCheck: savedLimitation,
+          preFlightSummary,
           inReplyToMessageId: dossierMessageId,
           isUpdateReply: true,
           disputeReason,
@@ -266,6 +294,7 @@ export async function POST(req: NextRequest) {
       })
       if (disputeReason) revisitParams.set('reason', disputeReason)
       if (hasDiscrimination) revisitParams.set('discrimination', 'yes')
+      addCalcInputsToParams(revisitParams, calcInputs)
 
       const calculationUrl = buildTrackedUrl(
         `https://settlementcheck.co.uk/results/?${revisitParams.toString()}`,
@@ -297,6 +326,8 @@ export async function POST(req: NextRequest) {
 
     const updatedBenchmark = {
       ...currentBenchmark,
+      ...(calcInputs ? { calc_inputs: calcInputs } : {}),
+      ...(preFlightSummary ? { pre_flight_dossier: preFlightSummary } : {}),
       dossier_dispatched: dispatchedNow,
       recalc_count: recalcCount + 1,
       last_recalc_at: new Date().toISOString(),
@@ -323,7 +354,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      updated: { salary, offer, yearsNum, monthsNum, verdict },
+      updated: { salary, offer, yearsNum, monthsNum, verdict, calcInputs },
     })
   } catch (err) {
     console.error('Lead update-calculation error:', err)

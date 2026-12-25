@@ -8,7 +8,7 @@
  *   and runs `previewLeaksIdentity()` fail-closed before returning.
  * - Computes statutory floor and tax-free split deterministically via `lib/calculations.ts`.
  */
-import { calcNotice, getVerdict } from '@/lib/calculations'
+import { getLeadFigures } from './calc-inputs'
 import {
   ACCEPTED_CLAIM_STATUSES,
   PREVIEW_CLAIM_STATUSES,
@@ -44,13 +44,25 @@ export interface PortalMatterView {
   clientGoal: 'Negotiate Higher' | 'Fast s.203 Sign-Off'
   disputeReasonLabel: string
   salary: number
-  yearsOfService: number
-  age: number
+  /** Null when not given. */
+  yearsOfService: number | null
+  /** Null when not given. */
+  age: number | null
   employerOffer: number
-  statutoryFloor: number
-  taxFreeAmount: number
-  taxableExcess: number
-  employerLegalFee: number
+  /** The offer plus notice pay, when notice is paid on top. */
+  effectiveOffer: number
+  offerIncludesNotice: boolean
+  /** Null when salary or length of service was not given. */
+  statutoryFloor: number | null
+  /** True when age was not given and the minimum includes redundancy pay, which depends on it. */
+  redundancyAssumesAge: boolean
+  /** True when nobody recorded whether the offer includes notice pay. */
+  noticeAssumed: boolean
+  /** Null when salary or length of service was not given: the split needs notice pay. */
+  taxFreeAmount: number | null
+  taxableExcess: number | null
+  /** Null when not recorded. Never assume a figure. */
+  employerLegalFee: number | null
   captiveSteering: boolean
   status: 'locked' | 'offered' | 'claimed' | 'released' | 'completed' | 'expired'
   claimStatus: ClaimStatus
@@ -95,6 +107,7 @@ export interface RawPortalLead {
   discrimination_flag: boolean | null
   employer_legal_fee?: number | null
   benchmark_data: LeadBenchmarkData | null
+  source_url?: string | null
   closed_at: string | null
   closed_reason: string | null
   no_match_email_sent_at: string | null
@@ -105,6 +118,8 @@ export interface RawPortalLead {
 const VALID_CALC_REASONS = new Set<string>([
   'redundancy',
   'redundancy_collective',
+  'dismissal',
+  'constructive',
   'performance',
   'pip',
   'restructure',
@@ -119,6 +134,8 @@ const VALID_CALC_REASONS = new Set<string>([
 const DISPUTE_LABELS: Record<string, string> = {
   redundancy: 'Redundancy',
   redundancy_collective: 'Collective Redundancy',
+  dismissal: 'Dismissal',
+  constructive: 'Constructive Dismissal',
   performance: 'Performance / PIP Exit',
   pip: 'Performance / PIP Exit',
   restructure: 'Restructure / Role Change',
@@ -161,39 +178,10 @@ export function buildPortalMatterView(
   const isExpiredPreview = isPreview && (!Number.isFinite(expiresAtMs) || expiresAtMs <= nowMs)
 
   // Deterministic statutory calculation via lib/calculations.ts
-  const salary = Number(lead.salary || 0)
-  const months =
-    typeof lead.months_service === 'number' && Number.isFinite(lead.months_service)
-      ? Math.max(0, Math.floor(lead.months_service))
-      : typeof lead.years_service === 'number' && Number.isFinite(lead.years_service)
-        ? Math.max(0, Math.floor(lead.years_service * 12))
-        : 0
-  const yearsOfService = Math.floor(months / 12)
-  const age = typeof lead.age === 'number' && Number.isFinite(lead.age) ? lead.age : 40
-  const employerOffer = Number(lead.offer_amount || 0)
-  const rawReason = String(lead.dispute_category || lead.reason || 'redundancy').toLowerCase()
+  const figures = getLeadFigures(lead)
+  const yearsOfService = figures.months === null ? null : Math.floor(figures.months / 12)
+  const rawReason = figures.reason ?? 'other'
   const calcReason: string = VALID_CALC_REASONS.has(rawReason) ? rawReason : 'other'
-  const isDiscrimination =
-    lead.discrimination_flag === true ||
-    lead.discrimination === true ||
-    lead.discrimination === 'yes' ||
-    calcReason === 'discrimination'
-
-  const notice = calcNotice(salary, months, 0)
-  const verdict = getVerdict(
-    salary,
-    months,
-    age,
-    employerOffer,
-    calcReason,
-    isDiscrimination ? 'yes' : 'no',
-    notice.weeksUsed,
-    'GB'
-  )
-
-  const isRedundancy = calcReason === 'redundancy' || calcReason === 'redundancy_collective'
-  const srp = isRedundancy && yearsOfService >= 2 ? verdict.redundancy : 0
-  const statutoryFloor = srp + (verdict.basicAward || 0) + verdict.pilon
 
   const bd = lead.benchmark_data
   const conflict = bd?.conflict_check
@@ -258,17 +246,21 @@ export function buildPortalMatterView(
     signingDeadlineLabel,
     isUrgentDeadline,
     hasDraftAgreement: Boolean(conflict?.has_draft_agreement),
-    clientGoal: employerOffer < statutoryFloor ? 'Negotiate Higher' : 'Fast s.203 Sign-Off',
+    clientGoal: figures.shortfall > 0 ? 'Negotiate Higher' : 'Fast s.203 Sign-Off',
     disputeReasonLabel: DISPUTE_LABELS[calcReason] || 'Settlement Agreement',
-    salary,
+    salary: figures.salary ?? 0,
     yearsOfService,
-    age,
-    employerOffer,
-    statutoryFloor,
-    taxFreeAmount: verdict.taxFreeAmount,
-    taxableExcess: verdict.taxableTermination,
+    age: figures.age,
+    employerOffer: figures.offer,
+    effectiveOffer: figures.result?.effectiveOffer ?? figures.offer,
+    offerIncludesNotice: figures.offerIncludesNotice,
+    statutoryFloor: figures.result?.minimum ?? null,
+    redundancyAssumesAge: figures.redundancyAssumesAge,
+    noticeAssumed: figures.noticeAssumed,
+    taxFreeAmount: figures.result?.taxFreeAmount ?? null,
+    taxableExcess: figures.result?.taxableTermination ?? null,
     employerLegalFee:
-      typeof lead.employer_legal_fee === 'number' && lead.employer_legal_fee > 0 ? lead.employer_legal_fee : 500,
+      typeof lead.employer_legal_fee === 'number' && lead.employer_legal_fee > 0 ? lead.employer_legal_fee : null,
     captiveSteering: false,
     status: uiStatus,
     claimStatus: claim.status,

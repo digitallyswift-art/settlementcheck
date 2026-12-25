@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Ga4TelemetryClient } from '@/components/telemetry/Ga4TelemetryClient'
 import { trackClientEvent } from '@/lib/telemetry'
 import { hasAnalyticsConsent } from '@/lib/consent'
+import { getMinimumShortfall } from '@/lib/calculations'
 import PostcodeInput from '@/components/PostcodeInput'
 import { isPlausibleUkPostcode, normalisePostcode, type PostcodeLookup } from '@/lib/postcodes'
 import PostSubmitConflictCard from '@/components/PostSubmitConflictCard'
@@ -24,6 +25,7 @@ interface Props {
   saveParams?: Record<string, string | number>
   resultSummary?: {
     minimum: number
+    effectiveOffer: number
     typicalLow: number
     typicalHigh: number
     typicalHighUncapped: boolean
@@ -48,18 +50,18 @@ function getVerdictFraming(
     return {
       heading: 'Expecting an offer? Protect your position first',
       subtext: 'Know what to look for with 1 SRA-regulated solicitor before terms hit your inbox.',
-      benefit1: 'Understand your statutory baseline and tax split before HR tables a figure',
+      benefit1: 'Understand your calculated minimum and tax split before HR tables a figure',
       ctaLabel: 'Connect with a specialist solicitor →',
     }
   }
   if (verdict === 'BELOW_MINIMUM') {
-    const shortfall = resultSummary ? Math.max(0, Math.round(resultSummary.minimum - offerNum)) : 0
+    const shortfall = resultSummary ? getMinimumShortfall(resultSummary) : 0
     const formattedShortfall = shortfall > 0 ? `£${shortfall.toLocaleString('en-GB')}` : ''
     return {
       heading: formattedShortfall
-        ? `Why is your offer ${formattedShortfall} below your calculated statutory baseline?`
-        : 'Why is your offer below your calculated statutory baseline?',
-      subtext: 'Have 1 independent SRA-regulated employment solicitor review your notice pay and baseline.',
+        ? `Why is your offer ${formattedShortfall} below your calculated minimum?`
+        : 'Why is your offer below your calculated minimum?',
+      subtext: 'Have 1 independent SRA-regulated employment solicitor review your notice pay and calculated minimum.',
       benefit1: 'Spot missing notice pay, holiday pay, or redundancy shortfalls before replying to HR',
       ctaLabel: formattedShortfall
         ? `Review my ${formattedShortfall} shortfall with a solicitor →`
@@ -458,6 +460,8 @@ export default function InlineSolicitorIntakeCard({
         monthsService: totalServiceMonths > 0 ? totalServiceMonths : null,
         disputeReason,
         hasDiscrimination: saveParams?.discrimination === 'yes',
+        // The calculator answers, so a solicitor's figures match the ones shown here
+        ...(saveParams ? { calcInputs: saveParams } : {}),
         consent: true,
         gdpr_consent: true,
         sourceUrl: effectiveSourceUrl,
@@ -546,7 +550,7 @@ export default function InlineSolicitorIntakeCard({
       attachedSummaryParts.push(`£${Math.round(resultSummary.estimatedNet).toLocaleString('en-GB')} est. net`)
     }
   } else if (resultSummary && resultSummary.minimum > 0) {
-    attachedSummaryParts.push(`£${Math.round(resultSummary.minimum).toLocaleString('en-GB')} legal minimum`)
+    attachedSummaryParts.push(`£${Math.round(resultSummary.minimum).toLocaleString('en-GB')} calculated minimum`)
   }
   if (disputeReasonLabel) {
     attachedSummaryParts.push(disputeReasonLabel)

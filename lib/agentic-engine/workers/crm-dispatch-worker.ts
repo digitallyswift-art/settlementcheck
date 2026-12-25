@@ -6,6 +6,7 @@
 import { AgenticWorker, EmployeeMatterContext, SolicitorPreFlightDossier } from '../types';
 import { syncPmsIntakeTool } from '../tools/pms-sync-tools';
 import { matchAndLockTerritoryTool } from '../tools/territorial-tools';
+import { toStrategicVerdict } from '@/lib/leads/calc-inputs';
 import { SRA_COMPLIANCE_DISCLAIMER } from '../guardrails/sra-boundary-guard';
 
 export interface CrmDispatchInput {
@@ -39,14 +40,9 @@ export const crmDispatchWorker: AgenticWorker<CrmDispatchInput, SolicitorPreFlig
     }
 
     // 2. Calibrate Strategic Verdict
-    const isDeficit = input.statutory.isOfferBelowStatutoryMinimum;
-    const strategicVerdict = isDeficit
-      ? 'CRITICAL_STATUTORY_DEFICIT'
-      : context.employerOffer < input.benchmark.typicalSettlementRange.low
-      ? 'BELOW_MARKET_BENCHMARK'
-      : context.employerOffer <= input.benchmark.typicalSettlementRange.high
-      ? 'FAIR_MARKET_RANGE'
-      : 'ABOVE_MARKET_STANDARD';
+    // The employee's own result. With no offer, or missing figures, there is nothing to judge.
+    const strategicVerdict =
+      context.figuresMissing || context.employerOffer <= 0 ? null : toStrategicVerdict(input.statutory.verdict);
 
     // 3. Build CRM Schema with calibrated verdict
     const crmResult: any = syncPmsIntakeTool.execute({
@@ -56,9 +52,9 @@ export const crmDispatchWorker: AgenticWorker<CrmDispatchInput, SolicitorPreFlig
       phone: context.phone || '',
       postcode: context.postcode || '',
       salary: context.salary,
-      monthsService: Math.floor(context.yearsOfService * 12),
+      monthsService: context.serviceMissing ? undefined : context.monthsOfService ?? context.yearsOfService * 12,
       employerOffer: context.employerOffer,
-      statutoryMinimum: input.statutory.statutoryMinimumTotal,
+      statutoryMinimum: context.figuresMissing ? null : input.statutory.statutoryMinimumTotal,
       verdict: strategicVerdict,
       disputeReason: context.disputeReason,
       partnerId: territorialRouting?.matchedFirmId || context.partnerId,
@@ -77,12 +73,13 @@ export const crmDispatchWorker: AgenticWorker<CrmDispatchInput, SolicitorPreFlig
         },
         keyFigures: {
           salary: context.salary,
-          tenureYears: context.yearsOfService,
-          age: context.age,
+          tenureYears: context.serviceMissing ? null : context.yearsOfService,
+          noticeAssumed: Boolean(context.noticeAssumed),
+          age: context.ageAssumed ? null : context.age,
           employerOffer: context.employerOffer,
-          statutoryMinimum: input.statutory.statutoryMinimumTotal,
+          statutoryMinimum: context.figuresMissing ? null : input.statutory.statutoryMinimumTotal,
           targetSettlement: input.benchmark.recommendedCounterOffer.targetTotalPayout,
-          employerLegalFeeOffered: context.employerOfferedLegalFee ?? 500,
+          employerLegalFeeOffered: context.employerOfferedLegalFee ?? null,
           recommendedLegalFeeDemand: input.benchmark.recommendedCounterOffer.recommendedLegalFeeContribution,
         },
         strategicVerdict,

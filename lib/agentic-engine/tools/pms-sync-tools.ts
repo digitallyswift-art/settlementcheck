@@ -34,7 +34,7 @@ export const syncPmsIntakeTool: AIToolDefinition = {
     const phone = String(args.phone || '').trim();
     const salary = Number(args.salary);
     const offer = Number(args.employerOffer);
-    const statutoryMinimum = Number(args.statutoryMinimum ?? 0);
+    const statutoryMinimum = args.statutoryMinimum == null ? null : Number(args.statutoryMinimum);
     const serviceYears = args.monthsService ? `${Math.floor(Number(args.monthsService) / 12)}y ${Number(args.monthsService) % 12}m` : 'Unspecified';
 
     const clioMatterPayload = {
@@ -54,14 +54,14 @@ export const syncPmsIntakeTool: AIToolDefinition = {
         description: `SettlementCheck Pre-Flight Case Brief
 ---------------------------------------
 Client: ${firstName} ${lastName} (${phone} | ${email})
-Gross Salary: £${salary.toLocaleString('en-GB')}
+Gross Salary: ${salary > 0 ? `£${salary.toLocaleString('en-GB')}` : 'Not given'}
 Service Duration: ${serviceYears}
-Employer Offer: £${offer.toLocaleString('en-GB')}
-Statutory Floor (ERA 1996): £${statutoryMinimum.toLocaleString('en-GB')}
-Strategic Verdict: ${args.verdict || 'EVALUATED'}
-Dispute Category: ${args.disputeReason || 'redundancy'}
-Employer Legal Fee Contribution: Subject to S.203 Parity Notice
-SRA Section 203 Certificate: Draft Attached in Dossier`,
+Employer Offer: ${offer > 0 ? `£${offer.toLocaleString('en-GB')}` : 'None recorded'}
+Notice and Redundancy Minimum: ${statutoryMinimum === null ? 'Not calculated (salary or service not given)' : `£${statutoryMinimum.toLocaleString('en-GB')}`}
+Strategic Verdict: ${args.verdict || 'Not assessed'}
+Dispute Category: ${args.disputeReason || 'not given'}
+Employer Legal Fee Contribution: Confirm with client
+Section 203 Adviser Certificate: To be prepared by the instructed solicitor`,
         custom_fields: {
           salary,
           offer_amount: offer,

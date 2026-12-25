@@ -17,6 +17,8 @@ export const triageWorker: AgenticWorker<EmployeeMatterContext, StatutoryFloorRe
       age: context.age,
       employerOffer: context.employerOffer,
       noticeWeeks: context.noticeWeeks,
+      monthsOfService: context.monthsOfService,
+      offerIncludesNotice: context.offerIncludesNotice,
       disputeReason: context.disputeReason,
       isDiscrimination: context.isDiscrimination,
       jurisdiction: context.jurisdiction,

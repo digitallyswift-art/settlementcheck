@@ -8,10 +8,12 @@ import Footer from '@/components/Footer'
 import {
   getVerdict,
   formatCurrency,
+  getMinimumShortfall,
   VerdictResult,
   WEEKLY_CAP_GB,
   WEEKLY_CAP_NI,
 } from '@/lib/calculations'
+import { calcInputsChanged, parseCalcInputs, type LeadCalcInputs } from '@/lib/leads/calc-inputs'
 import { trackClientEvent, trackSolicitorMatchClick } from '@/lib/telemetry'
 import { CONSENT_CHANGED_EVENT, readConsentCookie } from '@/lib/consent'
 import InlineSolicitorIntakeCard from '@/components/InlineSolicitorIntakeCard'
@@ -324,20 +326,21 @@ function getVerdictCopy(result: VerdictResult, offer: number, yearsNum: number) 
     headerBg = '#F2F5F8'
     headerBorder = '#C8D3DF'
     pillColor = '#0B1F3A'
-    headline = `Your legal minimum calculates to ${formatCurrency(result.minimum)}.`
+    headline = `Your calculated minimum is ${formatCurrency(result.minimum)}.`
     summary = `That covers ${
       result.redundancy > 0
         ? `${formatCurrency(result.pilon)} notice pay and ${formatCurrency(result.redundancy)} statutory redundancy`
-        : `${formatCurrency(result.pilon)} statutory notice pay`
+        : `${formatCurrency(result.pilon)} notice pay`
     } for ${yearsNum} ${yearsNum === 1 ? 'year' : 'years'} of service (subject to eligibility). Typical settlements in similar cases sit around ${typicalRangeText}.`
   } else if (result.verdict === 'BELOW_MINIMUM') {
-    const shortfall = Math.max(0, result.minimum - result.effectiveOffer)
-    pillText = 'Below Legal Minimum'
+    const shortfall = getMinimumShortfall(result)
+    pillText = 'Below Calculated Minimum'
     headerBg = '#FBF0EE'
     headerBorder = '#D9A99E'
     pillColor = '#A8341F'
-    headline = `Your ${formatCurrency(offer)} offer is ${formatCurrency(shortfall)} below your legal minimum.`
-    summary = `Your calculated statutory baseline for notice and redundancy is ${formatCurrency(result.minimum)} (subject to eligibility). An independent solicitor can check whether anything has been missed.`
+    const offerText = result.offerIncludesNotice ? 'offer is' : 'offer plus notice pay is'
+    headline = `Your ${formatCurrency(offer)} ${offerText} ${formatCurrency(shortfall)} below your calculated minimum.`
+    summary = `Your calculated minimum for notice and redundancy pay is ${formatCurrency(result.minimum)} (subject to eligibility). An independent solicitor can check whether anything has been missed.`
   } else if (result.verdict === 'BELOW_TYPICAL') {
     pillText = 'Below Typical Range'
     headerBg = '#FEFBF0'
@@ -404,10 +407,24 @@ function VerdictHeroCard({
 
               <div className="border-l border-[#0B1F3A]/10 pl-3.5 sm:pl-4">
                 <div className="text-[12px] font-mono uppercase tracking-wider text-[#525D70] mb-1">
-                  Legal minimum
+                  Calculated minimum
                 </div>
                 <div className="font-serif text-[23px] sm:text-[27px] font-bold text-[#0B1F3A] leading-tight tabular-nums">
                   {formatCurrency(result.minimum)}
+                </div>
+              </div>
+
+              {/* Below lg the summary text sits under the intake card, so the range the verdict
+                  refers to is shown here, before anyone is asked for an email address. */}
+              <div className="lg:hidden order-first col-span-2 sm:col-span-3 pb-2.5 border-b border-[#0B1F3A]/10">
+                <div className="text-[12px] font-mono uppercase tracking-wider text-[#525D70] mb-1">
+                  Typical range
+                </div>
+                <div className="font-serif text-[23px] sm:text-[27px] font-bold text-[#0B1F3A] leading-tight tabular-nums">
+                  {typicalRangeText}
+                </div>
+                <div className="text-[12px] text-[#525D70] mt-0.5 leading-snug">
+                  Illustrative formula, not actual settlements.
                 </div>
               </div>
 
@@ -424,7 +441,7 @@ function VerdictHeroCard({
             <>
               <div>
                 <div className="text-[12px] font-mono uppercase tracking-wider text-[#525D70] mb-1">
-                  Legal minimum
+                  Calculated minimum
                 </div>
                 <div className="font-serif text-[23px] sm:text-[27px] font-bold text-[#0B1F3A] leading-tight tabular-nums">
                   {formatCurrency(result.minimum)}
@@ -606,7 +623,7 @@ function BreakdownCard({
 
           <div className="px-5 sm:px-6 py-3.5 flex items-center justify-between gap-3 bg-[#FAF8F5]">
             <div>
-              <span className="font-semibold text-[#0B1F3A] block">Your legal minimum</span>
+              <span className="font-semibold text-[#0B1F3A] block">Your calculated minimum</span>
               <span className="text-[14px] text-[#525D70]">Notice pay plus statutory redundancy before any extra compensation</span>
             </div>
             <span className="font-mono font-bold text-[#0B1F3A] shrink-0 tabular-nums">{formatCurrency(result.minimum)}</span>
@@ -725,7 +742,7 @@ function BreakdownCard({
           {detailsOpen && (
             <div className="px-5 sm:px-6 py-4 bg-[#FAF8F5] border-t border-[#EFEAE0] text-[14px] text-[#525D70] leading-[1.65] space-y-2.5">
               <p className="m-0">
-                <strong>Method:</strong> The legal minimum combines statutory notice pay (ERA 1996 s.86) and statutory redundancy pay (s.162, subject to s.141 eligibility). Typical ranges add an illustrative negotiation allowance based on UK settlement practice. Actual outcomes depend on your contract and facts.
+                <strong>Method:</strong> The calculated minimum combines notice pay (your contractual notice or the statutory minimum, whichever is longer) and statutory redundancy pay, subject to eligibility. In Great Britain these come from ERA 1996 ss.86, 141, and 162. In Northern Ireland the Employment Rights (Northern Ireland) Order 1996 applies. Typical ranges add an illustrative negotiation allowance based on UK settlement practice. Actual outcomes depend on your contract and facts.
               </p>
               <p className="m-0">
                 <strong>Legal sign-off:</strong> Under{' '}
@@ -993,7 +1010,7 @@ function ResultsContent() {
   const [revisitCreds, setRevisitCreds] = useState<{ lid: string; ltok: string } | null>(null)
   const [revisitState, setRevisitState] = useState<{
     firstName: string
-    saved: { salary: number; offer: number; yearsNum: number; monthsNum: number; verdict: string }
+    saved: { salary: number; offer: number; yearsNum: number; monthsNum: number; verdict: string; calcInputs?: LeadCalcInputs | null }
   } | null>(null)
   const [revisitUpdating, setRevisitUpdating] = useState(false)
   const [revisitUpdated, setRevisitUpdated] = useState(false)
@@ -1092,7 +1109,8 @@ function ResultsContent() {
         offer !== revisitState.saved.offer ||
         Math.floor(yearsNum) !== revisitState.saved.yearsNum ||
         Math.floor(monthsNum) !== revisitState.saved.monthsNum ||
-        result.verdict !== revisitState.saved.verdict)
+        result.verdict !== revisitState.saved.verdict ||
+        calcInputsChanged(revisitState.saved.calcInputs ?? null, parseCalcInputs(saveParams)))
   )
 
   async function handleConfirmRecalcUpdate() {
@@ -1114,6 +1132,7 @@ function ResultsContent() {
           verdict: result.verdict,
           reason,
           discrimination,
+          calcInputs: saveParams,
         }),
       })
       const data = await res.json()
@@ -1305,6 +1324,7 @@ function ResultsContent() {
                     saveParams={saveParams}
                     resultSummary={{
                       minimum: result.minimum,
+                      effectiveOffer: result.effectiveOffer,
                       typicalLow: result.typicalLow,
                       typicalHigh: result.typicalHigh,
                       typicalHighUncapped: result.typicalHighUncapped,

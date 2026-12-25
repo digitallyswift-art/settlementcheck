@@ -17,6 +17,8 @@ export const benchmarkWorker: AgenticWorker<EmployeeMatterContext, MarketBenchma
       employerOffer: context.employerOffer,
       disputeReason: context.disputeReason,
       isDiscrimination: context.isDiscrimination,
+      serviceMissing: context.serviceMissing,
+      jurisdiction: context.jurisdiction,
     }) as unknown as MarketBenchmarkReport;
 
     return result;

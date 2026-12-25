@@ -13,6 +13,7 @@ import { buildTrackedUrl, guideUtmContent } from '@/lib/utm'
 import { getUnfairDismissalRules } from '@/lib/statutory-rates'
 import { formatHoldEnd } from '@/lib/leads/claim-hold'
 import { UNRECORDED_CONSENT_VERSION, withConsentVersion } from '@/lib/leads/consent-version'
+import { addCalcInputsToParams, getDossierFigures, getEmailFigures, getLeadFigures, parseCalcInputs } from '@/lib/leads/calc-inputs'
 
 export interface UnifiedLeadInput {
   firstName?: string
@@ -30,6 +31,8 @@ export interface UnifiedLeadInput {
   monthsService?: number | string | null
   months_service?: number | string | null
   age?: number | string | null
+  /** The calculator answers behind the enquiry (lib/leads/calc-inputs.ts). Cleaned before use. */
+  calcInputs?: unknown
   consent?: boolean
   gdprConsent?: boolean
   gdpr_consent?: boolean
@@ -266,8 +269,13 @@ export interface LimitationCheckDetails {
 
 export interface PreFlightDossierEmailSummary {
   dossierId: string
-  strategicVerdict: string
-  statutoryMinimum: number
+  /** Null when salary or length of service was not given, or after a recalculation. */
+  strategicVerdict: string | null
+  statutoryMinimum: number | null
+  /** Set when notice pay is paid on top of the offer. */
+  noticePaidOnTop?: number | null
+  redundancyAssumesAge?: boolean
+  noticeAssumed?: boolean
   statutoryShortfallDelta: number
   captiveSteeringSeverity: string
   s203RedFlagCount: number
@@ -356,7 +364,7 @@ export function buildSolicitorDossierEmail(
     messageId || `<lead-${leadId || triage.triageId}@settlementcheck.co.uk>`
 
   const verdictLabel: Record<string, string> = {
-    BELOW_MINIMUM: 'Below calculated statutory baseline',
+    BELOW_MINIMUM: 'Below calculated minimum',
     BELOW_TYPICAL: 'Below illustrative UK range',
     WITHIN_RANGE: 'Within illustrative UK range',
     ABOVE_TYPICAL: 'Above illustrative UK range',
@@ -366,7 +374,9 @@ export function buildSolicitorDossierEmail(
   const serviceYears = monthsNum != null ? `${Math.floor(monthsNum / 12)}y ${monthsNum % 12}m` : 'Not provided'
   const qualifyingMonths = triage.employment.qualifyingPeriodMonths ?? getUnfairDismissalRules().qualifyingMonths
   const tenurePlain =
-    triage.employment.tenureClassification === 'QUALIFIED_2_PLUS_YEARS'
+    monthsNum == null
+      ? 'Not given. Unfair dismissal qualifying period not assessed'
+      : triage.employment.tenureClassification === 'QUALIFIED_2_PLUS_YEARS'
       ? `${serviceYears} (${triage.employment.tenureYears} yrs), meets the ${qualifyingMonths}-month unfair dismissal qualifying period`
       : `${serviceYears} (${triage.employment.tenureYears} yrs), under the ${qualifyingMonths}-month unfair dismissal qualifying period (statutory notice, discrimination, and day-one rights apply)`
 
@@ -437,7 +447,19 @@ export function buildSolicitorDossierEmail(
   }
 
   const verdictSummary = verdictLabel[triage.commercialOffer.verdict] ?? triage.commercialOffer.verdict
-  const tenSecondBrief = `${displayName} has ${offerFormatted} offered on a ${salaryFormatted} salary (${serviceYears} service). ${verdictSummary}.`
+  const noticeOnTop = preFlightSummary?.noticePaidOnTop
+  const offerDisplay =
+    offerNum != null && offerNum > 0
+      ? `${offerFormatted}${noticeOnTop ? ` plus £${Math.round(noticeOnTop).toLocaleString('en-GB')} notice pay on top` : preFlightSummary?.noticeAssumed ? ' (assumed to include notice pay, as this was not recorded)' : ''}`
+      : 'No offer recorded'
+  const feeDisplay =
+    triage.commercialOffer.employerLegalFeeOffered == null
+      ? `Not recorded (typical contribution ${triage.commercialOffer.standardFeeBenchmark})`
+      : `£${triage.commercialOffer.employerLegalFeeOffered} + VAT offered`
+  const tenSecondBrief =
+    offerNum != null && offerNum > 0
+      ? `${displayName} has ${offerDisplay} offered on a ${salaryFormatted} salary (${serviceYears} service). ${verdictSummary}.`
+      : `${displayName} has no offer recorded. Salary: ${salaryFormatted}. Service: ${serviceYears}.`
 
   const strategicVerdictMap: Record<string, string> = {
     CRITICAL_STATUTORY_DEFICIT: 'Below statutory minimum floor',
@@ -445,14 +467,14 @@ export function buildSolicitorDossierEmail(
     FAIR_MARKET_RANGE: 'Within illustrative UK range',
     ABOVE_MARKET_STANDARD: 'Above illustrative UK range',
   }
-  const statutoryFloorFormatted = preFlightSummary
+  const statutoryFloorFormatted = preFlightSummary && preFlightSummary.statutoryMinimum !== null
     ? `£${Math.round(preFlightSummary.statutoryMinimum).toLocaleString('en-GB')}${
         preFlightSummary.statutoryShortfallDelta > 0
           ? ` (£${Math.round(preFlightSummary.statutoryShortfallDelta).toLocaleString('en-GB')} shortfall)`
           : ''
-      }`
+      }${preFlightSummary.redundancyAssumesAge ? '. Age not given: redundancy pay assumes age 40' : ''}`
     : null
-  const strategicVerdictFormatted = preFlightSummary
+  const strategicVerdictFormatted = preFlightSummary?.strategicVerdict && offerNum != null && offerNum > 0
     ? strategicVerdictMap[preFlightSummary.strategicVerdict] || preFlightSummary.strategicVerdict
     : null
   const captiveSteeringFormatted = preFlightSummary
@@ -471,7 +493,7 @@ export function buildSolicitorDossierEmail(
 
   const preFlightTextLines = preFlightSummary
     ? [
-        ...(statutoryFloorFormatted ? [`Statutory Floor (ERA/Notice): ${statutoryFloorFormatted}`] : []),
+        ...(statutoryFloorFormatted ? [`Notice and Redundancy Minimum: ${statutoryFloorFormatted}`] : []),
         ...(strategicVerdictFormatted ? [`Pre-Flight Assessment: ${strategicVerdictFormatted}`] : []),
         ...(captiveSteeringFormatted ? [`Captive Steering Check: ${captiveSteeringFormatted}`] : []),
         `S.203 Clause Flags: ${preFlightSummary.s203RedFlagCount} item(s)`,
@@ -482,7 +504,7 @@ export function buildSolicitorDossierEmail(
   const preFlightHtmlRows = preFlightSummary
     ? `
                 ${statutoryFloorFormatted ? `<tr>
-                  <td style="padding: 8px 0; color: #5B6577; border-top: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Statutory floor</td>
+                  <td style="padding: 8px 0; color: #5B6577; border-top: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Notice and redundancy minimum</td>
                   <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-top: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(statutoryFloorFormatted)}</td>
                 </tr>` : ''}
                 ${strategicVerdictFormatted ? `<tr>
@@ -520,10 +542,10 @@ export function buildSolicitorDossierEmail(
     '3. FINANCIAL & STATUTORY BREAKDOWN:',
     `Exit Context: ${exitContext}`,
     `Annual Salary: ${salaryFormatted}`,
-    `Current Offer: ${offerFormatted}`,
+    `Current Offer: ${offerDisplay}`,
     `Baseline Comparison: ${verdictSummary}`,
-    `Tenure (ERA s.108): ${tenurePlain}`,
-    `Fee Contribution (s.203): ${triage.commercialOffer.standardFeeBenchmark}`,
+    `Length of Service: ${tenurePlain}`,
+    `Employer Fee Contribution: ${feeDisplay}`,
     `Employment Status: ${employmentStatusDisplay}`,
     `Leaving Date: ${leavingDateDisplay}`,
     `Limitation Status: ${triage.regulatoryLimitation.statutoryDeadlineNotice}`,
@@ -631,19 +653,19 @@ export function buildSolicitorDossierEmail(
                 </tr>
                 <tr>
                   <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Current offer</td>
-                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${offerFormatted}</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(offerDisplay)}</td>
                 </tr>
                 <tr>
                   <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Baseline verdict</td>
                   <td style="padding: 8px 0; color: #0B1F3A; font-weight: 600; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(verdictSummary)}</td>
                 </tr>
                 <tr>
-                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Tenure (ERA s.108)</td>
+                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Length of service</td>
                   <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(tenurePlain)}</td>
                 </tr>
                 <tr>
-                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Fee contribution (s.203)</td>
-                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(triage.commercialOffer.standardFeeBenchmark)}</td>
+                  <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Employer fee contribution</td>
+                  <td style="padding: 8px 0; color: #0B1F3A; font-weight: 500; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">${escapeHtml(feeDisplay)}</td>
                 </tr>
                 <tr>
                   <td style="padding: 8px 0; color: #5B6577; border-bottom: 1px solid #F0ECE1; font-family: ${EMAIL_SANS};">Employment status</td>
@@ -1303,6 +1325,7 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
     verdict,
     disputeReason: input.disputeReason || null,
     hasDiscrimination: effectiveHasDiscrimination,
+    jurisdiction: parseCalcInputs(input.calcInputs)?.jurisdiction ?? 'GB',
     documentReadiness: input.documentReadiness || 'EXPLORATORY',
     sourceUrl: sourceUrl || undefined,
   }
@@ -1313,7 +1336,12 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
   const isTest = Boolean(input.isTest)
   // Every lead records which consent wording it agreed to (lib/leads/consent-version.ts).
   // The calling route supplies the version for its own form. Missing means "unrecorded" (one firm only).
-  const benchmarkWithConsent = withConsentVersion(benchmarkData, input.consentVersion || UNRECORDED_CONSENT_VERSION)
+  const rawCalcInputs = input.calcInputs && typeof input.calcInputs === 'object' ? input.calcInputs : {}
+  const calcInputs = parseCalcInputs({ age: input.age, reason: input.disputeReason, ...rawCalcInputs })
+  const benchmarkWithConsent = withConsentVersion(
+    calcInputs ? { ...benchmarkData, calc_inputs: calcInputs } : benchmarkData,
+    input.consentVersion || UNRECORDED_CONSENT_VERSION
+  )
   const effectiveBenchmarkData = isTest
     ? { ...benchmarkWithConsent, is_test: true, canary_run: true }
     : benchmarkWithConsent
@@ -1467,22 +1495,13 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
   }
 
   // ── 6. Agentic Engine Case Dossier Pre-flight & Territorial Lock ──────────
-  const parsedAgeRaw = input.age != null && input.age !== '' ? Number(input.age) : null
-  const parsedAge =
-    parsedAgeRaw !== null && Number.isFinite(parsedAgeRaw) && parsedAgeRaw >= 16 && parsedAgeRaw <= 90
-      ? Math.round(parsedAgeRaw)
-      : 38
-
-  const mappedDisputeReason = (() => {
-    const r = (input.disputeReason || '').trim().toLowerCase()
-    if (r === 'redundancy_collective') return 'redundancy_collective' as const
-    if (r === 'pip' || r === 'performance') return 'pip' as const
-    if (r === 'constructive' || r === 'constructive_dismissal') return 'constructive_dismissal' as const
-    if (r === 'discrimination') return 'discrimination' as const
-    if (r === 'dismissal' || r === 'unfair_dismissal') return 'unfair_dismissal' as const
-    if (r === 'redundancy' || r === 'redundancy_individual' || !r) return 'redundancy' as const
-    return 'other' as const
-  })()
+  const figures = getLeadFigures({
+    salary: salaryNum,
+    months_service: monthsNum,
+    offer_amount: offerNum,
+    discrimination: effectiveHasDiscrimination,
+    benchmark_data: { calc_inputs: calcInputs },
+  })
 
   let preFlightDossier = null
   try {
@@ -1495,12 +1514,7 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
       email: normalizedEmail,
       phone: rawPhone,
       postcode: postcode || undefined,
-      salary: salaryNum || 45000,
-      yearsOfService: monthsNum != null ? Math.floor(monthsNum / 12) : 3,
-      age: parsedAge,
-      employerOffer: offerNum ?? 0,
-      disputeReason: mappedDisputeReason,
-      isDiscrimination: effectiveHasDiscrimination,
+      ...getDossierFigures(figures),
       partnerId: partnerId || undefined,
       sourceUrl: sourceUrl || undefined,
       consentVerified: true,
@@ -1512,9 +1526,7 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
   const preFlightSummary: PreFlightDossierEmailSummary | null = preFlightDossier
     ? {
         dossierId: preFlightDossier.dossierId,
-        strategicVerdict: preFlightDossier.matterSummary.strategicVerdict,
-        statutoryMinimum: preFlightDossier.statutoryAnalysis.statutoryMinimumTotal,
-        statutoryShortfallDelta: preFlightDossier.statutoryAnalysis.statutoryShortfallDelta,
+        ...getEmailFigures(figures),
         captiveSteeringSeverity: preFlightDossier.threatAssessment.severity,
         s203RedFlagCount: preFlightDossier.contractAudit.redFlags.length,
         matchedFirmId: preFlightDossier.territorialRouting?.matchedFirmId ?? null,
@@ -1607,6 +1619,7 @@ export async function ingestLead(input: UnifiedLeadInput): Promise<UnifiedLeadRe
           }
           params.set('offer', String(offerNum))
           if (input.disputeReason) params.set('reason', String(input.disputeReason))
+          addCalcInputsToParams(params, calcInputs)
           baseCalc = `${baseAppUrl}/results/?${params.toString()}`
         }
 

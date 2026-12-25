@@ -78,8 +78,11 @@ export const querySettlementBenchmarksTool: AIToolDefinition = {
     const excessOver30k = Math.max(0, offer - STATUTORY_RATES_2026_27.taxFreeLimit);
     const employerClass1ANic = Math.round(excessOver30k * STATUTORY_RATES_2026_27.employerClass1ANICRate);
 
+    const serviceText = args.serviceMissing ? 'length of service not given' : `${years} yrs service`;
     const tacticalPoints: string[] = [
-      `Verify contractual notice period, accrued holiday pay, bonus/commission pro-rating, and ERA 1996 s.162 redundancy eligibility (${years} yrs service; April 2026 GB weekly cap £${STATUTORY_RATES_2026_27.weeklyCapGB}/wk, max statutory basic award £${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}).`,
+      args.jurisdiction === 'NI'
+        ? `Verify contractual notice period, accrued holiday pay, bonus/commission pro-rating, and redundancy eligibility under the Employment Rights (NI) Order 1996 (${serviceText}; Northern Ireland weekly cap £${STATUTORY_RATES_2026_27.weeklyCapNI}/wk).`
+        : `Verify contractual notice period, accrued holiday pay, bonus/commission pro-rating, and ERA 1996 s.162 redundancy eligibility (${serviceText}; April 2026 GB weekly cap £${STATUTORY_RATES_2026_27.weeklyCapGB}/wk, max statutory basic award £${STATUTORY_RATES_2026_27.maxBasicAwardGB.toLocaleString('en-GB')}).`,
       `Under ITEPA 2003 s.403, the first £${STATUTORY_RATES_2026_27.taxFreeLimit.toLocaleString('en-GB')} of genuine ex-gratia termination compensation is tax-free with 0% employee NIC, while Post-Employment Notice Pay (PENP, s.402D) must be separated and taxed as earnings.`,
       `Statutory unfair dismissal compensatory award (GB): uncapped where the effective date of termination is on or after 1 January 2027 (ERA 2025 s.25 omits ERA 1996 s.124); £${STATUTORY_RATES_2026_27.compensatoryAwardLimitGB.toLocaleString('en-GB')} or 52 weeks' gross pay, whichever is lower, for earlier terminations.`,
     ];

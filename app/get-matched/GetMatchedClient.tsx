@@ -46,7 +46,7 @@ export default function GetMatchedClient() {
     months = String(Math.round(parsedMonths % 12))
   }
 
-  const disputeReason = params.get('reason') ?? 'redundancy'
+  const disputeReason = params.get('reason') ?? ''
   const disputeReasonLabel = REASON_LABELS[disputeReason] ?? ''
   const initialEmail = params.get('email') ?? ''
   const discrimination = params.get('discrimination') ?? (disputeReason === 'discrimination' ? 'yes' : 'no')
@@ -171,7 +171,8 @@ export default function GetMatchedClient() {
               monthsNum: months,
               offer,
               reason: disputeReason,
-              discrimination,
+              // Only what the visitor told us: a default is not an answer
+              discrimination: params.get('discrimination') ?? '',
             }}
           />
           <footer

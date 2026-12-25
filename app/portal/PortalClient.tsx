@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { trackClientEvent } from '@/lib/telemetry';
-import { calcNotice, getVerdict } from '@/lib/calculations';
+import { getVerdict } from '@/lib/calculations';
 import { STATUTORY_RATES_2026_27, VENTO_BANDS_2026_27 } from '@/lib/statutory-rates';
 import {
   SANDBOX_DEMO_TOKEN,
@@ -44,13 +44,17 @@ interface PortalMatter {
   clientGoal: 'Negotiate Higher' | 'Fast s.203 Sign-Off';
   disputeReasonLabel: string;
   salary: number;
-  yearsOfService: number;
-  age: number;
+  yearsOfService: number | null;
+  age: number | null;
   employerOffer: number;
-  statutoryFloor: number;
-  taxFreeAmount: number;
-  taxableExcess: number;
-  employerLegalFee: number;
+  effectiveOffer: number;
+  offerIncludesNotice: boolean;
+  statutoryFloor: number | null;
+  redundancyAssumesAge: boolean;
+  noticeAssumed: boolean;
+  taxFreeAmount: number | null;
+  taxableExcess: number | null;
+  employerLegalFee: number | null;
   captiveSteering: boolean;
   status: 'locked' | 'offered' | 'claimed' | 'released' | 'completed' | 'expired';
   releaseReason?: string;
@@ -80,7 +84,11 @@ function fromLiveMatter(m: PortalMatterView): PortalMatter {
     yearsOfService: m.yearsOfService,
     age: m.age,
     employerOffer: m.employerOffer,
+    effectiveOffer: m.effectiveOffer,
+    offerIncludesNotice: m.offerIncludesNotice,
     statutoryFloor: m.statutoryFloor,
+    redundancyAssumesAge: m.redundancyAssumesAge,
+    noticeAssumed: m.noticeAssumed,
     taxFreeAmount: m.taxFreeAmount,
     taxableExcess: m.taxableExcess,
     employerLegalFee: m.employerLegalFee,
@@ -149,7 +157,6 @@ function buildInitialMatters(): PortalMatter[] {
     const ctx = fixture.matterContext;
     const months = Math.floor(ctx.yearsOfService * 12);
     const reason = ctx.disputeReason || 'redundancy';
-    const notice = calcNotice(ctx.salary, months, ctx.noticeWeeks ?? 0);
     const verdict = getVerdict(
       ctx.salary,
       months,
@@ -157,13 +164,10 @@ function buildInitialMatters(): PortalMatter[] {
       ctx.employerOffer,
       reason,
       ctx.isDiscrimination ? 'yes' : 'no',
-      notice.weeksUsed,
-      'GB'
+      ctx.noticeWeeks ?? 0,
+      'GB',
+      ctx.offerIncludesNotice ?? true
     );
-
-    const isRedundancy = reason === 'redundancy' || reason === 'redundancy_collective';
-    const srp = isRedundancy && ctx.yearsOfService >= 2 ? verdict.redundancy : 0;
-    const statutoryFloor = srp + (verdict.basicAward || 0) + verdict.pilon;
 
     return {
       id: fixture.dossierId,
@@ -184,10 +188,14 @@ function buildInitialMatters(): PortalMatter[] {
       yearsOfService: ctx.yearsOfService,
       age: ctx.age,
       employerOffer: ctx.employerOffer,
-      statutoryFloor,
+      effectiveOffer: verdict.effectiveOffer,
+      offerIncludesNotice: verdict.offerIncludesNotice,
+      statutoryFloor: verdict.minimum,
+      redundancyAssumesAge: false,
+      noticeAssumed: false,
       taxFreeAmount: verdict.taxFreeAmount,
       taxableExcess: verdict.taxableTermination,
-      employerLegalFee: ctx.employerOfferedLegalFee || 500,
+      employerLegalFee: ctx.employerOfferedLegalFee ?? null,
       captiveSteering: cfg.captiveSteering,
       status: cfg.initialStatus,
       stage: cfg.stage,
@@ -251,15 +259,15 @@ const STATUTORY_WP_CARDS = [
   },
   {
     id: 's203_fee_parity',
-    title: 'Section 203(3) Advice & ACAS 10-Day Rule',
+    title: 'Section 203(3) Advice & 10-Day Guideline',
     citation: 'ERA 1996 s.203(3) & ACAS Code of Practice (Para 12)',
     metrics: [
       { label: 'Statutory Requirement', value: 'Independent Adviser' },
       { label: 'ACAS Guideline Window', value: '10 Calendar Days' },
-      { label: 'ACAS Uplift Exposure', value: 'Up to 25% (TULRCA)' },
-      { label: 'SRA Rule', value: 'Rule 2.1 Independence' },
+      { label: 'Fee Contribution', value: 'Customary, not required' },
+      { label: 'Adviser Independence', value: 'ERA 1996 s.203(3B)' },
     ],
-    wpClause: `To satisfy Section 203(3) of the Employment Rights Act 1996, our client must receive advice from a relevant independent adviser of their own choosing. We also note paragraph 12 of the ACAS Code of Practice on Settlement Agreements, which recommends a minimum of 10 calendar days to consider formal written terms. Please confirm parity of the employer legal fee contribution and confirm a reasonable extension for review.`,
+    wpClause: `To satisfy Section 203(3) of the Employment Rights Act 1996, our client must receive advice from a relevant independent adviser, and has chosen to instruct this firm. The Acas Code of Practice on settlement agreements says a minimum of 10 calendar days should be allowed to consider the formal written terms, unless the parties agree otherwise. Please confirm the time allowed for review, and that any contribution to legal fees applies whichever independent adviser our client uses.`,
   },
 ];
 
@@ -610,7 +618,7 @@ export default function PortalClient({
     () =>
       matters
         .filter(m => m.status === 'locked' || m.status === 'offered' || m.status === 'claimed')
-        .reduce((sum, m) => sum + m.employerLegalFee, 0),
+        .reduce((sum, m) => sum + (m.employerLegalFee ?? 0), 0),
     [matters]
   );
   const urgentDeadlineCount = useMemo(
@@ -1092,8 +1100,9 @@ export default function PortalClient({
                   </div>
                 ) : (
                   filteredMatters.map(m => {
-                    const isBelowFloor = m.employerOffer < m.statutoryFloor;
-                    const delta = Math.abs(m.employerOffer - m.statutoryFloor);
+                    const canCompare = m.employerOffer > 0 && m.statutoryFloor !== null;
+                    const isBelowFloor = canCompare && m.effectiveOffer < (m.statutoryFloor ?? 0);
+                    const delta = Math.abs(m.effectiveOffer - (m.statutoryFloor ?? 0));
                     const isOpenHold = m.status === 'locked' || m.status === 'offered';
                     const isBusy = updatingStageId === m.id || claimingId === m.id;
                     const dossierHref = isDemoMode
@@ -1157,7 +1166,7 @@ export default function PortalClient({
                               )}
                             </div>
                             <p className="text-sm text-[#0B1F3A]/75 m-0">
-                              {m.disputeReasonLabel} · {m.cityArea} · {m.yearsOfService} yrs service
+                              {m.disputeReasonLabel} · {m.cityArea} · {m.yearsOfService === null ? 'Service not given' : `${m.yearsOfService} yrs service`}
                             </p>
                           </div>
 
@@ -1218,36 +1227,45 @@ export default function PortalClient({
                             <div>
                               <span className="block text-xs font-medium text-[#0B1F3A]/65">Employer Offer</span>
                               <span className={`block text-lg sm:text-xl font-serif font-bold tabular-nums mt-0.5 ${isBelowFloor ? 'text-[#D9603B]' : 'text-[#0B1F3A]'}`}>
-                                £{m.employerOffer.toLocaleString('en-GB')}
+                                {m.employerOffer > 0 ? `£${m.employerOffer.toLocaleString('en-GB')}` : 'None recorded'}
                               </span>
+                              {m.employerOffer > 0 && !m.offerIncludesNotice && (
+                                <span className="block text-xs text-[#0B1F3A]/65">plus notice pay</span>
+                              )}
                             </div>
                             <div>
-                              <span className="block text-xs font-medium text-[#0B1F3A]/65">ERA 1996 Floor</span>
+                              <span className="block text-xs font-medium text-[#0B1F3A]/65">Notice + Redundancy Minimum</span>
                               <span className="block text-lg sm:text-xl font-serif font-bold text-[#0B1F3A] tabular-nums mt-0.5">
-                                £{m.statutoryFloor.toLocaleString('en-GB')}
+                                {m.statutoryFloor === null ? 'Not calculated' : `£${m.statutoryFloor.toLocaleString('en-GB')}`}
                               </span>
                             </div>
                             <div>
                               <span className="block text-xs font-medium text-[#0B1F3A]/65">Tax-Free (s.403)</span>
                               <span className="block text-lg sm:text-xl font-serif font-bold text-[#0B1F3A] tabular-nums mt-0.5">
-                                £{m.taxFreeAmount.toLocaleString('en-GB')}
+                                {m.taxFreeAmount === null ? 'Not calculated' : `£${m.taxFreeAmount.toLocaleString('en-GB')}`}
                               </span>
                             </div>
 
                             <div className="col-span-3 pt-2.5 border-t border-[#E2DCCE] flex flex-wrap items-center justify-between gap-2 text-xs text-[#0B1F3A]/75">
                               <span>
-                                {isBelowFloor ? (
+                                {!canCompare ? (
+                                  <span>
+                                    {m.statutoryFloor === null ? 'Salary or service not given' : `No offer to compare · Salary £${m.salary.toLocaleString('en-GB')}`}
+                                  </span>
+                                ) : isBelowFloor ? (
                                   <strong className="text-[#D9603B]">
-                                    £{delta.toLocaleString('en-GB')} below ERA 1996 statutory baseline
+                                    £{delta.toLocaleString('en-GB')} below the calculated notice and redundancy minimum
                                   </strong>
                                 ) : (
                                   <span>
-                                    +£{delta.toLocaleString('en-GB')} above statutory baseline · Salary £{m.salary.toLocaleString('en-GB')}
+                                    +£{delta.toLocaleString('en-GB')} above the calculated minimum · Salary £{m.salary.toLocaleString('en-GB')}
                                   </span>
                                 )}
                               </span>
+                              {m.noticeAssumed && <span>Assumes the offer includes notice pay, as this was not recorded.</span>}
+                              {m.redundancyAssumesAge && <span>Age not given. Redundancy pay assumes age 40.</span>}
                               <span className="font-medium text-[#0B1F3A]">
-                                Employer Legal Fee Offered: <strong>£{m.employerLegalFee} + VAT</strong>
+                                Employer Legal Fee Offered: <strong>{m.employerLegalFee === null ? 'Not recorded' : `£${m.employerLegalFee} + VAT`}</strong>
                               </span>
                             </div>
                           </div>
