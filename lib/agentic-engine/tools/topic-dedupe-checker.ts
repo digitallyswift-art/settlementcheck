@@ -65,8 +65,11 @@ export function computeTokenOverlap(a: Set<string>, b: Set<string>): number {
     if (b.has(tok)) intersection++;
   });
   const jaccard = intersection / (a.size + b.size - intersection);
-  // Only apply containment boost when comparing against concise primary topic tokens
-  const containment = a.size >= 2 && b.size <= 14 ? intersection / Math.min(a.size, b.size) : 0;
+  // Only apply containment boost when comparing against concise primary topic tokens.
+  // Both sides need 2+ tokens: a one-token topic (e.g. {tax}) is contained in every broader
+  // topic that mentions it, so it must match on Jaccard alone.
+  const containment =
+    Math.min(a.size, b.size) >= 2 && b.size <= 14 ? intersection / Math.min(a.size, b.size) : 0;
   return Number(Math.max(jaccard, containment * 0.78).toFixed(3));
 }
 
