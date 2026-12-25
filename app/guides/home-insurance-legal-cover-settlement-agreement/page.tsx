@@ -252,7 +252,7 @@ export default function HomeInsuranceLegalCoverPage() {
                 3. Who pays for your solicitor if home insurance will not?
               </h2>
               <p className="guide-body">
-                Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement is not binding until an independent SRA-regulated solicitor advises you on it. Your adviser checks your calculated statutory baseline, garden leave, non-compete clauses, and whether notice pay is taxed as earnings.
+                Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement is not binding until you have had advice from a relevant independent adviser, such as a solicitor. Your adviser checks your calculated statutory baseline, garden leave, non-compete clauses, and whether notice pay is taxed as earnings.
               </p>
               <p className="guide-body">
                 Because an unadvised agreement is void, employers standardly contribute £350 to £500+ plus VAT toward your legal fees upon completion. Any excess or abortive work if the agreement does not complete is subject to your solicitor engagement terms.

@@ -115,9 +115,9 @@ All canonical URLs on SettlementCheck use non-www https://settlementcheck.co.uk/
 - `https://settlementcheck.co.uk/calculators/` — Comprehensive directory of UK employment calculators.
 
 ### Intelligence Trackers & Data Archives
-- `https://settlementcheck.co.uk/tribunal-backlog-tracker/` — Ministry of Justice Employment Tribunal regional wait times and backlogs.
+- `https://settlementcheck.co.uk/tribunal-backlog-tracker/` — Ministry of Justice figures on open employment tribunal claims, time to close, and new claims by region.
 - `https://settlementcheck.co.uk/statutory-rates-history/` — UK statutory employment rate archive from 2000 to 2026.
-- `https://settlementcheck.co.uk/reports/uk-settlement-index-2026/` — Empirical report on UK employee settlement outcomes and negotiation trends.
+- `https://settlementcheck.co.uk/reports/uk-settlement-index-2026/` — Statutory redundancy, unfair dismissal and termination tax figures for 2026/27, with legislation sources. Contains no settlement outcome data.
 
 ### Authoritative Statutory Knowledge & Negotiation Guides
 - `https://settlementcheck.co.uk/guides/` — Knowledge base hub for UK employee exit and settlement law.

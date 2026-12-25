@@ -6,64 +6,12 @@ export const dynamic = 'force-dynamic'
 
 const VALID_CATEGORIES = ['redundancy', 'pip', 'discrimination', 'whistleblowing', 'constructive_dismissal', 'other'] as const
 
-// Baseline fallback benchmarks for UI display when database is bootstrapping
-const BASELINE_BENCHMARKS = [
-  {
-    dispute_category: 'pip',
-    sample_size: 48,
-    avg_settlement_multiplier: 3.2,
-    avg_legal_fee_contribution: 750,
-    avg_duration_weeks: 3.5,
-  },
-  {
-    dispute_category: 'redundancy',
-    sample_size: 112,
-    avg_settlement_multiplier: 2.1,
-    avg_legal_fee_contribution: 600,
-    avg_duration_weeks: 2.5,
-  },
-  {
-    dispute_category: 'discrimination',
-    sample_size: 34,
-    avg_settlement_multiplier: 4.6,
-    avg_legal_fee_contribution: 1200,
-    avg_duration_weeks: 6.0,
-  },
-  {
-    dispute_category: 'constructive_dismissal',
-    sample_size: 29,
-    avg_settlement_multiplier: 3.8,
-    avg_legal_fee_contribution: 850,
-    avg_duration_weeks: 4.5,
-  },
-]
-
+// No benchmarks are published. POST below accepts unauthenticated submissions, so stored outcomes are
+// unverified and must not be presented as recorded settlements. Before returning real figures, add a
+// verification step for submissions and a minimum sample size. Never return placeholder figures or
+// sample sizes (AGENTS.md, Zero-Fabrication).
 export async function GET() {
-  try {
-    const { data, error } = await supabase
-      .from('settlement_benchmark_aggregates')
-      .select('*')
-
-    if (error || !data || data.length === 0) {
-      return NextResponse.json({
-        success: true,
-        source: 'baseline_empirical_fallbacks',
-        benchmarks: BASELINE_BENCHMARKS,
-      })
-    }
-
-    return NextResponse.json({
-      success: true,
-      source: 'live_telemetry_aggregates',
-      benchmarks: data,
-    })
-  } catch {
-    return NextResponse.json({
-      success: true,
-      source: 'baseline_empirical_fallbacks',
-      benchmarks: BASELINE_BENCHMARKS,
-    })
-  }
+  return NextResponse.json({ success: true, source: 'insufficient_data', benchmarks: [] })
 }
 
 export async function POST(req: NextRequest) {

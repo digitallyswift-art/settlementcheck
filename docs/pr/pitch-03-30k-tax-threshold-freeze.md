@@ -1,7 +1,9 @@
-# The 38-Year Freeze: How the £30,000 Settlement Agreement Exemption Has Lost 60% of Its Real Value Since 1988
+# The 38-Year Freeze: The £30,000 Termination Payment Threshold Has Not Changed Since 1988
+
+> **ON HOLD, 25 December 2026. Do not send.** The drafting error rate and inflation-adjusted figures were removed because they had no source. The 1988 comparisons for pay, house prices and employer National Insurance still need checking against published sources. The quotes were drafted without a real spokesperson, so they need a named person's approval.
 
 **Publication Date:** April 2026  
-**Embargo Status:** For Immediate Release  
+**Status:** ON HOLD. Do not send.  
 **Publisher:** SettlementCheck Research & Analytics Group  
 **Canonical Calculator Route:** `https://settlementcheck.co.uk/settlement-agreement-tax-calculator/`  
 **Media Desk Contact:** press@settlementcheck.co.uk  
@@ -17,7 +19,7 @@ Thirty-eight years later, that £30,000 threshold (now codified under **Section 
 
 An economic and tax analysis published by SettlementCheck (`https://settlementcheck.co.uk/settlement-agreement-tax-calculator/`) reveals that multi-decade fiscal drag has severely eroded this statutory protection, converting what was once an executive severance shelter into an aggressive stealth tax on ordinary, middle-earning redundant workers:
 
-1. **Purchasing Power Erosion:** Adjusted for Consumer Price Inflation (CPI), the £30,000 threshold has lost **over 60% of its real purchasing power** since 1988. If indexed to the Retail Prices Index (RPI), the equivalent tax-free allowance in 2026 would need to stand at **over £92,400**.
+1. **No Uprating Since 1988:** The £30,000 threshold is the same cash figure today. Add a real-terms comparison only with a calculation from published ONS index values.
 2. **From 2.8 Years of Earnings to 9 Months:** In 1988, £30,000 sheltered nearly three years (2.8x) of median national gross earnings. In 2026, with median full-time earnings at £37,400 (ONS ASHE), £30,000 represents under ten months of median income, and barely four to five months of compensation for experienced professionals and managers.
 3. **The Higher-Rate Tax Bite:** Redundancies and severance exits are disproportionately concentrated among long-serving and skilled workers. A mid-tier employee earning £58,000 with ten years of service receiving a customary exit package (statutory redundancy plus three months ex-gratia pay) now regularly breaches the £30,000 cap, triggering an immediate 40% higher-rate PAYE income tax deduction on all excess compensation.
 4. **Scottish Tax Disparity:** In Scotland, departing employees face Scotland's progressive six-band income tax schedule, where termination payments above £30,000 are taxed at the Higher Rate (42%) or Top Rate (48%), compounding the regional impact of the frozen allowance.
@@ -31,8 +33,7 @@ The table below illustrates the stark economic transformation of the £30,000 th
 
 | Metric | April 1988 (Enactment) | April 2026 (Current Active) | 38-Year Percentage Change | Real-Terms Impact on Redundant Staff |
 | :--- | :--- | :--- | :--- | :--- |
-| **Statutory Tax-Free Severance Cap** | **£30,000** | **£30,000** | **0.0% (Frozen)** | **Lost >60% (CPI) / >67% (RPI) in value** |
-| **RPI-Indexed Equivalent Threshold** | £30,000 | **£92,450** | +208.2% | £62,450 real-terms deficit subject to tax |
+| **Statutory Tax-Free Severance Cap** | **£30,000** | **£30,000** | **0.0% (Frozen)** | **No uprating since 1988** |
 | **UK Median Full-Time Annual Salary** | ~£10,600 | **£37,400** | +252.8% | Cap fell from 2.8x median pay to 0.8x |
 | **Average UK House Price** | £44,000 | **£292,000** | +563.6% | In 1988, cap covered 68% of a house; now 10% |
 | **Statutory Redundancy Weekly Cap** | £164 per week | **£751 per week** | +357.9% | Statutory redundancy now absorbs cap |
@@ -60,7 +61,7 @@ New analysis from SettlementCheck (`https://settlementcheck.co.uk/settlement-agr
 
 1. **Statutory Redundancy Consumes the Allowance:** Following the 6 April 2026 increase in the weekly pay cap to £751 (SI 2026/310), a long-serving employee (20 years of service over age 41) is entitled to **£22,530 in statutory redundancy pay alone**. That single statutory entitlement absorbs **75% of their lifetime £30,000 tax-free exemption**, leaving just £7,470 of tax-free headroom for any enhanced ex-gratia exit package.
 2. **The £5,000+ Middle-Earner Tax Bite:** A manager earning £60,000 with eight years of service who negotiates a customary six-month severance package (£30,000 ex-gratia) plus notice pay will see their total termination compensation exceed the £30,000 threshold. Every pound above £30,000 is taxed via PAYE at 40% (or 42% in Scotland), triggering an immediate multi-thousand-pound deduction on their final settlement payslip.
-3. **The Notice Pay (PENP) Trap:** Under statutory Post-Employment Notice Pay (PENP) rules (Section 402D ITEPA 2003), notice pay cannot be sheltered inside the £30,000 allowance. Yet initial employer draft agreements routinely miscalculate PENP, creating liabilities that HMRC later claws back from former employees under settlement tax indemnity clauses.
+3. **The Notice Pay (PENP) Trap:** Under statutory Post-Employment Notice Pay (PENP) rules (Section 402D ITEPA 2003), notice pay cannot be sheltered inside the £30,000 allowance. If a draft agreement miscalculates PENP, it can create liabilities that HMRC later claws back from former employees under settlement tax indemnity clauses.
 
 **Spokesperson Comment (Available for interview / feature):**
 
@@ -111,7 +112,7 @@ Where:
 - **P**: Number of calendar days in the basic pay calculation period (typically 30.42 days for monthly pay).
 - **T**: Amounts paid on termination that are already taxable as notice pay.
 
-Platform research indicates that approximately **31% of draft settlement agreements** fail to calculate PENP accurately, either by applying working days instead of calendar days or by erroneously including discretionary allowances in basic pay.
+Common errors to check for include using working days instead of calendar days, and including discretionary allowances in basic pay.
 
 ### C. Employer Class 1A NIC Exposure (15.0%)
 Following recent fiscal reforms, the employer Class 1A National Insurance contribution rate stands at **15.0%** for 2026/27 on all termination payments under Section 403 exceeding £30,000. Unlike traditional Class 1A benefits reported annually on P11D(b), termination Class 1A NIC must be reported and settled through Real Time Information (RTI) alongside standard PAYE, increasing payroll compliance scrutiny.
@@ -144,7 +145,6 @@ Consider a Senior Operations Manager earning **£65,000 per year** with **9 year
 4. **Taxable Excess:** £8,388.50 is subject to 40% income tax = **£3,355.40** PAYE deduction.
 5. **Employer Class 1A NIC on Excess:** 15.0% on £8,388.50 = **£1,258.28** paid by the employer.
 
-If the threshold had been indexed to inflation since 1988 (standing at over £92,000), the entire £38,388.50 severance payment would have been sheltered, saving the employee **£3,355.40** in immediate take-home pay and saving the employer **£1,258.28** in payroll tax.
 
 ---
 
@@ -186,6 +186,5 @@ In compliance with the Digital Markets, Competition and Consumers Act 2024 and S
 
 - **Press Enquiries:** press@settlementcheck.co.uk
 - **Tax & Compliance Desk:** compliance@settlementcheck.co.uk
-- **Research Lead:** Dr. A. Vance, Senior Research Analyst
 - **Interactive Tax Calculator Route:** `https://settlementcheck.co.uk/settlement-agreement-tax-calculator/`
 - **PENP Calculator Route:** `https://settlementcheck.co.uk/penp-calculator/`

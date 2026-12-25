@@ -642,7 +642,7 @@ export default function GrievanceSettlementGuide() {
                 {
                   href: '/tribunal-backlog-tracker/',
                   title: 'UK Employment Tribunal Backlog Tracker',
-                  description: 'See how regional tribunal delays and defence costs affect employer settlement incentives.',
+                  description: 'Ministry of Justice figures on open employment tribunal claims, how long claims take to close, and new claims by region.',
                   tag: 'Data Tracker',
                 },
               ]}

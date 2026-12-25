@@ -86,7 +86,7 @@ const UNFAIR_DISMISSAL_FAQS: FaqItem[] = [
   },
   {
     q: 'Do I need a solicitor to sign a settlement agreement?',
-    a: 'Yes. Under ERA 1996 s.203, a settlement agreement is only legally binding if you have received independent legal advice from a qualified, insured, SRA-regulated solicitor who is identified in the agreement. In practice, employers standardly provide a capped contribution (typically between £350 and £500+ plus VAT) upon agreement completion to cover standard advice. The settlement agreement cannot validly waive your employment claims without that advice being in place.',
+    a: 'Yes. Under ERA 1996 s.203, a settlement agreement is only legally binding if you have received advice from a relevant independent adviser, such as a solicitor. The adviser must be insured and identified in the agreement. In practice, employers standardly provide a capped contribution (typically between £350 and £500+ plus VAT) upon agreement completion to cover standard advice. The settlement agreement cannot validly waive your employment claims without that advice being in place.',
   },
   {
     q: 'What is ACAS early conciliation?',
@@ -289,7 +289,7 @@ export default function UnfairDismissalCalculatorPage() {
           },
           {
             href: '/tribunal-backlog-tracker/',
-            label: 'UK Employment Tribunal Backlog & Wait-Time Tracker',
+            label: 'UK Employment Tribunal Backlog Tracker',
           },
           {
             href: '/guides/employment-tribunal-average-awards-uk/',

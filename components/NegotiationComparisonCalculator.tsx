@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { calcRedundancy, calcBasicAward, calcNotice, WEEKLY_CAP_GB } from '@/lib/calculations'
 import { getOfficialBenchmark } from '@/lib/statutory-rates'
 import MandatoryLegalDisclaimers from '@/components/MandatoryLegalDisclaimers'
+import { WEEKS_TO_CLOSE } from '@/lib/tribunal-statistics'
 
 function formatGBP(n: number): string {
   return `£${Math.round(n).toLocaleString('en-GB')}`
@@ -174,8 +175,8 @@ export function NegotiationComparisonCalculator() {
                 <span className="font-mono font-semibold">{formatGBP(calc.benchmark.medianTribunalAward)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-white/65">Typical Tribunal Hearing Wait (HMCTS)</span>
-                <span className="font-mono text-white/80">~10–18 months</span>
+                <span className="text-white/65">Median age of single claims when closed, any reason (MoJ)</span>
+                <span className="font-mono text-white/80">{WEEKS_TO_CLOSE.latest.median} weeks</span>
               </div>
             </div>
             <p className="text-[11px] text-white/65 m-0">

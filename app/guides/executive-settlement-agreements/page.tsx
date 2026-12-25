@@ -193,7 +193,7 @@ export default function ExecutiveSettlementAgreementsGuide() {
                 What are the key legal requirements for a UK executive settlement?
               </h2>
               <p className="text-[15px] text-ink leading-relaxed mb-5">
-                Under Section 217 of the Companies Act 2006, payments for loss of office to company directors require shareholder approval unless paid under an existing legal obligation. Under Section 203(3) ERA 1996, the agreement is only binding once an independent SRA-regulated solicitor advises you on its terms.
+                Under Section 217 of the Companies Act 2006, payments for loss of office to company directors require shareholder approval unless paid under an existing legal obligation. Under Section 203(3) ERA 1996, the agreement is only binding once you have had advice from a relevant independent adviser, such as a solicitor.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -358,7 +358,7 @@ export default function ExecutiveSettlementAgreementsGuide() {
             {/* Regulatory Disclaimers */}
             <div className="bg-paper border border-rule rounded-xl p-5 text-[14px] text-muted leading-relaxed">
               <p>
-                <strong>SRA Regulatory Boundary &amp; Legal Fee Disclosure:</strong> SettlementCheck is an independent technology platform and introduction service, not a law firm. Under Section 203(3) of the Employment Rights Act 1996, settlement agreements are binding only after advice from an independent SRA-regulated solicitor. Employers standardly contribute £350 to £500+ plus VAT for standard reviews, and often £750 to £2,500+ plus VAT for senior executive packages upon completion; any excess or abortive work is subject to your solicitor engagement terms.
+                <strong>SRA Regulatory Boundary &amp; Legal Fee Disclosure:</strong> SettlementCheck is an independent technology platform and introduction service, not a law firm. Under Section 203(3) of the Employment Rights Act 1996, settlement agreements are binding only after advice from a relevant independent adviser, such as a solicitor. Employers standardly contribute £350 to £500+ plus VAT for standard reviews, and often £750 to £2,500+ plus VAT for senior executive packages upon completion; any excess or abortive work is subject to your solicitor engagement terms.
               </p>
             </div>
 

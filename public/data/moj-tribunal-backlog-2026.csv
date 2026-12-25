@@ -1,11 +1,65 @@
-region_id,region_name,hearing_centre,open_single_claims,days_to_preliminary,days_to_merits,typical_defence_cost_min_gbp,typical_defence_cost_max_gbp,pressure_level,summary_notes
-london-central,"London Central","Victory House, Kingsway, London",8420,210,540,28000,55000,Critical,"Longest wait times in Great Britain (~17.8 months to merits). High legal hourly rates (£450 to £700/hr) drive severe employer defence cost escalation."
-london-south,"London South","Montague Court, Croydon",6150,195,510,25000,50000,Critical,"Heavy case load covering South London, Surrey, Sussex, and Kent (~16.8 months wait time). Judicial capacity constraints cause frequent late listing shifts."
-watford,"South East (Watford)","Radius House, Watford",5730,185,490,24000,48000,"Very High","Covers Home Counties and Northern outer London (~16.1 months wait time). Substantial volume of commercial and technology sector redundancy disputes."
-midlands-west,"Midlands West (Birmingham)","Centre City Tower, Birmingham",4940,160,420,20000,42000,High,"One of the busiest provincial hearing centres (~13.8 months wait time). Significant case volume in automotive, logistics, and manufacturing redundancy."
-bristol,"South West (Bristol)","Bristol Civil Justice Centre",3410,150,395,19000,39000,High,"Regional hearing centre for Gloucestershire, Somerset, and wider South West (~13.0 months wait time). Moderate hearing listing flexibility."
-manchester,"North West (Manchester)","Manchester Employment Tribunal, Alexandra House",5210,145,380,18000,38000,High,"Hub for North West commercial claims (~12.5 months wait time). High concentration of corporate finance, media, and tech disputes."
-leeds,"North East (Leeds)","City Exchange, Leeds",4090,140,365,18000,36000,Moderate,"Covers Yorkshire and the Humber (~12.0 months wait time). Active listing management provides relatively predictable preliminary hearing scheduling."
-cardiff,"Wales (Cardiff)","Cardiff Magistrates Court / Employment Tribunal",2620,130,340,16000,34000,Moderate,"Covers all Welsh unitary authorities (~11.2 months wait time). Bilingual administration options with stable judicial hearing ratios."
-newcastle,"North East (Newcastle)","Kings Court, Newcastle upon Tyne",2130,125,330,15000,32000,Moderate,"Fastest listing in England (~10.8 months wait time). Lower regional backlog allows earlier case management discussions and conciliation windows."
-scotland,"Scotland (Glasgow & Edinburgh)","The Eagle Building, Glasgow & George House, Edinburgh",3820,115,310,15000,30000,Moderate,"Separate Scottish jurisdiction (~10.2 months wait time). Distinct procedural rules under Employment Tribunals (Scotland) Regulations with shorter lead times."
+measure,period,region,value,unit,source_table
+single_claims_received,Oct to Dec 2022,Great Britain,7323,claims,S_2
+single_claims_closed,Oct to Dec 2022,Great Britain,7752,claims,S_3
+single_claims_open_at_quarter_end,Oct to Dec 2022,Great Britain,31005,claims,S_4
+single_claims_received,Jan to Mar 2023,Great Britain,8399,claims,S_2
+single_claims_closed,Jan to Mar 2023,Great Britain,9109,claims,S_3
+single_claims_open_at_quarter_end,Jan to Mar 2023,Great Britain,30355,claims,S_4
+single_claims_received,Apr to Jun 2023,Great Britain,8380,claims,S_2
+single_claims_closed,Apr to Jun 2023,Great Britain,7039,claims,S_3
+single_claims_open_at_quarter_end,Apr to Jun 2023,Great Britain,31689,claims,S_4
+single_claims_received,Jul to Sep 2023,Great Britain,8448,claims,S_2
+single_claims_closed,Jul to Sep 2023,Great Britain,7741,claims,S_3
+single_claims_open_at_quarter_end,Jul to Sep 2023,Great Britain,32372,claims,S_4
+single_claims_received,Oct to Dec 2023,Great Britain,7993,claims,S_2
+single_claims_closed,Oct to Dec 2023,Great Britain,7014,claims,S_3
+single_claims_open_at_quarter_end,Oct to Dec 2023,Great Britain,33312,claims,S_4
+single_claims_received,Jan to Mar 2024,Great Britain,9054,claims,S_2
+single_claims_closed,Jan to Mar 2024,Great Britain,7986,claims,S_3
+single_claims_open_at_quarter_end,Jan to Mar 2024,Great Britain,34382,claims,S_4
+single_claims_received,Apr to Jun 2024,Great Britain,9111,claims,S_2
+single_claims_closed,Apr to Jun 2024,Great Britain,6650,claims,S_3
+single_claims_open_at_quarter_end,Apr to Jun 2024,Great Britain,36847,claims,S_4
+single_claims_received,Jul to Sep 2024,Great Britain,8803,claims,S_2
+single_claims_closed,Jul to Sep 2024,Great Britain,6523,claims,S_3
+single_claims_open_at_quarter_end,Jul to Sep 2024,Great Britain,39135,claims,S_4
+single_claims_received,Oct to Dec 2024,Great Britain,8447,claims,S_2
+single_claims_closed,Oct to Dec 2024,Great Britain,8717,claims,S_3
+single_claims_open_at_quarter_end,Oct to Dec 2024,Great Britain,38827,claims,S_4
+single_claims_received,Jan to Mar 2025,Great Britain,9810,claims,S_2
+single_claims_closed,Jan to Mar 2025,Great Britain,7237,claims,S_3
+single_claims_open_at_quarter_end,Jan to Mar 2025,Great Britain,41396,claims,S_4
+single_claims_received,Apr to Jun 2025,Great Britain,10907,claims,S_2
+single_claims_closed,Apr to Jun 2025,Great Britain,6496,claims,S_3
+single_claims_open_at_quarter_end,Apr to Jun 2025,Great Britain,46245,claims,S_4
+single_claims_received,Jul to Sep 2025,Great Britain,11684,claims,S_2
+single_claims_closed,Jul to Sep 2025,Great Britain,6635,claims,S_3
+single_claims_open_at_quarter_end,Jul to Sep 2025,Great Britain,52083,claims,S_4
+single_claims_received,Oct to Dec 2025,Great Britain,13134,claims,S_2
+single_claims_closed,Oct to Dec 2025,Great Britain,6282,claims,S_3
+single_claims_open_at_quarter_end,Oct to Dec 2025,Great Britain,57669,claims,S_4
+single_claims_received,Jan to Mar 2026,Great Britain,14979,claims,S_2
+single_claims_closed,Jan to Mar 2026,Great Britain,6964,claims,S_3
+single_claims_open_at_quarter_end,Jan to Mar 2026,Great Britain,64157,claims,S_4
+single_claims_received,Apr to Jun 2026,Great Britain,13957,claims,S_2
+single_claims_closed,Apr to Jun 2026,Great Britain,6121,claims,S_3
+single_claims_open_at_quarter_end,Apr to Jun 2026,Great Britain,70018,claims,S_4
+single_claims_received,Jul to Sep 2026,Great Britain,15498,claims,S_2
+single_claims_closed,Jul to Sep 2026,Great Britain,7100,claims,S_3
+single_claims_open_at_quarter_end,Jul to Sep 2026,Great Britain,77074,claims,S_4
+age_at_closure_lower_quartile,July to September 2025,Great Britain,14,weeks,T_2
+age_at_closure_median,July to September 2025,Great Britain,25,weeks,T_2
+age_at_closure_upper_quartile,July to September 2025,Great Britain,40,weeks,T_2
+age_at_closure_mean,July to September 2025,Great Britain,28,weeks,T_2
+age_at_closure_lower_quartile,July to September 2026,Great Britain,20,weeks,T_2
+age_at_closure_median,July to September 2026,Great Britain,38,weeks,T_2
+age_at_closure_upper_quartile,July to September 2026,Great Britain,60,weeks,T_2
+age_at_closure_mean,July to September 2026,Great Britain,42,weeks,T_2
+single_claims_received_newer_case_system,July to September 2026,London,4244,claims,C_1_R
+single_claims_received_newer_case_system,July to September 2026,South East,2372,claims,C_1_R
+single_claims_received_newer_case_system,July to September 2026,Midlands,1934,claims,C_1_R
+single_claims_received_newer_case_system,July to September 2026,North West,1374,claims,C_1_R
+single_claims_received_newer_case_system,July to September 2026,South West,993,claims,C_1_R
+single_claims_received_newer_case_system,July to September 2026,Scotland,843,claims,C_1_R
+single_claims_received_newer_case_system,July to September 2026,North East,805,claims,C_1_R
+single_claims_received_newer_case_system,July to September 2026,Wales,462,claims,C_1_R

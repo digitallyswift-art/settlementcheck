@@ -250,7 +250,7 @@ export default function PressuredToSignGuide() {
                   <div className="absolute w-6 h-6 bg-ink rounded-full text-white text-[12px] font-bold flex items-center justify-center -left-[12px] top-0 border-[3px] border-card">1</div>
                   <h3 className="text-[17px] font-serif font-[460] text-ink mb-1">Arrange independent legal advice promptly</h3>
                   <p className="text-[15px] text-muted leading-relaxed">
-                    Under Section 203(3) ERA 1996, a settlement agreement is only binding once an independent solicitor advises you on its terms. Employers standardly contribute £350 to £500+ plus VAT toward this advice upon completion, with excess or abortive work subject to your solicitor&apos;s engagement terms. You can choose your own solicitor (see{' '}
+                    Under Section 203(3) ERA 1996, a settlement agreement is only binding once you have had advice from a relevant independent adviser, such as a solicitor. Employers standardly contribute £350 to £500+ plus VAT toward this advice upon completion, with excess or abortive work subject to your solicitor&apos;s engagement terms. You can choose your own solicitor (see{' '}
                     <Link href="/guides/employer-recommended-solicitor/" className="text-coral underline underline-offset-2 hover:text-ink">
                       using your employer&apos;s recommended solicitor
                     </Link>).

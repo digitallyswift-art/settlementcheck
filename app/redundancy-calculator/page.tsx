@@ -83,7 +83,7 @@ const REDUNDANCY_FAQS: FaqItem[] = [
   },
   {
     q: 'Do I need a solicitor to sign a redundancy settlement agreement?',
-    a: 'Yes, if your employer is asking you to sign a settlement agreement. Under ERA 1996 s.203, a settlement agreement is only legally valid if you have received independent legal advice from a qualified, SRA-regulated solicitor who is named in the agreement. In practice, employers standardly provide a capped contribution (typically £350 to £500+ plus VAT) directly to your solicitor upon completion of the agreement, while work exceeding the cap or abortive work remains subject to the solicitor engagement terms.',
+    a: 'Yes, if your employer is asking you to sign a settlement agreement. Under ERA 1996 s.203, a settlement agreement is only legally valid if you have received advice from a relevant independent adviser, such as a solicitor, who is named in the agreement. In practice, employers standardly provide a capped contribution (typically £350 to £500+ plus VAT) directly to your solicitor upon completion of the agreement, while work exceeding the cap or abortive work remains subject to the solicitor engagement terms.',
   },
   {
     q: 'How do employers and HR calculate statutory redundancy, and how can I check their figures?',

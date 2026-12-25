@@ -611,14 +611,14 @@ export default function DiscriminationSettlementAgreementsGuide() {
                 {
                   href: '/tribunal-backlog-tracker/',
                   title: 'UK Employment Tribunal Backlog Tracker',
-                  description: 'Compare regional hearing delays (up to 540 days in London) and employer defence cost exposure when reviewing a discrimination exit.',
+                  description: 'Ministry of Justice figures on open employment tribunal claims, how long claims take to close, and new claims by region.',
                   tag: 'Data Tracker',
                 },
                 {
                   href: '/reports/uk-settlement-index-2026/',
                   title: 'UK Employment Settlement Index 2026',
-                  description: 'Sector-by-sector UK settlement multiples and statutory cap benchmarks for 2026.',
-                  tag: '2026 Report',
+                  description: 'Statutory redundancy, unfair dismissal and tax figures for 2026/27, each with its legislation source.',
+                  tag: '2026 Figures',
                 },
               ]}
             />

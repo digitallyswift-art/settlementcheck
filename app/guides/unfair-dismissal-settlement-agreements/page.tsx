@@ -470,7 +470,7 @@ export default function UnfairDismissalSettlementAgreementGuide() {
                 <div>
                   <h3 className="text-base font-semibold text-ink mb-1">Sign the agreement and receive payment</h3>
                   <p className="sc-body">
-                    Both parties sign the agreement and your solicitor completes the adviser certificate. Settlement sums are typically paid within 14 to 28 days of completion.
+                    Both parties sign the agreement and your solicitor completes the adviser certificate. Settlement sums are paid on the date set in the agreement.
                   </p>
                 </div>
               </div>

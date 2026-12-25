@@ -14,14 +14,14 @@ const STATIC_METADATA: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: 'How Long Does a Settlement Agreement Take? | 2026 Guide',
   description:
-    'UK settlement agreement timeline and payout dates 2026. Acas 10-day rule, solicitor certification speed, 14-28 day payout windows, and legal safeguards.',
+    'There is no fixed timetable for a UK settlement agreement. See each stage, the Acas 10-day guidance, the advice step, and how your payment date is set.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/guides/how-long-does-a-settlement-agreement-take/',
   },
   openGraph: {
     title: 'How Long Does a Settlement Agreement Take? | 2026 Guide',
     description:
-      'UK settlement agreement timeline and payout dates 2026. Acas 10-day rule, solicitor certification speed, 14-28 day payout windows, and legal safeguards.',
+      'There is no fixed timetable for a UK settlement agreement. See each stage, the Acas 10-day guidance, the advice step, and how your payment date is set.',
     url: 'https://settlementcheck.co.uk/guides/how-long-does-a-settlement-agreement-take/',
     type: 'article',
     locale: 'en_GB',
@@ -31,7 +31,7 @@ const STATIC_METADATA: Metadata = {
     card: 'summary_large_image',
     title: 'How Long Does a Settlement Agreement Take? | 2026 Guide',
     description:
-      'UK settlement agreement timeline and payout dates 2026. Acas 10-day rule, solicitor review speed, and payout dates explained.',
+      'There is no fixed timetable for a UK settlement agreement. See each stage, the Acas 10-day guidance, the advice step, and how your payment date is set.',
   },
 }
 
@@ -42,11 +42,11 @@ export async function generateMetadata(): Promise<Metadata> {
 const FAQS = [
   {
     q: 'How long does a settlement agreement take from start to finish?',
-    a: 'A standard settlement agreement takes between one and three weeks to complete. Simple exits with agreed terms can conclude in 5 to 10 days. If you negotiate higher compensation, dispute restrictive covenants, or seek bonus payments, discussions can take three to six weeks. The process ends once both parties sign and your solicitor issues the adviser certificate.',
+    a: 'There is no official figure and no fixed timetable. The Acas Code of Practice says you should generally have at least 10 calendar days to consider the written terms, unless you and your employer agree otherwise. After that, it depends on how much you negotiate and how soon you can get independent advice. The agreement becomes binding once both sides have signed and the legal conditions are met.',
   },
   {
     q: 'How long after signing a settlement agreement do I get paid?',
-    a: 'Payout typically arrives within 14 to 28 calendar days after signing or your final day of employment. Your agreement will specify the exact payment date or payroll run. Compensation up to £30,000 is paid tax-free under Section 403 ITEPA 2003. Notice pay and accrued holiday are taxed as normal earnings.',
+    a: 'Your agreement sets the payment date. It may be a number of days after signing or leaving, or a named payroll run. Compensation up to £30,000 is paid tax-free under Section 403 ITEPA 2003. Notice pay and accrued holiday are taxed as normal earnings.',
   },
   {
     q: 'What is the Acas 10-day rule for settlement agreements?',
@@ -83,7 +83,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/how-long-does-a-settlement-agreement-take/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-10-31',
-  dateModified: '2026-12-19',
+  dateModified: '2026-12-25',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck',
@@ -193,7 +193,7 @@ export default function SettlementAgreementTimelineGuide() {
               Updated for April 2026 UK statutory rates · Checked against ERA 1996 &amp; ACAS Code 4
             </p>
             <p className="sc-lead leading-relaxed">
-              Holding a draft settlement agreement and wondering what happens next? Most agreements conclude in one to three weeks, with payouts arriving 14 to 28 days after signing. Check your statutory baseline in 60 seconds with no email required, see each stage from offer to payroll, and prepare clear questions for an independent solicitor.
+              Holding a draft settlement agreement and wondering what happens next? There is no fixed timetable, and your agreement sets the date you are paid. Check your statutory baseline in 60 seconds with no email required, see each stage from offer to payroll, and prepare clear questions for an independent solicitor.
             </p>
           </div>
         </section>
@@ -208,7 +208,7 @@ export default function SettlementAgreementTimelineGuide() {
               disputeType="timeline"
               statutoryPills={[
                 { label: 'Weekly Pay Cap', value: '£751/week', statute: 'SI 2026/310' },
-                { label: 'Standard Timeline', value: '1 to 3 Weeks', statute: 'Offer to Signing' },
+                { label: 'Time to Consider', value: '10 calendar days', statute: 'Acas Code guidance' },
                 { label: 'Legal Fee Contribution', value: '£350 to £500+ plus VAT', statute: 'Paid on Completion' },
               ]}
               initialSalary={48000}
@@ -228,16 +228,16 @@ export default function SettlementAgreementTimelineGuide() {
                 Answer-First Summary: Settlement Timeline 2026
               </p>
               <p className="sc-body text-ink font-medium leading-relaxed">
-                A standard UK settlement agreement takes between one and three weeks from initial offer to completion. Under ACAS Code of Practice 4 (para 12), ACAS recommends a minimum of 10 calendar days as general guidance to consider written terms (though an employer may set binding deadlines or withdraw an unaccepted offer under English contract law). Once both parties sign and your solicitor issues the adviser certificate, payout typically arrives within 14 to 28 days.
+                There is no official figure for how long a settlement agreement takes. The Acas Code of Practice says you should generally have at least 10 calendar days to consider the written terms, unless you and your employer agree otherwise. Your employer can still withdraw an offer before you accept it. The rest depends on negotiation and getting independent advice. Your agreement sets the payment date.
               </p>
             </div>
 
             {/* Quick Metrics Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
               <div className="p-4 rounded-xl border border-rule bg-paper">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-muted block mb-1">Standard Duration</span>
-                <span className="text-lg font-bold text-coral font-mono">1 - 3 Weeks</span>
-                <span className="text-[11px] text-muted block mt-1">From offer to signature</span>
+                <span className="text-[11px] font-mono uppercase tracking-wider text-muted block mb-1">Overall Time</span>
+                <span className="text-lg font-bold text-coral font-mono">No set time</span>
+                <span className="text-[11px] text-muted block mt-1">Depends on negotiation</span>
               </div>
               <div className="p-4 rounded-xl border border-rule bg-paper">
                 <span className="text-[11px] font-mono uppercase tracking-wider text-muted block mb-1">Acas Consideration</span>
@@ -245,14 +245,14 @@ export default function SettlementAgreementTimelineGuide() {
                 <span className="text-[11px] text-muted block mt-1">Code of Practice 4</span>
               </div>
               <div className="p-4 rounded-xl border border-rule bg-paper">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-muted block mb-1">Solicitor Review</span>
-                <span className="text-lg font-bold text-coral font-mono">24 - 48 Hours</span>
+                <span className="text-[11px] font-mono uppercase tracking-wider text-muted block mb-1">Independent Advice</span>
+                <span className="text-lg font-bold text-coral font-mono">Required</span>
                 <span className="text-[11px] text-muted block mt-1">ERA 1996 s.203(3)</span>
               </div>
               <div className="p-4 rounded-xl border border-rule bg-paper">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-muted block mb-1">Payout Window</span>
-                <span className="text-lg font-bold text-coral font-mono">14 - 28 Days</span>
-                <span className="text-[11px] text-muted block mt-1">Post-EDT or signature</span>
+                <span className="text-[11px] font-mono uppercase tracking-wider text-muted block mb-1">Payment Date</span>
+                <span className="text-lg font-bold text-coral font-mono">In your terms</span>
+                <span className="text-[11px] text-muted block mt-1">Check the payment clause</span>
               </div>
             </div>
 
@@ -273,10 +273,10 @@ export default function SettlementAgreementTimelineGuide() {
             <div className="space-y-4">
               <h2 className="guide-h2">1. How long does the settlement agreement process take?</h2>
               <p className="guide-body">
-                Most UK settlement agreements conclude within one to three weeks. If both sides agree on terms quickly, an exit can be finalised within 5 to 10 working days.
+                No official body publishes how long settlement agreements take. If both sides agree terms early, there is less to do before signing.
               </p>
               <p className="guide-body">
-                When you negotiate financial compensation, request changes to post-termination restrictions, or resolve workplace disputes, discussions can take three to six weeks.
+                When you negotiate financial compensation, request changes to post-termination restrictions, or resolve workplace disputes, discussions take longer.
               </p>
               <p className="guide-body">
                 The speed of the process depends on several practical factors:
@@ -291,7 +291,7 @@ export default function SettlementAgreementTimelineGuide() {
                 <li className="flex items-start gap-3">
                   <CheckIcon />
                   <span className="text-[15px] text-ink leading-relaxed">
-                    <strong>Solicitor availability:</strong> Appointing an experienced employment solicitor early can mean advice is completed within a few working days.
+                    <strong>Solicitor availability:</strong> Finding an employment solicitor early gives you more time to get advice before any deadline.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
@@ -316,7 +316,7 @@ export default function SettlementAgreementTimelineGuide() {
                 <div className="p-6 rounded-xl border border-rule bg-paper">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-mono uppercase tracking-wider font-semibold text-coral">
-                      Stage 1 - Day 1
+                      Stage 1
                     </span>
                     <span className="text-xs text-muted font-mono">Initial Meeting</span>
                   </div>
@@ -332,9 +332,9 @@ export default function SettlementAgreementTimelineGuide() {
                 <div className="p-6 rounded-xl border border-rule bg-paper">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-mono uppercase tracking-wider font-semibold text-coral">
-                      Stage 2 - Days 2 to 10
+                      Stage 2
                     </span>
-                    <span className="text-xs text-muted font-mono">Statutory Thinking Time</span>
+                    <span className="text-xs text-muted font-mono">Time to Consider</span>
                   </div>
                   <h3 className="font-serif text-[18px] font-bold text-ink mb-2">
                     Acas 10-day consideration and negotiation period
@@ -348,15 +348,15 @@ export default function SettlementAgreementTimelineGuide() {
                 <div className="p-6 rounded-xl border border-rule bg-paper">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-mono uppercase tracking-wider font-semibold text-coral">
-                      Stage 3 - Days 5 to 12
+                      Stage 3
                     </span>
                     <span className="text-xs text-muted font-mono">Mandatory Legal Advice</span>
                   </div>
                   <h3 className="font-serif text-[18px] font-bold text-ink mb-2">
-                    Independent solicitor advice and adviser certificate
+                    Independent advice and adviser certificate
                   </h3>
                   <p className="text-[14px] text-muted leading-relaxed">
-                    Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement is void unless you receive advice from a qualified, independent solicitor. Employers standardly contribute £350 to £500+ plus VAT towards this advice upon completion, with excess or abortive work subject to your solicitor engagement terms.
+                    Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement cannot waive your statutory employment claims unless you have had advice from a relevant independent adviser, such as a solicitor. Employers standardly contribute £350 to £500+ plus VAT towards this advice upon completion, with excess or abortive work subject to your solicitor engagement terms.
                   </p>
                 </div>
 
@@ -364,7 +364,7 @@ export default function SettlementAgreementTimelineGuide() {
                 <div className="p-6 rounded-xl border border-rule bg-paper">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-mono uppercase tracking-wider font-semibold text-coral">
-                      Stage 4 - Days 7 to 14
+                      Stage 4
                     </span>
                     <span className="text-xs text-muted font-mono">Formal Execution</span>
                   </div>
@@ -380,7 +380,7 @@ export default function SettlementAgreementTimelineGuide() {
                 <div className="p-6 rounded-xl border border-rule bg-paper">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-mono uppercase tracking-wider font-semibold text-coral">
-                      Stage 5 - Agreed Date
+                      Stage 5
                     </span>
                     <span className="text-xs text-muted font-mono">Effective Date</span>
                   </div>
@@ -396,7 +396,7 @@ export default function SettlementAgreementTimelineGuide() {
                 <div className="p-6 rounded-xl border border-rule bg-paper">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-mono uppercase tracking-wider font-semibold text-coral">
-                      Stage 6 - 14 to 28 Days Post-EDT
+                      Stage 6
                     </span>
                     <span className="text-xs text-muted font-mono">Funds Release</span>
                   </div>
@@ -404,7 +404,7 @@ export default function SettlementAgreementTimelineGuide() {
                     Payout release and payroll schedule
                   </h3>
                   <p className="text-[14px] text-muted leading-relaxed">
-                    Your employer releases your settlement funds according to the payment clause (typically within 14 to 28 days of the EDT or signature). Compensation up to £30,000 is paid free of tax under Section 403 ITEPA 2003. Any payment in lieu of notice (PILON) is taxed as earnings under post-employment notice pay rules.
+                    Your employer releases your settlement funds on the date set in the payment clause. Compensation up to £30,000 is paid free of tax under Section 403 ITEPA 2003. Any payment in lieu of notice (PILON) is taxed as earnings under post-employment notice pay rules.
                   </p>
                 </div>
               </div>
@@ -490,7 +490,7 @@ export default function SettlementAgreementTimelineGuide() {
                         4. HMRC payroll cutoff and P45 timing
                       </h3>
                       <p className="text-[14px] text-muted leading-relaxed">
-                        If an agreement states payment in the &quot;next normal payroll run&quot;, missing a monthly cutoff can delay funds by weeks. Many employees ask their solicitor to specify payment within 14 or 21 days of the signed adviser certificate, alongside prompt P45 issue.
+                        If an agreement states payment in the &quot;next normal payroll run&quot;, missing a monthly cutoff can delay funds by weeks. You can ask your solicitor about a fixed payment date and when your P45 will be issued.
                       </p>
                     </div>
                   </div>
@@ -498,58 +498,36 @@ export default function SettlementAgreementTimelineGuide() {
               </div>
             </div>
 
-            {/* Section 4: Structured Worked Timeline Comparison Table */}
+            {/* Section 4: What changes the timing */}
             <div className="space-y-4">
               <h2 className="guide-h2">4. How does a simple exit compare to a negotiated dispute?</h2>
               <p className="guide-body">
-                The total time to reach a settlement varies widely depending on whether the terms are accepted or contested. The table below illustrates the standard timeframes.
+                There are no official timings for either route. The table shows what tends to add time at each stage.
               </p>
 
               <div className="overflow-x-auto my-6 border border-rule rounded-xl">
                 <table className="w-full text-left border-collapse text-[14px]">
                   <thead>
                     <tr className="bg-paper border-b border-rule">
-                      <th className="p-3.5 font-semibold text-ink">Timeline Stage</th>
-                      <th className="p-3.5 font-semibold text-ink">Simple Agreed Exit</th>
-                      <th className="p-3.5 font-semibold text-ink">Contested Workplace Dispute</th>
+                      <th scope="col" className="p-3.5 font-semibold text-ink">Stage</th>
+                      <th scope="col" className="p-3.5 font-semibold text-ink">Terms agreed early</th>
+                      <th scope="col" className="p-3.5 font-semibold text-ink">Terms in dispute</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-rule bg-white">
-                    <tr>
-                      <td className="p-3.5 font-medium text-ink">Initial proposal &amp; offer review</td>
-                      <td className="p-3.5 text-muted">Days 1 to 3</td>
-                      <td className="p-3.5 text-muted">Days 1 to 5</td>
-                    </tr>
-                    <tr>
-                      <td className="p-3.5 font-medium text-ink">Negotiation rounds &amp; counter-offers</td>
-                      <td className="p-3.5 text-muted">Days 4 to 7 (1 minor round)</td>
-                      <td className="p-3.5 text-muted">Days 6 to 21 (2 to 4 rounds)</td>
-                    </tr>
-                    <tr>
-                      <td className="p-3.5 font-medium text-ink">Independent solicitor consultation</td>
-                      <td className="p-3.5 text-muted">Days 8 to 10 (24-48 hr review)</td>
-                      <td className="p-3.5 text-muted">Days 14 to 28 (clause redrafts)</td>
-                    </tr>
-                    <tr>
-                      <td className="p-3.5 font-medium text-ink">Final execution &amp; certificate exchange</td>
-                      <td className="p-3.5 text-muted">Days 10 to 14</td>
-                      <td className="p-3.5 text-muted">Days 28 to 35</td>
-                    </tr>
-                    <tr>
-                      <td className="p-3.5 font-medium text-ink">Effective Date of Termination (EDT)</td>
-                      <td className="p-3.5 text-muted">Immediate or short handover</td>
-                      <td className="p-3.5 text-muted">Garden leave or extended notice</td>
-                    </tr>
-                    <tr>
-                      <td className="p-3.5 font-medium text-ink">Bank payout release window</td>
-                      <td className="p-3.5 text-muted">14 to 21 days post-signing</td>
-                      <td className="p-3.5 text-muted">14 to 28 days post-EDT</td>
-                    </tr>
-                    <tr className="bg-paper font-semibold">
-                      <td className="p-3.5 text-ink">Total estimated duration</td>
-                      <td className="p-3.5 text-coral">1 to 2 weeks</td>
-                      <td className="p-3.5 text-coral">4 to 6 weeks</td>
-                    </tr>
+                    {[
+                      ['Considering the offer', 'Acas guidance: generally at least 10 calendar days', 'The same guidance applies. You may ask for longer'],
+                      ['Negotiation', 'Few or no changes', 'Several rounds on money, restrictions, or references'],
+                      ['Independent advice', 'Advice on the final draft', 'Further advice each time the draft changes'],
+                      ['Signing', 'Once both sides agree the wording', 'Once the last open point is settled'],
+                      ['Payment', 'On the date set in the agreement', 'On the date set in the agreement'],
+                    ].map(([stage, early, disputed]) => (
+                      <tr key={stage}>
+                        <th scope="row" className="p-3.5 font-medium text-ink">{stage}</th>
+                        <td className="p-3.5 text-muted">{early}</td>
+                        <td className="p-3.5 text-muted">{disputed}</td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>

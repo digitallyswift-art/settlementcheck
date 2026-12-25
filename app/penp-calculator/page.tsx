@@ -100,7 +100,7 @@ const penpSchema = {
           name: 'Does my employer pay for my solicitor to check the PENP clause?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Under Section 203(3) of the Employment Rights Act 1996, settlement agreements are only legally binding once certified by an independent SRA-regulated solicitor. Employers standardly provide a capped contribution (typically £350 to £500+ plus VAT) directly to your solicitor upon completion of the agreement, while excess or abortive work remains subject to your solicitor engagement terms.',
+            text: 'Under Section 203(3) of the Employment Rights Act 1996, settlement agreements are only legally binding once you have had advice from a relevant independent adviser, such as a solicitor. Employers standardly provide a capped contribution (typically £350 to £500+ plus VAT) directly to your solicitor upon completion of the agreement, while excess or abortive work remains subject to your solicitor engagement terms.',
           },
         },
       ],

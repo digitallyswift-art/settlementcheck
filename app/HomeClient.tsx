@@ -3,6 +3,7 @@ import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 import FaqAccordion, { type FaqItem } from '@/components/FaqAccordion'
 import HeroQuickStart from '@/components/HeroQuickStart'
+import { LATEST_QUARTER, OPEN_CLAIMS_ANNUAL_CHANGE_PCT, TRIBUNAL_RELEASE, WEEKS_TO_CLOSE } from '@/lib/tribunal-statistics'
 
 /* ── Data ────────────────────────────────────────────────────────── */
 const STATS = [
@@ -28,7 +29,7 @@ const STEPS = [
     t: 'Who pays for the solicitor?',
     d: (
       <>
-        A settlement only becomes binding once a solicitor advises you on it, and employers standardly pay towards that advice on completion. For a standard review the contribution often covers the fee.{' '}
+        A settlement agreement only becomes binding once you have had advice from a relevant independent adviser, such as a solicitor. Employers standardly pay towards that advice on completion. For a standard review the contribution often covers the fee.{' '}
         <Link href="/get-matched/" className="underline hover:text-coral transition-colors font-medium">
           Connect with an SRA-regulated specialist
         </Link>{' '}
@@ -80,7 +81,7 @@ const TRUST: { t: string; d: React.ReactNode }[] = [
     t: 'The employer usually contributes to the advice',
     d: (
       <>
-        A solicitor must advise you before a settlement is binding, and employers standardly pay towards that advice on completion. For a standard review the contribution often covers the fee.
+        A settlement agreement only becomes binding once you have had advice from a relevant independent adviser, such as a solicitor. Employers standardly pay towards that advice on completion. For a standard review the contribution often covers the fee.
         <span className="block mt-2 text-[12.5px] leading-[1.5] text-muted">
           Independent advice is a validity condition under Section 203(3) ERA 1996, not a payment you are owed. The contribution is capped, typically £350 to £500 + VAT or higher. Work beyond the cap, or if you do not sign, depends on your solicitor&apos;s terms.
         </span>
@@ -385,47 +386,47 @@ export default function HomeClient({
           <div className="sc-container">
             <div className="max-w-[720px] mb-10">
               <h2 className="sc-section-h2 m-0">
-                Track UK Employment Tribunal wait times across 10 Great Britain hearing centres.
+                How busy are employment tribunals?
               </h2>
               <p className="sc-lead mt-3">
-                Take the offer on the table, or wait 270 to 540 days for a hearing? Check real MoJ wait times across 10 Great Britain centres before you decide with your solicitor.
+                Time is one thing to weigh when you have an offer. See the latest Ministry of Justice figures before you talk to a solicitor.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-0 md:divide-x divide-rule border-y border-rule py-6 mb-8">
               <div className="md:pr-7 flex flex-col justify-between">
                 <div>
-                  <h3 className="sc-h3 mb-2">46,510 claims still waiting</h3>
+                  <h3 className="sc-h3 mb-2">{LATEST_QUARTER.open.toLocaleString('en-GB')} claims open</h3>
                   <p className="sc-body">
-                    See how many cases are still open, using figures published by the Ministry of Justice and HMCTS, across major hearing centres including London Central, Watford, Midlands West, Manchester, and Scotland.
+                    Single claims open at employment tribunals in Great Britain at {TRIBUNAL_RELEASE.asAt}. That is up {OPEN_CLAIMS_ANNUAL_CHANGE_PCT}% in a year.
                   </p>
                 </div>
                 <div className="mt-4 text-[12px] font-sans font-medium text-muted">
-                  Source: MoJ &amp; HMCTS Quarterly Statistics
+                  Source: MoJ Tribunal Statistics Quarterly
                 </div>
               </div>
 
               <div className="md:px-7 flex flex-col justify-between">
                 <div>
-                  <h3 className="sc-h3 mb-2">Regional hearing wait times</h3>
+                  <h3 className="sc-h3 mb-2">{WEEKS_TO_CLOSE.latest.median} weeks: median age when closed</h3>
                   <p className="sc-body">
-                    Compare average days to preliminary and final merits hearings by region, from 270 days up to 540 days in London Central, to understand realistic tribunal timelines.
+                    Half of single claims closed in {WEEKS_TO_CLOSE.latest.period} had been open this long or less. It was {WEEKS_TO_CLOSE.yearEarlier.median} weeks a year earlier. This includes claims settled or withdrawn before a hearing. The Ministry of Justice advises caution when comparing periods.
                   </p>
                 </div>
                 <div className="mt-4 text-[12px] font-sans font-medium text-muted">
-                  Coverage: 10 Great Britain Hearing Centres
+                  Source: MoJ Tribunal Statistics Quarterly
                 </div>
               </div>
 
               <div className="md:pl-7 flex flex-col justify-between">
                 <div>
-                  <h3 className="sc-h3 mb-2">What it costs an employer to fight</h3>
+                  <h3 className="sc-h3 mb-2">New claims in your region</h3>
                   <p className="sc-body">
-                    See rough ranges for what defending a claim can cost an employer, next to how busy each region is. It helps you prepare the right questions for your independent SRA-regulated solicitor.
+                    See how many new single claims each region of Great Britain received in the latest quarter. Covers claims on the newer case system only.
                   </p>
                 </div>
                 <div className="mt-4 text-[12px] font-sans font-medium text-muted">
-                  Interactive Regional Pressure Map
+                  Source: HMCTS management information
                 </div>
               </div>
             </div>
@@ -433,10 +434,10 @@ export default function HomeClient({
             <div className="bg-paper-2 border border-rule rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
               <div className="flex flex-col gap-1.5 text-center sm:text-left">
                 <span className="sc-h3">
-                  Check wait times at your nearest Employment Tribunal centre
+                  See the full tribunal backlog figures
                 </span>
                 <span className="text-[14px] leading-relaxed text-muted">
-                  Free interactive tracker built on MoJ &amp; HMCTS data. No login or email required.
+                  Free tracker using published MoJ data. No login or email required.
                 </span>
               </div>
               <Link

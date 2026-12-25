@@ -136,7 +136,7 @@ export default function RejectSettlementAgreementGuide() {
                 </li>
                 <li className="flex items-start gap-3">
                   <CheckIcon />
-                  <span className="text-[15px] text-ink leading-relaxed">Under Section 203(3) ERA 1996, an agreement is only binding after independent legal advice from a qualified solicitor.</span>
+                  <span className="text-[15px] text-ink leading-relaxed">Under Section 203(3) ERA 1996, an agreement is only binding after advice from a relevant independent adviser, such as a solicitor.</span>
                 </li>
               </ul>
             </div>
@@ -228,7 +228,7 @@ export default function RejectSettlementAgreementGuide() {
                     <tr>
                       <td className="p-3 font-semibold text-ink">Accepting the Offer</td>
                       <td className="p-3 text-muted">Binding contractual payment, with qualifying ex-gratia sums tax-free up to £30,000 under ITEPA s.403.⁸</td>
-                      <td className="p-3 text-muted">Typically concluded within 10 to 21 days.</td>
+                      <td className="p-3 text-muted">Depends on how quickly terms are agreed.</td>
                       <td className="p-3 text-muted">Private agreement, often with an agreed factual reference.</td>
                     </tr>
                     <tr className="bg-paper-2/20">

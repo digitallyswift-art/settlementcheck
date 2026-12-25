@@ -131,7 +131,7 @@ ${companyName}`
     },
     {
       q: 'Why do employers customarily contribute toward the employee’s independent solicitor?',
-      a: 'Under Section 203(3) of the Employment Rights Act 1996, an employee cannot legally waive statutory employment tribunal claims unless they receive advice from a qualified, insured independent adviser (an SRA-regulated solicitor). To make the waiver legally binding, employers cover this fee as standard practice, typically contributing £350 to £750 + VAT.',
+      a: 'Under Section 203(3) of the Employment Rights Act 1996, an employee cannot legally waive statutory employment tribunal claims unless they receive advice from a qualified, insured independent adviser (such as an SRA-regulated solicitor). To make the waiver legally binding, employers cover this fee as standard practice, typically contributing £350 to £750 + VAT.',
     },
     {
       q: 'What are the statutory collective redundancy thresholds under TULRCA 1992?',
@@ -694,7 +694,7 @@ ${companyName}`}
                         Centralised Section 203 Solicitor Dispatch for Corporate Exits
                       </h2>
                       <p className="text-body text-muted leading-relaxed">
-                        Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement is legally void unless the employee receives independent advice from an SRA-regulated solicitor. SettlementCheck manages this entire pipeline for UK employers:
+                        Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement cannot waive statutory employment claims unless the employee has had advice from a relevant independent adviser, such as a solicitor. SettlementCheck manages this entire pipeline for UK employers:
                       </p>
 
                       <div className="grid sm:grid-cols-3 gap-4 mt-6 text-xs">

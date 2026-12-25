@@ -1,7 +1,9 @@
 # From £230 to £751 Per Week: 26-Year Analysis Reveals Acceleration in UK Statutory Redundancy and Severance Limits
 
+> **ON HOLD, 25 December 2026. Do not send.** The inflation-indexed column was removed because it had no source. The compensatory award cap ends for dismissals taking effect on or after 1 January 2027, so the text needs updating. The table was rechecked against legislation.gov.uk on 25 December 2026. In 2009 the weekly cap also rose to £380 on 1 October (SI 2009/1903). The quotes were drafted without a real spokesperson, so they need a named person's approval.
+
 **Publication Date:** April 2026  
-**Embargo Status:** For Immediate Release  
+**Status:** ON HOLD. Do not send.  
 **Publisher:** SettlementCheck Research & Analytics Group  
 **Canonical Archive Route:** `https://settlementcheck.co.uk/statutory-rates-history/`  
 **Media Desk Contact:** press@settlementcheck.co.uk  
@@ -27,35 +29,35 @@ SettlementCheck (`https://settlementcheck.co.uk/statutory-rates-history/`) has p
 
 The following dataset records every statutory instrument enacted under Section 34 of the Employment Relations Act 1999 and Section 208 ERA 1996:
 
-| Tax Year | Effective Date | Statutory Instrument | Weekly Pay Cap (GB) | Maximum Basic Award / Redundancy | Unfair Dismissal Compensatory Cap | RPI-Indexed Equivalent (£30k Baseline) |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **2026/27** | 6 April 2026 | SI 2026/310 | **£751** | £22,530 | £123,543 | £92,450 |
-| **2025/26** | 6 April 2025 | SI 2025/209 | **£719** | £21,570 | £118,223 | £89,800 |
-| **2024/25** | 6 April 2024 | SI 2024/252 | **£700** | £21,000 | £115,115 | £87,200 |
-| **2023/24** | 6 April 2023 | SI 2023/317 | **£643** | £19,290 | £105,707 | £84,600 |
-| **2022/23** | 6 April 2022 | SI 2022/182 | **£571** | £17,130 | £93,878 | £76,800 |
-| **2021/22** | 6 April 2021 | SI 2021/284 | **£544** | £16,320 | £89,493 | £71,200 |
-| **2020/21** | 6 April 2020 | SI 2020/205 | **£538** | £16,140 | £88,519 | £70,100 |
-| **2019/20** | 6 April 2019 | SI 2019/469 | **£525** | £15,750 | £86,444 | £69,100 |
-| **2018/19** | 6 April 2018 | SI 2018/252 | **£508** | £15,240 | £83,682 | £67,600 |
-| **2017/18** | 6 April 2017 | SI 2017/175 | **£489** | £14,670 | £80,541 | £66,000 |
-| **2016/17** | 6 April 2016 | SI 2016/288 | **£479** | £14,370 | £78,962 | £64,200 |
-| **2015/16** | 6 April 2015 | SI 2015/226 | **£475** | £14,250 | £78,335 | £63,800 |
-| **2014/15** | 6 April 2014 | SI 2014/382 | **£464** | £13,920 | £76,574 | £63,600 |
-| **2013/14** | 6 April 2013 | SI 2013/534 | **£450** | £13,500 | £74,200 | £62,100 |
-| **2012/13** | 6 April 2012 | SI 2012/388 | **£430** | £12,900 | £72,300 | £60,500 |
-| **2011/12** | 6 April 2011 | SI 2011/173 | **£400** | £12,000 | £68,400 | £58,800 |
-| **2010/11** | 6 April 2010 | SI 2009/2774 | **£380** | £11,400 | £65,300 | £56,300 |
-| **2009/10** | 6 April 2009 | SI 2008/3055 | **£380** | £11,400 | £66,200 | £54,400 |
-| **2008/09** | 6 April 2008 | SI 2007/3270 | **£330** | £9,900 | £63,000 | £53,100 |
-| **2007/08** | 6 April 2007 | SI 2006/3045 | **£310** | £9,300 | £61,400 | £51,200 |
-| **2006/07** | 6 April 2006 | SI 2005/3295 | **£290** | £8,700 | £58,400 | £49,900 |
-| **2005/06** | 6 April 2005 | SI 2004/3052 | **£280** | £8,400 | £56,800 | £48,600 |
-| **2004/05** | 6 April 2004 | SI 2003/3038 | **£270** | £8,100 | £55,000 | £47,600 |
-| **2003/04** | 6 April 2003 | SI 2002/2927 | **£260** | £7,800 | £53,500 | £46,900 |
-| **2002/03** | 6 April 2002 | SI 2001/3801 | **£250** | £7,500 | £52,600 | £46,200 |
-| **2001/02** | 6 April 2001 | SI 2000/3117 | **£240** | £7,200 | £51,700 | £45,600 |
-| **2000/01** | 6 April 2000 | SI 1999/3375 | **£230** | £6,900 | £50,000 | £45,000 |
+| Tax Year | Effective Date | Statutory Instrument | Weekly Pay Cap (GB) | Maximum Basic Award / Redundancy | Unfair Dismissal Compensatory Cap |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **2026/27** | 6 April 2026 | SI 2026/310 | **£751** | £22,530 | £123,543 |
+| **2025/26** | 6 April 2025 | SI 2025/348 | **£719** | £21,570 | £118,223 |
+| **2024/25** | 6 April 2024 | SI 2024/213 | **£700** | £21,000 | £115,115 |
+| **2023/24** | 6 April 2023 | SI 2023/318 | **£643** | £19,290 | £105,707 |
+| **2022/23** | 6 April 2022 | SI 2022/182 | **£571** | £17,130 | £93,878 |
+| **2021/22** | 6 April 2021 | SI 2021/208 | **£544** | £16,320 | £89,493 |
+| **2020/21** | 6 April 2020 | SI 2020/205 | **£538** | £16,140 | £88,519 |
+| **2019/20** | 6 April 2019 | SI 2019/324 | **£525** | £15,750 | £86,444 |
+| **2018/19** | 6 April 2018 | SI 2018/194 | **£508** | £15,240 | £83,682 |
+| **2017/18** | 6 April 2017 | SI 2017/175 | **£489** | £14,670 | £80,541 |
+| **2016/17** | 6 April 2016 | SI 2016/288 | **£479** | £14,370 | £78,962 |
+| **2015/16** | 6 April 2015 | SI 2015/226 | **£475** | £14,250 | £78,335 |
+| **2014/15** | 6 April 2014 | SI 2014/382 | **£464** | £13,920 | £76,574 |
+| **2013/14** | 1 February 2013 | SI 2012/3007 | **£450** | £13,500 | £74,200 |
+| **2012/13** | 1 February 2012 | SI 2011/3006 | **£430** | £12,900 | £72,300 |
+| **2011/12** | 1 February 2011 | SI 2010/2926 | **£400** | £12,000 | £68,400 |
+| **2010/11** | 1 February 2010 | SI 2009/3274 | **£380** | £11,400 | £65,300 |
+| **2009/10** | 1 February 2009 | SI 2008/3055 | **£350** | £10,500 | £66,200 |
+| **2008/09** | 1 February 2008 | SI 2007/3570 | **£330** | £9,900 | £63,000 |
+| **2007/08** | 1 February 2007 | SI 2006/3045 | **£310** | £9,300 | £60,600 |
+| **2006/07** | 1 February 2006 | SI 2005/3352 | **£290** | £8,700 | £58,400 |
+| **2005/06** | 1 February 2005 | SI 2004/2989 | **£280** | £8,400 | £56,800 |
+| **2004/05** | 1 February 2004 | SI 2003/3038 | **£270** | £8,100 | £55,000 |
+| **2003/04** | 1 February 2003 | SI 2002/2927 | **£260** | £7,800 | £53,500 |
+| **2002/03** | 1 February 2002 | SI 2002/10 | **£250** | £7,500 | £52,600 |
+| **2001/02** | 1 February 2001 | SI 2001/21 | **£240** | £7,200 | £51,700 |
+| **2000/01** | 1 February 2000 | SI 1999/3375 | **£230** | £6,900 | £50,000 |
 
 ---
 

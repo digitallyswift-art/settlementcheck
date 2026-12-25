@@ -892,7 +892,7 @@ export default function ReviewClient() {
                     href="/tribunal-backlog-tracker/"
                     className="inline-flex items-center min-h-[44px] text-[13px] text-paper/85 hover:text-white underline underline-offset-2 transition-colors"
                   >
-                    Check tribunal wait times →
+                    See the tribunal backlog →
                   </Link>
                 </div>
               </div>

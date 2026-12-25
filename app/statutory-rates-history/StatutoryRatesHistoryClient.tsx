@@ -5,6 +5,7 @@ import Link from 'next/link'
 import EmbeddedCalculatorCard from '@/components/EmbeddedCalculatorCard'
 import DataExportBox from '@/components/DataExportBox'
 import PressCitationBox from '@/components/PressCitationBox'
+import { CPI_SOURCE, cpiEquivalentOf30k } from '@/lib/cpi-threshold'
 
 export interface HistoricalRateRow {
   year: string
@@ -16,6 +17,9 @@ export interface HistoricalRateRow {
   cpiThresholdEquivalent: number
 }
 
+const THRESHOLD_2026_EQUIVALENT = cpiEquivalentOf30k(2026)
+const RETAINED_PCT = Math.round((30000 / THRESHOLD_2026_EQUIVALENT) * 100)
+
 export interface VentoHistoricalRow {
   period: string
   guidance: string
@@ -25,34 +29,36 @@ export interface VentoHistoricalRow {
   exceptional: string
 }
 
+// Amounts, dates and SI numbers were read from each Order on legislation.gov.uk (December 2026).
+// Limits changed on 1 February until 2013, and on 6 April from 2014.
 const HISTORICAL_DATA: HistoricalRateRow[] = [
-  { year: '2026/27', effectiveDate: '6 April 2026', weeklyCap: 751, maxBasicAward: 22530, compensatoryCap: 123543, statutoryInstrument: 'SI 2026/310', cpiThresholdEquivalent: 92450 },
-  { year: '2025/26', effectiveDate: '6 April 2025', weeklyCap: 719, maxBasicAward: 21570, compensatoryCap: 118223, statutoryInstrument: 'SI 2025/209', cpiThresholdEquivalent: 89800 },
-  { year: '2024/25', effectiveDate: '6 April 2024', weeklyCap: 700, maxBasicAward: 21000, compensatoryCap: 115115, statutoryInstrument: 'SI 2024/252', cpiThresholdEquivalent: 87200 },
-  { year: '2023/24', effectiveDate: '6 April 2023', weeklyCap: 643, maxBasicAward: 19290, compensatoryCap: 105707, statutoryInstrument: 'SI 2023/317', cpiThresholdEquivalent: 84600 },
-  { year: '2022/23', effectiveDate: '6 April 2022', weeklyCap: 571, maxBasicAward: 17130, compensatoryCap: 93878, statutoryInstrument: 'SI 2022/182', cpiThresholdEquivalent: 76800 },
-  { year: '2021/22', effectiveDate: '6 April 2021', weeklyCap: 544, maxBasicAward: 16320, compensatoryCap: 89493, statutoryInstrument: 'SI 2021/284', cpiThresholdEquivalent: 71200 },
-  { year: '2020/21', effectiveDate: '6 April 2020', weeklyCap: 538, maxBasicAward: 16140, compensatoryCap: 88519, statutoryInstrument: 'SI 2020/205', cpiThresholdEquivalent: 70100 },
-  { year: '2019/20', effectiveDate: '6 April 2019', weeklyCap: 525, maxBasicAward: 15750, compensatoryCap: 86444, statutoryInstrument: 'SI 2019/469', cpiThresholdEquivalent: 69100 },
-  { year: '2018/19', effectiveDate: '6 April 2018', weeklyCap: 508, maxBasicAward: 15240, compensatoryCap: 83682, statutoryInstrument: 'SI 2018/252', cpiThresholdEquivalent: 67600 },
-  { year: '2017/18', effectiveDate: '6 April 2017', weeklyCap: 489, maxBasicAward: 14670, compensatoryCap: 80541, statutoryInstrument: 'SI 2017/175', cpiThresholdEquivalent: 66000 },
-  { year: '2016/17', effectiveDate: '6 April 2016', weeklyCap: 479, maxBasicAward: 14370, compensatoryCap: 78962, statutoryInstrument: 'SI 2016/288', cpiThresholdEquivalent: 64200 },
-  { year: '2015/16', effectiveDate: '6 April 2015', weeklyCap: 475, maxBasicAward: 14250, compensatoryCap: 78335, statutoryInstrument: 'SI 2015/226', cpiThresholdEquivalent: 63800 },
-  { year: '2014/15', effectiveDate: '6 April 2014', weeklyCap: 464, maxBasicAward: 13920, compensatoryCap: 76574, statutoryInstrument: 'SI 2014/382', cpiThresholdEquivalent: 63600 },
-  { year: '2013/14', effectiveDate: '6 April 2013', weeklyCap: 450, maxBasicAward: 13500, compensatoryCap: 74200, statutoryInstrument: 'SI 2013/534', cpiThresholdEquivalent: 62100 },
-  { year: '2012/13', effectiveDate: '6 April 2012', weeklyCap: 430, maxBasicAward: 12900, compensatoryCap: 72300, statutoryInstrument: 'SI 2012/388', cpiThresholdEquivalent: 60500 },
-  { year: '2011/12', effectiveDate: '6 April 2011', weeklyCap: 400, maxBasicAward: 12000, compensatoryCap: 68400, statutoryInstrument: 'SI 2011/173', cpiThresholdEquivalent: 58800 },
-  { year: '2010/11', effectiveDate: '6 April 2010', weeklyCap: 380, maxBasicAward: 11400, compensatoryCap: 65300, statutoryInstrument: 'SI 2009/2774', cpiThresholdEquivalent: 56300 },
-  { year: '2009/10', effectiveDate: '6 April 2009', weeklyCap: 380, maxBasicAward: 11400, compensatoryCap: 66200, statutoryInstrument: 'SI 2008/3055', cpiThresholdEquivalent: 54400 },
-  { year: '2008/09', effectiveDate: '6 April 2008', weeklyCap: 330, maxBasicAward: 9900, compensatoryCap: 63000, statutoryInstrument: 'SI 2007/3270', cpiThresholdEquivalent: 53100 },
-  { year: '2007/08', effectiveDate: '6 April 2007', weeklyCap: 310, maxBasicAward: 9300, compensatoryCap: 61400, statutoryInstrument: 'SI 2006/3045', cpiThresholdEquivalent: 51200 },
-  { year: '2006/07', effectiveDate: '6 April 2006', weeklyCap: 290, maxBasicAward: 8700, compensatoryCap: 58400, statutoryInstrument: 'SI 2005/3295', cpiThresholdEquivalent: 49900 },
-  { year: '2005/06', effectiveDate: '6 April 2005', weeklyCap: 280, maxBasicAward: 8400, compensatoryCap: 56800, statutoryInstrument: 'SI 2004/3052', cpiThresholdEquivalent: 48600 },
-  { year: '2004/05', effectiveDate: '6 April 2004', weeklyCap: 270, maxBasicAward: 8100, compensatoryCap: 55000, statutoryInstrument: 'SI 2003/3038', cpiThresholdEquivalent: 47600 },
-  { year: '2003/04', effectiveDate: '6 April 2003', weeklyCap: 260, maxBasicAward: 7800, compensatoryCap: 53500, statutoryInstrument: 'SI 2002/2927', cpiThresholdEquivalent: 46900 },
-  { year: '2002/03', effectiveDate: '6 April 2002', weeklyCap: 250, maxBasicAward: 7500, compensatoryCap: 52600, statutoryInstrument: 'SI 2001/3801', cpiThresholdEquivalent: 46200 },
-  { year: '2001/02', effectiveDate: '6 April 2001', weeklyCap: 240, maxBasicAward: 7200, compensatoryCap: 51700, statutoryInstrument: 'SI 2000/3117', cpiThresholdEquivalent: 45600 },
-  { year: '2000/01', effectiveDate: '6 April 2000', weeklyCap: 230, maxBasicAward: 6900, compensatoryCap: 50000, statutoryInstrument: 'SI 1999/3375', cpiThresholdEquivalent: 45000 },
+  { year: '2026/27', effectiveDate: '6 April 2026', weeklyCap: 751, maxBasicAward: 22530, compensatoryCap: 123543, statutoryInstrument: 'SI 2026/310', cpiThresholdEquivalent: cpiEquivalentOf30k(2026) },
+  { year: '2025/26', effectiveDate: '6 April 2025', weeklyCap: 719, maxBasicAward: 21570, compensatoryCap: 118223, statutoryInstrument: 'SI 2025/348', cpiThresholdEquivalent: cpiEquivalentOf30k(2025) },
+  { year: '2024/25', effectiveDate: '6 April 2024', weeklyCap: 700, maxBasicAward: 21000, compensatoryCap: 115115, statutoryInstrument: 'SI 2024/213', cpiThresholdEquivalent: cpiEquivalentOf30k(2024) },
+  { year: '2023/24', effectiveDate: '6 April 2023', weeklyCap: 643, maxBasicAward: 19290, compensatoryCap: 105707, statutoryInstrument: 'SI 2023/318', cpiThresholdEquivalent: cpiEquivalentOf30k(2023) },
+  { year: '2022/23', effectiveDate: '6 April 2022', weeklyCap: 571, maxBasicAward: 17130, compensatoryCap: 93878, statutoryInstrument: 'SI 2022/182', cpiThresholdEquivalent: cpiEquivalentOf30k(2022) },
+  { year: '2021/22', effectiveDate: '6 April 2021', weeklyCap: 544, maxBasicAward: 16320, compensatoryCap: 89493, statutoryInstrument: 'SI 2021/208', cpiThresholdEquivalent: cpiEquivalentOf30k(2021) },
+  { year: '2020/21', effectiveDate: '6 April 2020', weeklyCap: 538, maxBasicAward: 16140, compensatoryCap: 88519, statutoryInstrument: 'SI 2020/205', cpiThresholdEquivalent: cpiEquivalentOf30k(2020) },
+  { year: '2019/20', effectiveDate: '6 April 2019', weeklyCap: 525, maxBasicAward: 15750, compensatoryCap: 86444, statutoryInstrument: 'SI 2019/324', cpiThresholdEquivalent: cpiEquivalentOf30k(2019) },
+  { year: '2018/19', effectiveDate: '6 April 2018', weeklyCap: 508, maxBasicAward: 15240, compensatoryCap: 83682, statutoryInstrument: 'SI 2018/194', cpiThresholdEquivalent: cpiEquivalentOf30k(2018) },
+  { year: '2017/18', effectiveDate: '6 April 2017', weeklyCap: 489, maxBasicAward: 14670, compensatoryCap: 80541, statutoryInstrument: 'SI 2017/175', cpiThresholdEquivalent: cpiEquivalentOf30k(2017) },
+  { year: '2016/17', effectiveDate: '6 April 2016', weeklyCap: 479, maxBasicAward: 14370, compensatoryCap: 78962, statutoryInstrument: 'SI 2016/288', cpiThresholdEquivalent: cpiEquivalentOf30k(2016) },
+  { year: '2015/16', effectiveDate: '6 April 2015', weeklyCap: 475, maxBasicAward: 14250, compensatoryCap: 78335, statutoryInstrument: 'SI 2015/226', cpiThresholdEquivalent: cpiEquivalentOf30k(2015) },
+  { year: '2014/15', effectiveDate: '6 April 2014', weeklyCap: 464, maxBasicAward: 13920, compensatoryCap: 76574, statutoryInstrument: 'SI 2014/382', cpiThresholdEquivalent: cpiEquivalentOf30k(2014) },
+  { year: '2013/14', effectiveDate: '1 February 2013', weeklyCap: 450, maxBasicAward: 13500, compensatoryCap: 74200, statutoryInstrument: 'SI 2012/3007', cpiThresholdEquivalent: cpiEquivalentOf30k(2013) },
+  { year: '2012/13', effectiveDate: '1 February 2012', weeklyCap: 430, maxBasicAward: 12900, compensatoryCap: 72300, statutoryInstrument: 'SI 2011/3006', cpiThresholdEquivalent: cpiEquivalentOf30k(2012) },
+  { year: '2011/12', effectiveDate: '1 February 2011', weeklyCap: 400, maxBasicAward: 12000, compensatoryCap: 68400, statutoryInstrument: 'SI 2010/2926', cpiThresholdEquivalent: cpiEquivalentOf30k(2011) },
+  { year: '2010/11', effectiveDate: '1 February 2010', weeklyCap: 380, maxBasicAward: 11400, compensatoryCap: 65300, statutoryInstrument: 'SI 2009/3274', cpiThresholdEquivalent: cpiEquivalentOf30k(2010) },
+  { year: '2009/10', effectiveDate: '1 February 2009', weeklyCap: 350, maxBasicAward: 10500, compensatoryCap: 66200, statutoryInstrument: 'SI 2008/3055', cpiThresholdEquivalent: cpiEquivalentOf30k(2009) },
+  { year: '2008/09', effectiveDate: '1 February 2008', weeklyCap: 330, maxBasicAward: 9900, compensatoryCap: 63000, statutoryInstrument: 'SI 2007/3570', cpiThresholdEquivalent: cpiEquivalentOf30k(2008) },
+  { year: '2007/08', effectiveDate: '1 February 2007', weeklyCap: 310, maxBasicAward: 9300, compensatoryCap: 60600, statutoryInstrument: 'SI 2006/3045', cpiThresholdEquivalent: cpiEquivalentOf30k(2007) },
+  { year: '2006/07', effectiveDate: '1 February 2006', weeklyCap: 290, maxBasicAward: 8700, compensatoryCap: 58400, statutoryInstrument: 'SI 2005/3352', cpiThresholdEquivalent: cpiEquivalentOf30k(2006) },
+  { year: '2005/06', effectiveDate: '1 February 2005', weeklyCap: 280, maxBasicAward: 8400, compensatoryCap: 56800, statutoryInstrument: 'SI 2004/2989', cpiThresholdEquivalent: cpiEquivalentOf30k(2005) },
+  { year: '2004/05', effectiveDate: '1 February 2004', weeklyCap: 270, maxBasicAward: 8100, compensatoryCap: 55000, statutoryInstrument: 'SI 2003/3038', cpiThresholdEquivalent: cpiEquivalentOf30k(2004) },
+  { year: '2003/04', effectiveDate: '1 February 2003', weeklyCap: 260, maxBasicAward: 7800, compensatoryCap: 53500, statutoryInstrument: 'SI 2002/2927', cpiThresholdEquivalent: cpiEquivalentOf30k(2003) },
+  { year: '2002/03', effectiveDate: '1 February 2002', weeklyCap: 250, maxBasicAward: 7500, compensatoryCap: 52600, statutoryInstrument: 'SI 2002/10', cpiThresholdEquivalent: cpiEquivalentOf30k(2002) },
+  { year: '2001/02', effectiveDate: '1 February 2001', weeklyCap: 240, maxBasicAward: 7200, compensatoryCap: 51700, statutoryInstrument: 'SI 2001/21', cpiThresholdEquivalent: cpiEquivalentOf30k(2001) },
+  { year: '2000/01', effectiveDate: '1 February 2000', weeklyCap: 230, maxBasicAward: 6900, compensatoryCap: 50000, statutoryInstrument: 'SI 1999/3375', cpiThresholdEquivalent: cpiEquivalentOf30k(2000) },
 ]
 
 const VENTO_HISTORY: VentoHistoricalRow[] = [
@@ -157,7 +163,7 @@ export default function StatutoryRatesHistoryClient() {
             <div className="bg-white/5 p-4 rounded-xl border border-white/10">
               <span className="block text-xs uppercase tracking-wider text-paper/60 font-medium">Frozen s.403 Limit</span>
               <span className="text-2xl sm:text-3xl font-serif font-bold text-amber mt-1 block">£30,000</span>
-              <span className="text-xs text-paper/70 mt-1 block">Frozen since 1988 (£92k in CPI)</span>
+              <span className="text-xs text-paper/70 mt-1 block">Unchanged since 1988</span>
             </div>
           </div>
         </div>
@@ -241,7 +247,7 @@ export default function StatutoryRatesHistoryClient() {
               <table className="w-full text-left text-sm">
                 <thead className="bg-paper-2 text-ink text-xs uppercase font-semibold border-b border-rule">
                   <tr>
-                    <th scope="col" className="py-3.5 px-4">Tax Year</th>
+                    <th scope="col" className="py-3.5 px-4">Year</th>
                     <th scope="col" className="py-3.5 px-4">Effective Date</th>
                     <th scope="col" className="py-3.5 px-4">Weekly Pay Cap</th>
                     <th scope="col" className="py-3.5 px-4">Max Basic Award (30 wks)</th>
@@ -279,6 +285,10 @@ export default function StatutoryRatesHistoryClient() {
                 </tbody>
               </table>
             </div>
+
+            <p className="text-body text-muted leading-relaxed">
+              Limits changed each year on 1 February until 2013, and on 6 April from 2014. In 2009 the weekly cap also rose from £350 to £380 on 1 October (SI 2009/1903). Corrected in December 2026: earlier versions of this table had wrong Order numbers and pre-2014 dates, and wrong amounts for 2007 and 2009.
+            </p>
 
             <p className="text-body text-muted leading-relaxed">
               * Note on Unfair Dismissal Compensatory Award: From 29 July 2013 onwards, under section 124(1ZA) of the Employment Rights Act 1996, the compensatory award is capped at the lower of the statutory ceiling shown above or 52 weeks of the claimant&apos;s gross pay. Caps apply strictly to terminations occurring on or after the specified effective date. Section 25 of the Employment Rights Act 2025 omits section 124 in Great Britain, so there is no compensatory cap where the effective date of termination is on or after 1 January 2027; the 2026/27 figure applies only to earlier terminations.
@@ -437,7 +447,7 @@ export default function StatutoryRatesHistoryClient() {
                 <span className="text-xs font-semibold uppercase tracking-wider text-amber">Economic Analysis & Fiscal Drag</span>
                 <h3 className="text-2xl font-serif font-semibold text-ink">The Frozen £30,000 Exemption (ITEPA 2003 s.403)</h3>
                 <p className="text-body text-muted leading-relaxed">
-                  The statutory £30,000 tax-free exemption threshold for termination payments was introduced in the Finance Act 1988 (s.74, amending ICTA 1970 s.188 / ICTA 1988 s.588, now codified in ITEPA 2003 s.403) under Chancellor Nigel Lawson. Unlike redundancy weekly pay caps which are uprated annually by statutory instrument, the £30,000 threshold has remained frozen for nearly 40 years.
+                  The statutory £30,000 tax-free exemption threshold for termination payments was raised from £25,000 in the Finance Act 1988 (s.74, amending ICTA 1988 s.188(4), now in ITEPA 2003 s.403) under Chancellor Nigel Lawson. Unlike redundancy weekly pay caps which are uprated annually by statutory instrument, the £30,000 threshold has remained frozen for nearly 40 years.
                 </p>
               </div>
 
@@ -451,10 +461,10 @@ export default function StatutoryRatesHistoryClient() {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <span className="text-xs uppercase tracking-wider font-semibold text-coral">CPI Inflation Adjusted (2026)</span>
-                  <div className="text-4xl font-serif font-bold text-coral">£92,450+</div>
+                  <span className="text-xs uppercase tracking-wider font-semibold text-coral">Adjusted for inflation (CPI), April 2026</span>
+                  <div className="text-4xl font-serif font-bold text-coral">About £{THRESHOLD_2026_EQUIVALENT.toLocaleString('en-GB')}</div>
                   <p className="text-body text-muted">
-                    If indexed to the UK Consumer Prices Index (CPI) since 1988, an employee could walk away with over £92,400 completely free of income tax.
+                    This is what £30,000 in April 1988 would be in April 2026 if it had risen with the Consumer Prices Index. Our calculation, using the{' '}<a href={CPI_SOURCE.url} target="_blank" rel="noopener noreferrer" className="text-ink underline">{CPI_SOURCE.name}</a>. ONS figures before 1997 are estimates.
                   </p>
                 </div>
               </div>
@@ -463,15 +473,15 @@ export default function StatutoryRatesHistoryClient() {
               <div className="space-y-3 pt-2">
                 <div className="flex justify-between text-xs font-semibold">
                   <span className="text-ink">Real Purchasing Power of £30k Tax Shelter</span>
-                  <span className="text-amber">67.5% Real Value Erosion</span>
+                  <span className="text-amber">About {100 - RETAINED_PCT}% lower in real terms</span>
                 </div>
                 <div className="w-full h-4 bg-paper-2 rounded-full overflow-hidden border border-rule flex">
-                  <div className="bg-ink h-full" style={{ width: '32.5%' }} title="Real Value Retained (32.5%)"></div>
-                  <div className="bg-amber/40 h-full" style={{ width: '67.5%' }} title="Real Value Lost to Inflation (67.5%)"></div>
+                  <div className="bg-ink h-full" style={{ width: `${RETAINED_PCT}%` }} title={`Real value retained (${RETAINED_PCT}%)`}></div>
+                  <div className="bg-amber/40 h-full" style={{ width: `${100 - RETAINED_PCT}%` }} title={`Real value lost to inflation (${100 - RETAINED_PCT}%)`}></div>
                 </div>
                 <div className="flex justify-between text-[11px] text-muted">
                   <span>Retained shelter value (£30,000 in nominal terms)</span>
-                  <span>Eroded tax shelter (£62,450 lost to fiscal drag)</span>
+                  <span>Gap to the inflation-adjusted figure (about £{(THRESHOLD_2026_EQUIVALENT - 30000).toLocaleString('en-GB')})</span>
                 </div>
               </div>
 
@@ -507,8 +517,8 @@ export default function StatutoryRatesHistoryClient() {
                         <span className="text-lg font-serif font-bold text-coral">£{selectedRow.cpiThresholdEquivalent.toLocaleString('en-GB')}</span>
                       </div>
                       <div>
-                        <span className="block text-xs uppercase text-muted font-medium">Tax Drag (Higher Rate 40%)</span>
-                        <span className="text-lg font-serif font-bold text-amber">£{taxPenaltyOnExtra.toLocaleString('en-GB')} extra tax</span>
+                        <span className="block text-xs uppercase text-muted font-medium">Income tax on the gap at 40%</span>
+                        <span className="text-lg font-serif font-bold text-amber">£{taxPenaltyOnExtra.toLocaleString('en-GB')}</span>
                       </div>
                     </div>
                   )
@@ -578,13 +588,13 @@ export default function StatutoryRatesHistoryClient() {
           lastUpdated="April 2026"
           licence="Open Government Licence v3.0 (legislation.gov.uk)"
           licenceUrl="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
-          sourceAttribution="Department for Business and Trade (DBT), legislation.gov.uk statutory instruments, and Employment Tribunals Presidential Guidance"
+          sourceAttribution="Department for Business and Trade (DBT), legislation.gov.uk statutory instruments, Employment Tribunals Presidential Guidance, and ONS CPI (series D7BT)"
           previewHeaders={['Tax Year', 'Effective Date', 'Weekly Cap', 'Max Basic Award (30 wks)', 'Compensatory Cap', 'Statutory Instrument']}
           previewRows={[
             ['2026/27', '6 April 2026', '£751', '£22,530', '£123,543 (EDT before 1 January 2027)', 'SI 2026/310'],
-            ['2025/26', '6 April 2025', '£719', '£21,570', '£118,223', 'SI 2025/209'],
-            ['2024/25', '6 April 2024', '£700', '£21,000', '£115,115', 'SI 2024/252'],
-            ['2023/24', '6 April 2023', '£643', '£19,290', '£105,707', 'SI 2023/317'],
+            ['2025/26', '6 April 2025', '£719', '£21,570', '£118,223', 'SI 2025/348'],
+            ['2024/25', '6 April 2024', '£700', '£21,000', '£115,115', 'SI 2024/213'],
+            ['2023/24', '6 April 2023', '£643', '£19,290', '£105,707', 'SI 2023/318'],
             ['2022/23', '6 April 2022', '£571', '£17,130', '£93,878', 'SI 2022/182'],
           ]}
         />
@@ -639,11 +649,11 @@ export default function StatutoryRatesHistoryClient() {
             <span className="text-xs text-muted">ITEPA £30,000 threshold and PENP</span>
           </Link>
           <Link
-            href="/reports/uk-settlement-index-2026/#tribunal-backlog"
+            href="/reports/uk-settlement-index-2026/"
             className="p-3 bg-card rounded-lg border border-rule text-ink hover:text-coral hover:border-coral/50 transition-colors"
           >
-            <span className="font-semibold block">Settlement Index & Tribunal Backlog</span>
-            <span className="text-xs text-muted">Regional wait times and employer costs</span>
+            <span className="font-semibold block">UK Settlement Index 2026</span>
+            <span className="text-xs text-muted">Statutory figures for 2026/27, with sources</span>
           </Link>
         </div>
       </section>

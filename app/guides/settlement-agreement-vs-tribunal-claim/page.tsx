@@ -6,6 +6,7 @@ import FaqAccordion from '@/components/FaqAccordion'
 import EmbeddedCalculatorCard from '@/components/EmbeddedCalculatorCard'
 import RelatedArticles from '@/components/RelatedArticles'
 import { safeJsonLdStringify } from '@/lib/seo/safe-json-ld'
+import { OUTCOMES_2025_26, TIME_TO_CLOSE_SENTENCE, TIME_TO_CLOSE_SHORT, TRIBUNAL_RELEASE, WEEKS_TO_CLOSE } from '@/lib/tribunal-statistics'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
@@ -35,7 +36,7 @@ export const metadata: Metadata = {
 const FAQS = [
   {
     q: 'How much does it cost to go to an employment tribunal?',
-    a: 'There is no court fee to submit an employment tribunal claim. However, if you instruct a solicitor to represent you, private legal fees can reach £5,000 to £15,000 or more, and tribunals rarely order the other side to pay your costs.',
+    a: 'There is no court fee to submit an employment tribunal claim. If you instruct a solicitor, the cost depends on how complex your case is and how long the hearing lasts. SRA-regulated firms in England and Wales that advertise unfair dismissal claims for employees must publish price information, so you can compare them. Tribunals rarely order the other side to pay your costs.',
   },
   {
     q: 'How much compensation can an employment tribunal award?',
@@ -43,7 +44,7 @@ const FAQS = [
   },
   {
     q: 'How long does an employment tribunal take?',
-    a: 'A standard employment tribunal claim in the UK often takes 12 to 18 months to reach a final hearing. A settlement agreement is commonly completed in one to three weeks.',
+    a: TIME_TO_CLOSE_SENTENCE + ' There is no official figure for settlement agreements. The Acas Code of Practice says you should generally have at least 10 calendar days to consider the written terms, unless you and your employer agree otherwise.',
   },
   {
     q: 'Can I claim compensation for stress at an employment tribunal?',
@@ -68,7 +69,7 @@ const articleSchema = {
   url: 'https://settlementcheck.co.uk/guides/settlement-agreement-vs-tribunal-claim/',
   image: ['https://settlementcheck.co.uk/og-image.png'],
   datePublished: '2026-05-25',
-  dateModified: '2026-12-19',
+  dateModified: '2026-12-25',
   author: {
     '@type': 'Organization',
     name: 'SettlementCheck',
@@ -142,7 +143,7 @@ export default function SettlementAgreementVsTribunalGuide() {
               Updated for April 2026 UK statutory rates and the 1 January 2027 unfair dismissal changes · Checked against ERA 1996, SI 2026/310 &amp; the Employment Rights Act 2025
             </p>
             <p className="sc-lead">
-              Weighing up a settlement agreement against an employment tribunal claim? A settlement resolves matters privately in weeks, while a tribunal is public and takes 12 to 18 months. Check your statutory baseline in 60 seconds with no email required, compare April 2026 caps, and prepare questions for an independent solicitor.
+              Weighing up a settlement agreement against an employment tribunal claim? A settlement is an agreement between you and your employer, and can complete sooner. A tribunal claim is public and can take many months. Check your statutory baseline in 60 seconds with no email required, compare April 2026 caps, and prepare questions for an independent solicitor.
             </p>
           </div>
         </section>
@@ -175,10 +176,10 @@ export default function SettlementAgreementVsTribunalGuide() {
               <p className="font-serif text-[19px] font-[460] text-ink mb-3">Core comparison facts</p>
               <ul className="flex flex-col gap-3">
                 {[
-                  'A settlement agreement provides a binding, private resolution that is often completed within one to three weeks.',
-                  'An employment tribunal claim is a public process that frequently takes 12 to 18 months to reach a final hearing.',
+                  'A settlement agreement is a binding contract. It can complete sooner than a tribunal claim.',
+                  'An employment tribunal claim is a public process. ' + TIME_TO_CLOSE_SENTENCE,
                   'Employers standardly contribute £350 to £500+ plus VAT toward your independent legal advice upon completion. Excess or abortive work is subject to solicitor engagement terms.',
-                  'Tribunals charge no filing fee, but private legal representation can cost £5,000 to £15,000 or more.',
+                  'Tribunals charge no filing fee. SRA-regulated firms in England and Wales that advertise unfair dismissal claims for employees must publish price information.',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
                     <CheckIcon />
@@ -203,16 +204,16 @@ export default function SettlementAgreementVsTribunalGuide() {
                 <h3 className="font-sans text-[14px] font-semibold text-ink uppercase tracking-wider mb-2">Settlement Agreement</h3>
                 <ul className="list-disc pl-4 text-[14px] text-muted space-y-2">
                   <li>Private contract waiving claims under s.203(3) ERA 1996.</li>
-                  <li>Typically concluded in 1 to 3 weeks.</li>
+                  <li>Acas guidance: generally at least 10 calendar days to consider the written terms.</li>
                   <li>Includes agreed reference, garden leave, and non-compete wording.</li>
-                  <li>Discussions are confidential under s.111A or Without Prejudice rules.</li>
+                  <li>Discussions may be confidential under without prejudice rules, or under s.111A for ordinary unfair dismissal only.</li>
                 </ul>
               </div>
               <div className="border border-rule rounded-lg p-5 bg-paper-2/40">
                 <h3 className="font-sans text-[14px] font-semibold text-ink uppercase tracking-wider mb-2">Employment Tribunal</h3>
                 <ul className="list-disc pl-4 text-[14px] text-muted space-y-2">
                   <li>Public judicial hearing with judgments published online.</li>
-                  <li>Often takes 12 to 18 months after ACAS Early Conciliation.</li>
+                  <li>{TIME_TO_CLOSE_SHORT}, and about a quarter had been open more than {WEEKS_TO_CLOSE.latest.upperQuartile} weeks (MoJ, {WEEKS_TO_CLOSE.latest.period}).</li>
                   <li>Ordinary unfair dismissal requires six months&apos; service where employment in Great Britain ends on or after 1 January 2027, two years for earlier terminations (s.108 ERA 1996).</li>
                   <li>Payout depends on liability, mitigation, and employer solvency.</li>
                 </ul>
@@ -232,13 +233,13 @@ export default function SettlementAgreementVsTribunalGuide() {
                 <tbody>
                   <tr className="bg-paper">
                     <td className="px-4 py-3 text-ink font-medium">Resolution Time</td>
-                    <td className="px-4 py-3 text-ink">1 to 3 weeks</td>
-                    <td className="px-4 py-3 text-ink">12 to 18 months</td>
+                    <td className="px-4 py-3 text-ink">No official figure. Depends on how quickly terms are agreed.</td>
+                    <td className="px-4 py-3 text-ink">{TIME_TO_CLOSE_SHORT} (MoJ). Includes claims settled or withdrawn.</td>
                   </tr>
                   <tr className="bg-white">
                     <td className="px-4 py-3 text-ink font-medium">Legal Costs</td>
                     <td className="px-4 py-3 text-ink">Employers standardly contribute £350 to £500+ plus VAT upon completion (excess subject to solicitor terms)</td>
-                    <td className="px-4 py-3 text-ink">No court fee, but solicitor fees can reach £5,000 to £15,000+</td>
+                    <td className="px-4 py-3 text-ink">No filing fee. Solicitor fees vary, so compare firms&apos; published prices <sup>8</sup></td>
                   </tr>
                   <tr className="bg-paper">
                     <td className="px-4 py-3 text-ink font-medium">Financial Caps</td>
@@ -247,7 +248,7 @@ export default function SettlementAgreementVsTribunalGuide() {
                   </tr>
                   <tr className="bg-white">
                     <td className="px-4 py-3 text-ink font-medium">Privacy</td>
-                    <td className="px-4 py-3 text-ink">Confidential and private</td>
+                    <td className="px-4 py-3 text-ink">Usually private, if the agreement includes a confidentiality clause</td>
                     <td className="px-4 py-3 text-ink">Public record (judgments published online)</td>
                   </tr>
                   <tr className="bg-paper">
@@ -296,7 +297,7 @@ export default function SettlementAgreementVsTribunalGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">Who pays the solicitor fees for each option?</h2>
             <p className="sc-body mb-4">
-              Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement is only binding once an independent solicitor advises you on its terms. Employers standardly contribute £350 to £500+ plus VAT directly to your solicitor upon completion.
+              Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement is only binding if you have received advice from a relevant independent adviser, usually a solicitor, and the other statutory conditions are met. Employers standardly contribute £350 to £500+ plus VAT directly to your solicitor upon completion.
             </p>
             <p className="sc-body mb-4">
               If your solicitor spends extra time negotiating amendments, or if talks end without a signed agreement, excess or abortive work is subject to your solicitor&apos;s engagement terms.
@@ -312,7 +313,7 @@ export default function SettlementAgreementVsTribunalGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">How do tribunal claims usually resolve?</h2>
             <p className="sc-body mb-4">
-              Before issuing a tribunal claim, you must notify ACAS for Early Conciliation. Most claims are resolved through ACAS conciliation, settled privately, or withdrawn before a final hearing.
+              Before issuing a tribunal claim, you must notify ACAS for Early Conciliation. Most claims end before a final hearing. Of the complaints in single claims closed on the newer case system in 2025/26, {OUTCOMES_2025_26.settledThroughAcasPct}% were settled through Acas and about half were withdrawn. Only {OUTCOMES_2025_26.decidedAtHearingPct}% were recorded as successful or unsuccessful at a hearing <sup>9</sup>.
             </p>
             <p className="sc-body mb-6">
               Even when a claim succeeds at a hearing, tribunals reduce compensation if you find another job quickly or if a fair procedure would have led to dismissal anyway (known as a Polkey reduction).
@@ -353,7 +354,7 @@ export default function SettlementAgreementVsTribunalGuide() {
                 {
                   n: 4,
                   title: 'Weigh privacy, time, and tribunal eligibility',
-                  body: 'Consider whether a 1 to 3 week confidential exit suits you better than a 12 to 18 month public tribunal claim.',
+                  body: 'Consider whether a private agreement suits you better than a public tribunal claim, which can take longer.',
                 },
               ].map(({ n, title, body }) => (
                 <li key={n} className="flex gap-4">
@@ -368,7 +369,7 @@ export default function SettlementAgreementVsTribunalGuide() {
             <div className="rounded-xl border border-rule bg-white p-4 flex gap-3 mt-8">
               <InfoIcon />
               <p className="sc-body">
-                You can <Link href="/calculator/" className="text-coral underline hover:text-ink transition-colors font-semibold">check your offer now</Link>, inspect regional hearing delays in our{' '}
+                You can <Link href="/calculator/" className="text-coral underline hover:text-ink transition-colors font-semibold">check your offer now</Link>, see the latest open claims in our{' '}
                 <Link href="/tribunal-backlog-tracker/" className="text-coral underline hover:text-ink transition-colors font-semibold">UK Employment Tribunal backlog tracker</Link>, compare{' '}
                 <Link href="/guides/employment-tribunal-average-awards-uk/" className="text-coral underline hover:text-ink transition-colors font-semibold">Employment Tribunal awards (MoJ tables)</Link>, or review how{' '}
                 <Link href="/guides/acas-early-conciliation-timeline/" className="text-coral underline hover:text-ink transition-colors font-semibold">ACAS Early Conciliation pauses the tribunal limitation clock</Link>.
@@ -490,6 +491,16 @@ export default function SettlementAgreementVsTribunalGuide() {
               <li>
                 <a href="https://www.legislation.gov.uk/ukpga/2003/1/section/402D" target="_blank" rel="noopener noreferrer" className="hover:text-ink underline">
                   Income Tax (Earnings and Pensions) Act 2003, Section 402D
+                </a>
+              </li>
+              <li>
+                <a href="https://www.sra.org.uk/solicitors/standards-regulations/transparency-rules/" target="_blank" rel="noopener noreferrer" className="hover:text-ink underline">
+                  SRA Transparency Rules, rule 1 (price information for unfair and wrongful dismissal claims)
+                </a>
+              </li>
+              <li>
+                <a href={TRIBUNAL_RELEASE.url} target="_blank" rel="noopener noreferrer" className="hover:text-ink underline">
+                  Ministry of Justice, {TRIBUNAL_RELEASE.title}, table ET_3_R (single claims on the newer case system) and table T_2
                 </a>
               </li>
             </ol>

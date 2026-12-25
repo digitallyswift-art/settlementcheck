@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { VENTO_BANDS_2026_27, STATUTORY_RATES_2026_27 } from '@/lib/statutory-rates'
 import MandatoryLegalDisclaimers from '@/components/MandatoryLegalDisclaimers'
+import { WEEKS_TO_CLOSE } from '@/lib/tribunal-statistics'
 
 function formatGBP(n: number): string {
   return `£${Math.round(n).toLocaleString('en-GB')}`
@@ -170,8 +171,8 @@ export function VentoCalculator() {
                 <span className="font-mono font-semibold text-[#F7B29B]">{formatGBP(calc.taxFreeMid)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-white/65">Typical Tribunal Wait (HMCTS)</span>
-                <span className="font-mono text-white/80">~10–18 months</span>
+                <span className="text-white/65">Median age of single claims when closed, any reason (MoJ)</span>
+                <span className="font-mono text-white/80">{WEEKS_TO_CLOSE.latest.median} weeks</span>
               </div>
             </div>
           </div>

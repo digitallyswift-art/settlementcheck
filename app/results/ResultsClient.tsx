@@ -749,7 +749,7 @@ function BreakdownCard({
                 <a href="https://www.legislation.gov.uk/ukpga/1996/18/section/203" target="_blank" rel="noopener noreferrer" className="underline text-[#0B1F3A]">
                   ERA 1996 s.203(3)
                 </a>
-                , a settlement agreement is only legally binding once an independent solicitor signs it off.
+                , a settlement agreement is only legally binding once you have had advice from a relevant independent adviser, such as a solicitor.
               </p>
               <p className="m-0">
                 <strong>Tax treatment:</strong> The first £30,000 of genuine termination payments is exempt under{' '}
@@ -808,7 +808,7 @@ function WhatHappensNextStrip({ hasOffer }: { hasOffer: boolean }) {
       num: '3',
       title: hasOffer ? 'Sign off or negotiate' : 'Prepare before terms arrive',
       desc: hasOffer
-        ? 'Most reviews finish in 24 to 48 hours once you are happy.'
+        ? 'You decide whether to sign, after advice on the terms.'
         : 'Know your baseline and options before you respond.',
     },
   ]

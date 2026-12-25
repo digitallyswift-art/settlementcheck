@@ -60,7 +60,7 @@ const CALCULATORS_FAQS: FaqItem[] = [
   },
   {
     q: 'Does my employer really have to pay for my solicitor to advise me?',
-    a: "Under Section 203 of the Employment Rights Act 1996, a settlement agreement is legally void unless an independent SRA-regulated solicitor advises you. To obtain a valid waiver, employers standardly provide a capped contribution (typically £350 to £500+ plus VAT, and up to £1,500 for senior exits) directly to your solicitor upon completion of the agreement. If you choose not to sign or instructions exceed the cap, fees remain subject to the solicitor's terms.",
+    a: "Under Section 203 of the Employment Rights Act 1996, a settlement agreement cannot waive your statutory employment claims unless you have had advice from a relevant independent adviser, such as a solicitor. To obtain a valid waiver, employers standardly provide a capped contribution (typically £350 to £500+ plus VAT, and up to £1,500 for senior exits) directly to your solicitor upon completion of the agreement. If you choose not to sign or instructions exceed the cap, fees remain subject to the solicitor's terms.",
   },
   {
     q: 'What is the difference between statutory redundancy pay and a settlement agreement?',

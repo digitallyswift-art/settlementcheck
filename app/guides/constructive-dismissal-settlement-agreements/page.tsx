@@ -414,7 +414,7 @@ export default function ConstructiveDismissalGuide() {
           <div className="max-w-2xl mx-auto px-5">
             <h2 className="guide-h2 mb-4">6. Why do I need an independent solicitor?</h2>
             <p className="sc-body mb-4">
-              Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement is not binding until an independent solicitor advises you <sup>5</sup>. You can also read how <Link href="/guides/how-to-negotiate-a-settlement-agreement/" className="underline hover:text-ink">settlement negotiations</Link> work in practice.
+              Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement is not binding until you have had advice from a relevant independent adviser, such as a solicitor <sup>5</sup>. You can also read how <Link href="/guides/how-to-negotiate-a-settlement-agreement/" className="underline hover:text-ink">settlement negotiations</Link> work in practice.
             </p>
             <p className="sc-body mb-4">
               Your solicitor checks the terms, including any non-compete restrictions, tax indemnities, and agreed reference wording. Under UK contract law, a counter-proposal rejects the opening offer, so your solicitor helps weigh any revocation risk before you respond.
