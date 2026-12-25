@@ -9,6 +9,7 @@
  * 4. Existing live site topic index (`SiteTopicIndexEntry[]`) for valid internal links
  */
 
+import { extractJsonFromAiContent } from '@/lib/ai/extract-json';
 import { callAI } from '@/lib/ai/gateway';
 import {
   formatVerifiedCitationsForPrompt,
@@ -266,7 +267,7 @@ Return JSON with keys:
         return { brief: fallback, govUkResult, providerUsed: response.provider || 'mock' };
       }
 
-      const parsed = JSON.parse(response.content) as Partial<GuideResearchBrief>;
+      const parsed = extractJsonFromAiContent(response.content) as Partial<GuideResearchBrief>;
       const validInternalLinks = (parsed.internalLinkTargets || [])
         .map((l) => ({
           href: normalizeInternalHref(l.href || ''),

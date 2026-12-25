@@ -9,6 +9,7 @@
  * Returns `APPROVE`, `PATCH_FIELDS` (surgical field-level fix list), or `REJECT_TOPIC`.
  */
 
+import { extractJsonFromAiContent } from '@/lib/ai/extract-json';
 import { callAI } from '@/lib/ai/gateway';
 import { AntiAiQualityGuard } from '../guardrails/anti-ai-quality-guard';
 import {
@@ -106,7 +107,7 @@ Critique this draft. If deterministic CRITICAL violations exist, you MUST return
         return { ...fallbackVerdict, providerUsed: response.provider || 'mock' };
       }
 
-      const parsed = JSON.parse(response.content) as Partial<EditorialCriticVerdict>;
+      const parsed = extractJsonFromAiContent(response.content) as Partial<EditorialCriticVerdict>;
       const mergedPatches: GuidePatchInstruction[] = [
         ...audit.patchInstructions,
         ...(Array.isArray(parsed.patchInstructions) ? parsed.patchInstructions : []),

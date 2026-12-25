@@ -8,6 +8,12 @@ import { CONSENT_WORDING_VERSION, MULTI_FIRM_CONSENT_VERSIONS, UNRECORDED_CONSEN
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Evals must not read the live database. A real topic queue row can change the result
+// (e.g. a suppressed 'tax' topic made the Test 11G seed skip as a duplicate in Graph 2 CI).
+for (const key of ['SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) {
+  delete process.env[key];
+}
+
 // Load golden cases
 const goldenCasesPath = path.join(__dirname, 'golden-cases.json');
 const goldenCases = JSON.parse(fs.readFileSync(goldenCasesPath, 'utf8'));
@@ -1491,6 +1497,17 @@ console.log('\n--- Tribunal Time Limit 6-Month Regime (S.I. 2026/954) ---');
   const alert = buildFlaggedEnquiryAlert([{ leadId: 'abc', postcodeArea: 'M1', reason: 'No firm' }]);
   assert(alert.subject.includes('1 enquiry needs') && ['abc', 'M1', 'No firm'].every((v) => alert.text.includes(v)), 'leads.verified: alert carries reference, area and reason');
   assert(!/territorial-tools|\.insert\(/.test(workerSrc), 'leads.verified: the job cannot create holds or offers');
+}
+
+// Topic dedupe: a queued row that reduces to one token must not swallow broader topics
+{
+  const { checkTopicDuplicate } = await import('../../lib/agentic-engine/tools/topic-dedupe-checker.ts');
+  const queueRecords = [{ slug: 'settlement-agreement-tax', primary_query: 'settlement agreement tax', status: 'PUBLISHED' }];
+  const check = (slug, query) => checkTopicDuplicate(slug, query, { queueRecords, siteIndex: [], draftSlugs: [] });
+  const broader = check('pilon-settlement-agreement-tax', 'pilon settlement agreement tax uk');
+  assert(broader.recommendation === 'PROCEED_NEW_GUIDE', `Dedupe: one-token queue row does not swallow a broader topic (overlap=${broader.overlapScore})`);
+  const reworded = check('tax-on-settlement-agreements', 'tax on a settlement agreement uk');
+  assert(reworded.recommendation === 'SKIP_ALREADY_QUEUED' && reworded.matchedSource === 'topic_queue', `Dedupe: reworded duplicate of a one-token queue row is still skipped (overlap=${reworded.overlapScore})`);
 }
 
 // Summary Report

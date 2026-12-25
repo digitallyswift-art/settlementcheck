@@ -9,6 +9,9 @@ import { callAnthropic } from './providers/anthropic';
 import { callOpenAI } from './providers/openai';
 import { callMock } from './providers/mock';
 import { sanitizePiiAndSpecialCategoryData } from './sanitizer';
+import { extractJsonFromAiContent } from './extract-json';
+
+export { extractJsonFromAiContent };
 
 /**
  * SettlementCheck Unified AI Gateway
@@ -489,25 +492,6 @@ export async function callAI(request: AIServiceRequest): Promise<AIServiceRespon
 export type StructuredValidationResult<T> =
   | { ok: true; value: T }
   | { ok: false; errors: string[] };
-
-export function extractJsonFromAiContent(raw: string): unknown {
-  const trimmed = (raw || '').trim();
-  if (!trimmed) throw new Error('Empty AI response content');
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-    if (fenced?.[1]) {
-      return JSON.parse(fenced[1].trim());
-    }
-    const firstObj = trimmed.indexOf('{');
-    const lastObj = trimmed.lastIndexOf('}');
-    if (firstObj >= 0 && lastObj > firstObj) {
-      return JSON.parse(trimmed.slice(firstObj, lastObj + 1));
-    }
-    throw new Error('Could not locate valid JSON object in AI response');
-  }
-}
 
 /**
  * Calls `callAI` with `jsonMode: true`, parses & validates the JSON payload, and

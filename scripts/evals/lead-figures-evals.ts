@@ -10,6 +10,11 @@ import { buildPortalMatterView, type RawPortalClaim, type RawPortalLead } from '
 import { detectAndCounterCaptiveSteeringTool } from '../../lib/agentic-engine/tools/threat-counter-tools'
 import { evaluateSraLeadTriage } from '../../lib/leads/triage-contract'
 
+// Evals must not read the live database, as in eval-runner.mjs. The client is only created on first use.
+for (const key of ['SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) {
+  delete process.env[key]
+}
+
 let failed = 0
 function check(ok: boolean, label: string) {
   if (!ok) failed++

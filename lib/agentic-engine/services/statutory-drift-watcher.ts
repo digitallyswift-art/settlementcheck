@@ -13,6 +13,7 @@
  */
 
 import { Resend } from 'resend';
+import { extractJsonFromAiContent } from '@/lib/ai/extract-json';
 import { callAI } from '@/lib/ai/gateway';
 import {
   STATUTORY_RATES_2026_27,
@@ -343,7 +344,7 @@ export async function detectStatutoryAnnouncement(
   }
 
   try {
-    const parsed = JSON.parse(response.content) as {
+    const parsed = extractJsonFromAiContent(response.content) as {
       announced?: boolean;
       proposed?: ProposedStatutoryUpdate;
     };
