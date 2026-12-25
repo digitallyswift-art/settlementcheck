@@ -8,8 +8,29 @@
   const STATUTORY_RATES = {
     weeklyCapGB: 751,
     maxServiceYears: 20,
-    taxFreeLimit: 30000,
+    redundancyMinMonths: 24, // ERA 1996 s.155
+    dismissalMinMonths: 6, // ERA 1996 s.108 as amended by ERA 2025 s.25, from 1 January 2027
+    protectiveAwardDays: 180, // TULRCA 1992 s.189(4), GB dismissals from 6 April 2026
   };
+
+  const escapeHtml = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+
+  const money = (n) => '£' + Math.round(n).toLocaleString('en-GB');
+
+  const SC_LOGO = `
+    <div class="logo-check">
+      <svg width="10" height="10" viewBox="0 0 14 14" fill="none">
+        <path d="M2 7.5L6 11L12 3.5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <span><span class="logo-settlement">Settlement</span>Check</span>`;
+
+  // Steps 1 to 7 are questions. The rest are screens.
+  const STEP_RESULTS = 8;
+  const STEP_ENQUIRY = 9;
+  const STEP_SENT = 10;
 
   const NOTICE_WEEKS_MAP = {
     statutory: 0,
@@ -46,26 +67,62 @@
         name: '',
         email: '',
         phone: '',
-        postcode: '',
         consent: false
       };
       this.calculatedResult = null;
-      this.loadingInterval = null;
+      this.firm = null; // { name, demo } once the server confirms the partner-id
+      this.interacted = false;
+      this.submitting = false;
     }
 
     static get observedAttributes() {
-      return ['theme', 'primary-color', 'partner-id', 'capture-leads'];
+      return ['theme', 'primary-color', 'partner-id', 'capture-leads', 'logo-url', 'privacy-url'];
     }
 
     connectedCallback() {
       this.renderBaseTemplate();
       this.renderStep();
+      this.loadFirm();
     }
 
-    attributeChangedCallback() {
+    attributeChangedCallback(name) {
       if (this.shadowRoot && this.shadowRoot.innerHTML) {
         this.renderBaseTemplate();
         this.renderStep();
+        if (name === 'partner-id') this.loadFirm();
+      }
+    }
+
+    // The firm's name comes from SettlementCheck, not the page, so nobody can pose as another firm.
+    // If this fails the calculator still works. It just shows no enquiry form.
+    async loadFirm() {
+      const partner = this.partnerId;
+      this.firm = null;
+      if (partner) {
+        try {
+          const res = await fetch(`${origin}/api/widget/config/?partner=${encodeURIComponent(partner)}`);
+          const data = res.ok ? await res.json() : null;
+          if (partner !== this.partnerId) return;
+          if (data && data.found) this.firm = { name: data.firm_name, demo: data.demo === true };
+          if (this.firm && !this.firm.demo && !this.privacyUrl) console.warn('SettlementCheck widget: set privacy-url (https) to show the enquiry form.');
+          if (!this.firm) console.warn('SettlementCheck widget: no active firm for this partner-id. The enquiry form is hidden.');
+        } catch (err) {
+          console.warn('SettlementCheck widget: could not load firm details. The enquiry form is hidden.', err);
+        }
+      }
+      this.renderBrand();
+      if (this.currentStep === STEP_RESULTS) this.renderStep();
+    }
+
+    renderBrand() {
+      const area = this.shadowRoot.getElementById('brand-area');
+      if (!area) return;
+      if (!this.firm) {
+        area.innerHTML = SC_LOGO;
+      } else if (this.logoUrl) {
+        area.innerHTML = `<img class="firm-logo" src="${escapeHtml(this.logoUrl)}" alt="${escapeHtml(this.firm.name)}">`;
+      } else {
+        area.innerHTML = `<span>${escapeHtml(this.firm.name)}</span>`;
       }
     }
 
@@ -83,8 +140,24 @@
       return this.getAttribute('partner-id') || '';
     }
 
-    get captureLeads() {
-      return this.getAttribute('capture-leads') === 'true';
+    // The enquiry form needs a confirmed firm and a link to its privacy notice (UK GDPR Art 13).
+    // The page can also hide it with capture-leads="false". The demo sends nothing, so needs no notice.
+    get canEnquire() {
+      if (!this.firm || this.getAttribute('capture-leads') === 'false') return false;
+      return this.firm.demo || Boolean(this.privacyUrl);
+    }
+
+    httpsAttribute(name) {
+      const val = (this.getAttribute(name) || '').trim();
+      return /^https:\/\//i.test(val) ? val : '';
+    }
+
+    get logoUrl() {
+      return this.httpsAttribute('logo-url');
+    }
+
+    get privacyUrl() {
+      return this.httpsAttribute('privacy-url');
     }
 
     renderBaseTemplate() {
@@ -98,21 +171,14 @@
             --muted-text: ${this.theme === 'dark' ? '#A4B2C6' : '#5B6577'};
             --border-color: ${this.theme === 'dark' ? '#233957' : '#E2DCCE'};
             --shadow: ${this.theme === 'dark' ? '0 10px 30px rgba(0,0,0,0.3)' : '0 10px 30px rgba(11, 31, 58, 0.05)'};
-            --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            --font-serif: 'Playfair Display', Georgia, serif;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-serif: Georgia, 'Times New Roman', serif;
           }
         </style>
         <link rel="stylesheet" href="${origin}/widget.css">
         <div class="widget-card">
           <div class="widget-header">
-            <div class="logo-area">
-              <div class="logo-check">
-                <svg width="10" height="10" viewBox="0 0 14 14" fill="none">
-                  <path d="M2 7.5L6 11L12 3.5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </div>
-              <span><span class="logo-settlement">Settlement</span>Check</span>
-            </div>
+            <div class="logo-area" id="brand-area"></div>
             <div class="progress-container" id="header-progress">
               <span id="step-number-text">Question 1 of 7</span>
               <div class="progress-bar-wrap">
@@ -122,24 +188,24 @@
           </div>
           <div id="step-content"></div>
           <div class="widget-disclosure">
-            Powered by <a href="https://settlementcheck.co.uk" target="_blank" rel="noopener noreferrer">SettlementCheck.co.uk</a>. Vetted solicitors, free independent reviews.
+            Calculator by <a href="https://settlementcheck.co.uk/" target="_blank" rel="nofollow noopener">SettlementCheck</a>. An estimate, not legal advice.
           </div>
         </div>
       `;
+      this.renderBrand();
     }
 
     renderStep() {
       const stepContent = this.shadowRoot.getElementById('step-content');
       if (!stepContent) return;
 
-      const totalSteps = this.captureLeads ? 8 : 7;
       const stepNumberText = this.shadowRoot.getElementById('step-number-text');
       const progressBarFill = this.shadowRoot.getElementById('progress-bar-fill');
       const progressPercent = Math.min(100, (this.currentStep / 7) * 100);
 
       if (stepNumberText && progressBarFill) {
         if (this.currentStep > 7) {
-          stepNumberText.textContent = `Intake Form`;
+          stepNumberText.textContent = this.currentStep === STEP_RESULTS ? 'Your figures' : 'Your enquiry';
           progressBarFill.style.width = '100%';
         } else {
           stepNumberText.textContent = `Question ${this.currentStep} of 7`;
@@ -173,8 +239,14 @@
         case 7:
           this.renderStep7(stepDiv);
           break;
-        case 8:
-          this.renderStep8(stepDiv);
+        case STEP_RESULTS:
+          this.renderResults(stepDiv);
+          break;
+        case STEP_ENQUIRY:
+          this.renderEnquiry(stepDiv);
+          break;
+        case STEP_SENT:
+          this.renderSent(stepDiv);
           break;
       }
 
@@ -183,12 +255,13 @@
       this.focusFirstInput();
     }
 
+    // Only after the visitor has used the widget, so it never pulls the firm's page down on load.
     focusFirstInput() {
+      if (!this.interacted) return;
       setTimeout(() => {
-        const input = this.shadowRoot.querySelector('input:not([type="checkbox"])');
-        if (input) {
-          input.focus();
-        }
+        const target = this.shadowRoot.querySelector('.step-container input:not([type="checkbox"])')
+          || this.shadowRoot.querySelector('.step-question');
+        if (target) target.focus();
       }, 100);
     }
 
@@ -261,7 +334,7 @@
         });
       }
 
-      // Step 8 Lead Inputs
+      // Enquiry form
       const leadName = this.shadowRoot.getElementById('lead-name');
       const leadEmail = this.shadowRoot.getElementById('lead-email');
       const leadPhone = this.shadowRoot.getElementById('lead-phone');
@@ -269,23 +342,25 @@
 
       if (leadName) leadName.addEventListener('input', (e) => this.formData.name = e.target.value);
       if (leadEmail) leadEmail.addEventListener('input', (e) => this.formData.email = e.target.value);
-      const leadPostcode = this.shadowRoot.getElementById('lead-postcode');
-      if (leadPostcode) leadPostcode.value = this.formData.postcode;
-      if (leadPostcode) leadPostcode.addEventListener('input', (e) => this.formData.postcode = e.target.value);
       if (leadPhone) leadPhone.addEventListener('input', (e) => this.formData.phone = e.target.value);
       if (leadConsent) leadConsent.addEventListener('change', (e) => this.formData.consent = e.target.checked);
+      [leadName, leadEmail, leadPhone].forEach((el) => {
+        if (el) el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') this.goNext();
+        });
+      });
     }
 
     renderStep1(container) {
       container.innerHTML = `
-        <h2 class="step-question">What is your annual salary?</h2>
+        <h2 class="step-question" tabindex="-1">What is your annual salary?</h2>
         <p class="step-helper">Use your basic salary before tax. Bonus and commission are not included in the statutory calculation.</p>
         <div class="input-group">
           <div class="input-wrapper">
             <span class="input-prefix">£</span>
-            <input type="text" id="salary-input" class="form-input" inputmode="numeric" pattern="[0-9]*" placeholder="42,000" value="${this.formData.salary}" />
+            <input type="text" id="salary-input" aria-label="Annual salary in pounds" class="form-input" inputmode="numeric" pattern="[0-9]*" placeholder="42,000" value="${this.formData.salary}" />
           </div>
-          <span class="error-message" id="salary-error">Please enter your salary to continue.</span>
+          <span role="alert" class="error-message" id="salary-error">Please enter your salary to continue.</span>
         </div>
         <div class="actions-row">
           <button class="btn-primary" id="btn-next">That is my salary</button>
@@ -295,14 +370,14 @@
 
     renderStep2(container) {
       container.innerHTML = `
-        <h2 class="step-question">How old are you?</h2>
+        <h2 class="step-question" tabindex="-1">How old are you?</h2>
         <p class="step-helper">UK law applies different redundancy multipliers at ages 22 and 41. Your age directly affects your statutory entitlement.</p>
         <div class="input-group">
           <div class="input-wrapper">
-            <input type="text" id="age-input" class="form-input" inputmode="numeric" pattern="[0-9]*" placeholder="38" value="${this.formData.age}" />
+            <input type="text" id="age-input" aria-label="Your age in years" class="form-input" inputmode="numeric" pattern="[0-9]*" placeholder="38" value="${this.formData.age}" />
             <span class="input-suffix">years old</span>
           </div>
-          <span class="error-message" id="age-error">Please enter an age between 16 and 80 to continue.</span>
+          <span role="alert" class="error-message" id="age-error">Please enter an age between 16 and 80 to continue.</span>
         </div>
         <div class="actions-row">
           <button class="btn-back" id="btn-back">Back</button>
@@ -313,23 +388,23 @@
 
     renderStep3(container) {
       container.innerHTML = `
-        <h2 class="step-question">How long have you worked there?</h2>
+        <h2 class="step-question" tabindex="-1">How long have you worked there?</h2>
         <p class="step-helper">Only complete years count toward statutory redundancy pay, but months affect other parts of your calculation.</p>
         <div class="double-input-row">
           <div class="input-group">
             <div class="input-wrapper">
-              <input type="text" id="years-input" class="form-input" inputmode="numeric" pattern="[0-9]*" placeholder="6" value="${this.formData.yearsNum}" />
+              <input type="text" id="years-input" aria-label="Years of service" class="form-input" inputmode="numeric" pattern="[0-9]*" placeholder="6" value="${this.formData.yearsNum}" />
               <span class="input-suffix">years</span>
             </div>
           </div>
           <div class="input-group">
             <div class="input-wrapper">
-              <input type="text" id="months-input" class="form-input" inputmode="numeric" pattern="[0-9]*" placeholder="4" value="${this.formData.monthsNum}" />
+              <input type="text" id="months-input" aria-label="Extra months of service" class="form-input" inputmode="numeric" pattern="[0-9]*" placeholder="4" value="${this.formData.monthsNum}" />
               <span class="input-suffix">months</span>
             </div>
           </div>
         </div>
-        <span class="error-message" id="service-error" style="margin-top: -10px; margin-bottom: 15px;">Please check the service duration values.</span>
+        <span role="alert" class="error-message" id="service-error" style="margin-top: -10px; margin-bottom: 15px;">Please check the service duration values.</span>
         <div class="actions-row">
           <button class="btn-back" id="btn-back">Back</button>
           <button class="btn-primary" id="btn-next">That is my service length</button>
@@ -340,17 +415,17 @@
     renderStep4(container) {
       const showWarning = this.checkSalaryWarning();
       container.innerHTML = `
-        <h2 class="step-question">What has your employer offered?</h2>
-        <p class="step-helper">Enter the total settlement figure. If no offer has been made yet, enter 0 and we will show you what to expect.</p>
+        <h2 class="step-question" tabindex="-1">What has your employer offered?</h2>
+        <p class="step-helper">Enter the total settlement figure. If no offer has been made yet, enter 0 and we will show your calculated figures and an illustrative range.</p>
         <div class="input-group">
           <div class="input-wrapper">
             <span class="input-prefix">£</span>
-            <input type="text" id="offer-input" class="form-input" inputmode="numeric" pattern="[0-9]*" placeholder="18,000" value="${this.formData.offer}" />
+            <input type="text" id="offer-input" aria-label="Settlement offer in pounds" class="form-input" inputmode="numeric" pattern="[0-9]*" placeholder="18,000" value="${this.formData.offer}" />
           </div>
           <div class="warning-box" id="offer-warning" style="${showWarning ? 'display: block;' : 'display: none;'}">
             Just to confirm: is this the total settlement figure, not a monthly amount?
           </div>
-          <span class="error-message" id="offer-error">Please enter an offer (use 0 if none).</span>
+          <span role="alert" class="error-message" id="offer-error">Please enter an offer (use 0 if none).</span>
         </div>
         <div class="actions-row">
           <button class="btn-back" id="btn-back">Back</button>
@@ -384,8 +459,8 @@
       ];
 
       container.innerHTML = `
-        <h2 class="step-question">What does your contract say about notice?</h2>
-        <p class="step-helper">Check your written contract. The written term governs what notice pay you are owed.</p>
+        <h2 class="step-question" tabindex="-1">What does your contract say about notice?</h2>
+        <p class="step-helper">Check your written contract. We use your contractual notice or the statutory minimum, whichever is longer.</p>
         <div class="options-list">
           ${options.map(opt => `
             <button class="option-button ${this.formData.noticeOption === opt.value ? 'selected' : ''}" data-value="${opt.value}">
@@ -393,7 +468,7 @@
             </button>
           `).join('')}
         </div>
-        <span class="error-message" id="notice-error" style="margin-bottom: 15px;">Please select an option to continue.</span>
+        <span role="alert" class="error-message" id="notice-error" style="margin-bottom: 15px;">Please select an option to continue.</span>
         <div class="actions-row" style="margin-top: 0;">
           <button class="btn-back" id="btn-back">Back</button>
         </div>
@@ -426,7 +501,7 @@
       const isCollective = this.formData.reason === 'redundancy_collective';
 
       container.innerHTML = `
-        <h2 class="step-question">Why is your employment ending?</h2>
+        <h2 class="step-question" tabindex="-1">Why is your employment ending?</h2>
         <p class="step-helper">This affects which legal entitlements apply to your calculation.</p>
         <div class="options-list">
           ${options.map(opt => `
@@ -438,7 +513,7 @@
         <div class="collective-box" id="collective-note" style="${isCollective ? 'display: block;' : 'display: none;'}">
           You may be entitled to a Protective Award of up to 180 days pay if your employer failed to consult properly (90 days if dismissals took effect before 6 April 2026). We will show this in your results.
         </div>
-        <span class="error-message" id="reason-error" style="margin-bottom: 15px;">Please select a reason to continue.</span>
+        <span role="alert" class="error-message" id="reason-error" style="margin-bottom: 15px;">Please select a reason to continue.</span>
         <div class="actions-row" style="margin-top: 0;">
           <button class="btn-back" id="btn-back">Back</button>
         </div>
@@ -473,9 +548,9 @@
       ];
 
       container.innerHTML = `
-        <h2 class="step-question">Was discrimination involved?</h2>
+        <h2 class="step-question" tabindex="-1">Was discrimination involved?</h2>
         <p class="step-helper">Were you treated differently because of age, gender, race, disability, pregnancy, or another protected characteristic?</p>
-        <p class="step-helper" style="margin-top: -10px;">If not certain, choose "Not sure". Employment Tribunal awards are uncapped if discrimination is present.</p>
+        <p class="step-helper" style="margin-top: -10px;">If not certain, choose "Not sure". Tribunal compensation for discrimination has no upper limit if a claim succeeds.</p>
         <div class="options-list">
           ${options.map(opt => `
             <button class="option-button ${this.formData.discrimination === opt.value ? 'selected' : ''}" data-value="${opt.value}" style="min-height: 56px;">
@@ -483,10 +558,10 @@
             </button>
           `).join('')}
         </div>
-        <span class="error-message" id="discrimination-error" style="margin-bottom: 15px;">Please select an option to continue.</span>
+        <span role="alert" class="error-message" id="discrimination-error" style="margin-bottom: 15px;">Please select an option to continue.</span>
         <div class="actions-row" style="margin-top: 0;">
           <button class="btn-back" id="btn-back">Back</button>
-          <button class="btn-primary" id="btn-next">Review calculations</button>
+          <button class="btn-primary" id="btn-next">Show my figures</button>
         </div>
       `;
 
@@ -501,76 +576,133 @@
       });
     }
 
-    renderStep8(container) {
+    // Results always show in full, with no contact details needed.
+    renderResults(container) {
+      const r = this.calculatedResult;
+      const range = r.typicalHighUncapped
+        ? `From ${money(r.typicalLow)}, no upper figure`
+        : `${money(r.typicalLow)} to ${money(r.typicalHigh)}`;
+
+      let headline = `Your calculated minimum is ${money(r.minimum)}.`;
+      if (r.offer > 0) {
+        headline = {
+          BELOW_MINIMUM: `Your ${money(r.offer)} offer is ${money(r.minimum - r.offer)} below the calculated minimum.`,
+          BELOW_TYPICAL: `Your ${money(r.offer)} offer covers the calculated minimum, but is below the typical range.`,
+          WITHIN_RANGE: `Your ${money(r.offer)} offer is within the typical range.`,
+          ABOVE_TYPICAL: `Your ${money(r.offer)} offer is above the typical range.`,
+        }[r.verdict];
+      }
+
+      const isRedundancy = r.reason === 'redundancy' || r.reason === 'redundancy_collective';
+      const notes = [];
+      if (isRedundancy && r.redundancy === 0) notes.push('Statutory redundancy pay needs two full years of service, so none is included here.');
+      if (r.basicAward > 0) notes.push(`The typical range includes a basic award of ${money(r.basicAward)}. This is only payable if an unfair dismissal claim succeeds. It assumes your employment ends on or after 1 January 2027, when six months of service is enough. Before then, you need two years.`);
+      if (r.discrimination === 'yes') notes.push('Tribunal compensation for discrimination has no upper limit, so this range has no top figure. Being within it does not show that an offer reflects a discrimination claim. A solicitor can look at that with you.');
+      if (r.discrimination === 'not_sure') notes.push('Tribunal compensation for discrimination has no upper limit, so the range could be different if discrimination was involved.');
+      if (r.protectiveAwardMax > 0) notes.push(`If your employer did not consult properly on 20 or more redundancies, a tribunal can make a separate protective award. The maximum is about ${money(r.protectiveAwardMax)} on your salary (180 days of pay), or half that if dismissals took effect before 6 April 2026.`);
+
       container.innerHTML = `
-        <h2 class="step-question">Your calculations are ready</h2>
-        <p class="step-helper">Please provide your contact information to view your full results report and get matched with a solicitor.</p>
-        
+        <h2 class="step-question" tabindex="-1">${headline}</h2>
+        <dl class="figures">
+          ${r.offer > 0 ? `<div><dt>Your offer</dt><dd>${money(r.offer)}</dd></div>` : ''}
+          <div><dt>Typical range</dt><dd>${range}</dd></div>
+          <div><dt>Calculated minimum</dt><dd>${money(r.minimum)}</dd></div>
+          <div class="sub"><dt>Notice pay (${r.noticeWeeksUsed} ${r.noticeWeeksUsed === 1 ? 'week' : 'weeks'})</dt><dd>${money(r.pilon)}</dd></div>
+          ${r.redundancy > 0 ? `<div class="sub"><dt>Statutory redundancy pay</dt><dd>${money(r.redundancy)}</dd></div>` : ''}
+        </dl>
+        ${notes.map((n) => `<p class="result-note">${n}</p>`).join('')}
+        <p class="result-note">These figures are before tax and use 2026/27 rates for England, Scotland, and Wales. They assume your offer includes notice pay and that you qualify for each payment. The typical range is an illustrative formula, not a record of actual settlements.</p>
+        <div class="actions-row">
+          <button class="btn-back" id="btn-back">Back</button>
+          ${this.canEnquire ? `<button class="btn-primary" id="btn-next">Discuss these figures&nbsp;→</button>` : ''}
+        </div>
+      `;
+    }
+
+    renderEnquiry(container) {
+      const firm = escapeHtml(this.firm ? this.firm.name : '');
+      container.innerHTML = `
+        <h2 class="step-question" tabindex="-1">Send your figures to ${firm}</h2>
+        <p class="step-helper">${firm} will receive your calculator answers and the details below. SettlementCheck sends them by email on the firm's behalf. If you have a signing deadline, contact the firm directly as well.</p>
+
         <div class="input-group">
+          <label class="field-label" for="lead-name">Your name</label>
           <div class="input-wrapper">
-            <input type="text" id="lead-name" class="form-input" placeholder="Your full name" value="${this.formData.name}" required />
+            <input type="text" id="lead-name" class="form-input" autocomplete="name" maxlength="100" value="${escapeHtml(this.formData.name)}" />
           </div>
-          <span class="error-message" id="name-error">Please enter your name.</span>
+          <span role="alert" class="error-message" id="name-error">Please enter your name.</span>
         </div>
 
         <div class="input-group">
+          <label class="field-label" for="lead-email">Personal email</label>
           <div class="input-wrapper">
-            <input type="email" id="lead-email" class="form-input" placeholder="you@example.com" value="${this.formData.email}" required />
+            <input type="email" id="lead-email" class="form-input" autocomplete="email" maxlength="254" value="${escapeHtml(this.formData.email)}" />
           </div>
-          <span class="error-message" id="email-error">Please enter a valid email address.</span>
+          <span role="alert" class="error-message" id="email-error">Please enter a valid email address.</span>
         </div>
 
         <div class="input-group">
+          <label class="field-label" for="lead-phone">Phone (optional)</label>
           <div class="input-wrapper">
-            <input type="tel" id="lead-phone" class="form-input" placeholder="07123 456789" value="${this.formData.phone}" required />
+            <input type="tel" id="lead-phone" class="form-input" autocomplete="tel" maxlength="30" value="${escapeHtml(this.formData.phone)}" />
           </div>
-          <span class="error-message" id="phone-error">Please enter your phone number.</span>
-        </div>
-
-        <div class="input-group">
-          <div class="input-wrapper">
-            <input type="text" id="lead-postcode" class="form-input" placeholder="Home postcode, e.g. SW1A 1AA" aria-label="Home postcode" autocomplete="postal-code" maxlength="8" value="" required />
-          </div>
-          <span class="error-message" id="postcode-error">Please enter your full UK postcode.</span>
         </div>
 
         <label class="checkbox-container">
-          <input type="checkbox" id="lead-consent" ${this.formData.consent ? 'checked' : ''} required />
+          <input type="checkbox" id="lead-consent" ${this.formData.consent ? 'checked' : ''} />
           <div class="custom-checkbox">
             <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
               <path d="M1 4L3.5 6.5L9 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
-          I consent to SettlementCheck sharing my details with a matched vetted solicitor who will review my agreement for free.
+          <span>I agree to ${firm} receiving these details and my calculator answers, including my answer about discrimination, so it can respond to me.${this.privacyUrl ? ` <a href="${escapeHtml(this.privacyUrl)}" target="_blank" rel="noopener">Privacy notice</a>` : ''}</span>
         </label>
-        <span class="error-message" id="consent-error" style="margin-top: -15px; margin-bottom: 15px;">You must provide consent to proceed.</span>
+        <span role="alert" class="error-message" id="consent-error" style="margin-top: -15px; margin-bottom: 15px;">Please tick the box so we can send your details.</span>
+        <span role="alert" class="error-message" id="submit-error">We couldn't send that. Please try again, or contact ${firm} directly.</span>
 
         <div class="actions-row">
           <button class="btn-back" id="btn-back">Back</button>
-          <button class="btn-primary" id="btn-next">Get My Free Match & Results →</button>
+          <button class="btn-primary" id="btn-next">Send my enquiry →</button>
+        </div>
+      `;
+    }
+
+    renderSent(container) {
+      const demo = Boolean(this.firm && this.firm.demo);
+      const firm = escapeHtml(this.firm ? this.firm.name : '');
+      container.innerHTML = `
+        <div class="success-container">
+          <div class="success-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+          <h2 class="step-question success-title" tabindex="-1">${demo ? 'Demo only: nothing was sent' : 'Your enquiry has been sent'}</h2>
+          <p class="success-message">${demo
+            ? 'This is where visitors are told their enquiry has been emailed to the firm.'
+            : `We have emailed your details and figures to ${firm}. If you have a signing deadline, or do not hear back, contact the firm directly.`}</p>
         </div>
       `;
     }
 
     goBack() {
-      if (this.currentStep > 1) {
+      if (this.currentStep > 1 && !this.submitting) {
+        this.interacted = true;
         this.currentStep--;
         this.renderStep();
       }
     }
 
     goNext() {
-      if (this.validateStep()) {
-        const totalSteps = this.captureLeads ? 8 : 7;
-        if (this.currentStep === 7) {
-          this.startLoadingPhase();
-        } else if (this.currentStep === 8) {
-          this.submitLead();
-        } else {
-          this.currentStep++;
-          this.renderStep();
-        }
+      if (this.submitting || !this.validateStep()) return;
+      this.interacted = true;
+      if (this.currentStep === STEP_ENQUIRY) {
+        this.submitEnquiry();
+        return;
       }
+      if (this.currentStep === 7) this.runCalculations();
+      this.currentStep++;
+      this.renderStep();
     }
 
     validateStep() {
@@ -632,7 +764,7 @@
           this.shakeCard();
           return false;
         }
-      } else if (this.currentStep === 8) {
+      } else if (this.currentStep === STEP_ENQUIRY) {
         let valid = true;
         
         if (!this.formData.name.trim()) {
@@ -644,18 +776,6 @@
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!this.formData.email.trim() || !emailRegex.test(this.formData.email)) {
           const err = this.shadowRoot.getElementById('email-error');
-          if (err) err.classList.add('visible');
-          valid = false;
-        }
-
-        if (!this.formData.phone.trim() || this.formData.phone.trim().length < 6) {
-          const err = this.shadowRoot.getElementById('phone-error');
-          if (err) err.classList.add('visible');
-          valid = false;
-        }
-
-        if (!/^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(this.formData.postcode.trim())) {
-          const err = this.shadowRoot.getElementById('postcode-error');
           if (err) err.classList.add('visible');
           valid = false;
         }
@@ -686,7 +806,7 @@
       }
     }
 
-    // ── Local Calculations Engine (Exact replication of calculations.ts) ──
+    // ── Local Calculations Engine (mirrors getVerdict in lib/calculations.ts; test:evals compares the two) ──
     runCalculations() {
       const salary = parseFloat(this.formData.salary);
       const age = parseInt(this.formData.age, 10);
@@ -700,24 +820,24 @@
       
       const weeklyCapUsed = STATUTORY_RATES.weeklyCapGB;
       const isCollectiveRedundancy = mappedReason === 'redundancy_collective';
-      const hasStatutoryFloor = mappedReason === 'redundancy' || mappedReason === 'redundancy_collective' || mappedReason === 'dismissal';
+      const isRedundancy = mappedReason === 'redundancy' || isCollectiveRedundancy;
 
-      // 1. Redundancy (SRP)
-      let redundancy = 0;
-      if (mappedReason === 'redundancy' || mappedReason === 'redundancy_collective') {
-        const weeklyPay = Math.min(salary / 52, weeklyCapUsed);
-        const completedYears = Math.min(Math.floor(totalMonths / 12), STATUTORY_RATES.maxServiceYears);
-        for (let i = 0; i < completedYears; i++) {
-          // Age at the start of this year: the higher rate needs the whole year (ERA 1996 s.162)
-          const ageAtStart = age - i - 1;
-          const multiplier = ageAtStart >= 41 ? 1.5 : ageAtStart >= 22 ? 1.0 : 0.5;
-          redundancy += weeklyPay * multiplier;
-        }
-        redundancy = Math.round(redundancy);
+      // 1. Age-weighted weeks' pay: redundancy pay (s.162) and basic award (s.119) share this formula
+      const weeklyPay = Math.min(salary / 52, weeklyCapUsed);
+      const countedYears = Math.min(Math.floor(totalMonths / 12), STATUTORY_RATES.maxServiceYears);
+      let weeksPay = 0;
+      for (let i = 0; i < countedYears; i++) {
+        // Age at the start of this year: the higher rate needs the whole year (ERA 1996 s.162)
+        const ageAtStart = age - i - 1;
+        const multiplier = ageAtStart >= 41 ? 1.5 : ageAtStart >= 22 ? 1.0 : 0.5;
+        weeksPay += weeklyPay * multiplier;
       }
+      weeksPay = Math.round(weeksPay);
 
-      // 2. Unfair dismissal basic award
-      const basicAward = mappedReason === 'dismissal' ? redundancy : 0;
+      // 2. Each has its own qualifying period. The basic award depends on a successful claim, so it
+      //    counts toward the typical range but never the minimum.
+      const redundancy = isRedundancy && totalMonths >= STATUTORY_RATES.redundancyMinMonths ? weeksPay : 0;
+      const basicAward = mappedReason === 'dismissal' && totalMonths >= STATUTORY_RATES.dismissalMinMonths ? weeksPay : 0;
 
       // 3. PILON (Notice pay)
       const weeklyPayUncapped = salary / 52;
@@ -725,11 +845,14 @@
       const weeksUsed = Math.max(statWeeks, noticeWeeks);
       const pilon = Math.round(weeklyPayUncapped * weeksUsed);
 
-      const minimum = redundancy + basicAward + pilon;
+      const minimum = redundancy + pilon;
+      const protectiveAwardMax = isCollectiveRedundancy
+        ? Math.round((salary / 52) * (STATUTORY_RATES.protectiveAwardDays / 7))
+        : 0;
 
       // 4. Typical outcome range
       const monthSalary = salary / 12;
-      const typicalLowCalc = minimum + monthSalary * 1.5;
+      const typicalLowCalc = minimum + basicAward + monthSalary * 1.5;
       
       const completedYears = Math.floor(totalMonths / 12);
       let typicalHighCalc = salary * 0.5;
@@ -739,16 +862,15 @@
       typicalHighCalc = Math.max(typicalHighCalc, typicalLowCalc * 1.5);
 
       // 5. Discrimination
-      const discriminationFlag = discrimination === 'yes' || discrimination === 'not_sure';
       const typicalHighUncapped = discrimination === 'yes';
 
       // 6. Verdict
       let verdict;
-      if (hasStatutoryFloor && offer < minimum) {
+      if (minimum > 0 && offer < minimum) {
         verdict = 'BELOW_MINIMUM';
       } else if (offer < typicalLowCalc) {
         verdict = 'BELOW_TYPICAL';
-      } else if (typicalHighUncapped || offer <= typicalHighCalc) {
+      } else if (typicalHighUncapped || offer <= typicalHighCalc) { // no ceiling to be above when uncapped
         verdict = 'WITHIN_RANGE';
       } else {
         verdict = 'ABOVE_TYPICAL';
@@ -761,202 +883,80 @@
         typicalHigh: Math.round(typicalHighCalc),
         typicalHighUncapped,
         discrimination,
-        discriminationFlag,
+        offer,
+        reason: mappedReason,
+        protectiveAwardMax,
         redundancy,
         basicAward,
         pilon,
         noticeWeeksUsed: weeksUsed,
+        salary,
+        age,
         totalMonths
       };
     }
 
-    startLoadingPhase() {
-      // Run calculations locally to populate loading copy
-      this.runCalculations();
-
-      const headerProgress = this.shadowRoot.getElementById('header-progress');
-      if (headerProgress) headerProgress.style.display = 'none';
-
-      const stepContent = this.shadowRoot.getElementById('step-content');
-      if (!stepContent) return;
-
-      const y = parseInt(this.formData.yearsNum || '0', 10);
-      const serviceText = `${y} ${y === 1 ? 'year' : 'years'}`;
-      const offerNum = parseFloat(this.formData.offer) || 0;
-      const offerText = offerNum > 0 ? `£${offerNum.toLocaleString('en-GB')}` : 'minimum entitlement';
-
-      const loadingMessages = [
-        `Checking your ${serviceText} of service against 2026 statutory rates…`,
-        `Calculating your redundancy entitlement at £${STATUTORY_RATES.weeklyCapGB} per week…`,
-        offerNum > 0 ? `Comparing your offer of ${offerText} against typical outcomes…` : 'Establishing your statutory floors…'
-      ];
-
-      stepContent.innerHTML = `
-        <div class="loading-container">
-          <div class="logo-area" style="font-size: 22px; margin-bottom: 10px;">
-            <div class="logo-check" style="width: 22px; height: 22px; border-width: 2px;">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path d="M2 7.5L6 11L12 3.5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </div>
-            <span><span class="logo-settlement">Settlement</span>Check</span>
-          </div>
-          <p class="loading-text" id="loading-text-el">${loadingMessages[0]}</p>
-          <div class="loading-bar-wrap">
-            <div class="loading-bar-fill" id="loading-bar-fill-el"></div>
-          </div>
-          <div class="loading-footer">
-            Comparing inputs with verified 2026/27 UK employment laws.
-          </div>
-        </div>
-      `;
-
-      const textEl = this.shadowRoot.getElementById('loading-text-el');
-      const barEl = this.shadowRoot.getElementById('loading-bar-fill-el');
-
-      let currentProgress = 0;
-      const totalDuration = 4500; // 4.5 seconds loading state
-      const intervalMs = 50;
-      const steps = totalDuration / intervalMs;
-      const stepIncrement = 100 / steps;
-
-      if (barEl) {
-        barEl.style.transition = `width ${intervalMs}ms linear`;
+    async submitEnquiry() {
+      // The demo never lets details leave the browser.
+      if (this.firm && this.firm.demo) {
+        this.currentStep = STEP_SENT;
+        this.renderStep();
+        return;
       }
 
-      this.loadingInterval = setInterval(() => {
-        currentProgress += stepIncrement;
-        if (barEl) {
-          barEl.style.width = `${Math.min(100, currentProgress)}%`;
-        }
-
-        // Cycle loading messages
-        if (textEl) {
-          if (currentProgress >= 66) {
-            textEl.textContent = loadingMessages[2];
-          } else if (currentProgress >= 33) {
-            textEl.textContent = loadingMessages[1];
-          }
-        }
-
-        if (currentProgress >= 100) {
-          clearInterval(this.loadingInterval);
-          if (textEl) textEl.textContent = 'Your results are ready.';
-          
-          setTimeout(() => {
-            if (this.captureLeads) {
-              this.currentStep = 8;
-              this.renderStep();
-              const headerProgress = this.shadowRoot.getElementById('header-progress');
-              if (headerProgress) headerProgress.style.display = 'flex';
-            } else {
-              this.redirectToResults();
-            }
-          }, 600);
-        }
-      }, intervalMs);
-    }
-
-    redirectToResults(emailPrefill = '') {
       const r = this.calculatedResult;
-      const queryParams = new URLSearchParams({
-        salary: this.formData.salary,
-        yearsNum: this.formData.yearsNum || '0',
-        monthsNum: this.formData.monthsNum || '0',
-        age: this.formData.age,
-        offer: this.formData.offer || '0',
-        reason: REASON_MAP[this.formData.reason] || 'other',
-        discrimination: this.formData.discrimination || 'no',
-        contractualNotice: String(NOTICE_WEEKS_MAP[this.formData.noticeOption] || 0),
-        partner_id: this.partnerId
-      });
-
-      if (emailPrefill) {
-        queryParams.append('email', emailPrefill);
-      }
-
-      // Redirect the parent window
-      window.top.location.href = `${origin}/results/?${queryParams.toString()}`;
-    }
-
-    async submitLead() {
       const nextBtn = this.shadowRoot.getElementById('btn-next');
+      this.submitting = true;
       if (nextBtn) {
         nextBtn.disabled = true;
-        nextBtn.textContent = 'Submitting...';
+        nextBtn.textContent = 'Sending';
       }
 
-      const r = this.calculatedResult;
-      const payload = {
-        first_name: this.formData.name,
-        email: this.formData.email,
-        phone: this.formData.phone,
-        postcode: this.formData.postcode.trim().toUpperCase(),
-        verdict: r.verdict,
-        offer_amount: parseFloat(this.formData.offer) || 0,
-        salary: parseFloat(this.formData.salary),
-        months_service: r.totalMonths,
-        consent: true,
-        partner_id: this.partnerId,
-        source_url: window.location.href,
-        benchmark_data: {
-          minimum: r.minimum,
-          typicalLow: r.typicalLow,
-          typicalHigh: r.typicalHigh,
-          typicalHighUncapped: r.typicalHighUncapped,
-          discrimination: r.discrimination
-        }
-      };
-
+      let sent = false;
       try {
-        const response = await fetch(`${origin}/api/leads`, {
+        const response = await fetch(`${origin}/api/widget/enquiry/`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(payload),
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            partner_id: this.partnerId,
+            name: this.formData.name,
+            email: this.formData.email,
+            phone: this.formData.phone,
+            consent: this.formData.consent === true,
+            answers: {
+              salary: r.salary,
+              age: r.age,
+              totalMonths: r.totalMonths,
+              offer: r.offer,
+              reason: this.formData.reason,
+              discrimination: r.discrimination,
+            },
+            result: {
+              verdict: r.verdict,
+              minimum: r.minimum,
+              typicalLow: r.typicalLow,
+              typicalHigh: r.typicalHigh,
+              typicalHighUncapped: r.typicalHighUncapped,
+            },
+          }),
         });
-
-        if (response.ok) {
-          this.showSuccess();
-        } else {
-          throw new Error('Failed to submit');
-        }
+        sent = response.ok;
       } catch (err) {
-        console.error('Lead submission failed:', err);
-        // If API fails, fall back to redirecting so we don't lose the user
-        this.redirectToResults(this.formData.email);
+        console.error('SettlementCheck widget: enquiry not sent.', err);
       }
-    }
 
-    showSuccess() {
-      const headerProgress = this.shadowRoot.getElementById('header-progress');
-      if (headerProgress) headerProgress.style.display = 'none';
-
-      const stepContent = this.shadowRoot.getElementById('step-content');
-      if (!stepContent) return;
-
-      stepContent.innerHTML = `
-        <div class="success-container">
-          <div class="success-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-          </div>
-          <h2 class="success-title">Thank you, ${this.formData.name.split(' ')[0]}</h2>
-          <p class="success-message">
-            Your legal report is ready. We will look for an employment solicitor who can take your case on. If a firm accepts, it will contact you. If you have a signing deadline, do not wait for us.
-          </p>
-          <p class="success-message" style="font-size: 13px; margin-top: -12px;">
-            Redirecting you to your detailed statutory breakdown report...
-          </p>
-        </div>
-      `;
-
-      // Redirect after 2.5 seconds to show results page with email prefilled
-      setTimeout(() => {
-        this.redirectToResults(this.formData.email);
-      }, 2500);
+      this.submitting = false;
+      if (sent) {
+        this.currentStep = STEP_SENT;
+        this.renderStep();
+        return;
+      }
+      if (nextBtn) {
+        nextBtn.disabled = false;
+        nextBtn.textContent = 'Send my enquiry →';
+      }
+      const err = this.shadowRoot.getElementById('submit-error');
+      if (err) err.classList.add('visible');
     }
   }
 
