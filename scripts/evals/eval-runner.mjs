@@ -1471,9 +1471,17 @@ console.log('\n--- Tribunal Time Limit 6-Month Regime (S.I. 2026/954) ---');
   const onTop = getVerdict(45000, 72, 42, 4000, 'redundancy', 'no', 4, 'GB', false);
   const included = getVerdict(45000, 72, 42, 4000, 'redundancy', 'no', 4, 'GB', true);
   assert(getMinimumShortfall(onTop) === 882 && getMinimumShortfall(included) === 6074, 'Shortfall: counts notice pay when it is paid on top of the offer');
-  const cardSrc = fs.readFileSync(path.resolve('components/InlineSolicitorIntakeCard.tsx'), 'utf8');
   const resultsSrc = fs.readFileSync(path.resolve('app/results/ResultsClient.tsx'), 'utf8');
-  assert(cardSrc.includes('getMinimumShortfall(resultSummary)') && resultsSrc.includes('getMinimumShortfall(result)'), 'Shortfall: verdict and enquiry card share one calculation');
+  assert(resultsSrc.includes('getMinimumShortfall(result)'), 'Shortfall: the results page uses the shared calculation');
+
+  // Solicitor introductions are off (lib/introductions.ts): no public route may take an enquiry.
+  const introSrc = fs.readFileSync(path.resolve('lib/introductions.ts'), 'utf8');
+  assert(/INTRODUCTIONS_OPEN: boolean = false/.test(introSrc), 'Introductions: switched off');
+  for (const route of ['lead', 'leads', 'leads/submit', 'lead/enrich', 'lead/update-calculation', 'otp/send', 'solicitor-application', 'solicitor-demand', 'waitlist']) {
+    const src = fs.readFileSync(path.resolve(`app/api/${route}/route.ts`), 'utf8');
+    const handlers = src.match(/export async function (GET|POST|PATCH)\([^)]*\)[^{]*\{\s*[^\n]*/g) || [];
+    assert(handlers.length > 0 && handlers.every((h) => h.includes('if (!INTRODUCTIONS_OPEN) return introductionsClosedResponse()')), `Introductions: /api/${route}/ refuses before doing anything else`);
+  }
 
   // The embeddable widget carries its own copy of the formula: hold it to the calculator.
   const widgetSrc = fs.readFileSync(path.resolve('public/widget.js'), 'utf8');

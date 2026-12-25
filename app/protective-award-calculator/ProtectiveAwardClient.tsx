@@ -433,7 +433,7 @@ export default function ProtectiveAwardClient() {
                       href="/get-matched/"
                       className="w-full py-3.5 px-4 rounded-xl bg-coral text-white font-bold text-sm text-center hover:bg-[#c24f2d] transition-colors shadow-sm"
                     >
-                      Connect with an independent solicitor →
+                      Find an independent solicitor →
                     </Link>
                     <p className="text-[11px] text-center text-muted">
                       Your employer typically contributes £350 to £750 + VAT to independent legal advice.

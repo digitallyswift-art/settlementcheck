@@ -179,10 +179,10 @@ export function VentoCalculator() {
 
           <div className="pt-3 border-t border-white/15 space-y-2">
             <Link
-              href={`/get-matched/?salary=${salary}&reason=discrimination`}
+              href="/get-matched/"
               className="btn-accent w-full text-center block"
             >
-              Speak with a discrimination solicitor →
+              Find a solicitor →
             </Link>
             <p className="text-[11px] text-white/65 leading-relaxed m-0">
               Informational Vento &amp; statutory arithmetic only. Employers standardly contribute £350 to £500+ plus VAT upon completion; excess or abortive work depends on solicitor terms.

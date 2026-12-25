@@ -541,7 +541,7 @@ export default function ConstructiveDismissalGuide() {
               </li>
             </ol>
             <div className="mt-8 pt-6 border-t border-rule text-xs text-muted leading-relaxed">
-              <strong>Disclaimer:</strong> SettlementCheck is an independent introduction service and calculator, not a law firm. The information on this page is for general guidance only and does not constitute formal legal counsel.
+              <strong>Disclaimer:</strong> SettlementCheck is an independent calculator and information service, not a law firm. The information on this page is for general guidance only and does not constitute formal legal counsel.
             </div>
           </div>
         </section>

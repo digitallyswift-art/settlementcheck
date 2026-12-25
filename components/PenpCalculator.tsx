@@ -304,7 +304,7 @@ export function PenpCalculator() {
             Independent SRA Solicitor Review • Employer Fee Contribution
           </span>
           <h4 className="text-base sm:text-lg font-serif font-bold text-white m-0">
-            Have an SRA Solicitor Review Your PENP Clause
+            Ask a Solicitor About Your PENP Clause
           </h4>
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
@@ -315,10 +315,10 @@ export function PenpCalculator() {
             Model full breakdown →
           </Link>
           <Link
-            href={`/get-matched/?salary=${parsedSalary}&offer=${parsedTotalOffer}&reason=redundancy`}
+            href="/get-matched/"
             className="px-5 py-3 bg-[#D9603B] hover:bg-[#D9603B]/90 text-white font-semibold text-xs sm:text-sm rounded-lg transition-colors whitespace-nowrap shadow-sm text-center"
           >
-            Match with an SRA solicitor →
+            Find a solicitor →
           </Link>
         </div>
       </div>

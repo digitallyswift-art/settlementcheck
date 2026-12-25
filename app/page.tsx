@@ -36,7 +36,7 @@ const orgSchema = {
   name: 'SettlementCheck',
   url: 'https://settlementcheck.co.uk',
   logo: 'https://settlementcheck.co.uk/og-image.png',
-  description: 'Independent UK settlement agreement calculator and solicitor introduction service. Not owned by a law firm.',
+  description: 'Independent UK settlement agreement calculator. Not owned by a law firm.',
   parentOrganization: {
     '@type': 'Organization',
     name: 'Digitally Swift',
@@ -87,7 +87,7 @@ const webAppSchema = {
     'Calculation of statutory redundancy and basic awards capped at £751 per week',
     'Automatic separation of taxable PILON and tax-free termination payments up to £30,000',
     'Unfair dismissal and constructive dismissal compensatory award estimates',
-    'Free independent solicitor matching with employer fee contributions',
+    'Plain-English guidance on employer contributions to legal fees',
   ],
   screenshot: 'https://settlementcheck.co.uk/og-image.png',
   creator: {
@@ -123,25 +123,25 @@ const webAppSchema = {
 const serviceSchema = {
   '@context': 'https://schema.org',
   '@type': 'Service',
-  name: 'Independent Settlement Agreement Review & Solicitor Triage',
+  name: 'Independent Settlement Agreement Calculator & Guidance',
   url: 'https://settlementcheck.co.uk/',
   provider: {
     '@type': 'Organization',
     name: 'SettlementCheck',
     url: 'https://settlementcheck.co.uk',
   },
-  serviceType: 'Employment Settlement Agreement Guidance & Solicitor Introduction',
+  serviceType: 'Employment Settlement Agreement Guidance',
   areaServed: {
     '@type': 'AdministrativeArea',
     name: 'United Kingdom',
   },
   description:
-    'Independent evaluation of UK employment settlement and compromise agreements against April 2026 statutory rates (£751/wk cap) and introduction to independent SRA-regulated solicitors.',
+    'Independent evaluation of UK employment settlement and compromise agreements against April 2026 statutory rates (£751/wk cap).',
   offers: {
     '@type': 'Offer',
     price: '0',
     priceCurrency: 'GBP',
-    description: 'Free settlement agreement evaluation for UK employees, connecting you to independent SRA-regulated solicitors with standard employer legal fee contributions upon completion.',
+    description: 'Free settlement agreement calculator and guides for UK employees.',
   },
 }
 
@@ -200,10 +200,10 @@ const faqSchema = {
     },
     {
       '@type': 'Question',
-      name: 'How does the solicitor matching service work?',
+      name: 'How do I find a solicitor?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'The calculator and solicitor matching service are live and free to use today. When you submit your details and confirm your consent, we introduce your enquiry to an independent, SRA-regulated employment solicitor who is independent of your employer.',
+        text: 'You can choose any independent solicitor. The Law Society of England and Wales, the Law Society of Scotland, and the Law Society of Northern Ireland each run an official directory. SettlementCheck does not introduce you to a solicitor or recommend a firm.',
       },
     },
     {
@@ -219,7 +219,7 @@ const faqSchema = {
       name: 'Is my information shared?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Only if you ask to be connected with a solicitor. SRA-regulated firms (on our panel, or contacted by us directly) then see a summary of your case so one can take it on. It includes your figures, age, postcode area, type of issue and employer's name if you gave it, but not your name or contact details. Only the firm that accepts receives your name and contact details. Never shared with your employer, recruiters or unrelated third parties. You can withdraw consent at any point.",
+        text: 'No. You can use the calculator without giving your name, email address, or phone number. We do not pass your details to solicitors or to your employer.',
       },
     },
     {

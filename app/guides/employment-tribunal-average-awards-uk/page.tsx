@@ -567,15 +567,15 @@ export default function TribunalAverageAwardsGuide() {
             {/* Disclaimer & Statutory References */}
             <div className="border-t border-rule pt-6 text-xs text-muted space-y-3 leading-relaxed">
               <p className="m-0">
-                <strong>Disclaimer:</strong> SettlementCheck is an independent introduction service and informational resource. We are not a law firm and do not provide legal advice. Under Section 203(3) ERA 1996, settlement agreements require independent advice from an insured adviser such as an SRA-regulated solicitor.
+                <strong>Disclaimer:</strong> SettlementCheck is an independent information service. We are not a law firm and do not provide legal advice. Under Section 203(3) ERA 1996, settlement agreements require independent advice from an insured adviser such as an SRA-regulated solicitor.
               </p>
               <div className="flex flex-wrap justify-center gap-4 text-xs font-mono pt-2">
                 <Link href="/how-it-works/" className="text-ink hover:text-coral underline">
-                  How Solicitor Matching Works
+                  How SettlementCheck Works
                 </Link>
                 <span>·</span>
                 <Link href="/get-matched/" className="text-ink hover:text-coral underline">
-                  Match with an SRA Solicitor
+                  Find a Solicitor
                 </Link>
                 <span>·</span>
                 <Link href="/privacy/" className="text-ink hover:text-coral underline">

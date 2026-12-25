@@ -196,10 +196,10 @@ export function ExecutiveSettlementCalculator() {
 
           <div className="pt-3 border-t border-white/15 space-y-2">
             <Link
-              href={`/get-matched/?salary=${salary}&offer=${exGratia + pilon}&reason=executive`}
+              href="/get-matched/"
               className="btn-accent w-full text-center block"
             >
-              Speak with a senior exit solicitor →
+              Find a solicitor →
             </Link>
             <p className="text-[11px] text-white/65 leading-relaxed m-0">
               Employers standardly contribute £750 to £2,500+ plus VAT for executive reviews upon completion; excess or abortive work depends on solicitor terms.

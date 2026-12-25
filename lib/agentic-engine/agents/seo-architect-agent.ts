@@ -222,9 +222,7 @@ export class SeoArchitectAgent {
       return '/';
     }
     if (q.includes('solicitor') || q.includes('lawyer') || q.includes('legal fee') || q.includes('adviser')) {
-      return q.includes('employer') || q.includes('own')
-        ? '/guides/employer-recommended-solicitor/'
-        : '/get-matched/';
+      return '/guides/employer-recommended-solicitor/';
     }
 
     // Priority 5: Pillar 1 — Transactional Calculators & Guides
@@ -262,7 +260,7 @@ export class SeoArchitectAgent {
       case 'EMOTIONAL_DISPUTE':
         return '/guides/how-to-negotiate-a-settlement-agreement/';
       case 'SOLICITOR_SELECTION':
-        return '/get-matched/';
+        return '/guides/employer-recommended-solicitor/';
       case 'GENERAL_SETTLEMENT':
       default:
         return '/guides/average-settlement-agreement-payout-uk/';

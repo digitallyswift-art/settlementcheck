@@ -78,8 +78,8 @@ const DEFAULT_FAQS: FaqItem[] = [
     a: "The calculator gives a general estimate based on UK statutory rates and observed UK commercial negotiation benchmarks. It is not legal advice. Your circumstances may justify substantially more or less, and only a solicitor reviewing your contract and reason for leaving can tell you.",
   },
   {
-    q: 'How does the solicitor matching service work?',
-    a: 'The calculator and solicitor matching service are live and free to use today. When you submit your details and confirm your consent, we introduce your enquiry to an independent SRA-regulated employment solicitor from our panel who acts solely in your best interest.',
+    q: 'How do I find a solicitor?',
+    a: 'You can choose any independent solicitor. The Law Society of England and Wales, the Law Society of Scotland, and the Law Society of Northern Ireland each run an official directory. SettlementCheck does not introduce you to a solicitor or recommend a firm.',
   },
   {
     q: 'What if I want to negotiate a higher amount?',
@@ -87,7 +87,7 @@ const DEFAULT_FAQS: FaqItem[] = [
   },
   {
     q: 'Is my information shared?',
-    a: "Only if you ask to be connected with a solicitor. SRA-regulated firms (on our panel, or contacted by us directly) then see a summary of your case so one can take it on. It includes your figures, age, postcode area, type of issue and employer's name if you gave it, but not your name or contact details. Only the firm that accepts receives your name and contact details. Never shared with your employer, recruiters or unrelated third parties. You can withdraw consent at any point.",
+    a: 'No. You can use the calculator without giving your name, email address, or phone number. We do not pass your details to solicitors or to your employer.',
   },
   {
     q: 'Why is your calculator independent when others are not?',

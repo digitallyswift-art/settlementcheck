@@ -368,15 +368,6 @@ export default function ReviewClient() {
     return lines.join('\n')
   }, [jurisdiction, numericOffer, calculatedRedundancyBaseline, flags])
 
-  const getMatchedHref = useMemo(() => {
-    const qs = new URLSearchParams()
-    if (numericOffer > 0) qs.set('offer', String(Math.round(numericOffer)))
-    if (numericSalary > 0) qs.set('salary', String(Math.round(numericSalary)))
-    if (numericYears > 0) qs.set('yearsNum', String(Math.round(numericYears)))
-    const query = qs.toString()
-    return query ? `/get-matched/?${query}` : '/get-matched/'
-  }, [numericOffer, numericSalary, numericYears])
-
   function handleGenerateSummary() {
     setShowSummary(true)
     requestAnimationFrame(() => {
@@ -396,12 +387,12 @@ export default function ReviewClient() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
-      {/* Persistent SRA Rule 5.1 Independent Introducer & Non-Law-Firm Notice */}
+      {/* Persistent notice: not a law firm */}
       <div className="mb-6 p-4 bg-card border border-rule rounded-xl text-xs leading-relaxed text-muted">
         <strong className="text-ink font-semibold block mb-1">
           Independent Informational Checklist (Not Legal Advice, SRA Rule 5.1 Transparency)
         </strong>
-        SettlementCheck is an independent statutory information platform and solicitor introducer, not an SRA-regulated law firm. This checklist runs entirely in your browser with zero document uploads or free-text data collection. Any SRA-regulated solicitor you choose to instruct acts solely in your independent best interest under {waiverActLabel}.
+        SettlementCheck is an independent statutory information platform, not an SRA-regulated law firm. This checklist runs entirely in your browser with zero document uploads or free-text data collection. Any SRA-regulated solicitor you choose to instruct acts solely in your independent best interest under {waiverActLabel}.
       </div>
 
       {/* Interactive Tool Suite Tabs */}
@@ -861,7 +852,7 @@ export default function ReviewClient() {
                     Independent Solicitor Review • {waiverActLabel}
                   </span>
                   <h3 className="text-xl sm:text-2xl font-serif font-bold text-white m-0">
-                    Connect with an Independent SRA-Regulated Employment Solicitor
+                    Find an Independent Employment Solicitor
                   </h3>
                   <p className="text-body sm:text-body text-paper opacity-90 max-w-2xl leading-relaxed m-0">
                     For a settlement agreement to be legally binding, you must receive independent legal advice. Employers standardly provide a capped commercial contribution (typically £350 to £500+ plus VAT) paid directly to your solicitor upon completion. Your solicitor will confirm all fee terms, including any abortive or excess costs, before starting work.
@@ -869,7 +860,7 @@ export default function ReviewClient() {
                 </div>
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
                   <Link
-                    href={getMatchedHref}
+                    href="/get-matched/"
                     onClick={() =>
                       trackSolicitorMatchClick('review_checklist_cta', {
                         offer: numericOffer || undefined,
@@ -878,7 +869,7 @@ export default function ReviewClient() {
                     }
                     className="inline-flex justify-center items-center min-h-[48px] px-6 py-3.5 bg-[#C24D29] hover:bg-[#A83E1E] text-white font-semibold rounded-lg text-[15px] transition-colors text-center"
                   >
-                    Match with an SRA solicitor →
+                    Find a solicitor →
                   </Link>
                   <Link
                     href="/calculator/"

@@ -8,7 +8,7 @@ import FaqAccordion, { type FaqItem } from '@/components/FaqAccordion'
 import { STATUTORY_RATES_2026_27 } from '@/lib/statutory-rates'
 
 export default function ForEmployersClient() {
-  const [activeTab, setActiveTab] = useState<'calculator' | 's111a' | 'dispatch'>('calculator')
+  const [activeTab, setActiveTab] = useState<'calculator' | 's111a'>('calculator')
 
   // Redundancy & Exit Modeller State
   const [headcount, setHeadcount] = useState<number>(5)
@@ -28,14 +28,6 @@ export default function ForEmployersClient() {
   const [copiedTemplate, setCopiedTemplate] = useState<boolean>(false)
 
   // Dispatch Intake Form State
-  const [dispatchOrg, setDispatchOrg] = useState<string>('')
-  const [dispatchName, setDispatchName] = useState<string>('')
-  const [dispatchEmail, setDispatchEmail] = useState<string>('')
-  const [dispatchPhone, setDispatchPhone] = useState<string>('')
-  const [dispatchHeadcount, setDispatchHeadcount] = useState<string>('5-10')
-  const [dispatchTimeline, setDispatchTimeline] = useState<string>('1-2 weeks')
-  const [dispatchNotes, setDispatchNotes] = useState<string>('')
-  const [dispatchSubmitted, setDispatchSubmitted] = useState<boolean>(false)
 
   // Deterministic Mathematical Modelling
   const salaryNum = parseInt(avgSalary || '0', 10) || 0
@@ -141,10 +133,6 @@ ${companyName}`
       q: 'What employer National Insurance applies to settlement termination payments?',
       a: 'Under the Autumn Budget rules effective April 2026, employer Class 1A National Insurance Contributions are charged at 15.0% on ex-gratia termination payments that exceed the £30,000 Section 403 ITEPA exemption. Notice pay (PILON) is treated as general earnings under s.402D and is subject to standard Class 1 secondary NICs.',
     },
-    {
-      q: 'How does SettlementCheck streamline the Section 203 sign-off process for employers?',
-      a: 'Rather than coordinating with dozens of disparate law firms, SettlementCheck enables employers to dispatch standard Section 203 review instructions directly to our nationwide network of verified SRA-regulated employment solicitors. Employees receive independent advice within 48 hours, and employers benefit from fixed-fee billing and unified compliance tracking.',
-    },
   ]
 
   return (
@@ -171,7 +159,7 @@ ${companyName}`
               </h1>
 
               <p className="text-base md:text-lg text-muted leading-relaxed mb-8">
-                Model collective redundancy settlement budgets, generate statutory Section 111A protected conversation packs, and dispatch employee independent legal advice to our vetted SRA solicitor panel with rapid 48-hour panel turnaround standards.
+                Model collective redundancy settlement budgets and generate Section 111A protected conversation letters.
               </p>
 
               {/* Navigation Tabs */}
@@ -197,17 +185,6 @@ ${companyName}`
                   }`}
                 >
                   2. s.111A Letter Generator
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('dispatch')}
-                  className={`flex-1 min-w-[150px] py-2.5 px-3 rounded-lg text-[13px] font-semibold transition-all ${
-                    activeTab === 'dispatch'
-                      ? 'bg-[#0B1F3A] text-white shadow-sm'
-                      : 'text-muted hover:text-ink hover:bg-paper'
-                  }`}
-                >
-                  3. SRA Solicitor Dispatch
                 </button>
               </div>
             </div>
@@ -460,13 +437,6 @@ ${companyName}`
                       </span>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('dispatch')}
-                      className="w-full mt-6 py-3 px-4 bg-coral hover:bg-coral-ink text-white font-semibold text-xs rounded-lg transition-colors text-center"
-                    >
-                      Dispatch {headcount} Exits to Solicitor Network →
-                    </button>
                   </div>
 
                   {/* Statutory Consultation Watchdog Card */}
@@ -676,237 +646,14 @@ ${companyName}`}
           </section>
         )}
 
-        {/* Tab 3: Section 203 SRA Solicitor Dispatch Pipeline */}
-        {activeTab === 'dispatch' && (
-          <section className="py-12 bg-canvas">
-            <div className="sc-container">
-              <div className="max-w-4xl mx-auto space-y-8">
-                {/* Value Proposition Header */}
-                <div className="bg-white rounded-2xl p-6 md:p-8 border border-rule shadow-sm">
-                  <div className="flex items-start gap-4">
-                    <div className="p-3 bg-coral/10 text-coral rounded-xl hidden sm:block">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                      </svg>
-                    </div>
-                    <div>
-                      <h2 className="text-xl font-serif font-semibold text-[#0B1F3A] mb-2">
-                        Centralised Section 203 Solicitor Dispatch for Corporate Exits
-                      </h2>
-                      <p className="text-body text-muted leading-relaxed">
-                        Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement cannot waive statutory employment claims unless the employee has had advice from a relevant independent adviser, such as a solicitor. SettlementCheck manages this entire pipeline for UK employers:
-                      </p>
-
-                      <div className="grid sm:grid-cols-3 gap-4 mt-6 text-xs">
-                        <div className="p-3.5 bg-paper rounded-xl border border-rule">
-                          <strong className="block text-ink mb-1">Fixed Fee Predictability</strong>
-                          <span className="text-muted">Standard £500 + VAT contribution per employee with zero hidden charges.</span>
-                        </div>
-                        <div className="p-3.5 bg-paper rounded-xl border border-rule">
-                          <strong className="block text-ink mb-1">Target 48-Hour SLA</strong>
-                          <span className="text-muted">Specialist employment solicitors assigned and consultation scheduled within 48 hours.</span>
-                        </div>
-                        <div className="p-3.5 bg-paper rounded-xl border border-rule">
-                          <strong className="block text-ink mb-1">Single Consolidated Invoicing</strong>
-                          <span className="text-muted">Eliminate 50 separate solicitor invoices; pay through a single audited disbursement account.</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Dispatch Intake Form */}
-                <div className="bg-white rounded-2xl p-6 md:p-8 border border-rule shadow-sm">
-                  {dispatchSubmitted ? (
-                    <div className="text-center py-8">
-                      <div className="w-12 h-12 bg-[#0B1F3A] text-white rounded-full flex items-center justify-center mx-auto mb-4">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      </div>
-                      <h3 className="text-xl font-serif font-semibold text-[#0B1F3A] mb-2">
-                        Dispatch Request Received
-                      </h3>
-                      <p className="text-body text-muted max-w-md mx-auto mb-6">
-                        Thank you, {dispatchName}. Our enterprise legal operations team will contact you within 2 business hours at {dispatchEmail} to finalise your case intake schedule. Reference ID: <code className="font-mono font-bold text-coral">EMP-2026-{Math.floor(100000 + Math.random() * 900000)}</code>.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setDispatchSubmitted(false)}
-                        className="px-6 py-2 bg-[#0B1F3A] text-white text-xs font-semibold rounded-lg hover:bg-[#0B1F3A]/90 transition-colors"
-                      >
-                        Submit Another Request
-                      </button>
-                    </div>
-                  ) : (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault()
-                        if (dispatchOrg && dispatchName && dispatchEmail) {
-                          setDispatchSubmitted(true)
-                        }
-                      }}
-                      className="space-y-6"
-                    >
-                      <div className="border-b border-rule pb-4 mb-4">
-                        <h3 className="text-lg font-serif font-semibold text-[#0B1F3A]">
-                          Request Enterprise Panel Allocation
-                        </h3>
-                        <p className="text-body text-muted">
-                          Connect your HR team with dedicated panel capacity for planned or ongoing redundancies.
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label htmlFor="dispatch-org" className="block text-xs font-semibold text-ink mb-1">
-                            Organisation / Company Name *
-                          </label>
-                          <input
-                            id="dispatch-org"
-                            type="text"
-                            required
-                            placeholder="e.g. Acme Holdings UK Ltd"
-                            value={dispatchOrg}
-                            onChange={(e) => setDispatchOrg(e.target.value)}
-                            className="w-full px-3 py-2 border border-rule rounded-lg text-xs text-ink focus:outline-none focus:border-coral"
-                          />
-                        </div>
-
-                        <div>
-                          <label htmlFor="dispatch-contact" className="block text-xs font-semibold text-ink mb-1">
-                            HR Director / Counsel Name *
-                          </label>
-                          <input
-                            id="dispatch-contact"
-                            type="text"
-                            required
-                            placeholder="e.g. Sarah Jenkins"
-                            value={dispatchName}
-                            onChange={(e) => setDispatchName(e.target.value)}
-                            className="w-full px-3 py-2 border border-rule rounded-lg text-xs text-ink focus:outline-none focus:border-coral"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label htmlFor="dispatch-email" className="block text-xs font-semibold text-ink mb-1">
-                            Work Email Address *
-                          </label>
-                          <input
-                            id="dispatch-email"
-                            type="email"
-                            required
-                            placeholder="s.jenkins@company.co.uk"
-                            value={dispatchEmail}
-                            onChange={(e) => setDispatchEmail(e.target.value)}
-                            className="w-full px-3 py-2 border border-rule rounded-lg text-xs text-ink focus:outline-none focus:border-coral"
-                          />
-                        </div>
-
-                        <div>
-                          <label htmlFor="dispatch-phone" className="block text-xs font-semibold text-ink mb-1">
-                            Telephone Number
-                          </label>
-                          <input
-                            id="dispatch-phone"
-                            type="tel"
-                            placeholder="+44 20 7946 0991"
-                            value={dispatchPhone}
-                            onChange={(e) => setDispatchPhone(e.target.value)}
-                            className="w-full px-3 py-2 border border-rule rounded-lg text-xs text-ink focus:outline-none focus:border-coral"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label htmlFor="dispatch-count" className="block text-xs font-semibold text-ink mb-1">
-                            Estimated Exits / Redundancies
-                          </label>
-                          <select
-                            id="dispatch-count"
-                            value={dispatchHeadcount}
-                            onChange={(e) => setDispatchHeadcount(e.target.value)}
-                            className="w-full px-3 py-2 border border-rule rounded-lg text-xs text-ink focus:outline-none focus:border-coral bg-white"
-                          >
-                            <option value="1-4">1 to 4 employees (Individual)</option>
-                            <option value="5-19">5 to 19 employees (Small group)</option>
-                            <option value="20-49">20 to 49 employees (30-day collective)</option>
-                            <option value="50-99">50 to 99 employees (30-day collective)</option>
-                            <option value="100+">100+ employees (45-day collective)</option>
-                          </select>
-                        </div>
-
-                        <div>
-                          <label htmlFor="dispatch-time" className="block text-xs font-semibold text-ink mb-1">
-                            Target Completion Timeline
-                          </label>
-                          <select
-                            id="dispatch-time"
-                            value={dispatchTimeline}
-                            onChange={(e) => setDispatchTimeline(e.target.value)}
-                            className="w-full px-3 py-2 border border-rule rounded-lg text-xs text-ink focus:outline-none focus:border-coral bg-white"
-                          >
-                            <option value="immediate">Immediate (under 1 week)</option>
-                            <option value="1-2 weeks">1 to 2 weeks</option>
-                            <option value="3-4 weeks">3 to 4 weeks</option>
-                            <option value="next-quarter">Planning for next quarter</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label htmlFor="dispatch-notes" className="block text-xs font-semibold text-ink mb-1">
-                          Special Requirements or Restructure Notes (Optional)
-                        </label>
-                        <textarea
-                          id="dispatch-notes"
-                          rows={3}
-                          placeholder="e.g. Remote workforce across UK, standard £500 contribution, requiring execution by end of month..."
-                          value={dispatchNotes}
-                          onChange={(e) => setDispatchNotes(e.target.value)}
-                          className="w-full px-3 py-2 border border-rule rounded-lg text-xs text-ink focus:outline-none focus:border-coral"
-                        />
-                      </div>
-
-                      <button
-                        type="submit"
-                        className="w-full py-3 px-4 bg-[#0B1F3A] hover:bg-[#0B1F3A]/90 text-white font-semibold text-xs rounded-lg transition-colors"
-                      >
-                        Request Dedicated Employer Dispatch Allocation →
-                      </button>
-
-                      <p className="text-[11px] text-muted text-center">
-                        Strict confidentiality maintained under standard NDA protocols. We do not share corporate restructure data with external parties.
-                      </p>
-                    </form>
-                  )}
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
         {/* Corporate Trust & Compliance Safeguards */}
         <section className="py-12 bg-paper border-y border-rule">
           <div className="sc-container">
-            <div className="grid md:grid-cols-4 gap-6 text-center">
-              <div className="p-4">
-                <div className="text-2xl font-serif font-bold text-[#0B1F3A] mb-1">100%</div>
-                <div className="text-xs font-semibold text-ink mb-1">SRA Regulated Panels</div>
-                <div className="text-[11px] text-muted">All partner solicitors are independently regulated in England &amp; Wales.</div>
-              </div>
+            <div className="grid md:grid-cols-2 gap-6 text-center">
               <div className="p-4">
                 <div className="text-2xl font-serif font-bold text-[#0B1F3A] mb-1">£751/wk</div>
                 <div className="text-xs font-semibold text-ink mb-1">April 2026 Rates</div>
                 <div className="text-[11px] text-muted">Statutory redundancy pay cap applied under SI 2026/310.</div>
-              </div>
-              <div className="p-4">
-                <div className="text-2xl font-serif font-bold text-[#0B1F3A] mb-1">48 Hours</div>
-                <div className="text-xs font-semibold text-ink mb-1">Turnaround SLA</div>
-                <div className="text-[11px] text-muted">Fast employee onboarding to maintain tight project schedules.</div>
               </div>
               <div className="p-4">
                 <div className="text-2xl font-serif font-bold text-[#0B1F3A] mb-1">UK GDPR</div>
@@ -936,10 +683,10 @@ ${companyName}`}
                 Need to discuss custom enterprise requirements or multi-site redundancy programs?
               </p>
               <Link
-                href="/for-solicitors/#contact"
+                href="mailto:team@settlementcheck.co.uk"
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-coral hover:text-coral-ink underline underline-offset-2"
               >
-                Contact our Corporate Partnerships Team →
+                Email our team →
               </Link>
             </div>
           </div>

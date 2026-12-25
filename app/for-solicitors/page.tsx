@@ -1,43 +1,41 @@
 import type { Metadata } from 'next'
-import ForSolicitorsClient from './ForSolicitorsClient'
+import Nav from '@/components/Nav'
+import Footer from '@/components/Footer'
+import FaqAccordion from '@/components/FaqAccordion'
 import { SETTLEMENT_CHECK_PUBLISHER } from '@/lib/seo/schema-constants'
 import { safeJsonLdStringify } from '@/lib/seo/safe-json-ld'
-import { CLAIM_HOLD_HOURS_NOTE, CLAIM_HOLD_LABEL } from '@/lib/leads/claim-hold'
 
-const SOLICITOR_FAQS = [
+const TITLE = 'Settlement Calculator for Law Firms | SettlementCheck'
+const DESCRIPTION =
+  'Add a settlement agreement calculator to your law firm website, in your colours. Uses 2026/27 statutory rates. See the working demo or ask about a trial.'
+const URL = 'https://settlementcheck.co.uk/for-solicitors/'
+const CONTACT = 'mailto:team@settlementcheck.co.uk?subject=Calculator%20for%20our%20website'
+
+const FAQS = [
   {
-    q: 'How do employer legal fee contributions work under Section 203(3)?',
-    a: 'While Section 203(3) ERA 1996 requires independent legal advice for a valid waiver, UK employers standardly provide a capped commercial contribution (typically £350 to £500 + VAT, and higher for senior exits) paid directly to your firm upon completion of the agreement. For completed standard Section 203(3) statutory reviews where the employer contribution is £500 + VAT or higher, partner firms covenant not to bill the employee for any shortfall; abortive costs (if an employee declines to sign) or extended negotiation work remain governed by your firm\u2019s engagement terms.',
+    q: 'What does the calculator show visitors?',
+    a: 'It shows statutory notice and redundancy figures for 2026/27, and how an offer compares with an illustrative range. It covers England, Scotland, and Wales. The range is a formula, not data from real settlements, and the calculator says so.',
   },
   {
-    q: 'Are introductions exclusive to our firm?',
-    a: `For matters in your agreed coverage area, yes, for a set window. Each matter goes first to the firm that holds the employee\u2019s postcode district, or else to the nearest firm whose coverage radius includes it. That firm has it alone for ${CLAIM_HOLD_LABEL} (${CLAIM_HOLD_HOURS_NOTE}). If it does not accept, the matter passes to another panel firm. Matters from areas no panel firm covers are offered to all panel firms at once, and the first to accept takes it. Only the accepting firm receives the client\u2019s contact details. We never sell the same instruction to several firms.`,
+    q: 'Do you receive our visitors\u2019 details?',
+    a: 'During the trial the enquiry form is switched off. The answers visitors enter stay in their browser, and they contact your firm in the usual way. If you later turn the form on, enquiries are emailed to your firm through our systems.',
   },
   {
-    q: 'How are employee contact details and offers verified?',
-    a: 'Enquiries made on settlementcheck.co.uk have their email address verified with a one-time code before a solicitor match. Phone numbers are optional and are not verified. Employees usually enter their salary, length of service, reason for leaving, and any offer into our calculator first. These figures are their own and are not checked against documents. Some enquiries arrive before an offer has been made.',
+    q: 'Do you introduce clients to firms?',
+    a: 'No. We license software. We do not sell leads, refer clients, or run a solicitor panel.',
   },
   {
-    q: 'What happens if a contact is unreachable?',
-    a: 'Enquiries made on settlementcheck.co.uk have their email address verified with a one-time code. If an introduced employee has invalid contact details or does not respond within 48 hours of initial outreach, we credit that introduction back to your account immediately with zero dispute.',
-  },
-  {
-    q: 'Are there monthly subscription fees or long-term commitments?',
-    a: 'No. There are zero software fees, no monthly retainers, and no minimum term contracts. Bespoke commercial terms and territorial allocation are agreed during onboarding, and you can pause or adjust your territory radius at any time.',
-  },
-  {
-    q: 'What are the regulatory requirements to join the panel?',
-    a: 'You must be an active law firm regulated by the Solicitors Regulation Authority (SRA) in England & Wales with specialist employment law practitioners and valid professional indemnity insurance.',
+    q: 'How is it added to our website?',
+    a: 'You or your web developer paste two lines of code into the page. You can set your own main colour and logo.',
   },
 ]
 
 const webPageSchema = {
   '@context': 'https://schema.org',
   '@type': 'WebPage',
-  name: 'Settlement Agreement Leads for Solicitors | SettlementCheck',
-  description:
-    'Settlement agreement enquiries from UK employees with verified email addresses. First refusal in your area, SRA-regulated firms only, no monthly retainers.',
-  url: 'https://settlementcheck.co.uk/for-solicitors/',
+  name: TITLE,
+  description: DESCRIPTION,
+  url: URL,
   inLanguage: 'en-GB',
   publisher: SETTLEMENT_CHECK_PUBLISHER,
 }
@@ -46,7 +44,7 @@ const faqSchema = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
   publisher: SETTLEMENT_CHECK_PUBLISHER,
-  mainEntity: SOLICITOR_FAQS.map(({ q, a }) => ({
+  mainEntity: FAQS.map(({ q, a }) => ({
     '@type': 'Question',
     name: q,
     acceptedAnswer: { '@type': 'Answer', text: a },
@@ -54,37 +52,93 @@ const faqSchema = {
 }
 
 export const metadata: Metadata = {
-  title: {
-    absolute: 'Settlement Agreement Leads for Solicitors | SettlementCheck',
-  },
-  description:
-    'Settlement agreement enquiries from UK employees with verified email addresses. First refusal in your area, SRA-regulated firms only, no monthly retainers.',
-  alternates: {
-    canonical: 'https://settlementcheck.co.uk/for-solicitors/',
-  },
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
+  alternates: { canonical: URL },
   openGraph: {
-    title: 'Settlement Agreement Leads for Solicitors | SettlementCheck',
-    description:
-      'Settlement agreement enquiries from UK employees with verified email addresses. First refusal in your area, SRA-regulated firms only, no monthly retainers.',
-    url: 'https://settlementcheck.co.uk/for-solicitors/',
+    title: TITLE,
+    description: DESCRIPTION,
+    url: URL,
     type: 'website',
     images: [{ url: '/og-image.png', width: 1200, height: 630 }],
   },
   robots: { index: true, follow: true },
 }
 
+const STEPS = [
+  { t: 'See the demo', d: 'Try the working calculator on a page for a made-up firm.' },
+  { t: 'Add it to your site', d: 'We send you the code for your page, with your colour and logo.' },
+  { t: 'Decide after the trial', d: 'Tell us whether it was useful. If not, remove the code and it is gone.' },
+]
+
 export default function ForSolicitorsPage() {
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(webPageSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(faqSchema) }}
-      />
-      <ForSolicitorsClient />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(webPageSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(faqSchema) }} />
+      <Nav />
+      <main id="main-content">
+        <section className="bg-paper pt-14 pb-12">
+          <div className="max-w-2xl mx-auto px-5">
+            <h1 className="sc-h1 mb-4">A settlement agreement calculator for your firm&apos;s website</h1>
+            <p className="sc-lead mb-7">
+              Employees often want to understand their figures before they call a solicitor. This lets them check on your
+              site, in your colours.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <a href="/test-widget.html" className="btn-accent text-center">
+                See the working demo →
+              </a>
+              <a href={CONTACT} className="btn-ghost text-center">
+                Ask about a trial
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section id="how-it-works" className="bg-paper-2 border-y border-rule py-14 scroll-mt-24">
+          <div className="max-w-2xl mx-auto px-5">
+            <h2 className="sc-section-h2 mb-6">How it works</h2>
+            <ol className="list-none p-0 m-0 divide-y divide-rule border-y border-rule">
+              {STEPS.map((s, i) => (
+                <li key={s.t} className="flex gap-4 py-5">
+                  <span className="font-serif text-[22px] leading-none text-coral-ink" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <div>
+                    <h3 className="text-[17px] font-semibold text-ink m-0 mb-1">{s.t}</h3>
+                    <p className="sc-body m-0">{s.d}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section className="bg-paper py-14">
+          <div className="max-w-2xl mx-auto px-5">
+            <h2 className="sc-section-h2 mb-6">Common questions</h2>
+            <FaqAccordion faqs={FAQS} />
+          </div>
+        </section>
+
+        <section id="contact" className="bg-paper-2 border-t border-rule py-14 scroll-mt-24">
+          <div className="max-w-2xl mx-auto px-5">
+            <h2 className="sc-section-h2 mb-3">Try it on your website</h2>
+            <p className="sc-body mb-5">
+              We are looking for three employment law firms to try it for 30 days at no charge. Email{' '}
+              <a href={CONTACT} className="text-ink underline underline-offset-2">
+                team@settlementcheck.co.uk
+              </a>{' '}
+              with your firm&apos;s name and website.
+            </p>
+            <p className="text-[13px] text-muted m-0">
+              SettlementCheck is not a law firm and is not authorised by the Financial Conduct Authority.
+            </p>
+          </div>
+        </section>
+      </main>
+      <Footer />
     </>
   )
 }

@@ -6,6 +6,7 @@
  */
 
 import { supabase } from '@/lib/supabase';
+import { INTRODUCTIONS_OPEN } from '@/lib/introductions';
 import { CLAIM_HOLD_LABEL, claimHoldExpiresAt } from '@/lib/leads/claim-hold';
 import { consentAllowsMultipleFirms } from '@/lib/leads/consent-version';
 import { matchAndLockTerritoryTool } from '../tools/territorial-tools';
@@ -110,6 +111,8 @@ export class SlaWatchdogWorker {
 
               if (priorError || firmsError || leadError) {
                 console.error('SLA watchdog: cascade lookup failed, lead left released:', claim.dossier_id, priorError || firmsError || leadError);
+              } else if (!INTRODUCTIONS_OPEN) {
+                // Introductions are switched off: an expired hold is released and never offered to another firm.
               } else if (leadRow?.no_match_email_sent_at || leadRow?.closed_at) {
                 // Lead is closed (e.g. day-5 email sent, consent withdrawn, or erased): never offer again.
               } else if (String(leadRow?.partner_id || '').trim()) {

@@ -1,3 +1,4 @@
+import { INTRODUCTIONS_OPEN, introductionsClosedResponse } from '@/lib/introductions'
 import { NextRequest, NextResponse } from 'next/server';
 import { getEmailFigures, getLeadFigures } from '@/lib/leads/calc-inputs';
 import { supabase } from '@/lib/supabase';
@@ -307,9 +308,11 @@ async function handleEnrich(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!INTRODUCTIONS_OPEN) return introductionsClosedResponse()
   return handleEnrich(req);
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!INTRODUCTIONS_OPEN) return introductionsClosedResponse()
   return handleEnrich(req);
 }

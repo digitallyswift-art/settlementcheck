@@ -340,7 +340,7 @@ export default function RedundancyVsSettlementGuide() {
             {/* Regulatory Disclaimers */}
             <div className="bg-paper border border-rule rounded-xl p-5 text-[14px] text-muted leading-relaxed">
               <p>
-                <strong>Statutory Rates &amp; Legal Advice Notice:</strong> Statutory redundancy limits reflect the Employment Rights (Increase of Limits) Order 2026 (SI 2026/310). SettlementCheck is an independent technology platform and introducer, not a law firm. Independent legal advice under Section 203(3) ERA 1996 is mandatory to validate a settlement agreement, with fees typically supported by a capped employer contribution (£350 to £500+ plus VAT) paid directly to your solicitor upon completion.
+                <strong>Statutory Rates &amp; Legal Advice Notice:</strong> Statutory redundancy limits reflect the Employment Rights (Increase of Limits) Order 2026 (SI 2026/310). SettlementCheck is an independent technology platform, not a law firm. Independent legal advice under Section 203(3) ERA 1996 is mandatory to validate a settlement agreement, with fees typically supported by a capped employer contribution (£350 to £500+ plus VAT) paid directly to your solicitor upon completion.
               </p>
             </div>
 

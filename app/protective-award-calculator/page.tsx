@@ -85,7 +85,7 @@ const webAppSchema = {
     'Solvent employer uncapped liability vs Insolvency Service 8-week cap comparison',
     'Statutory weekly cap rates for Great Britain (£751) and Northern Ireland (£783)',
     'Tax treatment breakdown under HMRC EIM02550 and Section 62 of ITEPA 2003',
-    'ACAS early conciliation time limit guidance (6 months less 1 day from 1 October 2026) and solicitor matching pathways',
+    'ACAS early conciliation time limit guidance (6 months less 1 day from 1 October 2026)',
   ],
   screenshot: 'https://settlementcheck.co.uk/og-image.png',
   publisher: SETTLEMENT_CHECK_PUBLISHER,

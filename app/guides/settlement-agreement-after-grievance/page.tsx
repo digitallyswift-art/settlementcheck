@@ -573,7 +573,7 @@ export default function GrievanceSettlementGuide() {
 
               <div className="rounded-xl border border-rule bg-paper p-4 mt-6">
                 <p className="text-[14px] text-muted leading-relaxed m-0">
-                  <strong className="text-ink">Regulatory &amp; Informational Notice:</strong> SettlementCheck is an independent statutory information platform and solicitor-matching introducer, not an authorised law firm, and does not provide legal or tax advice. All figures and summaries on this page are informational only. Any SRA-regulated employment solicitor you instruct acts independently in your best interests under Section 203(3) ERA 1996.
+                  <strong className="text-ink">Regulatory &amp; Informational Notice:</strong> SettlementCheck is an independent statutory information platform, not an authorised law firm, and does not provide legal or tax advice. All figures and summaries on this page are informational only. Any SRA-regulated employment solicitor you instruct acts independently in your best interests under Section 203(3) ERA 1996.
                 </p>
               </div>
             </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { INTRODUCTIONS_OPEN } from '@/lib/introductions';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { trackClientEvent } from '@/lib/telemetry';
@@ -349,7 +350,7 @@ export default function PortalClient({
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('demo') === 'true' && !isDemoMode) {
+      if (INTRODUCTIONS_OPEN && params.get('demo') === 'true' && !isDemoMode) {
         setSession({ authenticated: true, isDemo: true });
       }
     }
@@ -748,19 +749,6 @@ export default function PortalClient({
               >
                 {isVerifying ? 'Sending 6-Digit Code...' : 'Send 6-Digit Sign-In Code →'}
               </button>
-
-              <div className="pt-4 border-t border-[#E2DCCE] text-center space-y-3">
-                <p className="text-sm text-[#0B1F3A]/75">Evaluating the panel for your employment team?</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSession({ authenticated: true, isDemo: true });
-                  }}
-                  className={`${BTN_PRIMARY_CORAL} w-full h-12 text-base`}
-                >
-                  Launch Interactive Partner Sandbox →
-                </button>
-              </div>
             </form>
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-5">
@@ -896,7 +884,7 @@ export default function PortalClient({
               onClick={() => trackClientEvent('solicitor_demo_to_apply', { source: 'portal_sidebar_cta' })}
               className={`${BTN_PRIMARY_CORAL} w-full`}
             >
-              Apply to Join Panel →
+              See the calculator →
             </Link>
           )}
           <button
@@ -930,7 +918,7 @@ export default function PortalClient({
                 onClick={() => trackClientEvent('solicitor_demo_to_apply', { source: 'portal_mobile_topbar' })}
                 className="inline-flex items-center justify-center h-9 px-3 rounded-lg bg-[#D9603B] text-white text-xs font-semibold"
               >
-                Join Panel
+                Calculator
               </Link>
             )}
             <button

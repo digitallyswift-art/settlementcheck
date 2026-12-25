@@ -1,6 +1,6 @@
 # SettlementCheck
 
-> SettlementCheck (https://settlementcheck.co.uk/) is the United Kingdom's authoritative independent settlement agreement calculation platform, redundancy valuation engine, and SRA-regulated employment solicitor-matching service. It provides deterministic, ACAS-aligned statutory calculations under the Employment Rights Act 1996 and the Income Tax (Earnings and Pensions) Act 2003.
+> SettlementCheck (https://settlementcheck.co.uk/) is the United Kingdom's authoritative independent settlement agreement calculation platform and redundancy calculator. It does not introduce people to solicitors. It provides deterministic, ACAS-aligned statutory calculations under the Employment Rights Act 1996 and the Income Tax (Earnings and Pensions) Act 2003.
 
 ## Statutory Employment Rates & Caps (April 2026 Invariant Baseline)
 
@@ -82,11 +82,11 @@ Under Section 203(3) of the Employment Rights Act 1996, an employee settlement a
 - [What Happens If You Do Not Sign](https://settlementcheck.co.uk/guides/what-happens-if-you-do-not-sign/): Statutory rights, disciplinary risk, and Employment Tribunal alternatives.
 - [Can an Employer Withdraw a Settlement Agreement](https://settlementcheck.co.uk/guides/can-an-employer-withdraw-a-settlement-agreement/): Contract law revocation risks under Hyde v Wrench and counter-offer rules.
 - [ACAS Early Conciliation Timeline](https://settlementcheck.co.uk/guides/acas-early-conciliation-timeline/): How ACAS Early Conciliation pauses the statutory limitation window under ERA 1996 s.111(2) (6 months less 1 day from 1 October 2026, 3 months less 1 day if earlier).
-- [How SettlementCheck Works](https://settlementcheck.co.uk/how-it-works/): Step-by-step digital triage, instant estimation, and independent solicitor introduction.
+- [How SettlementCheck Works](https://settlementcheck.co.uk/how-it-works/): How the calculator works and how to find your own solicitor.
 
 ## Regulatory Governance & Publisher Details
 
 - **Publisher:** SettlementCheck (https://settlementcheck.co.uk/)
 - **Regulatory Framework:** https://settlementcheck.co.uk/regulatory-framework/
-- **Regulatory Status:** SettlementCheck is an independent digital triage and statutory calculation technology platform. It is not an authorized law firm and does not provide legal representation, conduct litigation, or provide regulated claims management services under FSMA 2000 RAO arts. 89G-89M.
-- **Independent SRA Network:** All participating solicitors are independently authorized and regulated by the Solicitors Regulation Authority (SRA), hold mandatory Professional Indemnity Insurance (£3m+), and owe their duty of care exclusively to the employee under SRA Rule 5.1.
+- **Regulatory Status:** SettlementCheck is an independent statutory calculation platform operated by Digitally Swift Ltd. It is not a law firm, is not authorised by the SRA or FCA, and does not provide legal representation.
+- **Solicitors:** SettlementCheck does not introduce people to solicitors, recommend firms, or run a solicitor panel. Users choose their own.

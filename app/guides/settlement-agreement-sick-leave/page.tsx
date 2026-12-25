@@ -569,7 +569,7 @@ export default function SettlementAgreementSickLeaveGuide() {
                   title: 'Instruct an independent employment solicitor',
                   desc: (
                     <>
-                      Under Section 203(3) ERA 1996, independent advice is mandatory. Employers standardly contribute £350 to £500+ plus VAT upon completion; excess or abortive costs depend on your solicitor&apos;s engagement terms. You <Link href="/guides/employer-recommended-solicitor/" className="underline hover:text-ink">do not have to use your employer&apos;s recommended solicitor</Link>, and you can <Link href="/get-matched/" className="underline hover:text-ink">get matched with an SRA-regulated solicitor</Link> via our panel.
+                      Under Section 203(3) ERA 1996, independent advice is mandatory. Employers standardly contribute £350 to £500+ plus VAT upon completion; excess or abortive costs depend on your solicitor&apos;s engagement terms. You <Link href="/guides/employer-recommended-solicitor/" className="underline hover:text-ink">do not have to use your employer&apos;s recommended solicitor</Link>, and you can <Link href="/get-matched/" className="underline hover:text-ink">find an independent solicitor</Link> in the official directories.
                     </>
                   ),
                 },

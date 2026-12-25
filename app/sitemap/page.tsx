@@ -156,12 +156,12 @@ const sitemapData: SitemapCategory[] = [
   },
   {
     title: 'Services & Advisory',
-    description: 'How we match employees with vetted SRA-regulated employment solicitors.',
+    description: 'How the site works, and tools for firms and employers.',
     items: [
       {
         title: 'Home',
         href: '/',
-        description: 'Free settlement agreement review and solicitor matching service.',
+        description: 'Free settlement agreement calculator for UK employees.',
       },
       {
         title: 'How It Works',
@@ -169,19 +169,19 @@ const sitemapData: SitemapCategory[] = [
         description: 'Learn how employer-funded independent legal advice works in three simple steps.',
       },
       {
-        title: 'Get Matched with a Solicitor',
+        title: 'Find a Solicitor',
         href: '/get-matched/',
-        description: 'Connect with a specialist SRA-regulated employment solicitor.',
+        description: 'Links to the official Law Society directories.',
       },
       {
         title: 'For Solicitors / Law Firms',
         href: '/for-solicitors/',
-        description: 'Join our independent panel of verified UK employment law specialists.',
+        description: 'Add the settlement calculator to your law firm website.',
       },
       {
         title: 'SettlementCheck for Employers',
         href: '/for-employers/',
-        description: 'B2B collective redundancy budget modeler, s.111A packs, and s.203 solicitor dispatch for HR leaders.',
+        description: 'B2B collective redundancy budget modeler and s.111A packs for HR leaders.',
         badge: 'B2B Portal',
       },
     ],
@@ -394,7 +394,7 @@ const sitemapData: SitemapCategory[] = [
       {
         title: 'Regulatory Framework',
         href: '/regulatory-framework/',
-        description: 'SRA Rule 5.1 disclosure, FSMA 2000 non-claims-management declaration, and LASPO 2012 compliance.',
+        description: 'Our legal status, what we do not do, and how we are paid.',
         badge: 'Regulatory',
       },
       {
@@ -405,12 +405,12 @@ const sitemapData: SitemapCategory[] = [
       {
         title: 'Terms of Use',
         href: '/terms/',
-        description: 'Conditions of use for SettlementCheck.co.uk and our introduction platform.',
+        description: 'Conditions of use for SettlementCheck.co.uk and its calculators.',
       },
       {
         title: 'Legal Disclaimer',
         href: '/disclaimer/',
-        description: 'Important details on our introduction status and non-solicitor regulatory distinction.',
+        description: 'What our calculators can and cannot tell you.',
       },
       {
         title: 'Raw XML Sitemap (For Search Engines)',
@@ -493,7 +493,7 @@ export default function SitemapPage() {
           <div className="max-w-3xl mx-auto px-4 text-center">
             <h2 className="text-2xl font-serif font-medium mb-3">Received a Settlement Agreement?</h2>
             <p className="text-white/70 text-body mb-6 max-w-xl mx-auto">
-              Check your offer in under 60 seconds with our free statutory calculator and get matched with an independent SRA-regulated solicitor. Standard employer fee contributions apply upon completion.
+              Check your offer in under 60 seconds with our free statutory calculator.
             </p>
             <Link href="/calculator/" className="btn-accent inline-block">
               Calculate my estimate →

@@ -737,7 +737,7 @@ export default function SettlementAgreementTimelineGuide() {
               </li>
             </ol>
             <div className="mt-8 pt-6 border-t border-rule text-xs text-muted leading-relaxed">
-              <strong>Disclaimer:</strong> SettlementCheck is an independent informational resource and solicitor matching platform. We are not a law firm and we do not provide legal advice. All solicitors on our panel are independently regulated by the Solicitors Regulation Authority (SRA). This guide provides factual legal and commercial information regarding UK settlement agreement timeframes and does not constitute formal legal counsel.
+              <strong>Disclaimer:</strong> SettlementCheck is an independent information service. We are not a law firm and we do not provide legal advice. This guide provides factual legal and commercial information regarding UK settlement agreement timeframes and does not constitute formal legal counsel.
             </div>
           </div>
         </section>

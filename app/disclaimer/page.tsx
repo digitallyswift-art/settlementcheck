@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: 'Regulatory & Fee Disclaimer | SettlementCheck',
   description:
-    'SettlementCheck provides independent statutory estimates and SRA solicitor introductions, not legal or tax advice. Read our full regulatory disclaimer.',
+    'SettlementCheck provides independent statutory estimates, not legal or tax advice, and does not introduce people to solicitors. Read our full regulatory disclaimer.',
   alternates: { canonical: 'https://settlementcheck.co.uk/disclaimer/' },
   robots: { index: true, follow: true },
 }
@@ -22,7 +22,7 @@ export default function Disclaimer() {
             <div>
               <h2 className="font-bold text-amber-900 mb-1">Important: No Legal or Tax Advice</h2>
               <p className="text-body text-amber-800 leading-relaxed">
-                SettlementCheck is an independent calculation platform and introducer, not a law firm. The calculations
+                SettlementCheck is an independent calculation platform, not a law firm. The calculations
                 and guidance on this website provide indicative estimates only and do not constitute legal, tax, or
                 financial advice. Under Section 203(3) of the Employment Rights Act 1996, you must obtain advice from an
                 independent qualified solicitor before signing a settlement agreement.
@@ -37,7 +37,7 @@ export default function Disclaimer() {
           {[
             {
               title: '1. Regulatory Status & Non-Solicitor Platform Boundaries',
-              body: 'SettlementCheck.co.uk is an independent commercial technology platform and introducer; it is not a law firm, claims management company, or tax advisory practice. SettlementCheck is not authorised or regulated by the Solicitors Regulation Authority (SRA), the Law Society of Scotland, the Law Society of Northern Ireland, or the Financial Conduct Authority (FCA). Nothing on this platform, including statutory redundancy calculators, verdict indicators, compensation benchmarks, tax breakdowns, or automated checklists, constitutes legal, financial, or tax advice, nor does it create a solicitor-client, fiduciary, or advisory relationship.',
+              body: 'SettlementCheck.co.uk is an independent commercial technology platform; it is not a law firm, claims management company, or tax advisory practice. SettlementCheck is not authorised or regulated by the Solicitors Regulation Authority (SRA), the Law Society of Scotland, the Law Society of Northern Ireland, or the Financial Conduct Authority (FCA). Nothing on this platform, including statutory redundancy calculators, verdict indicators, compensation benchmarks, tax breakdowns, or automated checklists, constitutes legal, financial, or tax advice, nor does it create a solicitor-client, fiduciary, or advisory relationship.',
             },
             {
               title: '2. Legal Fee Contributions, Caps & Personal Liability Warning',
@@ -45,7 +45,7 @@ export default function Disclaimer() {
             },
             {
               title: '3. Independent SRA-Regulated Solicitors & Disclaimer of Agency',
-              body: 'Solicitors introduced through SettlementCheck are independent legal practitioners authorised and regulated by the SRA (or respective regional Law Societies). They are independent contractors and are not agents, partners, representatives, or employees of SettlementCheck. SettlementCheck does not direct, supervise, review, or accept liability for the legal services, advice, opinions, acts, or omissions of introduced solicitors. Instructed solicitors establish their own independent terms of engagement and fee structures via a formal client care letter before commencing chargeable work. SettlementCheck may receive commercial marketing or introducer fees from participating firms in compliance with SRA Code of Conduct Rule 5.1.',
+              body: 'SettlementCheck does not introduce people to solicitors, recommend firms, or receive a fee when you choose one. Where we link to an official solicitor directory, that directory is run by an independent organisation. Any solicitor you instruct is independent of SettlementCheck and will confirm their own terms and fees with you before starting chargeable work.',
             },
             {
               title: '4. Statutory Calculations & Tax Disclaimers',
@@ -61,7 +61,7 @@ export default function Disclaimer() {
             },
             {
               title: '7. Limitation of Liability & No Duty of Care',
-              body: 'To the maximum extent permitted by applicable law, SettlementCheck excludes all representations, warranties, conditions, and terms (whether express or implied by statute, common law, or otherwise) and accepts no liability in tort, contract, or otherwise for any loss, damage, or expense arising from reliance on information, calculations, benchmarks, or introductions provided on or through this website.',
+              body: 'To the maximum extent permitted by applicable law, SettlementCheck excludes all representations, warranties, conditions, and terms (whether express or implied by statute, common law, or otherwise) and accepts no liability in tort, contract, or otherwise for any loss, damage, or expense arising from reliance on information, calculations, or benchmarks provided on or through this website.',
             },
           ].map((s) => (
             <div key={s.title} className="mb-8">

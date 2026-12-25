@@ -325,7 +325,7 @@ export default function ReviewDossierClient({ dossierId }: ReviewDossierClientPr
               href="/for-solicitors/?from=dossier-demo"
               className="text-sm font-semibold text-[#D9603B] hover:underline whitespace-nowrap shrink-0"
             >
-              Apply for panel access →
+              See the calculator for firms →
             </Link>
           </div>
         )}

@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
     const rangeHigh = typicalHighUncapped ? 'Potentially uncapped' : fmt(typicalHigh)
     const jurisdictionLabel = jurisdiction === 'NI' ? 'Northern Ireland' : 'England, Scotland and Wales'
 
-    // Build frictionless 1-click return URL straight to the single-screen solicitor card on /results/
+    // Build frictionless 1-click return URL back to the figures on /results/
     const returnParams = new URLSearchParams()
     if (salary != null) returnParams.set('salary', String(salary))
     if (yearsNum != null) returnParams.set('yearsNum', String(yearsNum))
@@ -113,8 +113,6 @@ export async function POST(req: NextRequest) {
     if (discrimination) returnParams.set('discrimination', String(discrimination))
     if (contractualNotice != null) returnParams.set('contractualNotice', String(contractualNotice))
     if (jurisdiction) returnParams.set('jurisdiction', String(jurisdiction))
-    returnParams.set('email', safeEmail)
-    returnParams.set('focus', 'intake')
     const returnQuery = returnParams.toString()
     const saveResultsUtmBase = {
       utm_source: 'email',
@@ -125,15 +123,15 @@ export async function POST(req: NextRequest) {
       ...saveResultsUtmBase,
       utm_content: 'header_logo',
     })
-    const oneClickMatchUtm = buildUtmQuery({
+    const viewResultsUtm = buildUtmQuery({
       ...saveResultsUtmBase,
-      utm_content: 'primary_cta_solicitor_match',
+      utm_content: 'primary_cta_view_results',
     })
-    const oneClickMatchUrl = buildTrackedUrl(
-      `https://settlementcheck.co.uk/results/?${returnQuery}#solicitor-intake-card`,
+    const viewResultsUrl = buildTrackedUrl(
+      `https://settlementcheck.co.uk/results/?${returnQuery}`,
       {
         ...saveResultsUtmBase,
-        utm_content: 'primary_cta_solicitor_match',
+        utm_content: 'primary_cta_view_results',
       }
     )
 
@@ -154,13 +152,13 @@ export async function POST(req: NextRequest) {
       '2. Non-financial terms: Check agreed reference wording, confidentiality clauses, accrued holiday pay, and any post-exit restrictions.',
       '3. Legal fee contribution: Check the employer fee contribution clause (typically £350 to £500+ +VAT paid upon completion).',
       '',
-      'Ready to speak with an SRA-regulated employment solicitor? (1-click, details pre-filled):',
-      oneClickMatchUrl,
+      'See your figures again:',
+      viewResultsUrl,
       '',
       '----------------------------------------------------------------',
       'SettlementCheck • United Kingdom • team@settlementcheck.co.uk',
       'Estimate based on UK statutory rates (ERA 1996, ITEPA 2003). Not legal advice.',
-      'SettlementCheck is an introduction service, not a law firm. Employer fee contributions are standard commercial practice upon completion; fees above the cap or abortive costs remain subject to your solicitor\'s terms. This email was sent once because you requested your calculation.',
+      'SettlementCheck is a calculator and information service, not a law firm. Employer fee contributions are standard commercial practice upon completion; fees above the cap or abortive costs remain subject to your solicitor\'s terms. This email was sent once because you requested your calculation.',
     ].join('\n')
 
     await resend.emails.send({
@@ -228,13 +226,13 @@ export async function POST(req: NextRequest) {
             </ol>
           </div>
 
-          <a href="https://settlementcheck.co.uk/results/?${returnQuery}&${oneClickMatchUtm}#solicitor-intake-card"
+          <a href="https://settlementcheck.co.uk/results/?${returnQuery}&${viewResultsUtm}"
              style="display:inline-block;background:#D9603B;color:#fff;font-size:15px;font-weight:700;padding:14px 24px;border-radius:8px;text-decoration:none;letter-spacing:-0.01em;">
-            Speak with an SRA solicitor (details pre-filled) &rarr;
+            See my figures again &rarr;
           </a>
 
           <p style="font-size:12px;color:#5B6577;margin:12px 0 0;line-height:1.5;">
-            1-click link: your email and calculation figures are already loaded on one screen.
+            The link contains the figures you entered, so only share it with people you trust.
           </p>
 
           <div style="margin-top:36px;padding-top:20px;border-top:1px solid #E2DCCE;">
@@ -242,7 +240,7 @@ export async function POST(req: NextRequest) {
               SettlementCheck &bull; United Kingdom &bull; <a href="mailto:team@settlementcheck.co.uk" style="color:#8A93A3;">team@settlementcheck.co.uk</a>
             </p>
             <p style="font-size:11px;color:#8A93A3;line-height:1.6;margin:0;">
-              Estimate based on UK statutory rates (ERA 1996, ITEPA 2003). Not legal advice. SettlementCheck is an independent introducer, not a law firm. Employer fee contributions are standard commercial practice paid upon completion; work exceeding the cap or abortive costs remain subject to your solicitor&apos;s terms. This email was sent once because you requested your calculation.
+              Estimate based on UK statutory rates (ERA 1996, ITEPA 2003). Not legal advice. SettlementCheck is a calculator and information service, not a law firm. Employer fee contributions are standard commercial practice paid upon completion; work exceeding the cap or abortive costs remain subject to your solicitor&apos;s terms. This email was sent once because you requested your calculation.
             </p>
           </div>
         </div>

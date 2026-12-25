@@ -317,10 +317,10 @@ export function PipExitCalculator() {
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#0B1F3A] text-white p-5 rounded-xl">
         <div>
           <span className="text-xs font-mono uppercase tracking-wider text-[#D9603B] font-semibold block">
-            Independent SRA Solicitor Review • Employer-Funded Sign-Off
+            Independent SRA Solicitor Review • Employer Fee Contribution
           </span>
           <h4 className="text-base sm:text-lg font-serif font-bold text-white m-0">
-            Connect with an SRA Settlement Specialist
+            Find an Independent Employment Solicitor
           </h4>
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
@@ -331,10 +331,10 @@ export function PipExitCalculator() {
             Model full breakdown →
           </Link>
           <Link
-            href={`/get-matched/?salary=${parsedSalary}&reason=pip&offer=${parsedOffer || result.recommendedSettlementTarget}`}
+            href="/get-matched/"
             className="px-5 py-3 bg-[#D9603B] hover:bg-[#D9603B]/90 text-white font-semibold text-xs sm:text-sm rounded-lg transition-colors whitespace-nowrap shadow-sm text-center"
           >
-            Match with an SRA solicitor →
+            Find a solicitor →
           </Link>
         </div>
       </div>

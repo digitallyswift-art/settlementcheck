@@ -255,7 +255,7 @@ export default function TribunalBacklog() {
           </div>
         </div>
         <p className="text-sm text-muted">
-          SettlementCheck is an information service and introducer, not a law firm. This page is not legal advice.
+          SettlementCheck is an information service, not a law firm. This page is not legal advice.
         </p>
       </section>
 

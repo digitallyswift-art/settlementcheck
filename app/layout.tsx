@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     template: '%s',
   },
   description:
-    'Free settlement agreement calculator. Find out if your offer is fair in 60 seconds. Get matched with a vetted employment solicitor. Standard employer fee contributions apply upon completion.',
+    'Free settlement agreement calculator. Find out if your offer is fair in 60 seconds. No email needed. Uses April 2026 UK statutory rates.',
   alternates: {
     canonical: 'https://settlementcheck.co.uk/',
   },

@@ -397,10 +397,10 @@ export default function Nav() {
         <div className="hidden lg:flex items-center flex-nowrap shrink-0">
           {isResultsPage ? (
             <a
-              href="#solicitor-intake-card"
+              href="#find-solicitor-card"
               className="btn-ghost text-[14px] px-4 py-2 font-semibold whitespace-nowrap shrink-0"
             >
-              Solicitor review ↓
+              Find a solicitor ↓
             </a>
           ) : (
             <Link

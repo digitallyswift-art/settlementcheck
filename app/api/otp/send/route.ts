@@ -1,3 +1,4 @@
+import { INTRODUCTIONS_OPEN, introductionsClosedResponse } from '@/lib/introductions'
 import { NextRequest, NextResponse } from 'next/server'
 import { randomInt } from 'crypto'
 import { supabase } from '@/lib/supabase'
@@ -10,6 +11,7 @@ function generateCode(): string {
 }
 
 export async function POST(req: NextRequest) {
+  if (!INTRODUCTIONS_OPEN) return introductionsClosedResponse()
   try {
     // ── 1. IP-level sliding-window rate limit (5 requests / 15 mins / IP) ────
     const ipCheck = rateLimitRequest(req, {

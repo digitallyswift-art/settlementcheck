@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 import CookieSettingsButton from '@/components/CookieSettingsButton'
-import { CLAIM_HOLD_LABEL } from '@/lib/leads/claim-hold'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy & UK GDPR Compliance | SettlementCheck',
@@ -31,12 +30,15 @@ export default function Privacy() {
             >
               Digitally Swift Ltd
             </a>
-            , an independent UK digital technology company. SettlementCheck is an introduction service that connects individuals with
-            SRA-regulated employment law solicitors. We are not a law firm and do not provide legal services.
+            , an independent UK digital technology company. SettlementCheck provides calculators and general
+            information. We do not introduce people to solicitors. We are not a law firm and do not provide legal services.
           </Section>
 
           <Section title="2. What personal data we collect">
-            <p>We collect the following data when you use our calculator or solicitor matching form:</p>
+            <p>
+              You can use our calculators without giving your name or contact details. We no longer take requests for a solicitor introduction. If you sent
+              us one before this changed, we may still hold:
+            </p>
             <ul className="list-disc pl-5 space-y-1 text-sm text-gray-600">
               <li>Name and contact details (email, phone number, postcode area)</li>
               <li>Employment details (salary, years of service, age, contractual notice, and whether you work in Great Britain or Northern Ireland)</li>
@@ -49,55 +51,46 @@ export default function Privacy() {
 
           <Section title="3. Special Category Data (UK GDPR Article 9) &amp; Client-Side Checklists">
             <p className="mb-2">
-              Where you voluntarily indicate circumstances involving maternity, pregnancy, sickness absence, disability, or discrimination when requesting a solicitor introduction, this may include Special Category Data under Article 9(1) of the UK GDPR and the Data Protection Act 2018.
+              Where you voluntarily indicate circumstances involving maternity, pregnancy, sickness absence, disability, or discrimination, for example in an earlier request for a solicitor introduction, this may include Special Category Data under Article 9(1) of the UK GDPR and the Data Protection Act 2018.
             </p>
             <ul className="list-disc pl-5 space-y-1 text-sm text-gray-600">
-              <li><strong>Article 9(2)(a) Explicit Consent:</strong> We process any Special Category Data strictly on the basis of your explicit consent when you request a solicitor introduction.</li>
+              <li><strong>Article 9(2)(a) Explicit Consent:</strong> We process any Special Category Data strictly on the basis of your explicit consent.</li>
               <li><strong>Zero-Upload Clause Checklist:</strong> Our settlement agreement clause readiness checklist at <code>/settlement-agreement-review/</code> runs entirely client-side in your browser. It does not accept free-text document uploads and does not transmit draft contract text to our servers or third-party AI APIs.</li>
-              <li><strong>Data Minimisation:</strong> We only collect the structured details required to introduce you to an independent SRA-regulated employment solicitor.</li>
+              <li><strong>Data Minimisation:</strong> We no longer collect details for solicitor introductions.</li>
             </ul>
           </Section>
 
           <Section title="4. How we use your data and who receives it">
             <p className="mb-2">
-              We use your personal data to match you with an independent SRA-regulated employment law solicitor at your request and to send you
-              relevant information about your enquiry. Firms may pay us a fee for an introduction. We share your case with firms only as described below, and we never share it with your employer.
+              We do not pass new enquiries to solicitors, and we never share your data with your employer. If you asked us for a solicitor introduction
+              before this changed, we keep your request only to answer you, meet our legal duties, and review it for deletion.
             </p>
-            <p className="mb-2">When you ask to be connected with a solicitor, your data is shared in two stages:</p>
+            <p className="mb-2">
+              A law firm may use our calculator on its own website. If you send an enquiry through that firm&apos;s form, we email it to that firm on its
+              behalf and do not add it to our own enquiry records. The firm&apos;s privacy notice applies.
+            </p>
+            <p className="mb-2">While we offered introductions, requests were shared as follows:</p>
             <ul className="list-disc pl-5 space-y-1 text-sm text-gray-600">
               <li>
-                <strong>Case summary to firms:</strong> SRA-regulated firms on our panel, or that we contact directly, may see a summary of your case before one accepts it.
-                It includes your figures (such as salary, length of service, notice, and offer), your age and your postcode area. It also includes the
-                type of dispute and any issues our checks found. If you gave them, it includes your employer&apos;s name, leaving date, signing
-                deadline and whether you have a draft agreement. It does not include your name, email address or phone number. Firms need your
-                employer&apos;s name to check for a conflict of interest before accepting.
+                <strong>Case summary to firms:</strong> SRA-regulated firms could see a summary of your case before one accepted it. It included your
+                figures, age, postcode area, type of dispute, and, if you gave them, your employer&apos;s name and key dates. It did not include your
+                name, email address, or phone number.
               </li>
               <li>
-                <strong>Which firms see it:</strong> your request goes first to the nearest panel firm covering your area, which has{' '}
-                {CLAIM_HOLD_LABEL} to accept. If it does not, it passes to another panel firm, and so on until one accepts or none remain.
-                If no panel firm covers your area, the summary is offered to all panel firms at once.
-              </li>
-              <li>
-                <strong>Introductions we arrange ourselves:</strong> we may also contact SRA-regulated firms directly, including firms not on our panel, to arrange your
-                introduction. We send them the same summary first. Only the firm that agrees to take your request receives your name and
-                contact details.
-              </li>
-              <li>
-                <strong>Contact details to one firm only:</strong> only the firm that accepts your request receives your name and contact details.
+                <strong>Contact details to one firm only:</strong> only a firm that accepted your request received your name and contact details.
                 That firm then holds your data as its own controller, under its own privacy notice. Withdrawing your consent from us does not
                 recall data that firm already holds. Contact the firm directly about it.
               </li>
               <li>
-                <strong>Special category data:</strong> the type of dispute in the summary can indicate health, disability, pregnancy or
-                discrimination. This is shared on the basis of the explicit consent described in sections 3 and 5.
+                <strong>Special category data:</strong> the type of dispute in the summary could indicate health, disability, pregnancy or
+                discrimination. This was shared on the basis of the explicit consent described in sections 3 and 5.
               </li>
             </ul>
           </Section>
 
           <Section title="5. Legal basis for processing">
-            We process your personal data on the basis of your explicit consent (UK GDPR Article 6(1)(a) and, where applicable, Article 9(2)(a)), given when you submit our solicitor matching form or clause check.
+            We process your personal data on the basis of your explicit consent (UK GDPR Article 6(1)(a) and, where applicable, Article 9(2)(a)), given when you sent your request.
             You may withdraw consent at any time by contacting us at privacy@settlementcheck.co.uk.
-            Giving your details is voluntary. Without them we cannot introduce you to a solicitor.
           </Section>
 
           <Section title="6. Data retention">
@@ -178,7 +171,7 @@ export default function Privacy() {
 
           <Section title="9. Sub-processors &amp; international data transfers">
             <p className="mb-2">
-              To operate the platform securely, we use vetted infrastructure sub-processors including Vercel (hosting), Supabase (database), Resend (transactional OTP and enquiry emails), Postcodes.io (UK postcode lookup), Google Analytics 4 (only where you opt in), and enterprise AI APIs under zero-data-retention terms for voluntary clause reviews.
+              To operate the platform securely, we use vetted infrastructure sub-processors including Vercel (hosting), Supabase (database), Resend (transactional OTP and enquiry emails), Postcodes.io (UK postcode lookup), and Google Analytics 4 (only where you opt in).
             </p>
             <p>
               Where any sub-processor processes data outside the UK, transfers are safeguarded under the UK Extension to the EU-US Data Privacy Framework (UK-US Data Bridge) or the UK International Data Transfer Agreement (IDTA).

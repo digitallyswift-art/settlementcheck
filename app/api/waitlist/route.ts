@@ -1,8 +1,10 @@
-﻿import { NextRequest, NextResponse } from 'next/server'
+﻿import { INTRODUCTIONS_OPEN, introductionsClosedResponse } from '@/lib/introductions'
+import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { rateLimitRequest, getRateLimitHeaders } from '@/lib/security/rate-limiter'
 
 export async function POST(req: NextRequest) {
+  if (!INTRODUCTIONS_OPEN) return introductionsClosedResponse()
   try {
     // ── 1. Sliding-window IP Rate Limiter (10 signups / hr / IP) ────────────
     const rateCheck = rateLimitRequest(req, {

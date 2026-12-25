@@ -1,3 +1,4 @@
+import { INTRODUCTIONS_OPEN, introductionsClosedResponse } from '@/lib/introductions'
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyOtpSessionToken } from '@/lib/security/otp-tokens'
 import { rateLimitRequest, getRateLimitHeaders } from '@/lib/security/rate-limiter'
@@ -5,6 +6,7 @@ import { ingestLead } from '@/lib/leads/lead-ingestion-service'
 import { CONSENT_WORDING_VERSION } from '@/lib/leads/consent-version'
 
 export async function POST(req: NextRequest) {
+  if (!INTRODUCTIONS_OPEN) return introductionsClosedResponse()
   try {
     // ── 1. Edge-compatible sliding-window rate limit (10 / hr / IP) ─────────
     const rateCheck = rateLimitRequest(req, {

@@ -31,9 +31,9 @@ const STEPS = [
       <>
         A settlement agreement only becomes binding once you have had advice from a relevant independent adviser, such as a solicitor. Employers standardly pay towards that advice on completion. For a standard review the contribution often covers the fee.{' '}
         <Link href="/get-matched/" className="underline hover:text-coral transition-colors font-medium">
-          Connect with an SRA-regulated specialist
+          Find an independent solicitor
         </Link>{' '}
-        to review your terms.
+        in the official directories.
         <span className="block mt-2.5 text-[12.5px] leading-[1.5] text-muted">
           Independent advice is a validity condition under Section 203(3) ERA 1996, not a payment you are owed. The contribution is capped, typically £350 to £500 + VAT or higher. Work beyond the cap, or if you do not sign, depends on your solicitor&apos;s terms.
         </span>
@@ -89,8 +89,8 @@ const TRUST: { t: string; d: React.ReactNode }[] = [
     ),
   },
   {
-    t: 'An independent, SRA-regulated solicitor',
-    d: 'When you ask, we connect you with an employment solicitor who is independent of your employer and authorised and regulated by the Solicitors Regulation Authority (SRA). We check a firm is SRA-regulated before we pass your enquiry on.',
+    t: 'You choose your own solicitor',
+    d: 'You do not have to use the solicitor your employer suggests. The official Law Society directories list solicitors by area and specialism. We do not recommend a firm or pass your details to one.',
   },
 ]
 
@@ -155,7 +155,7 @@ export default function HomeClient({
             <div className="hero-grid grid gap-6 sm:gap-8 md:gap-12 lg:gap-14 items-center lg:grid-cols-[1.05fr_1fr]">
               <div className="flex flex-col min-w-0">
                 <p className="text-[13px] font-medium text-muted m-0 mb-3">
-                  April 2026 UK statutory rates (£751/wk cap) · Independent, SRA-regulated solicitors
+                  April 2026 UK statutory rates (£751/wk cap) · No email needed
                 </p>
 
                 <h1 className="sc-h1 max-sm:text-[31px] max-sm:leading-[1.08] mb-4 md:mb-5">
@@ -457,7 +457,7 @@ export default function HomeClient({
               <div className="flex flex-col gap-3.5">
                 <h2 className="sc-section-h2">Built for the employee. Not the employer.</h2>
                 <p className="sc-lead">
-                  Most settlement calculators online are built by one law firm trying to win your case. Ours is independent. Firms we work with pay a fixed introducer fee to receive your case summary when you ask for a callback, in line with SRA Rule 5.1. Every solicitor we connect you with is independent and SRA-regulated.
+                  Most settlement calculators online are built by one law firm trying to win your case. Ours is not. We do not introduce you to a solicitor, and no law firm sees the figures you enter here.
                 </p>
               </div>
 
@@ -498,7 +498,7 @@ export default function HomeClient({
                     Need guidance on your specific situation?
                   </div>
                   <p className="sc-body">
-                    Every settlement agreement is unique. Explore our in-depth guides on negotiation, ACAS codes, and redundancy, or have your draft clauses reviewed by an independent specialist.
+                    Every settlement agreement is unique. Explore our in-depth guides on negotiation, ACAS codes, and redundancy, or check your draft clauses with our checklist.
                   </p>
                   <div className="pt-1 flex flex-col gap-1">
                     <Link

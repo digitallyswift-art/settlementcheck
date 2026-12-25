@@ -407,7 +407,7 @@ Important Contract & Privilege Notice: Putting forward unreviewed counter-propos
             Need Independent Legal Advice Before Your Deadline?
           </h3>
           <p className="text-body text-muted leading-relaxed">
-            Connect with a specialist SRA-regulated employment solicitor to review your terms, protect your statutory deadlines, and handle discussions under customary employer fee contributions.
+            An independent employment solicitor can review your terms and confirm your deadlines. Use our checklist to prepare your questions.
           </p>
         </div>
         <Link

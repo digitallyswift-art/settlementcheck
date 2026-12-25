@@ -77,7 +77,7 @@ export function trackOutboundCitation(
 }
 
 /**
- * Tracks when a user clicks the primary CTA to enter the solicitor matching funnel (/get-matched/).
+ * Tracks when a user clicks the primary CTA to open the solicitor directory page (/get-matched/).
  */
 export function trackSolicitorMatchClick(
   source: string,

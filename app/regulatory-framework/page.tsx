@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://settlementcheck.co.uk'),
   title: 'Regulatory Framework & SRA Rules | SettlementCheck',
   description:
-    'SettlementCheck regulatory framework: SRA Rule 5.1 compliance, FSMA 2000 non-claims-management status, LASPO 2012 insulation, and CMA fee transparency.',
+    'SettlementCheck regulatory framework: our legal status, what we do not do, how solicitor fees work, and how we describe employer contributions.',
   alternates: { canonical: 'https://settlementcheck.co.uk/regulatory-framework/' },
   robots: { index: true, follow: true },
 }
@@ -49,19 +49,19 @@ export default function RegulatoryFrameworkPage() {
             <ul className="text-sm text-ink/80 space-y-2 leading-relaxed">
               <li className="flex items-start gap-2">
                 <span className="text-coral font-bold">1.</span>
-                <span><strong>Technology &amp; Triage Provider:</strong> SettlementCheck is an independent digital intake and calculation platform operated by Digitally Swift Ltd. We are not an authorised law firm.</span>
+                <span><strong>Technology Provider:</strong> SettlementCheck is an independent digital calculation platform operated by Digitally Swift Ltd. We are not an authorised law firm.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-coral font-bold">2.</span>
-                <span><strong>SRA Rule 5.1 Compliant Introducer:</strong> We introduce users to independent, authorised SRA-regulated solicitors who exercise complete professional independence and owe their duty of care exclusively to the client.</span>
+                <span><strong>No Solicitor Introductions:</strong> We do not introduce people to solicitors or run a solicitor panel. If a law firm uses our calculator on its own website with an enquiry form, enquiries made there go only to that firm.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-coral font-bold">3.</span>
-                <span><strong>Non-Claims-Management Declaration:</strong> We do not conduct regulated claims management under FSMA 2000 RAO arts. 89G–89M, nor do we provide reserved legal activities under the Legal Services Act 2007.</span>
+                <span><strong>Not Authorised by the FCA or SRA:</strong> We are not authorised by the Financial Conduct Authority or the Solicitors Regulation Authority, and we do not carry out reserved legal activities.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-coral font-bold">4.</span>
-                <span><strong>Zero-Commission LASPO 2012 s.56 Compliance:</strong> SettlementCheck never takes a percentage of settlement compensation, nor receives success-contingent referral payments.</span>
+                <span><strong>No Commission:</strong> SettlementCheck never takes a percentage of settlement compensation, nor receives success-contingent referral payments.</span>
               </li>
             </ul>
           </div>
@@ -74,53 +74,40 @@ export default function RegulatoryFrameworkPage() {
                 1. Legal Entity Status &amp; Reserved Legal Activities Boundary
               </h2>
               <p className="text-body text-muted leading-relaxed">
-                SettlementCheck (settlementcheck.co.uk) is operated by <strong>Digitally Swift Ltd</strong> (Registered in England and Wales). SettlementCheck is a digital software and statutory triage platform.
+                SettlementCheck (settlementcheck.co.uk) is operated by <strong>Digitally Swift Ltd</strong> (Registered in England and Wales). SettlementCheck is a digital software and statutory calculation platform.
               </p>
               <p className="text-body text-muted leading-relaxed">
                 SettlementCheck is <strong>not</strong> a law firm, a licensed Alternative Business Structure (ABS), or a regulated financial or tax advisory practice. It is not authorised or regulated by the Solicitors Regulation Authority (SRA), the Bar Standards Board (BSB), the Law Society of Scotland, the Law Society of Northern Ireland, or the Financial Conduct Authority (FCA).
               </p>
               <p className="text-body text-muted leading-relaxed">
-                Under Section 12 and Schedule 2 of the Legal Services Act 2007, SettlementCheck does not carry out any reserved legal activities (such as the exercise of a right of audience, the conduct of litigation, reserved instrument activities, probate activities, notarial activities, or the administration of oaths). All calculations, benchmarks, guides, and pre-flight briefing agendas generated on this platform are provided strictly for educational, informational, and triage purposes.
+                Under Section 12 and Schedule 2 of the Legal Services Act 2007, SettlementCheck does not carry out any reserved legal activities (such as the exercise of a right of audience, the conduct of litigation, reserved instrument activities, probate activities, notarial activities, or the administration of oaths). All calculations, benchmarks, guides, and pre-flight briefing agendas generated on this platform are provided strictly for educational and informational purposes.
               </p>
             </section>
 
             {/* Section 2 */}
             <section className="space-y-3">
               <h2 className="text-xl font-serif font-bold text-ink">
-                2. SRA Standards &amp; Regulations Rule 5.1 Introducer Disclosure
+                2. Choosing Your Own Solicitor
               </h2>
               <p className="text-body text-muted leading-relaxed">
-                SettlementCheck operates in rigorous accordance with the <strong>SRA Code of Conduct for Solicitors, RELs and RFLs Rule 5.1</strong> (Referrals, introductions and separate businesses) and Rule 8.9 (Anti-touting).
+                SettlementCheck does not introduce people to solicitors or recommend a firm. We link to the official solicitor directories and receive no fee if you choose a firm from them.
               </p>
-              <div className="bg-paper-2 border border-rule rounded-xl p-5 text-xs text-ink/80 space-y-3 leading-relaxed">
-                <p>
-                  <strong>Unfettered Professional Independence:</strong> Any independent solicitor introduced through SettlementCheck is authorised and regulated by the SRA (or regional Law Society in Scotland / Northern Ireland). The solicitor exercises complete, unfettered professional independence when advising the client. SettlementCheck does not direct, influence, supervise, or review the legal advice provided by panel solicitors.
-                </p>
-                <p>
-                  <strong>Exclusive Duty of Care:</strong> The instructed solicitor owes their regulatory and fiduciary duty of care solely to you, the client. No conflict of interest exists between the panel solicitor and SettlementCheck.
-                </p>
-                <p>
-                  <strong>Professional Indemnity Insurance (PII):</strong> All panel law firms are required by SRA regulations to maintain compulsory Professional Indemnity Insurance with minimum qualifying cover of at least £3,000,000 per claim.
-                </p>
-                <p>
-                  <strong>Commercial Introducer Terms:</strong> Participating law firms pay a fixed software licensing or administrative directory listing fee to access our digital triage platform and formatted pre-flight intake dossiers. This fee is independent of the legal advice given and does not increase the costs payable by the employee or employer.
-                </p>
-              </div>
+              <p className="text-body text-muted leading-relaxed">
+                Any solicitor you instruct is independent of SettlementCheck and owes their professional duties to you. They will confirm their own terms and fees.
+              </p>
             </section>
 
             {/* Section 3 */}
             <section className="space-y-3">
               <h2 className="text-xl font-serif font-bold text-ink">
-                3. Non-Claims-Management Declaration (FSMA 2000 RAO Arts. 89G–89M)
+                3. What We Do Not Do
               </h2>
               <p className="text-body text-muted leading-relaxed">
-                Under the Financial Services and Markets Act 2000 (Regulated Activities) Order 2001 (as amended), regulated claims management services in Great Britain require authorisation by the Financial Conduct Authority (FCA).
-              </p>
-              <p className="text-body text-muted leading-relaxed">
-                SettlementCheck is <strong>not</strong> a Claims Management Company (CMC) and does not provide claims management services under FSMA 2000 RAO arts. 89G–89M:
+                SettlementCheck is not authorised by the Financial Conduct Authority. It provides calculators and general information.
               </p>
               <ul className="list-disc pl-5 text-sm text-muted space-y-1.5 leading-relaxed">
-                <li>We do not seek out, evaluate the legal merits of, or investigate individual employment tribunal or court claims.</li>
+                <li>We do not refer people with possible claims to solicitors or anyone else.</li>
+                <li>We do not investigate individual employment tribunal or court claims.</li>
                 <li>We do not provide advice or representation in connection with the institution or conduct of legal proceedings.</li>
                 <li>We do not act as an advocate, representative, or negotiator in disputes between employers and employees.</li>
                 <li>We do not handle, hold, or disburse client monies or settlement funds.</li>
@@ -133,25 +120,11 @@ export default function RegulatoryFrameworkPage() {
             {/* Section 4 */}
             <section className="space-y-3">
               <h2 className="text-xl font-serif font-bold text-ink">
-                4. LASPO 2012 Section 56 Regulatory Insulation
+                4. How We Are Paid
               </h2>
               <p className="text-body text-muted leading-relaxed">
-                Under Section 56 of the Legal Aid, Sentencing and Punishment of Offenders Act 2012 (LASPO 2012), referral fees in personal injury claims are prohibited in England and Wales. High-value settlement agreements often settle all potential claims, including compromises of personal injury or psychiatric injury arising in the course of employment.
+                Employees do not pay to use SettlementCheck. We may charge law firms to use our calculator software on their own websites. We never receive a percentage of a settlement or a payment that depends on its outcome.
               </p>
-              <p className="text-body text-muted leading-relaxed">
-                To guarantee absolute compliance with LASPO 2012 s.56:
-              </p>
-              <div className="bg-paper-2 border border-rule rounded-xl p-5 text-xs text-ink/80 space-y-2 leading-relaxed">
-                <p>
-                  <strong>No Commission or Success Cuts:</strong> SettlementCheck never receives a percentage cut of settlement proceeds, nor any contingent success payment.
-                </p>
-                <p>
-                  <strong>Fixed Software Licensing:</strong> Any commercial fee paid by panel firms is a fixed subscription or software licensing fee for technology infrastructure.
-                </p>
-                <p>
-                  <strong>No Settlement Data Feedback:</strong> SettlementCheck receives zero financial telemetry regarding whether personal injury elements were compromised or what final ex-gratia sums were agreed upon.
-                </p>
-              </div>
             </section>
 
             {/* Section 5 */}

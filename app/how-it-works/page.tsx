@@ -16,8 +16,8 @@ const FAQS = [
     a: 'Yes. Under Section 203(3) of the Employment Rights Act 1996, a settlement agreement waiving statutory employment rights is only legally binding once a qualified, insured independent adviser signs the adviser\'s certificate.',
   },
   {
-    q: 'How quickly will a solicitor respond?',
-    a: 'We cannot promise a response time. We share a summary of your case with SRA-regulated firms, on our panel or contacted by us directly, to find one that can take it on. If a firm accepts, it will contact you. We also aim to let you know if no firm can take your request. If you have a signing deadline, do not wait for us. Speak to a solicitor now.',
+    q: 'How do I find a solicitor?',
+    a: 'You can choose any independent solicitor. The Law Society of England and Wales, the Law Society of Scotland, and the Law Society of Northern Ireland each run an official directory. SettlementCheck does not introduce you to a solicitor or recommend a firm.',
   },
   {
     q: 'How long do I have to review the agreement?',
@@ -25,7 +25,7 @@ const FAQS = [
   },
   {
     q: 'Is my information shared with my employer?',
-    a: "No. Only the firm that accepts your request receives your name and contact details. Before that, SRA-regulated firms may see a summary of your case. It includes your figures, age, postcode area, type of issue and employer's name if you gave it. Nothing is ever shared with your employer, recruiters or third-party marketers.",
+    a: 'No. You can use the calculator without giving your name, email address, or phone number. We do not pass your details to solicitors or to your employer.',
   },
   {
     q: 'Why use an independent calculator before speaking to a solicitor?',
@@ -47,12 +47,12 @@ const faqSchema = {
 export const metadata: Metadata = {
   title: 'How It Works: Step-by-Step Guide | SettlementCheck',
   description:
-    'Check your offer against April 2026 UK statutory rates (£751/wk) in 60 seconds, then ask for an introduction to an SRA-regulated solicitor. Employers usually contribute to fees.',
+    'Check your offer against April 2026 UK statutory rates (£751/wk) in 60 seconds, then see how to find your own solicitor. Employers usually contribute to the fees.',
   alternates: { canonical: 'https://settlementcheck.co.uk/how-it-works/' },
   openGraph: {
     title: 'How SettlementCheck Works: Step-by-Step | SettlementCheck',
     description:
-      'Check your offer against April 2026 UK statutory rates (£751/wk) in 60 seconds, then ask for an introduction to an SRA-regulated solicitor. Employers usually contribute to fees.',
+      'Check your offer against April 2026 UK statutory rates (£751/wk) in 60 seconds, then see how to find your own solicitor. Employers usually contribute to the fees.',
     url: 'https://settlementcheck.co.uk/how-it-works/',
     type: 'website',
     images: [{ url: '/og-image.png', width: 1200, height: 630 }],
@@ -78,7 +78,7 @@ export default function HowItWorks() {
               Updated for April 2026 UK statutory rates · Checked against ERA 1996 s.203 &amp; ACAS Code 4
             </p>
             <p className="sc-lead mb-7">
-              Got a draft settlement agreement in your inbox? Check your calculated statutory baseline in 60 seconds with no email required, then choose whether to ask for an introduction to an independent SRA-regulated solicitor.
+              Got a draft settlement agreement in your inbox? Check your calculated statutory baseline in 60 seconds with no email required, then see how to find your own independent solicitor.
             </p>
             <div className="flex flex-col items-center gap-2">
               <Link href="/calculator/" className="btn-accent">
@@ -138,11 +138,11 @@ export default function HowItWorks() {
               {
                 step: '02',
                 title: 'What happens when you choose a solicitor?',
-                summary: 'After viewing your baseline, you can ask for an introduction to an independent, SRA-regulated employment solicitor. We look for a firm that can take your case on.',
+                summary: 'You can choose any independent solicitor. We do not introduce you to one or recommend a firm.',
                 bullets: [
-                  'Only one firm takes on your request. There is no auction and no cold-call list.',
-                  "Before one accepts, SRA-regulated firms may see your figures, age, postcode area, type of issue and employer's name. Only the firm that accepts receives your name and contact details. Your employer never does.",
-                  'A firm will contact you only if it accepts your request. If you have a signing deadline, do not wait for us. Speak to a solicitor now.',
+                  'The Law Society directories for England and Wales, Scotland, and Northern Ireland let you search by area and specialism.',
+                  'You do not have to use a solicitor your employer suggests.',
+                  'If you have a signing deadline, tell the solicitor when you first get in touch.',
                   'Do not send unreviewed financial proposals directly to HR, as unreviewed correspondence can waive legal privilege or trigger offer revocation before signing.',
                 ],
                 icon: (
@@ -217,7 +217,7 @@ export default function HowItWorks() {
                 SettlementCheck helps UK employees check where they stand when handed a settlement agreement or redundancy offer, without sales pressure or hidden email gates.
               </p>
               <p>
-                We are an independent introduction service, not a law firm, and we do not provide legal advice. The firms we approach for you are SRA-regulated.
+                We are an independent calculator and information service, not a law firm. We do not provide legal advice or introduce you to solicitors.
               </p>
               <p>
                 Our calculator uses published April 2026 statutory rates (£751/week GB cap under SI 2026/310) to provide objective baselines. It does not replace a solicitor&apos;s review of your contract, notice wording, and personal circumstances.
