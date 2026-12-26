@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import { cookies } from 'next/headers';
+import { INTRODUCTIONS_OPEN } from '@/lib/introductions';
 import PortalClient, { PortalInitialSession } from './PortalClient';
 import {
   PORTAL_ACCESS_COOKIE,
@@ -60,7 +61,7 @@ export default async function PortalPage({
 }: {
   searchParams?: { demo?: string };
 }) {
-  const isDemoRequested = searchParams?.demo === 'true';
+  const isDemoRequested = INTRODUCTIONS_OPEN && searchParams?.demo === 'true';
   const initialSession = await resolveServerPortalSession(isDemoRequested);
   return <PortalClient initialSession={initialSession} />;
 }

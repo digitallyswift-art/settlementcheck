@@ -78,17 +78,6 @@ export const ga4OpportunityWorker: AgenticWorker<Ga4AuditContext, Ga4AuditReport
               currentCopySnippet: 'Check your statutory settlement position in 2 minutes',
             });
 
-            candidates.push({
-              targetRoute: '/get-matched/',
-              targetComponent: 'InlineSolicitorIntakeCard',
-              stepName: 'Lead Submission (Sequential vs Thematic)',
-              category: 'PRIVACY_FRICTION_REDUCTION',
-              controlSuccesses: Math.min(counts.sequential.lead_submitted, counts.sequential.enrolled),
-              controlTotal: counts.sequential.enrolled,
-              variantSuccesses: Math.min(counts.thematic.lead_submitted, counts.thematic.enrolled),
-              variantTotal: counts.thematic.enrolled,
-              currentCopySnippet: 'Match privately with an independent SRA-regulated employment solicitor',
-            });
           }
         }
       } catch (err) {

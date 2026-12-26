@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { AgenticOrchestrator } from '@/lib/agentic-engine';
+import { INTRODUCTIONS_OPEN, introductionsClosedResponse } from '@/lib/introductions';
 import { getSandboxDossierFixture, SANDBOX_DEMO_TOKEN } from '@/lib/portal-sandbox';
 import { verifyPortalFirmRequest } from '@/lib/security/portal-auth';
 import {
@@ -33,7 +34,7 @@ export async function GET(
     const token = extractClaimToken(req);
 
     // 0. Isolated Sandbox Mode: strictly allowlisted synthetic IDs only, zero DB access
-    const sandboxFixture = token ? getSandboxDossierFixture(dossierId, token) : null;
+    const sandboxFixture = INTRODUCTIONS_OPEN && token ? getSandboxDossierFixture(dossierId, token) : null;
     if (sandboxFixture) {
       const dossier = await AgenticOrchestrator.executeCaseDossier({
         ...sandboxFixture.matterContext,
@@ -118,6 +119,9 @@ export async function GET(
         { status: 403 }
       );
     }
+
+    // Matters a firm already accepted stay readable. Open holds and offers are closed.
+    if (isPreview && !INTRODUCTIONS_OPEN) return introductionsClosedResponse();
 
     // An open hold or offer must still be within its end time (lib/leads/claim-hold.ts for holds)
     if (isPreview) {

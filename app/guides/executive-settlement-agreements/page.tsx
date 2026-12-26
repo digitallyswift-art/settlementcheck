@@ -358,7 +358,7 @@ export default function ExecutiveSettlementAgreementsGuide() {
             {/* Regulatory Disclaimers */}
             <div className="bg-paper border border-rule rounded-xl p-5 text-[14px] text-muted leading-relaxed">
               <p>
-                <strong>SRA Regulatory Boundary &amp; Legal Fee Disclosure:</strong> SettlementCheck is an independent technology platform and introduction service, not a law firm. Under Section 203(3) of the Employment Rights Act 1996, settlement agreements are binding only after advice from a relevant independent adviser, such as a solicitor. Employers standardly contribute £350 to £500+ plus VAT for standard reviews, and often £750 to £2,500+ plus VAT for senior executive packages upon completion; any excess or abortive work is subject to your solicitor engagement terms.
+                <strong>SRA Regulatory Boundary &amp; Legal Fee Disclosure:</strong> SettlementCheck is an independent technology platform, not a law firm. Under Section 203(3) of the Employment Rights Act 1996, settlement agreements are binding only after advice from a relevant independent adviser, such as a solicitor. Employers standardly contribute £350 to £500+ plus VAT for standard reviews, and often £750 to £2,500+ plus VAT for senior executive packages upon completion; any excess or abortive work is subject to your solicitor engagement terms.
               </p>
             </div>
 

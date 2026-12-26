@@ -1,3 +1,4 @@
+import { INTRODUCTIONS_OPEN, introductionsClosedResponse } from '@/lib/introductions';
 import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
@@ -81,6 +82,7 @@ function renderPageHtml(opts: {
  * database state; it renders a confirmation button that submits POST.
  */
 export async function GET(req: NextRequest) {
+  if (!INTRODUCTIONS_OPEN) return introductionsClosedResponse()
   const token = req.nextUrl.searchParams.get('token')?.trim() || ''
 
   if (!TOKEN_HEX_REGEX.test(token)) {
@@ -121,6 +123,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!INTRODUCTIONS_OPEN) return introductionsClosedResponse()
   const contentType = req.headers.get('content-type') || ''
   const expectsJson = contentType.includes('application/json')
 

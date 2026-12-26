@@ -1,3 +1,4 @@
+import { INTRODUCTIONS_OPEN, introductionsClosedResponse } from '@/lib/introductions'
 import { NextRequest, NextResponse } from 'next/server'
 import { rateLimitRequest, getRateLimitHeaders } from '@/lib/security/rate-limiter'
 import { ingestLead, verifyPartnerId } from '@/lib/leads/lead-ingestion-service'
@@ -6,6 +7,7 @@ import { WIDGET_CONSENT_VERSION } from '@/lib/leads/consent-version'
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: NextRequest) {
+  if (!INTRODUCTIONS_OPEN) return introductionsClosedResponse()
   try {
     // ── 1. Sliding-window rate limiter ──────────────────────────────────────
     const rateCheck = rateLimitRequest(req, {

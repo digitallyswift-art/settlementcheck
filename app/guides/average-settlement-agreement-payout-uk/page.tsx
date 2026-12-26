@@ -684,7 +684,7 @@ export default function AveragePayoutGuide() {
                 </li>
               </ol>
               <p className="text-[13px] text-muted leading-relaxed mt-6">
-                Disclaimer: SettlementCheck is an independent introduction service and calculator, not a law firm. The information on this page is for general guidance only and does not constitute formal legal or tax advice.
+                Disclaimer: SettlementCheck is an independent calculator and information service, not a law firm. The information on this page is for general guidance only and does not constitute formal legal or tax advice.
               </p>
             </div>
           </div>

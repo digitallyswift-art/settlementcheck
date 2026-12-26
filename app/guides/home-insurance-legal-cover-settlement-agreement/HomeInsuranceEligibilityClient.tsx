@@ -33,7 +33,7 @@ const SITUATION_DATA: Record<SituationType, EligibilityResult> = {
     recommendedPath:
       'Instruct an independent SRA-regulated employment solicitor. Your employer pays the fee contribution directly under customary terms.',
     actionUrl: '/settlement-agreement-review/',
-    actionLabel: 'Match with a Solicitor (Employer-Funded) →',
+    actionLabel: 'Check My Draft Agreement →',
   },
   redundancy_exit: {
     title: 'Redundancy Settlement or Enhanced Redundancy Package',

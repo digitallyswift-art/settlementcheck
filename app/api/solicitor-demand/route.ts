@@ -1,3 +1,4 @@
+import { INTRODUCTIONS_OPEN, introductionsClosedResponse } from '@/lib/introductions'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { isPlausibleUkPostcode, lookupPostcode } from '@/lib/postcodes'
@@ -25,6 +26,7 @@ interface PanelFirmRow {
 }
 
 export async function GET(req: NextRequest) {
+  if (!INTRODUCTIONS_OPEN) return introductionsClosedResponse()
   try {
     // ── 1. Sliding-window IP Rate Limiter ──────────────────────────────────
     const rateCheck = rateLimitRequest(req, {

@@ -40,7 +40,7 @@ function parseRecipients(raw: string | undefined): { ok: true; list: string[] } 
 }
 
 /**
- * Report-only 24-month lead retention job.
+ * Report-only 3-month lead retention job.
  * Never deletes or updates any database row.
  * Never selects or emits personal data (names, emails, phones, postcodes).
  */
@@ -84,7 +84,24 @@ async function handleLeadRetention(req: NextRequest) {
       PAGE_SIZE
     )
 
-    const report = buildRetentionReport(leads, claims, now)
+    // A lead can be marked 'erased' without its personal data being scrubbed. Keep reporting those.
+    const { rows: unscrubbed } = await fetchAllPaged<{ id: string }>(
+      (from, to) =>
+        supabase
+          .from('leads')
+          .select('id')
+          .eq('closed_reason', 'erased')
+          .not('email', 'like', 'erased-%@erased.invalid')
+          .order('id', { ascending: true })
+          .range(from, to),
+      PAGE_SIZE
+    )
+    const unscrubbedIds = new Set(unscrubbed.map((row) => row.id))
+    const leadsToCheck = leads.map((lead) =>
+      unscrubbedIds.has(lead.id) ? { ...lead, closed_reason: 'erasure_incomplete' } : lead
+    )
+
+    const report = buildRetentionReport(leadsToCheck, claims, now)
 
     if (dryRun) {
       return NextResponse.json({

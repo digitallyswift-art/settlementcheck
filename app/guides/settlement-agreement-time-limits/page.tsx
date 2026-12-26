@@ -936,27 +936,27 @@ export default function SettlementAgreementTimeLimitsGuide() {
               </div>
             </div>
 
-            {/* SRA Precision Redline: Solicitor Match CTA card with SRA Rule 5.1 Choice Notice */}
+            {/* Links to the official solicitor directories */}
             <div className="p-6 rounded-xl bg-card border border-rule shadow-sm text-center">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-bold tracking-wider uppercase bg-[#FBF0EE] text-[#A8341F] mb-3">
-                Independent Solicitor Matching
+                Your Choice of Solicitor
               </span>
               <h3 className="font-serif text-lg font-bold text-ink mb-2">
                 Need an independent solicitor to review your agreement?
               </h3>
               <p className="text-[14px] text-muted max-w-md mx-auto mb-4 leading-relaxed">
-                Connect with an SRA-regulated employment solicitor from our panel. Employers standardly provide a capped legal fee contribution upon completion.
+                You can choose any independent solicitor from the official directories. Employers standardly provide a capped legal fee contribution upon completion.
               </p>
               <div className="mb-4">
                 <Link
                   href="/get-matched/"
                   className="btn-accent inline-flex items-center justify-center text-xs font-semibold px-5 py-3 rounded-lg shadow-sm"
                 >
-                  Connect with a solicitor →
+                  Find a solicitor →
                 </Link>
               </div>
               <p className="text-[11px] text-muted max-w-lg mx-auto m-0 leading-relaxed">
-                SettlementCheck is an independent platform and not a law firm. You are under no obligation to use our panel and remain free to instruct any independent SRA-regulated solicitor of your choice.
+                SettlementCheck is an independent platform and not a law firm. We do not introduce you to a solicitor or recommend a firm.
               </p>
             </div>
           </div>

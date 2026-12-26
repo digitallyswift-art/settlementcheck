@@ -1,3 +1,4 @@
+import { INTRODUCTIONS_OPEN } from '@/lib/introductions'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { verifyPortalFirmRequest } from '@/lib/security/portal-auth'
@@ -104,6 +105,7 @@ export async function GET(req: NextRequest) {
 
     for (const claim of claims) {
       if (!claim.lead_id) continue
+      if (!INTRODUCTIONS_OPEN && (claim.status === 'locked' || claim.status === 'offered')) continue
       const lead = leadById.get(claim.lead_id)
       if (!lead) continue
       const built = buildPortalMatterView(claim, lead, eventsByLead.get(lead.id) ?? [], now)

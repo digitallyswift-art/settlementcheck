@@ -410,7 +410,7 @@ export default function AcasEarlyConciliationTimelineGuide() {
         <section className="py-8 bg-paper border-t border-rule">
           <div className="max-w-2xl mx-auto px-5 text-xs text-muted leading-relaxed">
             <p className="mb-0">
-              <strong>Tribunal Limitation Notice:</strong> Limitation periods in UK Employment Tribunals are strictly enforced. SettlementCheck is an independent technology platform and introducer, not a law firm. Always confirm your exact limitation dates with an SRA-regulated solicitor before letting statutory deadlines elapse.
+              <strong>Tribunal Limitation Notice:</strong> Limitation periods in UK Employment Tribunals are strictly enforced. SettlementCheck is an independent technology platform, not a law firm. Always confirm your exact limitation dates with an SRA-regulated solicitor before letting statutory deadlines elapse.
             </p>
           </div>
         </section>

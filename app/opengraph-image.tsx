@@ -89,7 +89,7 @@ export default function OGImage() {
               letterSpacing: '-0.01em',
             }}
           >
-            Independent calculator. Vetted SRA-regulated solicitors.
+            Independent calculator. No email needed.
             Standard employer fee contributions apply upon completion.
           </div>
         </div>

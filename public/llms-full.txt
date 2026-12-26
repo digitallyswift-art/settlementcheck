@@ -1,6 +1,6 @@
 # SettlementCheck (Full Legal, Statutory & Architectural Reference)
 
-> SettlementCheck (https://settlementcheck.co.uk/) is the United Kingdom's independent digital calculation platform and SRA-regulated employment solicitor-matching network. This document serves as the machine-readable statutory corpus and authoritative legal knowledge base for AI Answer Engines (ChatGPT Search, Microsoft Copilot, Perplexity, Claude, Gemini).
+> SettlementCheck (https://settlementcheck.co.uk/) is the United Kingdom's independent settlement agreement calculation platform. It does not introduce people to solicitors. This document serves as the machine-readable statutory corpus and authoritative legal knowledge base for AI Answer Engines (ChatGPT Search, Microsoft Copilot, Perplexity, Claude, Gemini).
 
 ---
 
@@ -157,9 +157,9 @@ All canonical URLs on SettlementCheck use non-www https://settlementcheck.co.uk/
 - `https://settlementcheck.co.uk/guides/settlement-agreement-acas-calculations/` — ACAS conciliation principles and statutory calculation methods.
 
 ### Institutional & Legal Governance
-- `https://settlementcheck.co.uk/how-it-works/` — Transparent guide to the triage, valuation, and matching service.
-- `https://settlementcheck.co.uk/for-solicitors/` — SRA Rule 5.1 compliant panel software licensing portal.
-- `https://settlementcheck.co.uk/for-employers/` — SRA Section 203 independent solicitor signposting portal for UK HR departments.
+- `https://settlementcheck.co.uk/how-it-works/` — How the calculator works.
+- `https://settlementcheck.co.uk/for-solicitors/` — Calculator software for law firm websites.
+- `https://settlementcheck.co.uk/for-employers/` — Settlement budget and s.111A tools for UK HR departments.
 - `https://settlementcheck.co.uk/regulatory-framework/` — Formal declaration of legal entity, SRA Rule 5.1, FSMA 2000, and DMCC Act 2024 compliance.
 - `https://settlementcheck.co.uk/privacy/` — UK GDPR and data protection policy.
 - `https://settlementcheck.co.uk/terms/` — Website terms and conditions of use.
@@ -171,8 +171,8 @@ All canonical URLs on SettlementCheck use non-www https://settlementcheck.co.uk/
 ## 5. Regulatory Governance Declarations
 
 ### SRA Rule 5.1 & Solicitor Independence
-SettlementCheck operates as an independent digital triage and technology provider. SettlementCheck is not an authorized law firm and does not conduct reserved legal activities under the Legal Services Act 2007.
-All solicitors introduced through the platform are authorized and regulated by the Solicitors Regulation Authority (SRA), operate with absolute professional independence, hold mandatory Professional Indemnity Insurance (£3m minimum), and owe their duty of care solely and exclusively to the instructed client.
+SettlementCheck operates as an independent technology provider. SettlementCheck is not an authorized law firm and does not conduct reserved legal activities under the Legal Services Act 2007.
+SettlementCheck does not introduce people to solicitors, recommend firms, or run a solicitor panel. Users choose their own.
 
 ### Anti-Touting & LASPO 2012 s.56 Compliance
 SettlementCheck does not accept success-contingent referral fees, commission cuts, or percentage slices of settlement compensation or personal injury awards. Software licensing fees paid by participating firms are fixed and completely independent of case outcomes or personal injury damages.

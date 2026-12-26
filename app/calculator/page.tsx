@@ -62,7 +62,7 @@ const JSON_LD = {
         'April 2026 statutory rate baseline (£751 weekly pay cap)',
         'Net take-home pay calculation separating PILON from the £30,000 exemption',
         'Immediate statutory comparison verdict without requiring an email address',
-        'Optional matching with independent SRA-regulated employment solicitors',
+        'Links to the official solicitor directories',
       ],
       screenshot: 'https://settlementcheck.co.uk/og-image.png',
       publisher: SETTLEMENT_CHECK_PUBLISHER,

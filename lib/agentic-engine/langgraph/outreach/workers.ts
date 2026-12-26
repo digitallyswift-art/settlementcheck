@@ -5,6 +5,7 @@
  * with injected fakes (see scripts/evals/outreach-graph-drift.ts).
  */
 
+import { INTRODUCTIONS_OPEN } from '@/lib/introductions';
 import Anthropic from '@anthropic-ai/sdk';
 import { extractJsonFromAiContent } from '@/lib/ai/extract-json';
 import { supabase } from '@/lib/supabase';
@@ -219,6 +220,10 @@ export async function draftOutreachMessage(
 export async function sendOutreachEmail(
   message: OutreachDraftMessage
 ): Promise<{ sent: boolean; resendMessageId?: string; reason?: string }> {
+  // These emails invite firms onto the referral panel, which is closed.
+  if (!INTRODUCTIONS_OPEN) {
+    return { sent: false, reason: 'INTRODUCTIONS_CLOSED' };
+  }
   if (!process.env.RESEND_API_KEY) {
     return { sent: false, reason: 'RESEND_API_KEY_MISSING' };
   }

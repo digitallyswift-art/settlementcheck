@@ -427,9 +427,9 @@ export default function ProtectiveAwardGuide() {
                 If your employer offers a settlement agreement during redundancy, it will include a waiver of employment tribunal claims. Signing that waiver settles any potential protective award claim alongside unfair dismissal.
               </p>
               <p className="guide-body">
-                Before signing, an independent solicitor can help you check whether the ex-gratia sum accounts for any consultation failure, as well as any non-compete clauses or garden leave terms. Employers standardly contribute £350 to £500+ plus VAT directly to your solicitor upon completion (excess or abortive work is subject to your solicitor engagement terms). You can{' '}
+                Before signing, an independent solicitor can help you check whether the ex-gratia sum accounts for any consultation failure, as well as any non-compete clauses or garden leave terms. Employers standardly contribute £350 to £500+ plus VAT directly to your solicitor upon completion (excess or abortive work is subject to your solicitor engagement terms). You can use the official directories to{' '}
                 <Link href="/get-matched/" className="text-coral underline hover:text-ink transition-colors font-semibold">
-                  get matched with an SRA-regulated solicitor
+                  find an independent solicitor
                 </Link>{' '}
                 to review your draft.
               </p>
@@ -549,7 +549,7 @@ export default function ProtectiveAwardGuide() {
                 </li>
               </ol>
               <p className="pt-4 border-t border-rule text-[14px] text-muted leading-relaxed">
-                <strong>Disclaimer:</strong> SettlementCheck is an independent introduction service and calculator, not a law firm. The information on this page is for general guidance only and does not constitute formal legal advice. Confirm your specific offer using our free calculator.
+                <strong>Disclaimer:</strong> SettlementCheck is an independent calculator and information service, not a law firm. The information on this page is for general guidance only and does not constitute formal legal advice. Confirm your specific offer using our free calculator.
               </p>
             </div>
           </div>

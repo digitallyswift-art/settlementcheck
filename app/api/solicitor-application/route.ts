@@ -1,3 +1,4 @@
+import { INTRODUCTIONS_OPEN, introductionsClosedResponse } from '@/lib/introductions'
 import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
@@ -11,6 +12,7 @@ const SRA_NUMBER_REGEX = /^\d{5,7}$/
 const VERIFICATION_TTL_MS = 48 * 60 * 60 * 1000
 
 export async function POST(req: NextRequest) {
+  if (!INTRODUCTIONS_OPEN) return introductionsClosedResponse()
   try {
     // ── 1. Sliding-window IP Rate Limiter (10 applications / hr / IP) ───────
     const rateCheck = rateLimitRequest(req, {

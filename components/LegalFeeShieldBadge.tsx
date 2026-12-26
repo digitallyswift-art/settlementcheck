@@ -80,15 +80,11 @@ export function LegalFeeInlineCard({ className = '' }: { className?: string }) {
           <div className="flex flex-wrap items-center gap-3 text-[13px] text-[#5B6577]">
             <span className="flex items-center gap-1.5 font-medium text-[#0B1F3A]">
               <span className="w-1.5 h-1.5 rounded-full bg-[#D9603B]" />
-              Independent matching service
+              You choose your own solicitor
             </span>
             <span className="flex items-center gap-1.5 font-medium text-[#0B1F3A]">
               <span className="w-1.5 h-1.5 rounded-full bg-[#D9603B]" />
               Capped employer fee contribution upon completion
-            </span>
-            <span className="flex items-center gap-1.5 font-medium text-[#0B1F3A]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#D9603B]" />
-              SRA-regulated solicitors only
             </span>
           </div>
         </div>

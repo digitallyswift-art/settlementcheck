@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { getSandboxDossierFixture } from '@/lib/portal-sandbox';
+import { INTRODUCTIONS_OPEN, introductionsClosedResponse } from '@/lib/introductions';
 import { verifyPortalFirmRequest } from '@/lib/security/portal-auth';
 import { insertLeadEvent } from '@/lib/leads/lead-events';
 import { emitHandshake } from '@/lib/cockpit/handshakes';
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
     const token = bearerToken || headerToken || (typeof claimToken === 'string' ? claimToken.trim() : '');
 
     // 0. Isolated Sandbox Mode: short-circuit before any database read or write
-    const sandboxFixture = token ? getSandboxDossierFixture(dossierId, token) : null;
+    const sandboxFixture = INTRODUCTIONS_OPEN && token ? getSandboxDossierFixture(dossierId, token) : null;
     if (sandboxFixture) {
       return NextResponse.json({
         success: true,
@@ -34,6 +35,8 @@ export async function POST(req: NextRequest) {
         message: 'Sandbox preview: instruction claimed locally (no live matter modified).',
       });
     }
+
+    if (!INTRODUCTIONS_OPEN) return introductionsClosedResponse();
 
     // Dual-auth: accept either a cryptographic claim_token OR a verified active panel firm session.
     const portalFirm = !token ? await verifyPortalFirmRequest(req) : null;

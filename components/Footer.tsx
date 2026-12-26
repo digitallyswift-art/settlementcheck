@@ -13,10 +13,10 @@ export default function Footer() {
               <span className="text-white">Check</span>
             </div>
             <p className="text-[14px] leading-[1.6] max-w-[34ch]">
-              Independent settlement agreement calculator and solicitor matching for UK employees. Standard employer fee contributions apply upon agreement completion.
+              Independent settlement agreement calculator and guides for UK employees.
             </p>
             <p className="text-[12px] text-white/55 mt-6 max-w-[38ch] leading-[1.6]">
-              SettlementCheck is an independent technology platform and introducer, not a law firm, and is not affiliated with ACAS or GOV.UK. We do not provide legal or tax advice. Legal fee contributions are a commercial standard, capped, and conditional on completion. Panel solicitors are independently SRA-regulated.{' '}
+              SettlementCheck is an independent technology platform, not a law firm, and is not affiliated with ACAS or GOV.UK. We do not provide legal or tax advice. Legal fee contributions are a commercial standard, capped, and conditional on completion. We do not introduce people to solicitors.{' '}
               <Link href="/disclaimer/" className="underline hover:text-white transition-colors">
                 Full legal disclaimer
               </Link>
@@ -77,9 +77,8 @@ export default function Footer() {
                 { href: '/get-matched/', label: 'Find a solicitor' },
                 { href: '/for-solicitors/', label: 'For solicitors' },
                 { href: '/for-employers/', label: 'For employers' },
-                { href: '/for-solicitors/#how-it-works', label: 'How it works for firms' },
-                { href: '/portal/', label: 'Partner portal', nofollow: true },
-                { href: '/for-solicitors/#contact', label: 'Contact us' },
+                { href: '/for-solicitors/#how-it-works', label: 'Calculator for your website' },
+                { href: 'mailto:team@settlementcheck.co.uk', label: 'Contact us' },
               ].map(l => (
                 <li key={l.href}>
                   <Link

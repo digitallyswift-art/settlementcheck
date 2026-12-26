@@ -589,7 +589,7 @@ export default function NhsSettlementAgreements() {
 
             {/* Disclaimer */}
             <p className="text-[14px] text-muted border-t border-rule pt-6 leading-relaxed">
-              SettlementCheck is an independent introduction service. We are not a law firm and we do not provide legal advice. All solicitors on our panel are independently SRA-regulated. This guide provides factual information regarding the settlement process and does not constitute legal counsel.
+              SettlementCheck is an independent information service. We are not a law firm and we do not provide legal advice. This guide provides factual information regarding the settlement process and does not constitute legal counsel.
             </p>
 
           </div>

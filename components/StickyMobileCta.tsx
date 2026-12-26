@@ -87,10 +87,10 @@ function getGuideStickyCta(pathname: string | null): StickyCtaConfig {
       }
     case 'employer-recommended-solicitor':
       return {
-        href: '/get-matched/?sourceGuide=employer-recommended-solicitor',
-        heading: 'Choose your own SRA solicitor',
-        subtext: '1 independent specialist · Standard employer fee contribution',
-        ctaLabel: 'Connect with a solicitor →',
+        href: '/get-matched/',
+        heading: 'Choose your own solicitor',
+        subtext: 'Search the official directories',
+        ctaLabel: 'Find a solicitor →',
       }
     default:
       return {

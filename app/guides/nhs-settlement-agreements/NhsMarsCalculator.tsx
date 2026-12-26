@@ -215,7 +215,7 @@ export default function NhsMarsCalculator() {
               href="/get-matched/"
               className="w-full py-2 px-3 rounded-lg border border-rule bg-white text-ink font-semibold text-xs text-center hover:bg-paper transition-colors"
             >
-              Match with an NHS specialist solicitor →
+              Find a solicitor →
             </Link>
             <p className="text-[11px] text-center text-muted leading-tight">
               NHS trusts standardly contribute £350 to £500+ plus VAT toward independent advice upon completion; excess or abortive work depends on solicitor terms.

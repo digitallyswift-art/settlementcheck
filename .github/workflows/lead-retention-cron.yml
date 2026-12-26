@@ -52,9 +52,9 @@ jobs:
               totalScanned: c.totalScanned ?? 0,
               due: c.due ?? 0,
               dueButHeldByFirm: c.dueButHeldByFirm ?? 0,
-              alreadyClosed: c.alreadyClosed ?? 0,
+              alreadyErased: c.alreadyErased ?? 0,
               unverified: c.unverified ?? 0,
-              unverifiedPast24Months: c.unverifiedPast24Months ?? 0
+              unverifiedDue: c.unverifiedDue ?? 0
             }));
           ' "$BODY_FILE"
           rm -f "$BODY_FILE"

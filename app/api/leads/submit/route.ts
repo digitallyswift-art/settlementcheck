@@ -1,3 +1,4 @@
+import { INTRODUCTIONS_OPEN, introductionsClosedResponse } from '@/lib/introductions'
 import { NextRequest, NextResponse } from 'next/server'
 import { SraLeadTriageInput } from '@/lib/leads/triage-contract'
 import { rateLimitRequest, getRateLimitHeaders } from '@/lib/security/rate-limiter'
@@ -8,6 +9,7 @@ import { verifyOtpSessionToken } from '@/lib/security/otp-tokens'
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: NextRequest) {
+  if (!INTRODUCTIONS_OPEN) return introductionsClosedResponse()
   try {
     // ── 1. Sliding-window rate limiter ──────────────────────────────────────
     const rateCheck = rateLimitRequest(req, {

@@ -13,10 +13,9 @@ import {
   WEEKLY_CAP_GB,
   WEEKLY_CAP_NI,
 } from '@/lib/calculations'
-import { calcInputsChanged, parseCalcInputs, type LeadCalcInputs } from '@/lib/leads/calc-inputs'
 import { trackClientEvent, trackSolicitorMatchClick } from '@/lib/telemetry'
 import { CONSENT_CHANGED_EVENT, readConsentCookie } from '@/lib/consent'
-import InlineSolicitorIntakeCard from '@/components/InlineSolicitorIntakeCard'
+import FindSolicitorCard from '@/components/FindSolicitorCard'
 
 /* ── Types ──────────────────────────────────────────────────────── */
 
@@ -40,16 +39,6 @@ const REASON_LABELS: Record<string, string> = {
   resignation: 'Resignation / mutual agreement',
   mutual: 'Mutual agreement',
   other: 'Other / Unspecified',
-}
-
-// First visible field of the intake card for its current step (email at step 1,
-// name at step 2, code at step 3). Never falls back to the hidden honeypot input.
-function getVisibleIntakeInput(): HTMLInputElement | null {
-  for (const id of ['sc-personal-email', 'sc-first-name', 'sc-otp-code']) {
-    const input = document.getElementById(id) as HTMLInputElement | null
-    if (input) return input
-  }
-  return null
 }
 
 /* ── Compact Edit Inputs Drawer ─────────────────────────────────── */
@@ -796,8 +785,8 @@ function WhatHappensNextStrip({ hasOffer }: { hasOffer: boolean }) {
   const steps = [
     {
       num: '1',
-      title: '1 solicitor match',
-      desc: 'SRA-regulated firms see your figures, not your name. One SRA-regulated solicitor takes it on.',
+      title: 'Choose a solicitor',
+      desc: 'You pick any independent solicitor. The official directories list them by area.',
     },
     {
       num: '2',
@@ -863,8 +852,7 @@ function SmartMobileStickyBar({
 
   useEffect(() => {
     const intakeSectionEl =
-      document.getElementById('solicitor-intake-section') ??
-      document.getElementById('solicitor-intake-card')
+      document.getElementById('find-solicitor-card')
     if (!intakeSectionEl || typeof IntersectionObserver === 'undefined') return
 
     let intakeCardVisible = false
@@ -919,7 +907,7 @@ function SmartMobileStickyBar({
   return (
     <div
       role="region"
-      aria-label="Request solicitor review"
+      aria-label="Find a solicitor"
       aria-hidden={!visible}
       className={`lg:hidden fixed inset-x-0 bottom-0 z-40 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-[transform,opacity] duration-[200ms] ease-[cubic-bezier(0.23,1,0.32,1)] no-print ${
         visible
@@ -934,10 +922,10 @@ function SmartMobileStickyBar({
       <div className="flex items-center justify-between gap-2.5 max-w-lg mx-auto">
         <div className="min-w-0 flex-1">
           <p className="text-[14px] font-bold text-[#0B1F3A] leading-snug m-0 truncate">
-            Private Solicitor Review
+            Need a solicitor?
           </p>
           <p className="text-[12px] text-[#525D70] leading-tight m-0 mt-0.5 truncate">
-            100% private · Capped employer fee contribution
+            Search the official directories
           </p>
         </div>
         <button
@@ -988,7 +976,7 @@ function ResultsContent() {
       contractualNotice: nextInputs.contractualNotice,
       jurisdiction: nextJurisdiction,
     })
-    for (const key of ['email', 'canary', 'sourceGuide', 'variant'] as const) {
+    for (const key of ['canary', 'sourceGuide', 'variant'] as const) {
       const val = searchParams.get(key)
       if (val) qs.set(key, val)
     }
@@ -1004,50 +992,15 @@ function ResultsContent() {
     setJurisdiction(nextJurisdiction)
     syncResultsUrl(inputs, nextJurisdiction)
   }
-  const initialEmail = searchParams.get('email') ?? ''
-  const focusIntake = searchParams.get('focus') === 'intake'
 
-  const [revisitCreds, setRevisitCreds] = useState<{ lid: string; ltok: string } | null>(null)
-  const [revisitState, setRevisitState] = useState<{
-    firstName: string
-    saved: { salary: number; offer: number; yearsNum: number; monthsNum: number; verdict: string; calcInputs?: LeadCalcInputs | null }
-  } | null>(null)
-  const [revisitUpdating, setRevisitUpdating] = useState(false)
-  const [revisitUpdated, setRevisitUpdated] = useState(false)
-  const [revisitError, setRevisitError] = useState<string | null>(null)
-
+  // Links in older emails carry a signed token or an email address: drop both from the address bar.
   useEffect(() => {
-    const lid = searchParams.get('lid')
-    const ltok = searchParams.get('ltok')
-    if (!lid || !ltok) return
-
-    setRevisitCreds({ lid, ltok })
-
-    // Strip signed token from URL bar immediately to prevent history/Referer leakage
-    try {
-      const cleanUrl = new URL(window.location.href)
-      cleanUrl.searchParams.delete('lid')
-      cleanUrl.searchParams.delete('ltok')
-      window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash)
-    } catch {}
-
-    let cancelled = false
-    fetch(`/api/lead/update-calculation/?lid=${encodeURIComponent(lid)}&ltok=${encodeURIComponent(ltok)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && data?.valid && data?.saved) {
-          setRevisitState({
-            firstName: data.firstName || '',
-            saved: data.saved,
-          })
-        }
-      })
-      .catch(() => {})
-
-    return () => {
-      cancelled = true
-    }
-  }, [searchParams])
+    const cleanUrl = new URL(window.location.href)
+    const stale = ['lid', 'ltok', 'email', 'focus'].filter((key) => cleanUrl.searchParams.has(key))
+    if (stale.length === 0) return
+    stale.forEach((key) => cleanUrl.searchParams.delete(key))
+    window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash)
+  }, [])
 
   const salary = parseFloat(inputs.salary)
   const yearsNum = parseFloat(inputs.yearsNum)
@@ -1076,94 +1029,10 @@ function ResultsContent() {
     }
   }, [result, offer])
 
-  useEffect(() => {
-    if (!result) return
-    if (focusIntake || window.location.hash === '#solicitor-intake-card') {
-      const el = document.getElementById('solicitor-intake-card')
-      if (el) {
-        setTimeout(() => {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-          getVisibleIntakeInput()?.focus({ preventScroll: true })
-        }, 120)
-      }
-    }
-  }, [result, focusIntake])
-
-  const saveParams = {
-    salary,
-    yearsNum,
-    monthsNum,
-    age,
-    offer,
-    offerIncludesNotice: String(offerIncludesNotice),
-    reason,
-    discrimination,
-    contractualNotice,
-    jurisdiction,
-  }
-
-  const hasRecalcChanges = Boolean(
-    revisitState &&
-      result &&
-      (salary !== revisitState.saved.salary ||
-        offer !== revisitState.saved.offer ||
-        Math.floor(yearsNum) !== revisitState.saved.yearsNum ||
-        Math.floor(monthsNum) !== revisitState.saved.monthsNum ||
-        result.verdict !== revisitState.saved.verdict ||
-        calcInputsChanged(revisitState.saved.calcInputs ?? null, parseCalcInputs(saveParams)))
-  )
-
-  async function handleConfirmRecalcUpdate() {
-    if (!revisitCreds || !result || !hasRecalcChanges) return
-    setRevisitUpdating(true)
-    setRevisitError(null)
-    setRevisitUpdated(false)
-    try {
-      const res = await fetch('/api/lead/update-calculation/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          lid: revisitCreds.lid,
-          ltok: revisitCreds.ltok,
-          salary,
-          offer,
-          yearsNum: Math.floor(yearsNum),
-          monthsNum: Math.floor(monthsNum),
-          verdict: result.verdict,
-          reason,
-          discrimination,
-          calcInputs: saveParams,
-        }),
-      })
-      const data = await res.json()
-      if (!res.ok || !data?.success) {
-        throw new Error(data?.error || 'Could not update your figures right now.')
-      }
-      setRevisitState((prev) =>
-        prev ? { ...prev, saved: data.updated } : prev
-      )
-      setRevisitUpdated(true)
-    } catch (err: unknown) {
-      setRevisitError(
-        err instanceof Error ? err.message : 'Could not update your figures right now.'
-      )
-    } finally {
-      setRevisitUpdating(false)
-    }
-  }
-
   function handleScrollToIntake() {
     if (!result) return
-    trackSolicitorMatchClick('results_mobile_sticky_cta', { verdict: result.verdict, offer, salary })
-    const el = document.getElementById('solicitor-intake-card') || document.getElementById('solicitor-intake-section')
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      requestAnimationFrame(() => {
-        setTimeout(() => {
-          getVisibleIntakeInput()?.focus({ preventScroll: true })
-        }, 450)
-      })
-    }
+    trackSolicitorMatchClick('results_mobile_sticky_cta', { verdict: result.verdict })
+    document.getElementById('find-solicitor-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   return (
@@ -1205,8 +1074,8 @@ function ResultsContent() {
 
           {result && (
             /* Single-DOM CSS Grid:
-               - Mobile: Verdict Hero -> Solicitor Intake -> Breakdown -> What Happens Next -> Compliance Footer
-               - Desktop (lg): Left 7 cols (Verdict Hero, Breakdown, What Happens Next, Compliance Footer) | Right 5 cols Sticky (Solicitor Intake) */
+               - Mobile: Verdict Hero -> Solicitor directories -> Breakdown -> What Happens Next -> Compliance Footer
+               - Desktop (lg): Left 7 cols (Verdict Hero, Breakdown, What Happens Next, Compliance Footer) | Right 5 cols Sticky (Solicitor directories) */
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
               {/* 1. Verdict Hero Summary (Top-Left on Desktop, 1st on Mobile) */}
               <div className="lg:col-span-7 lg:col-start-1">
@@ -1217,125 +1086,14 @@ function ResultsContent() {
                 />
               </div>
 
-              {/* 2. Primary Solicitor Intake (Sticky Top-Right on Desktop, 2nd on Mobile directly below Verdict Hero) */}
+              {/* 2. Solicitor directories (Sticky Top-Right on Desktop, 2nd on Mobile directly below Verdict Hero) */}
               <div
-                id="solicitor-intake-section"
-                className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-4 lg:sticky lg:top-[96px] lg:max-h-[calc(100vh-112px)] lg:overflow-y-auto scroll-mt-[72px] lg:scroll-mt-[104px] no-print"
+                                className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-4 lg:sticky lg:top-[96px] lg:max-h-[calc(100vh-112px)] lg:overflow-y-auto scroll-mt-[72px] lg:scroll-mt-[104px] no-print"
               >
-                {revisitState ? (
-                  <div
-                    id="solicitor-intake-card"
-                    className="bg-white border border-[#E2DCCE] rounded-xl overflow-hidden shadow-md scroll-mt-[72px] lg:scroll-mt-[104px]"
-                  >
-                    <div className="h-1.5 bg-[#0B1F3A]" />
-                    <div className="p-5 sm:p-6">
-                      <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#C24D29] mb-1.5">
-                        Enquiry Active &bull; Private
-                      </span>
-                      <h2 className="font-serif text-[22px] sm:text-[24px] font-bold text-[#0B1F3A] m-0 mb-2 leading-[1.22]">
-                        {revisitState.firstName
-                          ? `Welcome back, ${revisitState.firstName}`
-                          : 'Welcome back'}
-                      </h2>
-                      <p className="text-[14px] text-[#525D70] leading-[1.55] m-0 mb-4">
-                        Your details are already with an independent SRA-regulated employment solicitor.
-                      </p>
-
-                      {revisitUpdated && !hasRecalcChanges && (
-                        <div className="p-3.5 rounded-xl bg-[#F7F4EE] border border-[#E2DCCE] text-[14px] text-[#0B1F3A] mb-3">
-                          <strong>Updated figures sent.</strong> Your solicitor has the latest numbers, and a confirmation email is on its way to you.
-                        </div>
-                      )}
-
-                      {hasRecalcChanges ? (
-                        <div className="space-y-3">
-                          <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E2DCCE] text-[13px] text-[#0B1F3A] space-y-1.5 tabular-nums">
-                            <div className="text-[11px] font-bold uppercase tracking-wider text-[#C24D29]">
-                              Confirm Updated Figures
-                            </div>
-                            {salary !== revisitState.saved.salary && (
-                              <div className="flex justify-between">
-                                <span className="text-[#525D70]">Annual salary</span>
-                                <span className="font-semibold">
-                                  £{Math.round(revisitState.saved.salary).toLocaleString('en-GB')} &rarr; £{Math.round(salary).toLocaleString('en-GB')}
-                                </span>
-                              </div>
-                            )}
-                            {offer !== revisitState.saved.offer && (
-                              <div className="flex justify-between">
-                                <span className="text-[#525D70]">Offer amount</span>
-                                <span className="font-semibold">
-                                  £{Math.round(revisitState.saved.offer).toLocaleString('en-GB')} &rarr; £{Math.round(offer).toLocaleString('en-GB')}
-                                </span>
-                              </div>
-                            )}
-                            {(Math.floor(yearsNum) !== revisitState.saved.yearsNum ||
-                              Math.floor(monthsNum) !== revisitState.saved.monthsNum) && (
-                              <div className="flex justify-between">
-                                <span className="text-[#525D70]">Service length</span>
-                                <span className="font-semibold">
-                                  {revisitState.saved.yearsNum}y {revisitState.saved.monthsNum}m &rarr; {Math.floor(yearsNum)}y {Math.floor(monthsNum)}m
-                                </span>
-                              </div>
-                            )}
-                          </div>
-
-                          {revisitError && (
-                            <div role="alert" className="p-3 bg-[#FBF0EE] border border-[#D9A99E] rounded-xl text-[13px] font-medium text-[#A8341F]">
-                              {revisitError}
-                            </div>
-                          )}
-
-                          <button
-                            type="button"
-                            disabled={revisitUpdating}
-                            onClick={handleConfirmRecalcUpdate}
-                            className={`w-full min-h-[48px] py-3 px-4 rounded-xl text-white font-bold text-[15px] cursor-pointer border-0 transition ${
-                              revisitUpdating
-                                ? 'bg-[#E2DCCE] text-[#525D70] cursor-not-allowed'
-                                : 'bg-[#C24D29] hover:bg-[#A83E1E] shadow-[0_4px_16px_rgba(194,77,41,0.28)]'
-                            }`}
-                          >
-                            {revisitUpdating
-                              ? 'Sending updated figures'
-                              : 'Confirm & send updated figures →'}
-                          </button>
-                        </div>
-                      ) : (
-                        <p className="text-[13px] text-[#525D70] leading-[1.5] m-0">
-                          Edit any figure on the left if your employer updates your offer or salary, then confirm here to send the revised numbers to your solicitor.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <InlineSolicitorIntakeCard
-                    verdict={result.verdict}
-                    offer={offer}
-                    salary={salary}
-                    years={yearsNum}
-                    months={monthsNum}
-                    disputeReason={reason}
-                    disputeReasonLabel={REASON_LABELS[reason] ?? ''}
-                    sourceUrl="/results/"
-                    initialEmail={initialEmail}
-                    hideEmailCapture={focusIntake && !!initialEmail}
-                    isCanary={searchParams.get('canary') === '1'}
-                    saveParams={saveParams}
-                    resultSummary={{
-                      minimum: result.minimum,
-                      effectiveOffer: result.effectiveOffer,
-                      typicalLow: result.typicalLow,
-                      typicalHigh: result.typicalHigh,
-                      typicalHighUncapped: result.typicalHighUncapped,
-                      estimatedNet: result.estimatedNet,
-                    }}
-                  />
-                )}
+                <FindSolicitorCard jurisdiction={jurisdiction} />
               </div>
 
-              {/* 2b. Mobile only: verdict explanation sits below the intake card so the
-                  card's first field is reached sooner (desktop keeps it in the hero). */}
+              {/* 2b. Mobile only: verdict explanation sits below the solicitor card (desktop keeps it in the hero). */}
               <div className="lg:hidden">
                 <VerdictDetailsMobile
                   result={result}
@@ -1368,15 +1126,7 @@ function ResultsContent() {
       {result && (
         <SmartMobileStickyBar
           onScrollToIntake={handleScrollToIntake}
-          ctaLabel={
-            offer <= 0
-              ? 'Check my position →'
-              : result.verdict === 'BELOW_MINIMUM'
-              ? 'Check this gap →'
-              : result.verdict === 'BELOW_TYPICAL'
-              ? 'Check my options →'
-              : 'Check & sign off →'
-          }
+          ctaLabel="Find a solicitor →"
         />
       )}
       <Footer />

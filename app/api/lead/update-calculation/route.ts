@@ -1,3 +1,4 @@
+import { INTRODUCTIONS_OPEN, introductionsClosedResponse } from '@/lib/introductions'
 import { NextRequest, NextResponse } from 'next/server'
 import { addCalcInputsToParams, calcInputsChanged, getEmailFigures, getLeadFigures, parseCalcInputs } from '@/lib/leads/calc-inputs'
 import { supabase } from '@/lib/supabase'
@@ -22,6 +23,7 @@ const ALLOWED_VERDICTS = new Set([
 const MAX_RECALC_UPDATES_PER_LEAD = 5
 
 export async function GET(req: NextRequest) {
+  if (!INTRODUCTIONS_OPEN) return introductionsClosedResponse()
   try {
     const rateCheck = rateLimitRequest(req, {
       endpoint: 'lead-revisit-get',
@@ -74,6 +76,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!INTRODUCTIONS_OPEN) return introductionsClosedResponse()
   try {
     const rateCheck = rateLimitRequest(req, {
       endpoint: 'lead-revisit-post',
