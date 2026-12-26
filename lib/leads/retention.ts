@@ -1,22 +1,22 @@
 /**
- * Report-only 24-month lead retention evaluation.
+ * Report-only lead retention evaluation (3 months from enquiry, Privacy Policy section 6).
  *
  * Pure module: no database calls, no network calls, no deletes or updates.
  * Output carries lead IDs and timestamps only (never names, emails, phones, or postcodes).
  *
- * Confirmed retention policy (report-only phase):
- * - The 24-month clock starts at the enquiry date (leads.created_at), evaluated in Europe/London.
- * - Leads still held by a firm (claim status in locked, offered, claimed, dispatched_pms, contacted)
- *   are flagged for review and not deleted.
- * - Minimal compliance records are kept for 6 years, pending legal confirmation.
- * - The deletion period for unverified leads (email_verified !== true) is still open, so they are
- *   reported separately with no action taken.
+ * Policy (owner approved 26 Dec 2026, replacing the 24-month rule):
+ * - Every lead is erased within 3 months of the enquiry date (leads.created_at, Europe/London),
+ *   including closed leads, unverified leads, and leads a firm has its own copy of.
+ * - The weekly report flags a lead ERASURE_NOTICE_DAYS before its deadline, so there is time to act.
+ * - Minimal compliance records are kept for 6 years.
  */
 import { escapeHtml } from '../security/html-sanitizer'
 import { londonWallClockToUtc } from './london-time'
 
-export const RETENTION_MONTHS = 24
-export const MINIMAL_RECORD_YEARS_PENDING_LEGAL = 6
+export const RETENTION_MONTHS = 3
+/** The report is weekly, so two weeks of notice gives at least one reminder before the deadline. */
+export const ERASURE_NOTICE_DAYS = 14
+export const MINIMAL_RECORD_YEARS = 6
 
 export const HELD_BY_FIRM_STATUSES = [
   'locked',
@@ -56,9 +56,9 @@ export interface RetentionClaimInput {
 export interface LeadRetentionEvaluation {
   id: string
   created_at: string
-  isPast24Months: boolean
+  isDue: boolean
   heldByFirm: boolean
-  isAlreadyClosed: boolean
+  isErased: boolean
   isUnverified: boolean
 }
 
@@ -69,21 +69,21 @@ export interface LeadRetentionReport {
   policy: {
     clockStart: 'created_at'
     retentionMonths: number
-    minimalRecordYearsPendingLegal: number
-    unverifiedDeletionPeriod: 'open_report_only'
+    minimalRecordYears: number
+    noticeDays: number
   }
   counts: {
     totalScanned: number
     due: number
     dueButHeldByFirm: number
-    alreadyClosed: number
+    alreadyErased: number
     unverified: number
-    unverifiedPast24Months: number
+    unverifiedDue: number
   }
   groups: {
     due: string[]
     dueButHeldByFirm: string[]
-    alreadyClosed: string[]
+    alreadyErased: string[]
     unverified: string[]
   }
 }
@@ -139,6 +139,12 @@ export function subtractCalendarMonthsLondon(referenceDate: Date, months: number
   return new Date(baseUtc.getTime() + p.second * 1000 + ms)
 }
 
+/** Leads created at or before this moment reach their 3-month deadline within the notice period. */
+function erasureCutoff(referenceDate: Date): Date {
+  const noticeEnd = new Date(referenceDate.getTime() + ERASURE_NOTICE_DAYS * 24 * 60 * 60 * 1000)
+  return subtractCalendarMonthsLondon(noticeEnd, RETENTION_MONTHS)
+}
+
 /**
  * Pure per-lead retention evaluation.
  * Returns only non-identifying fields: id, created_at, and boolean flags.
@@ -148,7 +154,7 @@ export function evaluateLeadRetention(
   claims: readonly RetentionClaimInput[],
   referenceDate: Date
 ): LeadRetentionEvaluation[] {
-  const cutoffMs = subtractCalendarMonthsLondon(referenceDate, RETENTION_MONTHS).getTime()
+  const cutoffMs = erasureCutoff(referenceDate).getTime()
 
   const heldLeadIds = new Set<string>()
   for (const claim of claims) {
@@ -159,17 +165,17 @@ export function evaluateLeadRetention(
 
   return leads.map((lead) => {
     const createdMs = Date.parse(lead.created_at)
-    const isPast24Months = Number.isFinite(createdMs) && createdMs <= cutoffMs
+    const isDue = Number.isFinite(createdMs) && createdMs <= cutoffMs
     const heldByFirm = heldLeadIds.has(lead.id)
-    const isAlreadyClosed = lead.closed_reason !== null && lead.closed_reason !== ''
+    const isErased = lead.closed_reason === 'erased'
     const isUnverified = lead.email_verified === false
 
     return {
       id: lead.id,
       created_at: lead.created_at,
-      isPast24Months,
+      isDue,
       heldByFirm,
-      isAlreadyClosed,
+      isErased,
       isUnverified,
     }
   })
@@ -183,25 +189,25 @@ export function buildRetentionReport(
   claims: readonly RetentionClaimInput[],
   referenceDate: Date
 ): LeadRetentionReport {
-  const cutoff = subtractCalendarMonthsLondon(referenceDate, RETENTION_MONTHS)
+  const cutoff = erasureCutoff(referenceDate)
   const evaluated = evaluateLeadRetention(leads, claims, referenceDate)
 
   const due: string[] = []
   const dueButHeldByFirm: string[] = []
-  const alreadyClosed: string[] = []
+  const alreadyErased: string[] = []
   const unverified: string[] = []
-  let unverifiedPast24Months = 0
+  let unverifiedDue = 0
 
   for (const item of evaluated) {
-    if (item.isUnverified && !item.isAlreadyClosed) {
+    if (item.isUnverified && !item.isErased) {
       unverified.push(item.id)
-      if (item.isPast24Months) unverifiedPast24Months += 1
+      if (item.isDue) unverifiedDue += 1
     }
 
-    if (!item.isPast24Months) continue
+    if (!item.isDue) continue
 
-    if (item.isAlreadyClosed) {
-      alreadyClosed.push(item.id)
+    if (item.isErased) {
+      alreadyErased.push(item.id)
     } else if (item.heldByFirm) {
       dueButHeldByFirm.push(item.id)
     } else {
@@ -216,21 +222,21 @@ export function buildRetentionReport(
     policy: {
       clockStart: 'created_at',
       retentionMonths: RETENTION_MONTHS,
-      minimalRecordYearsPendingLegal: MINIMAL_RECORD_YEARS_PENDING_LEGAL,
-      unverifiedDeletionPeriod: 'open_report_only',
+      minimalRecordYears: MINIMAL_RECORD_YEARS,
+      noticeDays: ERASURE_NOTICE_DAYS,
     },
     counts: {
       totalScanned: evaluated.length,
       due: due.length,
       dueButHeldByFirm: dueButHeldByFirm.length,
-      alreadyClosed: alreadyClosed.length,
+      alreadyErased: alreadyErased.length,
       unverified: unverified.length,
-      unverifiedPast24Months,
+      unverifiedDue,
     },
     groups: {
       due,
       dueButHeldByFirm,
-      alreadyClosed,
+      alreadyErased,
       unverified,
     },
   }
@@ -259,12 +265,12 @@ export function buildRetentionReportEmail(
   const subject =
     actionable > 0
       ? `Lead retention report: ${counts.due} due, ${counts.dueButHeldByFirm} held by firm`
-      : 'Lead retention report: none due for 24-month review'
+      : 'Lead retention report: none due for erasure'
 
   const headline =
     actionable > 0
-      ? `${counts.due} ${counts.due === 1 ? 'lead' : 'leads'} due for 24-month erasure review`
-      : 'No leads are currently due for 24-month erasure review'
+      ? `${counts.due} ${counts.due === 1 ? 'lead' : 'leads'} to erase within ${ERASURE_NOTICE_DAYS} days`
+      : 'No leads need erasing in the next 14 days'
 
   const formatTextSection = (title: string, ids: string[]): string[] => {
     if (ids.length === 0) return []
@@ -285,19 +291,20 @@ export function buildRetentionReportEmail(
     '',
     'Mode: report only (no data was deleted or modified).',
     `Reference date (UTC): ${report.referenceDateIso}`,
-    `24-month cutoff (Europe/London): ${report.cutoffIso}`,
+    'Policy: erase within 3 months of the enquiry. Open each lead below and use Erase.',
+    `Includes enquiries made up to (UTC): ${report.cutoffIso}`,
     '',
     `Total leads scanned: ${counts.totalScanned}`,
-    `Due (past 24 months, open, not held by a firm): ${counts.due}`,
-    `Due but held by a firm (flagged for review, not deleted): ${counts.dueButHeldByFirm}`,
-    `Already closed or erased (past 24 months): ${counts.alreadyClosed}`,
-    `Unverified leads (open, deletion period still undecided): ${counts.unverified} (${counts.unverifiedPast24Months} past 24 months)`,
+    `Due for erasure: ${counts.due}`,
+    `Due, and a firm has its own copy: ${counts.dueButHeldByFirm}`,
+    `Already erased: ${counts.alreadyErased}`,
+    `Unverified leads not yet erased: ${counts.unverified} (${counts.unverifiedDue} due)`,
     '',
-    ...formatTextSection('Due for erasure review', groups.due),
-    ...formatTextSection('Due but held by a firm (review required)', groups.dueButHeldByFirm),
-    ...formatTextSection('Already closed or erased (past 24 months)', groups.alreadyClosed),
-    ...formatTextSection('Unverified leads (report only, no action taken)', groups.unverified),
-    'Minimal compliance records are retained for 6 years, pending legal confirmation.',
+    ...formatTextSection('Due for erasure', groups.due),
+    ...formatTextSection('Due, and a firm has its own copy', groups.dueButHeldByFirm),
+    ...formatTextSection('Already erased', groups.alreadyErased),
+    ...formatTextSection('Unverified leads not yet erased', groups.unverified),
+    'Minimal compliance records are retained for 6 years.',
     'SettlementCheck leads, internal compliance report.',
   ]
 
@@ -340,19 +347,19 @@ export function buildRetentionReportEmail(
           <tr>
             <td style="padding-top: 20px;">
               <h1 style="font-family: ${EMAIL_SERIF}; font-size: 22px; font-weight: 700; color: #0B1F3A; margin: 0 0 12px; line-height: 1.3;">${escapeHtml(headline)}</h1>
-              <p style="color: #1A2F4E; font-size: 14px; line-height: 1.5; margin: 0 0 16px;">Report only. No records were deleted or modified. 24-month cutoff (Europe/London): <strong>${escapeHtml(report.cutoffIso)}</strong>.</p>
+              <p style="color: #1A2F4E; font-size: 14px; line-height: 1.5; margin: 0 0 16px;">Report only. No records were deleted or modified. Policy: erase within 3 months of the enquiry. Includes enquiries made up to (UTC) <strong>${escapeHtml(report.cutoffIso)}</strong>.</p>
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 16px; width: 100%;">
                 <tr><td style="padding: 4px 0; color: #1A2F4E; font-size: 14px;">Total leads scanned: <strong>${counts.totalScanned}</strong></td></tr>
-                <tr><td style="padding: 4px 0; color: #1A2F4E; font-size: 14px;">Due (past 24 months, open, not held by a firm): <strong>${counts.due}</strong></td></tr>
-                <tr><td style="padding: 4px 0; color: #1A2F4E; font-size: 14px;">Due but held by a firm (review required): <strong>${counts.dueButHeldByFirm}</strong></td></tr>
-                <tr><td style="padding: 4px 0; color: #1A2F4E; font-size: 14px;">Already closed or erased (past 24 months): <strong>${counts.alreadyClosed}</strong></td></tr>
-                <tr><td style="padding: 4px 0; color: #1A2F4E; font-size: 14px;">Unverified leads (open, policy undecided): <strong>${counts.unverified}</strong> (${counts.unverifiedPast24Months} past 24 months)</td></tr>
+                <tr><td style="padding: 4px 0; color: #1A2F4E; font-size: 14px;">Due for erasure: <strong>${counts.due}</strong></td></tr>
+                <tr><td style="padding: 4px 0; color: #1A2F4E; font-size: 14px;">Due, and a firm has its own copy: <strong>${counts.dueButHeldByFirm}</strong></td></tr>
+                <tr><td style="padding: 4px 0; color: #1A2F4E; font-size: 14px;">Already erased: <strong>${counts.alreadyErased}</strong></td></tr>
+                <tr><td style="padding: 4px 0; color: #1A2F4E; font-size: 14px;">Unverified leads not yet erased: <strong>${counts.unverified}</strong> (${counts.unverifiedDue} due)</td></tr>
               </table>
-              ${formatHtmlSection('Due for erasure review', groups.due)}
-              ${formatHtmlSection('Due but held by a firm (review required)', groups.dueButHeldByFirm)}
-              ${formatHtmlSection('Already closed or erased (past 24 months)', groups.alreadyClosed)}
-              ${formatHtmlSection('Unverified leads (report only, no action taken)', groups.unverified)}
-              <p style="color: #6B7280; font-size: 12px; line-height: 1.5; margin: 20px 0 0; padding-top: 14px; border-top: 1px solid #E2DCCE;">Minimal compliance records are retained for 6 years, pending legal confirmation. SettlementCheck leads, internal compliance report.</p>
+              ${formatHtmlSection('Due for erasure', groups.due)}
+              ${formatHtmlSection('Due, and a firm has its own copy', groups.dueButHeldByFirm)}
+              ${formatHtmlSection('Already erased', groups.alreadyErased)}
+              ${formatHtmlSection('Unverified leads not yet erased', groups.unverified)}
+              <p style="color: #6B7280; font-size: 12px; line-height: 1.5; margin: 20px 0 0; padding-top: 14px; border-top: 1px solid #E2DCCE;">Minimal compliance records are retained for 6 years. SettlementCheck leads, internal compliance report.</p>
             </td>
           </tr>
         </table>

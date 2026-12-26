@@ -62,40 +62,55 @@ export default function Privacy() {
 
           <Section title="4. How we use your data and who receives it">
             <p className="mb-2">
-              We do not pass new enquiries to solicitors, and we never share your data with your employer. If you asked us for a solicitor introduction
-              before this changed, we keep your request only to answer you, meet our legal duties, and review it for deletion.
+              We no longer introduce people to solicitors, and we do not pass new enquiries to firms. We never share your data with your employer.
             </p>
             <p className="mb-2">
+              If you sent us a request before this changed, we use it only to reply to you. If your details went to a firm with your consent, that
+              firm is responsible for its own copy.
+            </p>
+            <p>
               A law firm may use our calculator on its own website. If you send an enquiry through that firm&apos;s form, we email it to that firm on its
               behalf and do not add it to our own enquiry records. The firm&apos;s privacy notice applies.
             </p>
-            <p className="mb-2">While we offered introductions, requests were shared as follows:</p>
+          </Section>
+
+          <Section title="5. Legal basis for processing">
             <ul className="list-disc pl-5 space-y-1 text-sm text-gray-600">
               <li>
-                <strong>Case summary to firms:</strong> SRA-regulated firms could see a summary of your case before one accepted it. It included your
-                figures, age, postcode area, type of dispute, and, if you gave them, your employer&apos;s name and key dates. It did not include your
-                name, email address, or phone number.
+                <strong>Your request:</strong> your consent (UK GDPR Article 6(1)(a)), including explicit consent for sensitive details such as
+                discrimination (Article 9(2)(a)). You can withdraw it at any time at privacy@settlementcheck.co.uk. We will then stop using your
+                request and erase it.
               </li>
               <li>
-                <strong>Contact details to one firm only:</strong> only a firm that accepted your request received your name and contact details.
-                That firm then holds your data as its own controller, under its own privacy notice. Withdrawing your consent from us does not
-                recall data that firm already holds. Contact the firm directly about it.
+                <strong>A short record of how we handled it:</strong> our legitimate interest in answering complaints and showing we acted properly
+                (Article 6(1)(f)).
               </li>
               <li>
-                <strong>Special category data:</strong> the type of dispute in the summary could indicate health, disability, pregnancy or
-                discrimination. This was shared on the basis of the explicit consent described in sections 3 and 5.
+                <strong>Business contact details of law firms:</strong> our legitimate interest in offering our software to firms (Article 6(1)(f)).
+                You can ask us to stop at any time.
               </li>
             </ul>
           </Section>
 
-          <Section title="5. Legal basis for processing">
-            We process your personal data on the basis of your explicit consent (UK GDPR Article 6(1)(a) and, where applicable, Article 9(2)(a)), given when you sent your request.
-            You may withdraw consent at any time by contacting us at privacy@settlementcheck.co.uk.
-          </Section>
-
           <Section title="6. Data retention">
-            We retain your enquiry data for up to 24 months from the date of your enquiry, unless you request earlier
-            deletion. Anonymous cookie consent audit logs (containing no personal identifiers) are retained for up to 24 months to demonstrate compliance under UK GDPR Article 7(1).
+            <ul className="list-disc pl-5 space-y-1 text-sm text-gray-600">
+              <li>
+                <strong>Your request:</strong> until we have dealt with it, and no longer than 3 months after you sent it. We then erase your name,
+                contact details, and figures.
+              </li>
+              <li>
+                <strong>The short record:</strong> 6 years. It holds only a reference, dates, which consent wording you saw, and what happened to your
+                request, including any firm it went to.
+              </li>
+              <li>
+                <strong>Law firm contact details:</strong> 12 months after our last contact. If you ask us to stop, we keep only what we need to avoid
+                contacting you again.
+              </li>
+              <li>
+                <strong>Cookie consent records:</strong> up to 24 months, to show compliance with UK GDPR Article 7(1). They contain no personal
+                identifiers.
+              </li>
+            </ul>
           </Section>
 
           <Section title="7. Your rights">
@@ -107,8 +122,16 @@ export default function Privacy() {
               <li>Restrict processing</li>
               <li>Object to processing</li>
               <li>Data portability</li>
-              <li>Lodge a complaint with the ICO (ico.org.uk)</li>
+              <li>Complain to us or to the ICO</li>
             </ul>
+            <p className="mt-2">
+              If you are unhappy with how we have used your data, email privacy@settlementcheck.co.uk. We will acknowledge your complaint within 30
+              days, look into it, and tell you the outcome. You can also complain to the ICO at{' '}
+              <a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener noreferrer" className="text-coral underline underline-offset-2">
+                ico.org.uk/make-a-complaint
+              </a>
+              .
+            </p>
           </Section>
 
           <Section title="8. Cookies, browser storage &amp; consent" id="cookies">
@@ -171,7 +194,7 @@ export default function Privacy() {
 
           <Section title="9. Sub-processors &amp; international data transfers">
             <p className="mb-2">
-              To operate the platform securely, we use vetted infrastructure sub-processors including Vercel (hosting), Supabase (database), Resend (transactional OTP and enquiry emails), Postcodes.io (UK postcode lookup), and Google Analytics 4 (only where you opt in).
+              To operate the platform securely, we use vetted infrastructure sub-processors including Vercel (hosting), Supabase (database), Resend (transactional OTP and enquiry emails), Postcodes.io (UK postcode lookup), Cloudflare (email forwarding), Google (email and our records of contact with law firms), and Google Analytics 4 (only where you opt in).
             </p>
             <p>
               Where any sub-processor processes data outside the UK, transfers are safeguarded under the UK Extension to the EU-US Data Privacy Framework (UK-US Data Bridge) or the UK International Data Transfer Agreement (IDTA).

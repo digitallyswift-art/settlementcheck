@@ -198,7 +198,7 @@ export function buildSarExportBundle(args: BuildSarExportArgs): SarExportBundle 
         'Special category indicators where provided (reason for leaving, discrimination indicator)',
         'Consent, verification, and firm introduction records',
       ],
-      retentionPeriod: 'Up to 24 months from the date of enquiry unless you request earlier erasure (Privacy Policy section 6).',
+      retentionPeriod: 'Up to 3 months from the date of enquiry unless you request earlier erasure. A short record without your name, contact details, or figures is kept for 6 years (Privacy Policy section 6).',
       rightsAndComplaint:
         'You have the right to rectification, erasure, restriction of processing, objection, and to lodge a complaint with the Information Commissioner\'s Office at https://ico.org.uk.',
       dataSource: partnerFirm

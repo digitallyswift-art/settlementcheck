@@ -1,5 +1,5 @@
 /**
- * Deterministic unit and contract tests for the report-only 24-month lead retention job.
+ * Deterministic unit and contract tests for the report-only 3-month lead retention job.
  * Zero DB / network calls. Run via `npx tsx scripts/evals/lead-retention-evals.ts`.
  */
 import fs from 'node:fs'
@@ -8,8 +8,10 @@ import { NextRequest } from 'next/server'
 import {
   buildRetentionReport,
   buildRetentionReportEmail,
+  ERASURE_NOTICE_DAYS,
   evaluateLeadRetention,
   HELD_BY_FIRM_STATUSES,
+  RETENTION_MONTHS,
   subtractCalendarMonthsLondon,
   type RetentionClaimInput,
   type RetentionLeadInput,
@@ -39,43 +41,29 @@ function assertEq<T>(actual: T, expected: T, label: string): void {
 
 async function run(): Promise<void> {
   // ---------------------------------------------------------------------------
-  // 1. Exact 24-month and 23-months-30-days boundaries
+  // 1. Three-month deadline, flagged 14 days early
   // ---------------------------------------------------------------------------
   {
-    const ref = new Date('2026-12-22T10:00:00.000Z') // GMT (UTC+0)
-    const cutoff = subtractCalendarMonthsLondon(ref, 24)
-    assertEq(cutoff.toISOString(), '2024-12-22T10:00:00.000Z', '24-month cutoff in GMT')
+    assertEq(RETENTION_MONTHS, 3, 'retention is 3 months, matching Privacy Policy section 6')
+    assertEq(ERASURE_NOTICE_DAYS, 14, 'leads are flagged 14 days before the deadline')
+    const privacy = fs.readFileSync(path.join(process.cwd(), 'app/privacy/page.tsx'), 'utf8')
+    assert(privacy.includes('no longer than 3 months after you sent it'), 'privacy page states the same period')
 
-    const leads: RetentionLeadInput[] = [
-      { id: '00000000-0000-4000-8000-000000000001', created_at: '2024-12-22T10:00:00.000Z', closed_reason: null, email_verified: true },
-      { id: '00000000-0000-4000-8000-000000000002', created_at: '2024-12-23T10:00:00.000Z', closed_reason: null, email_verified: true }, // 23m 30d
-      { id: '00000000-0000-4000-8000-000000000003', created_at: '2024-12-22T10:00:01.000Z', closed_reason: null, email_verified: true }, // 1s inside window
-    ]
-    const ev = evaluateLeadRetention(leads, [], ref)
-    assertEq(ev[0].isPast24Months, true, 'exactly 24 months is past 24 months')
-    assertEq(ev[1].isPast24Months, false, '23 months 30 days is NOT past 24 months')
-    assertEq(ev[2].isPast24Months, false, '1 second after cutoff is NOT past 24 months')
+    // Enquiry 18 Dec 2026: deadline 18 Mar 2027, first flagged 4 Mar 2027.
+    const lead: RetentionLeadInput = {
+      id: '00000000-0000-4000-8000-000000000001', created_at: '2026-12-18T10:00:00.000Z', closed_reason: null, email_verified: true,
+    }
+    assertEq(evaluateLeadRetention([lead], [], new Date('2027-03-04T09:59:59.000Z'))[0].isDue, false, 'not flagged just before the notice period')
+    assertEq(evaluateLeadRetention([lead], [], new Date('2027-03-04T10:00:00.000Z'))[0].isDue, true, 'flagged exactly 14 days before the deadline')
+    assertEq(evaluateLeadRetention([lead], [], new Date('2027-06-01T10:00:00.000Z'))[0].isDue, true, 'still flagged after the deadline')
   }
 
   // ---------------------------------------------------------------------------
-  // 2. Leap-day boundaries (29 Feb 2028 -> 28 Feb 2026, and 29 Feb 2024 -> 28 Feb / 1 Mar 2026)
+  // 2. Month-end clamping
   // ---------------------------------------------------------------------------
   {
-    const refLeap = new Date('2028-02-29T12:00:00.000Z')
-    const cutoffLeap = subtractCalendarMonthsLondon(refLeap, 24)
-    assertEq(cutoffLeap.toISOString(), '2026-02-28T12:00:00.000Z', 'leap day minus 24 months clamps to 28 Feb')
-
-    const leapLead: RetentionLeadInput = {
-      id: '00000000-0000-4000-8000-000000000010',
-      created_at: '2024-02-29T12:00:00.000Z',
-      closed_reason: null,
-      email_verified: true,
-    }
-    const onFeb28 = evaluateLeadRetention([leapLead], [], new Date('2026-02-28T12:00:00.000Z'))
-    assertEq(onFeb28[0].isPast24Months, false, 'lead from 2024-02-29 is not yet past 24 months on 2026-02-28')
-
-    const onMar01 = evaluateLeadRetention([leapLead], [], new Date('2026-03-01T12:00:00.000Z'))
-    assertEq(onMar01[0].isPast24Months, true, 'lead from 2024-02-29 is past 24 months on 2026-03-01')
+    assertEq(subtractCalendarMonthsLondon(new Date('2027-05-31T11:00:00.000Z'), 3).toISOString(), '2027-02-28T12:00:00.000Z', '31 May noon in London minus 3 months clamps to 28 Feb noon')
+    assertEq(subtractCalendarMonthsLondon(new Date('2028-02-29T12:00:00.000Z'), 24).toISOString(), '2026-02-28T12:00:00.000Z', 'leap day clamps to 28 Feb')
   }
 
   // ---------------------------------------------------------------------------
@@ -97,9 +85,10 @@ async function run(): Promise<void> {
       { id: '11111111-1111-4111-8111-111111111101', created_at: '2024-01-10T09:00:00.000Z', closed_reason: null, email_verified: true }, // due
       { id: '11111111-1111-4111-8111-111111111102', created_at: '2024-02-10T09:00:00.000Z', closed_reason: null, email_verified: true }, // held (locked)
       { id: '11111111-1111-4111-8111-111111111103', created_at: '2024-03-10T09:00:00.000Z', closed_reason: null, email_verified: true }, // released -> due
-      { id: '11111111-1111-4111-8111-111111111104', created_at: '2024-04-10T09:00:00.000Z', closed_reason: 'erased', email_verified: true }, // already closed
-      { id: '11111111-1111-4111-8111-111111111105', created_at: '2026-11-01T09:00:00.000Z', closed_reason: null, email_verified: false }, // unverified (<24m)
-      { id: '11111111-1111-4111-8111-111111111106', created_at: '2024-05-10T09:00:00.000Z', closed_reason: null, email_verified: false }, // unverified (>24m)
+      { id: '11111111-1111-4111-8111-111111111104', created_at: '2024-04-10T09:00:00.000Z', closed_reason: 'erased', email_verified: true }, // already erased
+      { id: '11111111-1111-4111-8111-111111111105', created_at: '2026-11-01T09:00:00.000Z', closed_reason: null, email_verified: false }, // unverified, not due
+      { id: '11111111-1111-4111-8111-111111111106', created_at: '2024-05-10T09:00:00.000Z', closed_reason: null, email_verified: false }, // unverified, due
+      { id: '11111111-1111-4111-8111-111111111107', created_at: '2024-06-10T09:00:00.000Z', closed_reason: 'no_firm_found', email_verified: true }, // closed but not erased -> due
     ]
 
     const claims: RetentionClaimInput[] = [
@@ -110,15 +99,16 @@ async function run(): Promise<void> {
 
     const report = buildRetentionReport(leads, claims, ref)
     assertEq(report.mode, 'report_only', 'report mode is report_only')
-    assertEq(report.counts.totalScanned, 6, 'totalScanned is 6')
-    assertEq(report.counts.due, 3, 'due count includes open past-24m leads without active firm holds')
+    assertEq(report.counts.totalScanned, 7, 'totalScanned is 7')
+    assertEq(report.counts.due, 4, 'due count includes unverified and closed leads that were never erased')
     assertEq(report.counts.dueButHeldByFirm, 1, 'dueButHeldByFirm count is 1')
-    assertEq(report.counts.alreadyClosed, 1, 'alreadyClosed count is 1')
+    assertEq(report.counts.alreadyErased, 1, 'alreadyErased count is 1')
     assertEq(report.counts.unverified, 2, 'unverified count is 2')
-    assertEq(report.counts.unverifiedPast24Months, 1, 'unverifiedPast24Months count is 1')
+    assertEq(report.counts.unverifiedDue, 1, 'unverifiedDue count is 1')
     assert(report.groups.dueButHeldByFirm.includes('11111111-1111-4111-8111-111111111102'), 'locked claim lead is in dueButHeldByFirm')
     assert(report.groups.due.includes('11111111-1111-4111-8111-111111111103'), 'released/expired claim lead is in due')
-    assert(report.groups.alreadyClosed.includes('11111111-1111-4111-8111-111111111104'), 'erased lead is in alreadyClosed')
+    assert(report.groups.alreadyErased.includes('11111111-1111-4111-8111-111111111104'), 'erased lead is in alreadyErased')
+    assert(report.groups.due.includes('11111111-1111-4111-8111-111111111107'), 'closed lead that still holds personal data is due')
     assert(report.groups.unverified.includes('11111111-1111-4111-8111-111111111105'), 'recent unverified lead reported')
     assert(report.groups.unverified.includes('11111111-1111-4111-8111-111111111106'), 'old unverified lead reported')
 
