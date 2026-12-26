@@ -7,18 +7,18 @@ import { safeJsonLdStringify } from '@/lib/seo/safe-json-ld'
 
 const TITLE = 'Settlement Calculator for Law Firms | SettlementCheck'
 const DESCRIPTION =
-  'Add a settlement agreement calculator to your law firm website, in your colours. Uses 2026/27 statutory rates. See the working demo or ask about a trial.'
+  'Add a notice and redundancy pay calculator to your law firm website, in your colours. Uses 2026/27 statutory rates. See the demo or ask about a trial.'
 const URL = 'https://settlementcheck.co.uk/for-solicitors/'
 const CONTACT = 'mailto:team@settlementcheck.co.uk?subject=Calculator%20for%20our%20website'
 
 const FAQS = [
   {
     q: 'What does the calculator show visitors?',
-    a: 'It shows statutory notice and redundancy figures for 2026/27, and how an offer compares with an illustrative range. It covers England, Scotland, and Wales. The range is a formula, not data from real settlements, and the calculator says so.',
+    a: 'It shows estimated notice pay and statutory redundancy pay, using 2026/27 rates for England, Scotland, and Wales. It does not ask about an offer or say whether one is fair.',
   },
   {
     q: 'Do you receive our visitors\u2019 details?',
-    a: 'During the trial the enquiry form is switched off. The answers visitors enter stay in their browser, and they contact your firm in the usual way. If you later turn the form on, enquiries are emailed to your firm through our systems.',
+    a: 'No. The trial version has no enquiry form. The answers visitors enter stay in their browser, and they contact your firm in the usual way.',
   },
   {
     q: 'Do you introduce clients to firms?',
@@ -80,13 +80,13 @@ export default function ForSolicitorsPage() {
       <main id="main-content">
         <section className="bg-paper pt-14 pb-12">
           <div className="max-w-2xl mx-auto px-5">
-            <h1 className="sc-h1 mb-4">A settlement agreement calculator for your firm&apos;s website</h1>
+            <h1 className="sc-h1 mb-4">A notice and redundancy calculator for your firm&apos;s website</h1>
             <p className="sc-lead mb-7">
-              Employees often want to understand their figures before they call a solicitor. This lets them check on your
-              site, in your colours.
+              Employees offered a settlement agreement often want to know their basic figures before they call a solicitor.
+              This lets them check on your site, in your colours.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
-              <a href="/test-widget.html" className="btn-accent text-center">
+              <a href="/test-widget-statutory.html" className="btn-accent text-center">
                 See the working demo →
               </a>
               <a href={CONTACT} className="btn-ghost text-center">
