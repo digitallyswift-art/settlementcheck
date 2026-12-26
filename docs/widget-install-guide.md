@@ -2,9 +2,16 @@
 
 **Written:** 2026-12-25
 
-A firm adds the settlement calculator to its own website. Visitors see their results on the firm's page, then can choose to send an enquiry. The enquiry is emailed to that firm only.
+A firm adds the settlement calculator to its own website. There are two versions:
 
-**Demo for sales calls:** `https://settlementcheck.co.uk/test-widget.html` (live once this branch is merged and deployed). Nothing entered there is sent.
+| Version | What visitors see | How to choose it |
+|---|---|---|
+| **Statutory only (default)** | Notice pay and statutory redundancy pay. No offer, range, verdict, or enquiry form | Leave `figures` out |
+| **Full** | The above, plus how an offer compares with an illustrative range, and an optional enquiry form | Add `figures="full"` |
+
+Use the statutory version for trials until the FCA question about the range is settled.
+
+**Demos for sales calls:** `https://settlementcheck.co.uk/test-widget-statutory.html` (statutory only) and `https://settlementcheck.co.uk/test-widget.html` (full). Nothing entered there is sent.
 
 ---
 
@@ -31,19 +38,19 @@ A firm adds the settlement calculator to its own website. Visitors see their res
 <settlement-check-calculator
   partner-id="PASTE-THE-FIRM-ID"
   primary-color="#1F4E79"
-  logo-url="https://www.example-firm.co.uk/logo.png"
-  privacy-url="https://www.example-firm.co.uk/privacy">
+  logo-url="https://www.example-firm.co.uk/logo.png">
 </settlement-check-calculator>
 ```
 
 | Setting | What it does |
 |---|---|
+| `figures` | Leave out for statutory figures only. Set to `full` for the range, offer comparison, and enquiry form. |
 | `partner-id` | Required for branding and enquiries. The firm's name is looked up from this. |
 | `primary-color` | Button and accent colour. Pick one dark enough for white text. |
 | `logo-url` | Optional. Must start with `https://`. Without it, the firm's name is shown. |
-| `privacy-url` | The firm's privacy notice, linked beside the consent box. Must start with `https://`. The enquiry form stays hidden without it. |
+| `privacy-url` | The firm's privacy notice, linked beside the consent box. Must start with `https://`. The enquiry form stays hidden without it. Full version only. |
 | `theme` | `light` (default) or `dark`. |
-| `capture-leads` | Set to `false` to hide the enquiry form. |
+| `capture-leads` | Set to `false` to hide the enquiry form. Full version only: the statutory version never has one. |
 
 If the firm's website uses a Content Security Policy, it must allow `https://settlementcheck.co.uk` for scripts, styles, and connections.
 
@@ -51,7 +58,8 @@ If the firm's website uses a Content Security Policy, it must allow `https://set
 
 1. Open the firm's page on a phone and complete the calculator.
 2. Check the firm's name or logo appears at the top.
-3. Send a test enquiry and confirm that it reaches the firm's inbox, not junk.
+3. Full version with the form on: send a test enquiry and confirm that it reaches the firm's inbox, not junk.
+4. Statutory version: check that no offer question, range, or form appears.
 
 ## What happens to the data
 

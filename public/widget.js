@@ -28,6 +28,10 @@
     <span><span class="logo-settlement">Settlement</span>Check</span>`;
 
   // Steps 1 to 7 are questions. The rest are screens.
+  // By default the calculator shows statutory figures only: no offer, range, verdict or enquiry form.
+  // A page has to ask for figures="full" to get those, so a missing or mistyped setting is the safe one.
+  const FULL_QUESTIONS = [1, 2, 3, 4, 5, 6, 7];
+  const STATUTORY_QUESTIONS = [1, 2, 3, 5, 6];
   const STEP_RESULTS = 8;
   const STEP_ENQUIRY = 9;
   const STEP_SENT = 10;
@@ -40,6 +44,9 @@
     '6plus': 39,
     unsure: 0,
   };
+
+  // Statutory version: contractual notice in whole months, paid at a twelfth of salary each.
+  const NOTICE_MONTHS_MAP = { '1m': 1, '2m': 2, '3m': 3, '6m': 6 };
 
   const REASON_MAP = {
     redundancy_individual: 'redundancy',
@@ -76,7 +83,7 @@
     }
 
     static get observedAttributes() {
-      return ['theme', 'primary-color', 'partner-id', 'capture-leads', 'logo-url', 'privacy-url'];
+      return ['theme', 'primary-color', 'partner-id', 'capture-leads', 'logo-url', 'privacy-url', 'figures'];
     }
 
     connectedCallback() {
@@ -87,6 +94,13 @@
 
     attributeChangedCallback(name) {
       if (this.shadowRoot && this.shadowRoot.innerHTML) {
+        if (name === 'figures') {
+          // The two versions ask different questions, so start again.
+          this.currentStep = 1;
+          this.formData.noticeOption = null;
+          this.formData.reason = null;
+          this.calculatedResult = null;
+        }
         this.renderBaseTemplate();
         this.renderStep();
         if (name === 'partner-id') this.loadFirm();
@@ -104,7 +118,7 @@
           const data = res.ok ? await res.json() : null;
           if (partner !== this.partnerId) return;
           if (data && data.found) this.firm = { name: data.firm_name, demo: data.demo === true };
-          if (this.firm && !this.firm.demo && !this.privacyUrl) console.warn('SettlementCheck widget: set privacy-url (https) to show the enquiry form.');
+          if (!this.statutoryOnly && this.firm && !this.firm.demo && !this.privacyUrl) console.warn('SettlementCheck widget: set privacy-url (https) to show the enquiry form.');
           if (!this.firm) console.warn('SettlementCheck widget: no active firm for this partner-id. The enquiry form is hidden.');
         } catch (err) {
           console.warn('SettlementCheck widget: could not load firm details. The enquiry form is hidden.', err);
@@ -136,13 +150,23 @@
       return /^#[0-9a-fA-F]{3,8}$|^rgba?\([0-9, .%]+\)$/.test(val.trim()) ? val.trim() : '#D9603B';
     }
 
+    get statutoryOnly() {
+      return this.getAttribute('figures') !== 'full';
+    }
+
+    get questions() {
+      return this.statutoryOnly ? STATUTORY_QUESTIONS : FULL_QUESTIONS;
+    }
+
     get partnerId() {
       return this.getAttribute('partner-id') || '';
     }
 
     // The enquiry form needs a confirmed firm and a link to its privacy notice (UK GDPR Art 13).
     // The page can also hide it with capture-leads="false". The demo sends nothing, so needs no notice.
+    // The statutory version never has one.
     get canEnquire() {
+      if (this.statutoryOnly) return false;
       if (!this.firm || this.getAttribute('capture-leads') === 'false') return false;
       return this.firm.demo || Boolean(this.privacyUrl);
     }
@@ -180,7 +204,7 @@
           <div class="widget-header">
             <div class="logo-area" id="brand-area"></div>
             <div class="progress-container" id="header-progress">
-              <span id="step-number-text">Question 1 of 7</span>
+              <span id="step-number-text">Question 1 of ${this.questions.length}</span>
               <div class="progress-bar-wrap">
                 <div class="progress-bar-fill" id="progress-bar-fill" style="width: 14.3%;"></div>
               </div>
@@ -201,15 +225,16 @@
 
       const stepNumberText = this.shadowRoot.getElementById('step-number-text');
       const progressBarFill = this.shadowRoot.getElementById('progress-bar-fill');
-      const progressPercent = Math.min(100, (this.currentStep / 7) * 100);
+      const total = this.questions.length;
+      const position = this.questions.indexOf(this.currentStep) + 1;
 
       if (stepNumberText && progressBarFill) {
         if (this.currentStep > 7) {
           stepNumberText.textContent = this.currentStep === STEP_RESULTS ? 'Your figures' : 'Your enquiry';
           progressBarFill.style.width = '100%';
         } else {
-          stepNumberText.textContent = `Question ${this.currentStep} of 7`;
-          progressBarFill.style.width = `${progressPercent}%`;
+          stepNumberText.textContent = `Question ${position} of ${total}`;
+          progressBarFill.style.width = `${(position / total) * 100}%`;
         }
       }
 
@@ -240,7 +265,8 @@
           this.renderStep7(stepDiv);
           break;
         case STEP_RESULTS:
-          this.renderResults(stepDiv);
+          if (this.statutoryOnly) this.renderStatutoryResults(stepDiv);
+          else this.renderResults(stepDiv);
           break;
         case STEP_ENQUIRY:
           this.renderEnquiry(stepDiv);
@@ -449,7 +475,14 @@
     }
 
     renderStep5(container) {
-      const options = [
+      const options = this.statutoryOnly ? [
+        { value: 'statutory', label: 'Statutory only (1 week per year of service, max 12)' },
+        { value: '1m', label: '1 month' },
+        { value: '2m', label: '2 months' },
+        { value: '3m', label: '3 months' },
+        { value: '6m', label: '6 months' },
+        { value: 'unsure', label: 'Another length, or I am not sure' }
+      ] : [
         { value: 'statutory', label: 'Statutory only (1 week per year of service, max 12)' },
         { value: '1m_or_less', label: '1 month or less' },
         { value: '2_3m', label: '2 to 3 months' },
@@ -489,7 +522,12 @@
     }
 
     renderStep6(container) {
-      const options = [
+      const statutory = this.statutoryOnly;
+      const options = statutory ? [
+        { value: 'redundancy_individual', label: 'Yes' },
+        { value: 'mutual', label: 'No' },
+        { value: 'unsure', label: 'I am not sure' }
+      ] : [
         { value: 'redundancy_individual', label: 'Redundancy' },
         { value: 'redundancy_collective', label: 'Redundancy: part of a group (20 or more people)' },
         { value: 'performance', label: 'Performance or disciplinary process' },
@@ -501,8 +539,8 @@
       const isCollective = this.formData.reason === 'redundancy_collective';
 
       container.innerHTML = `
-        <h2 class="step-question" tabindex="-1">Why is your employment ending?</h2>
-        <p class="step-helper">This affects which legal entitlements apply to your calculation.</p>
+        <h2 class="step-question" tabindex="-1">${statutory ? 'Is your job ending because of redundancy?' : 'Why is your employment ending?'}</h2>
+        <p class="step-helper">${statutory ? 'Statutory redundancy pay only applies if you are made redundant.' : 'This affects which legal entitlements apply to your calculation.'}</p>
         <div class="options-list">
           ${options.map(opt => `
             <button class="option-button ${this.formData.reason === opt.value ? 'selected' : ''}" data-value="${opt.value}">
@@ -513,7 +551,7 @@
         <div class="collective-box" id="collective-note" style="${isCollective ? 'display: block;' : 'display: none;'}">
           You may be entitled to a Protective Award of up to 180 days pay if your employer failed to consult properly (90 days if dismissals took effect before 6 April 2026). We will show this in your results.
         </div>
-        <span role="alert" class="error-message" id="reason-error" style="margin-bottom: 15px;">Please select a reason to continue.</span>
+        <span role="alert" class="error-message" id="reason-error" style="margin-bottom: 15px;">Please select an option to continue.</span>
         <div class="actions-row" style="margin-top: 0;">
           <button class="btn-back" id="btn-back">Back</button>
         </div>
@@ -619,6 +657,37 @@
       `;
     }
 
+    // Statutory version: sums only. It never comments on an offer or says what to do.
+    renderStatutoryResults(container) {
+      const r = this.calculatedResult;
+      const weeks = `${r.statutoryNoticeWeeks} ${r.statutoryNoticeWeeks === 1 ? 'week' : 'weeks'}`;
+      const noticeLabel = r.noticeMonths > 0
+        ? `Notice pay (${r.noticeMonths} ${r.noticeMonths === 1 ? 'month' : 'months'}, from your contract)`
+        : `Notice pay (${weeks}, statutory minimum)`;
+      const redundancyLabel = r.reason === 'unsure' ? 'Statutory redundancy pay, if you are made redundant' : 'Statutory redundancy pay';
+
+      const notes = [];
+      if (r.noticeOption === 'unsure') notes.push('We used the statutory minimum notice. Your contract may give you more.');
+      if (r.reason === 'mutual') notes.push('Statutory redundancy pay is not included, because you said this is not a redundancy.');
+      else if (r.redundancy === 0) notes.push('Statutory redundancy pay needs two full years of service, so none is shown here.');
+      else notes.push(`Statutory redundancy pay uses your age, complete years of service (up to ${STATUTORY_RATES.maxServiceYears}), and weekly pay up to a limit of ${money(STATUTORY_RATES.weeklyCapGB)}.`);
+      notes.push('Notice pay is shown as if you do not work your notice.');
+
+      container.innerHTML = `
+        <h2 class="step-question" tabindex="-1">Your notice and redundancy figures</h2>
+        <dl class="figures">
+          <div><dt>${noticeLabel}</dt><dd>${money(r.noticePay)}</dd></div>
+          ${r.redundancy > 0 ? `<div><dt>${redundancyLabel}</dt><dd>${money(r.redundancy)}</dd></div>` : ''}
+          ${r.redundancy > 0 && r.reason !== 'unsure' ? `<div><dt>Total</dt><dd>${money(r.noticePay + r.redundancy)}</dd></div>` : ''}
+        </dl>
+        ${notes.map((n) => `<p class="result-note">${n}</p>`).join('')}
+        <p class="result-note">These estimates are before tax, use 2026/27 rates for England, Scotland, and Wales, and assume you qualify for each payment. They do not cover holiday pay, bonuses, or enhanced redundancy terms, or tell you whether a settlement offer is fair. A solicitor can advise you on that.</p>
+        <div class="actions-row">
+          <button class="btn-back" id="btn-back">Back</button>
+        </div>
+      `;
+    }
+
     renderEnquiry(container) {
       const firm = escapeHtml(this.firm ? this.firm.name : '');
       container.innerHTML = `
@@ -688,7 +757,10 @@
     goBack() {
       if (this.currentStep > 1 && !this.submitting) {
         this.interacted = true;
-        this.currentStep--;
+        const index = this.questions.indexOf(this.currentStep);
+        if (index > 0) this.currentStep = this.questions[index - 1];
+        else if (this.currentStep === STEP_RESULTS) this.currentStep = this.questions[this.questions.length - 1];
+        else this.currentStep--;
         this.renderStep();
       }
     }
@@ -700,8 +772,16 @@
         this.submitEnquiry();
         return;
       }
-      if (this.currentStep === 7) this.runCalculations();
-      this.currentStep++;
+      const index = this.questions.indexOf(this.currentStep);
+      if (index === this.questions.length - 1) {
+        if (this.statutoryOnly) this.runStatutoryCalculations();
+        else this.runCalculations();
+        this.currentStep = STEP_RESULTS;
+      } else if (index >= 0) {
+        this.currentStep = this.questions[index + 1];
+      } else {
+        this.currentStep++;
+      }
       this.renderStep();
     }
 
@@ -896,7 +976,31 @@
       };
     }
 
+    // Statutory version. Shares the redundancy and statutory notice sums above, and keeps nothing else.
+    runStatutoryCalculations() {
+      const { noticeOption, reason } = this.formData;
+      const sums = { formData: { ...this.formData, offer: '0', discrimination: 'no', noticeOption: 'statutory', reason: 'redundancy_individual' } };
+      SettlementCheckCalculator.prototype.runCalculations.call(sums);
+      const base = sums.calculatedResult;
+
+      // Contract or statutory minimum, whichever is longer (ERA 1996 s.86).
+      const months = NOTICE_MONTHS_MAP[noticeOption] || 0;
+      const contractPay = Math.round((base.salary / 12) * months);
+      const useContract = contractPay > base.pilon;
+
+      this.calculatedResult = {
+        redundancy: reason === 'mutual' ? 0 : base.redundancy,
+        noticePay: useContract ? contractPay : base.pilon,
+        noticeMonths: useContract ? months : 0,
+        statutoryNoticeWeeks: base.noticeWeeksUsed,
+        noticeOption,
+        reason,
+      };
+    }
+
     async submitEnquiry() {
+      if (this.statutoryOnly) return;
+
       // The demo never lets details leave the browser.
       if (this.firm && this.firm.demo) {
         this.currentStep = STEP_SENT;
