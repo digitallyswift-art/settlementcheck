@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Statutory calculator demo: Example Solicitors</title>
+  <style>
+    body { margin: 0; background: #FFFFFF; color: #0B1F3A; font-family: system-ui, sans-serif; line-height: 1.6; }
+    .notice { background: #0B1F3A; color: #fff; padding: 10px 20px; font-size: 14px; text-align: center; }
+    main { max-width: 1040px; margin: 0 auto; padding: 40px 20px 64px; display: grid; gap: 32px; }
+    h1 { font-family: Georgia, serif; font-size: 32px; line-height: 1.2; margin: 0 0 12px; }
+    p { margin: 0 0 12px; }
+    @media (min-width: 860px) { main { grid-template-columns: 1fr 520px; align-items: start; } }
+  </style>
+  <script src="/widget.js" defer></script>
+</head>
+<body>
+  <div class="notice">Demo page. Example Solicitors is not a real firm, and nothing you enter is sent. This version shows statutory figures only.</div>
+  <main>
+    <div>
+      <h1>Been offered a settlement agreement?</h1>
+      <p>Use the calculator to estimate your notice pay and statutory redundancy pay.</p>
+      <p>You see your figures straight away. If you would like advice on your agreement, call or email us.</p>
+    </div>
+    <settlement-check-calculator partner-id="demo" primary-color="#1F4E79"></settlement-check-calculator>
+  </main>
+</body>
+</html>

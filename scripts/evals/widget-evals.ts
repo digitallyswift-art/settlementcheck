@@ -72,6 +72,49 @@ check(results({ salary: '52000', age: '35', yearsNum: '4', reason: 'redundancy_c
 const uncapped = results({ salary: '40000', age: '35', yearsNum: '4', reason: 'mutual', discrimination: 'yes', offer: '90000' })
 check(uncapped.includes('no upper figure') && uncapped.includes('does not show that an offer reflects a discrimination claim'), 'Discrimination: results show no top figure and say what that means')
 
+// Statutory-only version (the default): notice and redundancy sums, with no offer, range or verdict.
+const isStatutory = (value: string | null) =>
+  Object.getOwnPropertyDescriptor(Widget.prototype, 'statutoryOnly')!.get!.call({ getAttribute: () => value })
+check([null, '', 'statutory', 'Full', 'ful'].every(isStatutory) && !isStatutory('full'), 'Only figures="full" shows the range. A missing or mistyped setting is statutory only')
+
+function statutory(form: Record<string, string>) {
+  const w: any = { formData: { noticeOption: 'statutory', monthsNum: '0', reason: 'redundancy_individual', ...form } }
+  Widget.prototype.runStatutoryCalculations.call(w)
+  const el = { innerHTML: '' }
+  Widget.prototype.renderStatutoryResults.call(w, el)
+  return { result: w.calculatedResult, html: el.innerHTML }
+}
+let statutoryCases = 0
+let statutoryMismatch = ''
+let forbidden = ''
+for (const salary of [18000, 39052, 62000, 140000])
+  for (const age of [19, 23, 42, 61])
+    for (const months of [1, 6, 18, 23, 24, 75, 132, 192, 252])
+      for (const [notice, noticeMonths] of Object.entries({ statutory: 0, unsure: 0, '1m': 1, '2m': 2, '3m': 3, '6m': 6 }))
+        for (const reason of ['redundancy_individual', 'mutual', 'unsure']) {
+          const { result, html } = statutory({ salary: String(salary), age: String(age), yearsNum: String(Math.floor(months / 12)), monthsNum: String(months % 12), noticeOption: notice, reason })
+          const main = getVerdict(salary, months, age, 0, 'redundancy', 'no', 0)
+          const wantRedundancy = reason === 'mutual' ? 0 : main.redundancy
+          const wantNotice = Math.max(main.pilon, Math.round((salary / 12) * noticeMonths))
+          if ((result.redundancy !== wantRedundancy || result.noticePay !== wantNotice) && !statutoryMismatch)
+            statutoryMismatch = `${salary}/${age}/${months}/${notice}/${reason}: ${JSON.stringify(result)} vs ${wantRedundancy}, ${wantNotice}`
+          const bad = html.match(/typical|verdict|your offer|calculated minimum|below|above|tribunal|discrimination|btn-next/i)
+          if (bad && !forbidden) forbidden = bad[0]
+          if (Object.keys(result).some((k) => /typical|verdict|offer|basicAward|protective/i.test(k)) && !forbidden) forbidden = 'result holds a range or verdict'
+          statutoryCases++
+        }
+check(!statutoryMismatch, `Statutory version matches the main calculator in ${statutoryCases} cases ${statutoryMismatch}`)
+check(!forbidden, `Statutory results never mention a range, verdict or offer comparison ${forbidden}`)
+
+const worked = statutory({ salary: '45000', age: '42', yearsNum: '6', noticeOption: '3m' }).html
+check(worked.includes('£11,250') && worked.includes('£4,882') && worked.includes('£16,132'), 'Worked example: £45,000, age 42, 6 years, 3 months notice')
+check(statutory({ salary: '45000', age: '42', yearsNum: '6', noticeOption: '1m' }).html.includes('6 weeks, statutory minimum'), 'A one-month contract gives way to six weeks of statutory notice')
+const maybe = statutory({ salary: '45000', age: '42', yearsNum: '6', reason: 'unsure' }).html
+check(maybe.includes('if you are made redundant') && !maybe.includes('Total'), 'Not sure about redundancy: figure is conditional and never added to a total')
+check(!Object.getOwnPropertyDescriptor(Widget.prototype, 'canEnquire')!.get!.call({ statutoryOnly: true, firm: { demo: true }, privacyUrl: 'https://a.uk/p', getAttribute: () => null }), 'Statutory version never shows an enquiry form, whatever the page sets')
+const demoPage = fs.readFileSync(path.resolve('public/test-widget-statutory.html'), 'utf8')
+check(!/figures=|typical range/.test(demoPage) && fs.readFileSync(path.resolve('public/test-widget.html'), 'utf8').includes('figures="full"'), 'Each demo page shows the version it describes')
+
 const valid = { name: 'Sam', email: 'sam@example.com', consent: true, answers: { offer: 0, totalMonths: 30, age: 40, salary: 40000 }, result: {} }
 check('enquiry' in parseWidgetEnquiry(valid), 'Valid enquiry is accepted without a phone number')
 for (const consent of [undefined, false, 'true', 1, null]) {
