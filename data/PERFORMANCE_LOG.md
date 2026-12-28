@@ -301,3 +301,48 @@ Window 2026-12-14 to 2026-12-20, compared with 2026-12-07 to 2026-12-13.
 **Not measured (10):** ERROR HTTP 429: { "error": { "code": 429, "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. ", "
 
 <!-- AEO-WEEKLY:2026-12-21:END -->
+
+---
+
+<!-- AEO-WEEKLY:2026-12-28:START -->
+## AEO Weekly Check: 2026-12-28
+
+_Automated by `scripts/sentinel/run-aeo-weekly-check.ts`. AI referrals come from GA4 `sessionSource`. Citations come from API answers with live web search, which approximate (but are not) consumer ChatGPT, Gemini and Claude answers, and do not cover Google AI Overviews. One sample per query per week: read the trend over several weeks._
+
+### A. AI assistant referrals (GA4)
+
+Window 2026-12-21 to 2026-12-27, compared with 2026-12-14 to 2026-12-20.
+
+| Metric | This week | Previous week | Change |
+| :--- | ---: | ---: | ---: |
+| AI referral sessions | 0 | 0 | 0 |
+| Share of all sessions | 0% | 0% | |
+| Calculator users from AI | 0 | 0 | 0 |
+| Lead-event users from AI | 0 | 0 | 0 |
+
+- GA4 recorded no sessions from AI assistants in this window.
+
+### B. Cited in AI answers (top 10 money queries)
+
+| Engine | Model | Cited | Right page cited | Brand named | Last week cited |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| openai | gpt-4o-mini | 0/10 | 0/10 | 0/10 | 0/10 |
+| gemini | gemini-3.8-flash | unavailable | unavailable | unavailable | n/a |
+| claude | claude-haiku-5-5 | 1/10 | 0/10 | 2/10 | 1/10 |
+
+| Query | openai | gemini | claude | Most-cited other domains |
+| :--- | :---: | :---: | :---: | :--- |
+| settlement agreement calculator uk | no | n/a | no | fredericksolicitors.co.uk, yell.com, monacosolicitors.co.uk |
+| calculate settlement agreement | no | n/a | no | settlementagreement.com, elitelawsolicitors.co.uk, youtube.com |
+| average settlement agreement amount uk | no | n/a | named | redmans.co.uk, sprintlaw.co.uk, youtube.com |
+| compromise agreement calculator | no | n/a | named | winstonsolicitors.co.uk, monacosolicitors.co.uk, bcrlawllp.com |
+| redundancy pay calculator | no | n/a | no | payprompt.app, thehrvault.co.uk, electra-hr.com |
+| settlement agreement tax calculator uk | no | n/a | no | fosters-solicitors.co.uk, bowcockpursaill.co.uk, civilhelp.co.uk |
+| average payout for unfair dismissal uk | no | n/a | no | gov.uk, monacosolicitors.co.uk, financelawyers.co.uk |
+| constructive dismissal payout | no | n/a | yes #2 (other page) | monacosolicitors.co.uk, bdbf.co.uk, tuc.org.uk |
+| protective award claim calculator | no | n/a | no | busbyslaw.co.uk, gov.uk, youtube.com |
+| pilon calculator | no | n/a | no | gov.uk, shiftbase.com, financetool.co.uk |
+
+**Not measured (10):** ERROR HTTP 429: { "error": { "code": 429, "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. ", "
+
+<!-- AEO-WEEKLY:2026-12-28:END -->

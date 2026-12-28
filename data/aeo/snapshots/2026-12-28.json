@@ -1,0 +1,565 @@
+{
+  "generatedAt": "2026-12-28T17:36:23.603Z",
+  "runDate": "2026-12-28",
+  "ga4": {
+    "current": {
+      "available": true,
+      "propertyId": "536793583",
+      "startDate": "2026-12-21",
+      "endDate": "2026-12-27",
+      "totalSiteSessions": 67,
+      "aiSessions": 0,
+      "aiShareOfSessionsPct": 0,
+      "bySource": [],
+      "topLandingPages": []
+    },
+    "previous": {
+      "available": true,
+      "propertyId": "536793583",
+      "startDate": "2026-12-14",
+      "endDate": "2026-12-20",
+      "totalSiteSessions": 87,
+      "aiSessions": 0,
+      "aiShareOfSessionsPct": 0,
+      "bySource": [],
+      "topLandingPages": []
+    }
+  },
+  "citations": [
+    {
+      "id": "settlement-calculator-uk",
+      "query": "settlement agreement calculator uk",
+      "prompt": "What is the best free settlement agreement calculator in the UK?",
+      "targetPath": "/",
+      "engines": [
+        {
+          "engine": "openai",
+          "model": "gpt-4o-mini",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "yell.com",
+            "monacosolicitors.co.uk",
+            "brandfetch.com",
+            "settlementhub.co.uk",
+            "justicedirectory.co.uk",
+            "redmans.co.uk",
+            "fdc-law.co.uk",
+            "fredericksolicitors.co.uk",
+            "klgmanagement.online",
+            "klglaw.co.uk"
+          ],
+          "totalCitations": 10
+        },
+        {
+          "engine": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ERROR",
+          "reason": "HTTP 429: { \"error\": { \"code\": 429, \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \", \"",
+          "cited": null,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": null,
+          "brandMentioned": null,
+          "citedDomains": [],
+          "totalCitations": 0
+        },
+        {
+          "engine": "claude",
+          "model": "claude-haiku-5-5",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "settlementagreement.com",
+            "fredericksolicitors.co.uk",
+            "pdalaw.co.uk",
+            "tribunalclaimsolicitors.co.uk",
+            "gte-settlementagreements.co.uk",
+            "settlementcalculator.uk"
+          ],
+          "totalCitations": 6
+        }
+      ]
+    },
+    {
+      "id": "calculate-settlement",
+      "query": "calculate settlement agreement",
+      "prompt": "How do I calculate what my settlement agreement should be worth in the UK?",
+      "targetPath": "/calculator/",
+      "engines": [
+        {
+          "engine": "openai",
+          "model": "gpt-4o-mini",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "settlementagreement.com",
+            "elitelawsolicitors.co.uk",
+            "youtube.com"
+          ],
+          "totalCitations": 3
+        },
+        {
+          "engine": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ERROR",
+          "reason": "HTTP 429: { \"error\": { \"code\": 429, \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \", \"",
+          "cited": null,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": null,
+          "brandMentioned": null,
+          "citedDomains": [],
+          "totalCitations": 0
+        },
+        {
+          "engine": "claude",
+          "model": "claude-haiku-5-5",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [],
+          "totalCitations": 0
+        }
+      ]
+    },
+    {
+      "id": "average-settlement-uk",
+      "query": "average settlement agreement amount uk",
+      "prompt": "What is the average settlement agreement amount in the UK?",
+      "targetPath": "/guides/is-my-settlement-offer-fair/",
+      "engines": [
+        {
+          "engine": "openai",
+          "model": "gpt-4o-mini",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "redmans.co.uk",
+            "sprintlaw.co.uk",
+            "youtube.com"
+          ],
+          "totalCitations": 3
+        },
+        {
+          "engine": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ERROR",
+          "reason": "HTTP 429: { \"error\": { \"code\": 429, \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \", \"",
+          "cited": null,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": null,
+          "brandMentioned": null,
+          "citedDomains": [],
+          "totalCitations": 0
+        },
+        {
+          "engine": "claude",
+          "model": "claude-haiku-5-5",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": true,
+          "citedDomains": [],
+          "totalCitations": 0
+        }
+      ]
+    },
+    {
+      "id": "compromise-calculator",
+      "query": "compromise agreement calculator",
+      "prompt": "Is there a compromise agreement calculator for UK employees?",
+      "targetPath": "/",
+      "engines": [
+        {
+          "engine": "openai",
+          "model": "gpt-4o-mini",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "winstonsolicitors.co.uk",
+            "monacosolicitors.co.uk",
+            "bcrlawllp.com"
+          ],
+          "totalCitations": 3
+        },
+        {
+          "engine": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ERROR",
+          "reason": "HTTP 429: { \"error\": { \"code\": 429, \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \", \"",
+          "cited": null,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": null,
+          "brandMentioned": null,
+          "citedDomains": [],
+          "totalCitations": 0
+        },
+        {
+          "engine": "claude",
+          "model": "claude-haiku-5-5",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": true,
+          "citedDomains": [],
+          "totalCitations": 0
+        }
+      ]
+    },
+    {
+      "id": "redundancy-calculator",
+      "query": "redundancy pay calculator",
+      "prompt": "Is there a calculator for statutory redundancy pay in the UK for 2026?",
+      "targetPath": "/redundancy-calculator/",
+      "engines": [
+        {
+          "engine": "openai",
+          "model": "gpt-4o-mini",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "payprompt.app",
+            "thehrvault.co.uk",
+            "electra-hr.com"
+          ],
+          "totalCitations": 3
+        },
+        {
+          "engine": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ERROR",
+          "reason": "HTTP 429: { \"error\": { \"code\": 429, \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \", \"",
+          "cited": null,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": null,
+          "brandMentioned": null,
+          "citedDomains": [],
+          "totalCitations": 0
+        },
+        {
+          "engine": "claude",
+          "model": "claude-haiku-5-5",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "redundancy-calc.co.uk",
+            "theemploymentlawsolicitors.co.uk",
+            "acumon.com",
+            "salarytax.uk",
+            "statutoryredundancypay.co.uk",
+            "redundancypay.uk",
+            "financetoolz.co.uk"
+          ],
+          "totalCitations": 7
+        }
+      ]
+    },
+    {
+      "id": "settlement-tax-uk",
+      "query": "settlement agreement tax calculator uk",
+      "prompt": "How is a UK settlement agreement taxed, and how do I calculate the tax on it?",
+      "targetPath": "/settlement-agreement-tax-calculator/",
+      "engines": [
+        {
+          "engine": "openai",
+          "model": "gpt-4o-mini",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "fosters-solicitors.co.uk",
+            "bowcockpursaill.co.uk"
+          ],
+          "totalCitations": 2
+        },
+        {
+          "engine": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ERROR",
+          "reason": "HTTP 429: { \"error\": { \"code\": 429, \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \", \"",
+          "cited": null,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": null,
+          "brandMentioned": null,
+          "citedDomains": [],
+          "totalCitations": 0
+        },
+        {
+          "engine": "claude",
+          "model": "claude-haiku-5-5",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "civilhelp.co.uk",
+            "salarytax.uk",
+            "tribunalclaimsolicitors.co.uk",
+            "settlement-agreement.co.uk",
+            "zmartly.co.uk",
+            "judgelaw.co.uk",
+            "calks.uk",
+            "thelegalpractice.co.uk"
+          ],
+          "totalCitations": 9
+        }
+      ]
+    },
+    {
+      "id": "unfair-dismissal-payout",
+      "query": "average payout for unfair dismissal uk",
+      "prompt": "What is the average payout for unfair dismissal in the UK?",
+      "targetPath": "/unfair-dismissal-calculator/",
+      "engines": [
+        {
+          "engine": "openai",
+          "model": "gpt-4o-mini",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "gov.uk",
+            "monacosolicitors.co.uk",
+            "financelawyers.co.uk"
+          ],
+          "totalCitations": 3
+        },
+        {
+          "engine": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ERROR",
+          "reason": "HTTP 429: { \"error\": { \"code\": 429, \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \", \"",
+          "cited": null,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": null,
+          "brandMentioned": null,
+          "citedDomains": [],
+          "totalCitations": 0
+        },
+        {
+          "engine": "claude",
+          "model": "claude-haiku-5-5",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [],
+          "totalCitations": 0
+        }
+      ]
+    },
+    {
+      "id": "constructive-dismissal-payout",
+      "query": "constructive dismissal payout",
+      "prompt": "How much compensation can I get for constructive dismissal in the UK?",
+      "targetPath": "/constructive-dismissal-calculator/",
+      "engines": [
+        {
+          "engine": "openai",
+          "model": "gpt-4o-mini",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "monacosolicitors.co.uk",
+            "bdbf.co.uk",
+            "tuc.org.uk",
+            "youtube.com"
+          ],
+          "totalCitations": 4
+        },
+        {
+          "engine": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ERROR",
+          "reason": "HTTP 429: { \"error\": { \"code\": 429, \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \", \"",
+          "cited": null,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": null,
+          "brandMentioned": null,
+          "citedDomains": [],
+          "totalCitations": 0
+        },
+        {
+          "engine": "claude",
+          "model": "claude-haiku-5-5",
+          "status": "OK",
+          "cited": true,
+          "ourRank": 2,
+          "ourUrls": [
+            "https://settlementcheck.co.uk/guides/constructive-dismissal-settlement-agreements/"
+          ],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "knowyourrightsuk.com",
+            "settlementcheck.co.uk",
+            "smallbusinessblog.co.uk"
+          ],
+          "totalCitations": 3
+        }
+      ]
+    },
+    {
+      "id": "protective-award",
+      "query": "protective award claim calculator",
+      "prompt": "How do I calculate a protective award claim for collective redundancy in the UK?",
+      "targetPath": "/protective-award-calculator/",
+      "engines": [
+        {
+          "engine": "openai",
+          "model": "gpt-4o-mini",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "gov.uk",
+            "busbyslaw.co.uk",
+            "youtube.com"
+          ],
+          "totalCitations": 3
+        },
+        {
+          "engine": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ERROR",
+          "reason": "HTTP 429: { \"error\": { \"code\": 429, \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \", \"",
+          "cited": null,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": null,
+          "brandMentioned": null,
+          "citedDomains": [],
+          "totalCitations": 0
+        },
+        {
+          "engine": "claude",
+          "model": "claude-haiku-5-5",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "peoplemanagement.co.uk",
+            "aoshearman.com",
+            "paclaim.co.uk",
+            "busbyslaw.co.uk"
+          ],
+          "totalCitations": 4
+        }
+      ]
+    },
+    {
+      "id": "pilon-calculator",
+      "query": "pilon calculator",
+      "prompt": "How do I calculate pay in lieu of notice (PILON) and the tax on it in the UK?",
+      "targetPath": "/guides/pilon-tax-treatment-2026/",
+      "engines": [
+        {
+          "engine": "openai",
+          "model": "gpt-4o-mini",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "gov.uk"
+          ],
+          "totalCitations": 1
+        },
+        {
+          "engine": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ERROR",
+          "reason": "HTTP 429: { \"error\": { \"code\": 429, \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \", \"",
+          "cited": null,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": null,
+          "brandMentioned": null,
+          "citedDomains": [],
+          "totalCitations": 0
+        },
+        {
+          "engine": "claude",
+          "model": "claude-haiku-5-5",
+          "status": "OK",
+          "cited": false,
+          "ourRank": null,
+          "ourUrls": [],
+          "targetPageCited": false,
+          "brandMentioned": false,
+          "citedDomains": [
+            "shiftbase.com",
+            "financetool.co.uk",
+            "notice-period-calculator.uk",
+            "statutorypay.co.uk"
+          ],
+          "totalCitations": 4
+        }
+      ]
+    }
+  ]
+}
