@@ -342,6 +342,7 @@ export async function requeueStaleHandshakes(input: {
   kind: HandshakeKind;
   olderThanMs: number;
 }): Promise<void> {
+  if (isHandshakeRetired(input.kind)) return;
   const { error } = await supabase
     .from('segment_handshakes')
     .update({ status: 'pending', accepted_at: null })
@@ -351,6 +352,28 @@ export async function requeueStaleHandshakes(input: {
   if (error) {
     throw new Error(`requeueStaleHandshakes failed: ${error.message}`);
   }
+}
+
+/**
+ * Read what a consumer run would pick up, without claiming anything: pending messages, plus claimed
+ * ones old enough for `requeueStaleHandshakes` to put back. For dry runs.
+ */
+export async function peekHandshakes(input: {
+  kind: HandshakeKind;
+  staleAfterMs: number;
+  limit: number;
+}): Promise<HandshakeRow[]> {
+  if (isHandshakeRetired(input.kind)) return [];
+  const staleBefore = new Date(Date.now() - input.staleAfterMs).toISOString();
+  const { data, error } = await supabase
+    .from('segment_handshakes')
+    .select('*')
+    .eq('kind', input.kind)
+    .or(`status.eq.pending,and(status.eq.accepted,accepted_at.lt."${staleBefore}")`)
+    .order('created_at', { ascending: true })
+    .limit(input.limit);
+  if (error) throw new Error(`peekHandshakes failed: ${error.message}`);
+  return (data ?? []) as HandshakeRow[];
 }
 
 /**
