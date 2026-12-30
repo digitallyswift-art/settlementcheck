@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAdminRequest } from '@/lib/security/admin-auth';
+import { verifyAdminRequest, verifyCockpitReader } from '@/lib/security/admin-auth';
 import { Graph2MemoryService } from '@/lib/agentic-engine/services/graph2-memory-service';
 import { GithubEditorialService } from '@/lib/agentic-engine/services/github-editorial-service';
 
@@ -11,7 +11,7 @@ const NO_STORE_HEADERS = {
 };
 
 export async function GET(req: NextRequest) {
-  const authError = await verifyAdminRequest(req);
+  const { error: authError } = await verifyCockpitReader(req);
   if (authError) return authError;
 
   try {

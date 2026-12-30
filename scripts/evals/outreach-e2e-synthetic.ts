@@ -84,6 +84,7 @@ async function main() {
     idempotencyKey,
   });
   if (!emitResult.ok) fail(`emitHandshake rejected`, emitResult);
+  if (emitResult.retired) fail('leads.supply_gap is retired while introductions are closed', emitResult);
   const handshakeId = emitResult.row.id;
   tag(`handshake emitted · id=${handshakeId} · kind=leads.supply_gap`);
 

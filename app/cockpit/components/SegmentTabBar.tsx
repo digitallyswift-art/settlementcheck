@@ -3,8 +3,11 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { canOpenCockpitPage } from '@/lib/security/cockpit-access';
+import { useCockpitRole } from './CockpitAccess';
 import {
   getBucketById,
+  isBucketPaused,
   isTabActive,
   type CockpitBucketId,
 } from '@/lib/cockpit/segments/registry';
@@ -21,17 +24,21 @@ interface SegmentTabBarProps {
  */
 export default function SegmentTabBar({ bucketId }: SegmentTabBarProps) {
   const pathname = usePathname() || '/cockpit/';
+  const role = useCockpitRole();
   const bucket = getBucketById(bucketId);
 
   if (!bucket || bucket.tabs.length === 0) return null;
 
+  const tabs = bucket.tabs.filter((tab) => canOpenCockpitPage(role, tab.href));
+
   return (
+    <>
     <nav
       aria-label={`${bucket.label} sections`}
       className="mb-5 overflow-x-auto pb-1 -mx-1 px-1"
     >
       <div className="inline-flex items-center gap-1 rounded-xl bg-[#EAE4D8] p-1 border border-[#DDD5C7]">
-        {bucket.tabs.map((tab) => {
+        {tabs.map((tab) => {
           const active = isTabActive(pathname, tab);
           return (
             <Link
@@ -50,5 +57,13 @@ export default function SegmentTabBar({ bucketId }: SegmentTabBarProps) {
         })}
       </div>
     </nav>
+    {isBucketPaused(bucket) && (
+      <p role="note" className="mb-5 rounded-lg border border-rule bg-card px-4 py-3 text-sm text-muted">
+        <strong className="text-ink">{bucket.label} is paused.</strong> SettlementCheck stopped
+        introducing people to solicitors on 26 December 2026. Past records stay here, and no new work
+        is created.
+      </p>
+    )}
+    </>
   );
 }

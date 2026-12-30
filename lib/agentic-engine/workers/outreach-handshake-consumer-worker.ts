@@ -69,7 +69,8 @@ export class OutreachHandshakeConsumer {
           // Fallback for environments without the RPC: do nothing silently.
           // The RPC is optional; the real signal lives in the handshake record itself,
           // which the graph reads at load_prospect time.
-          if (rpcError && rpcError.code !== '42883' /* function does not exist */) {
+          // 42883 is Postgres's code for a missing function, PGRST202 is the API's.
+          if (rpcError && !['42883', 'PGRST202'].includes(rpcError.code)) {
             throw new Error(`bump_outreach_prospect_fit_score: ${rpcError.message}`);
           }
 

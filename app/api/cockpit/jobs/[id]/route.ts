@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAdminRequest } from '@/lib/security/admin-auth';
+import { verifyAdminRequest, verifyCockpitReader } from '@/lib/security/admin-auth';
 import { CockpitJobsService } from '@/lib/agentic-engine/services/cockpit-jobs-service';
 import { GithubEditorialService } from '@/lib/agentic-engine/services/github-editorial-service';
 
@@ -14,8 +14,9 @@ export async function GET(
   req: NextRequest,
   context: { params: { id: string } }
 ) {
-  const authError = await verifyAdminRequest(req);
+  const { error: authError, role } = await verifyCockpitReader(req);
   if (authError) return authError;
+  const readOnly = role !== 'admin';
 
   try {
     const jobId = context.params?.id;
@@ -26,7 +27,7 @@ export async function GET(
       );
     }
 
-    let job = await CockpitJobsService.getJob(jobId);
+    let job = await CockpitJobsService.getJob(jobId, readOnly);
     if (!job) {
       return NextResponse.json(
         { success: false, error: 'Job not found.' },
@@ -37,6 +38,7 @@ export async function GET(
     // Reconcile against live GitHub Actions if a Graph 2 job has been QUEUED/RUNNING for > 45s
     // so crashed or cancelled GitHub runs never leave the Cockpit spinning for 18 minutes.
     if (
+      !readOnly &&
       (job.status === 'QUEUED' || job.status === 'RUNNING') &&
       (job.job_type === 'GRAPH2_DRAFT' || job.job_type === 'GRAPH2_REVISE')
     ) {
@@ -91,7 +93,7 @@ export async function GET(
     if (job.slug && (job.job_type === 'GRAPH2_DRAFT' || job.job_type === 'GRAPH2_REVISE')) {
       const pending = await GithubEditorialService.listPendingGuideReviews();
       prReview = pending.find((p) => p.slug === job!.slug || p.prNumber === job!.pr_number) || null;
-      if (prReview?.previewUrl && prReview.previewUrl !== job.preview_url && job.status === 'COMPLETED') {
+      if (!readOnly && prReview?.previewUrl && prReview.previewUrl !== job.preview_url && job.status === 'COMPLETED') {
         const updated = await CockpitJobsService.completeJob(job.id, {
           previewUrl: prReview.previewUrl,
           prNumber: prReview.prNumber,

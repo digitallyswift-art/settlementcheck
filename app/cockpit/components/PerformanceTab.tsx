@@ -87,6 +87,7 @@ export default function PerformanceTab({
 
   const verdicts = monitorData?.verdictDistribution;
   const totalLeads = m?.totalLeads ?? 0;
+  const enquiriesHidden = monitorData?.leadsDataSource === 'restricted';
   const offerBands = monitorData?.offerBandDistribution || [];
   const feed = (monitorData?.anonymizedFeed || []).filter(item => {
     const matchesVerdict =
@@ -232,6 +233,8 @@ export default function PerformanceTab({
               ? 'Supabase Live'
               : monitorData?.leadsDataSource === 'error'
               ? 'Supabase Error'
+              : enquiriesHidden
+              ? 'Owner only'
               : 'Supabase Unconfigured'}
           </span>
         </div>
@@ -254,6 +257,8 @@ export default function PerformanceTab({
             </span>
           </div>
 
+          {!enquiriesHidden && (
+          <>
           <div className="p-3.5 rounded-lg bg-[#FDF2EE] border border-[#F3C4B5]">
             <span className="block text-[10px] font-semibold uppercase tracking-[0.06em] text-[#D9603B]">
               Solicitor Match Requests
@@ -289,10 +294,14 @@ export default function PerformanceTab({
               Mean per lead
             </span>
           </div>
+          </>
+          )}
         </div>
 
         {/* Verdict Breakdown & Offer-Band Distribution */}
-        {totalLeads === 0 ? (
+        {enquiriesHidden ? (
+          <p className="text-sm text-muted">Figures drawn from enquiries are for the owner only.</p>
+        ) : totalLeads === 0 ? (
           <div className="p-4 rounded-lg bg-[#F7F4EE] border border-[#E5DFD3] text-xs text-[#475569]">
             Zero solicitor match requests recorded in Supabase <span className="font-mono">leads</span> for this date range.
           </div>

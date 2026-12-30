@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/lib/firebase/auth-context';
+import { useCockpitRole } from '@/app/cockpit/components/CockpitAccess';
 import CockpitKpiStrip from '@/app/cockpit/components/CockpitKpiStrip';
 import { AlertTriangleIcon } from '@/app/cockpit/components/CockpitIcons';
 
@@ -23,10 +24,12 @@ type PendingDepthRow = {
   kind: string;
   count: number;
   oldestPendingAt: string | null;
+  retired: boolean;
 };
 
 type ApiResponse = {
   pendingDepth: PendingDepthRow[];
+  needsReview: HandshakeRow[];
   recent: HandshakeRow[];
   limit: number;
   filters: { kind: string | null; status: string | null; from: string | null; to: string | null };
@@ -82,6 +85,11 @@ function statusBadge(status: HandshakeRow['status']): { label: string; cls: stri
 
 export default function HandshakesClient() {
   const { getIdToken } = useAuth();
+  const role = useCockpitRole();
+  const [reason, setReason] = useState('');
+  const [closing, setClosing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [data, setData] = useState<ApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -123,20 +131,43 @@ export default function HandshakesClient() {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [getIdToken, filterKind, filterStatus]);
+  }, [getIdToken, filterKind, filterStatus, reloadKey]);
 
   const totalPending = useMemo(
     () => data?.pendingDepth.reduce((sum, row) => sum + row.count, 0) ?? 0,
     [data],
   );
-  const failedRows = useMemo(
-    () => (data?.recent ?? []).filter((r) => r.status === 'failed' || r.status === 'rejected'),
-    [data],
-  );
+  // Loaded separately from the filtered list, so an older failure cannot drop out of view.
+  const needsReview = data?.needsReview ?? [];
+  const failedRows = needsReview.filter((r) => r.status === 'failed');
+  const leftovers = needsReview.length - failedRows.length;
   const doneCount = useMemo(
     () => (data?.recent ?? []).filter((r) => r.status === 'done').length,
     [data],
   );
+
+  const closeReviewed = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setClosing(true);
+    setNotice(null);
+    try {
+      const token = await getIdToken();
+      const res = await fetch('/api/cockpit/handshakes/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ ids: needsReview.map((r) => r.id), reason }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.message || body.error || 'Please try again.');
+      setNotice(`${body.closed} message${body.closed === 1 ? '' : 's'} closed.`);
+      setReason('');
+      setReloadKey((n) => n + 1);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Please try again.');
+    } finally {
+      setClosing(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -200,6 +231,43 @@ export default function HandshakesClient() {
         </div>
       )}
 
+      {role === 'admin' && needsReview.length > 0 && (
+        <form onSubmit={closeReviewed} className="rounded-lg border border-rule bg-card p-4 space-y-3">
+          <p className="text-sm text-muted">
+            This closes the {needsReview.length} message{needsReview.length === 1 ? '' : 's'} waiting for
+            you{leftovers > 0 ? `, including ${leftovers} for a part that is paused` : ''}. They stay in
+            the log with your reason.
+          </p>
+          <label htmlFor="close-reason" className="block text-sm font-semibold text-ink">
+            Reason for closing
+          </label>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input
+              id="close-reason"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              required
+              minLength={5}
+              maxLength={200}
+              placeholder="Test messages, nothing to follow up"
+              className="min-h-11 flex-1 rounded-md border border-rule-strong bg-paper px-3 text-sm text-ink"
+            />
+            <button
+              type="submit"
+              disabled={closing}
+              className="min-h-11 px-4 rounded-md bg-ink text-white text-sm font-semibold disabled:opacity-50"
+            >
+              {closing ? 'Closing' : 'Close reviewed messages'}
+            </button>
+          </div>
+        </form>
+      )}
+      {notice && (
+        <p role="status" className="text-sm text-ink">
+          {notice}
+        </p>
+      )}
+
       <section className="grid gap-4 lg:grid-cols-[1fr_2fr]">
         {/* Left: Waiting Queue */}
         <div className="rounded-2xl border border-[#E5DFD3] bg-white p-5">
@@ -229,6 +297,7 @@ export default function HandshakesClient() {
                       <div className="font-semibold text-[#0B1F3A]">{plainKind(row.kind)}</div>
                       <div className="font-mono text-[10px] text-[#64748B] mt-0.5">
                         {row.kind} · Oldest {formatLondonTime(row.oldestPendingAt)}
+                        {row.retired ? ' · Paused' : ''}
                       </div>
                     </div>
                     <span className="font-mono font-bold tabular-nums text-[#A64120] shrink-0">

@@ -6,18 +6,20 @@
  * `supabase.from(...)` queries here) so Overview never drifts from the
  * segment views.
  *
- * Admin-only (enforced by middleware.ts on /api/cockpit/**).
+ * Admins and viewers: counts only, no records.
  * Failures return 0 AND populate `warnings[]` so degraded sources are
  * surfaced cleanly rather than masked as an empty inbox.
  */
 
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { SeoActuatorService } from '@/lib/agentic-engine/services/seo-actuator-service';
 import { countContentAwaitingSignOff } from '@/lib/content/awaiting-signoff';
 import { countClaimsExpiringIn24h, countLeadsNeedingAction } from '@/lib/crm/crm-loader';
 import { countOutreachAwaitingApproval } from '@/lib/outreach/counts';
 import { countFailedHandshakes } from '@/lib/cockpit/handshakes';
+import { INTRODUCTIONS_OPEN } from '@/lib/introductions';
+import { verifyCockpitReader } from '@/lib/security/admin-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,7 +46,10 @@ async function safeCount(
   }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const { error } = await verifyCockpitReader(req);
+  if (error) return error;
+
   const warnings: string[] = [];
 
   const [
@@ -58,8 +63,8 @@ export async function GET() {
     safeCount('SEO', () => SeoActuatorService.countAwaitingApproval(), warnings),
     safeCount('Content', () => countContentAwaitingSignOff(), warnings),
     safeCount('Leads', () => countLeadsNeedingAction(supabase), warnings),
-    safeCount('CRM', () => countClaimsExpiringIn24h(supabase), warnings),
-    safeCount('Outreach', () => countOutreachAwaitingApproval(), warnings),
+    safeCount('CRM', async () => (INTRODUCTIONS_OPEN ? countClaimsExpiringIn24h(supabase) : 0), warnings),
+    safeCount('Outreach', async () => (INTRODUCTIONS_OPEN ? countOutreachAwaitingApproval() : 0), warnings),
     safeCount('System', () => countFailedHandshakes(), warnings),
   ]);
 
@@ -82,7 +87,9 @@ export async function GET() {
       segment: 'leads',
       label: 'Leads needing action',
       count: leadsNeedingAction,
-      detail: 'Verified employee enquiries waiting for follow-up or matching.',
+      detail: INTRODUCTIONS_OPEN
+        ? 'Verified employee enquiries waiting for follow-up or matching.'
+        : 'Past enquiries with something left to do. No new enquiries are taken.',
       href: '/cockpit/leads/',
     },
     {
@@ -108,8 +115,13 @@ export async function GET() {
     },
   ];
 
+  // Paused parts have nothing to decide, so they leave the inbox.
+  const active = INTRODUCTIONS_OPEN
+    ? cards
+    : cards.filter((card) => card.segment !== 'crm' && card.segment !== 'outreach');
+
   return NextResponse.json({
-    cards,
+    cards: active,
     warnings,
     generatedAt: new Date().toISOString(),
   });

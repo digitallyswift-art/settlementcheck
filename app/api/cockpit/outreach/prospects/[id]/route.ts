@@ -1,10 +1,13 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/security/admin-auth';
 import { supabase } from '@/lib/supabase';
 import type { LeadsSupplyGapPayload } from '@/lib/cockpit/handshakes/contracts';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: NextRequest, { params }: { params: { id: string } }) {
+  const authError = await verifyAdminRequest(_request);
+  if (authError) return authError;
   const prospectId = params.id;
 
   const { data: prospect, error: prospectError } = await supabase

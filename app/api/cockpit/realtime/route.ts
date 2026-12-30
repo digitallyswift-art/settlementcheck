@@ -1,16 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleAnalytics4Client } from '@/lib/agentic-engine/services/ga4-client';
-import { verifyAdminRequest } from '@/lib/security/admin-auth';
+import { verifyCockpitReader } from '@/lib/security/admin-auth';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
-  const authError = await verifyAdminRequest(req);
+  const { error: authError, role } = await verifyCockpitReader(req);
   if (authError) return authError;
 
   try {
-    const check = await GoogleAnalytics4Client.checkConnection();
+    const connection = await GoogleAnalytics4Client.checkConnection();
+    // Viewers learn whether it is connected, not the service account or property behind it.
+    const check =
+      role === 'admin'
+        ? connection
+        : {
+            isConfigured: connection.isConfigured,
+            hasCredentials: connection.hasCredentials,
+            hasPropertyId: connection.hasPropertyId,
+            status: connection.status,
+            message: connection.status === 'CONNECTED' ? 'Connected to Google Analytics.' : 'Google Analytics is not connected.',
+          };
 
     if (check.status !== 'CONNECTED') {
       return NextResponse.json({

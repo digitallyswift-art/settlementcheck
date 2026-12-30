@@ -1,10 +1,9 @@
 name: Outreach handshake consumer (leads.supply_gap + crm.coverage_changed)
 
 on:
-  schedule:
-    # Every 15 minutes during UK working hours (08:00–18:00 UK time, Mon–Fri).
-    # Winter and summer handled by two cron rows (07/17 UTC and 08/18 UTC).
-    - cron: '*/15 7-17 * * 1-5'
+  # No schedule while solicitor introductions are closed (lib/introductions.ts). This job handles
+  # supply gap and coverage messages.
+  # Restore the schedule from git history if introductions reopen.
   workflow_dispatch:
 
 jobs:

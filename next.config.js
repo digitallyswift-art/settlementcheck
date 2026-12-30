@@ -1,3 +1,27 @@
+// Google sign-in loads a script from apis.google.com and a frame from the Firebase auth domain.
+// Only the cockpit uses it, so only the cockpit allows them.
+const FIREBASE_AUTH_DOMAIN = (process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || '').replace(/['"]/g, '').trim()
+const COCKPIT_SIGN_IN = {
+  script: ' https://apis.google.com',
+  frame: ` https://apis.google.com https://${FIREBASE_AUTH_DOMAIN || '*.firebaseapp.com'}`,
+}
+
+function contentSecurityPolicy(extra = { script: '', frame: '' }) {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://*.google-analytics.com https://va.vercel-scripts.com https://identitytoolkit.googleapis.com${extra.script}`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://images.unsplash.com",
+    "connect-src 'self' https://*.supabase.co https://api.postcodes.io https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://va.vercel-scripts.com",
+    `frame-src 'self' https://www.googletagmanager.com${extra.frame}`,
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "upgrade-insecure-requests",
+  ].join('; ')
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
@@ -48,25 +72,18 @@ const nextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
           {
             key: 'Content-Security-Policy',
-            value: [
-              "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://*.google-analytics.com https://va.vercel-scripts.com https://identitytoolkit.googleapis.com",
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "font-src 'self' https://fonts.gstatic.com data:",
-              "img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://images.unsplash.com",
-              "connect-src 'self' https://*.supabase.co https://api.postcodes.io https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://va.vercel-scripts.com",
-              "frame-src 'self' https://www.googletagmanager.com",
-              "frame-ancestors 'none'",
-              "base-uri 'self'",
-              "form-action 'self'",
-              "upgrade-insecure-requests",
-            ].join('; '),
+            value: contentSecurityPolicy(),
           },
           {
             key: 'Strict-Transport-Security',
             value: 'max-age=63072000; includeSubDomains; preload',
           },
         ],
+      },
+      {
+        // Listed after '/:path*' because the last match wins for a repeated header.
+        source: '/cockpit/:path*',
+        headers: [{ key: 'Content-Security-Policy', value: contentSecurityPolicy(COCKPIT_SIGN_IN) }],
       },
       {
         source: '/data/:path*',
