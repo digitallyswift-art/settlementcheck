@@ -250,7 +250,7 @@ export interface CockpitMonitorResponseData {
     priorFormatted: string;
     daysCount: number;
     gscLagDays: number;
-    source: 'GSC_LIVE_API' | 'LOCAL_ARCHIVE_FALLBACK';
+    source: 'GSC_LIVE_API' | 'LOCAL_ARCHIVE_FALLBACK' | 'UNAVAILABLE';
   };
   metrics: {
     totalImpressions: number;
@@ -267,7 +267,7 @@ export interface CockpitMonitorResponseData {
     totalClicks: number;
     avgCtr: number;
     avgPosition: number;
-  };
+  } | null;
   leadsDataSource: 'supabase' | 'unconfigured' | 'error' | 'restricted';
   calculationsSource: 'supabase_experiment_events' | 'unavailable';
   timeseries: GscDailyTimeseries[];

@@ -2,7 +2,7 @@ name: Graph 2 — Research & New Page Publisher
 
 on:
   schedule:
-    # Twice weekly: Monday & Thursday at 07:00 UTC (after Graph 1 03:30 UTC handoff)
+    # Twice weekly: Monday & Thursday at 07:00 UTC (uses topics from Graph 1's Wednesday run)
     - cron: '0 7 * * 1,4'
   workflow_dispatch:
     inputs:

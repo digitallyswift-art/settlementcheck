@@ -571,4 +571,38 @@ ${packageEntries}
       return null;
     }
   }
+
+  /**
+   * Pages changed from the cockpit since `sinceIso`. The deployed site cannot write the
+   * git-tracked outcomes ledger, so Supabase is the only record of these approvals.
+   */
+  public static async fetchCockpitAppliedRoutes(
+    sinceIso: string
+  ): Promise<Array<{ targetUrl: string; appliedAt: string }>> {
+    if (!this.hasLiveSupabase()) return [];
+
+    const pageSize = 1000;
+    const routes: Array<{ targetUrl: string; appliedAt: string }> = [];
+    try {
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+          .from('seo_autonomous_actions')
+          .select('id, target_canonical_url, updated_at')
+          .in('status', ['APPLIED', 'CANARY', 'PERMANENT'])
+          .gte('updated_at', sinceIso)
+          .order('id')
+          .range(from, from + pageSize - 1);
+        if (error) throw new Error(error.message);
+        for (const row of data ?? []) {
+          if (row.target_canonical_url && row.updated_at) {
+            routes.push({ targetUrl: row.target_canonical_url, appliedAt: row.updated_at });
+          }
+        }
+        if (!data || data.length < pageSize) return routes;
+      }
+    } catch (err) {
+      console.error('[SeoStorageService] Could not read cockpit approvals; approved pages may be suggested again:', err);
+      return routes;
+    }
+  }
 }

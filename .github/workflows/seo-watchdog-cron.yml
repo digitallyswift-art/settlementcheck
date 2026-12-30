@@ -2,7 +2,7 @@ name: SEO Regression & Anomaly Watchdog
 
 on:
   schedule:
-    # Runs daily at 06:00 UTC after the 03:30 UTC SERP Sentinel run
+    # Runs daily at 06:00 UTC (the SERP Sentinel itself runs on Wednesdays)
     - cron: '0 6 * * *'
   workflow_dispatch:
     inputs:

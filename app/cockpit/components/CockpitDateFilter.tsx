@@ -19,7 +19,7 @@ export interface DateRangeMeta {
   formatted: string;
   daysCount: number;
   gscLagDays: number;
-  source: 'GSC_LIVE_API' | 'LOCAL_ARCHIVE_FALLBACK';
+  source: 'GSC_LIVE_API' | 'LOCAL_ARCHIVE_FALLBACK' | 'UNAVAILABLE';
 }
 
 interface CockpitDateFilterProps {

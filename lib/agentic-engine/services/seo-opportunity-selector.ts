@@ -18,6 +18,7 @@ import { readLivePage } from '../tools/live-page-reader';
 import { LivePageSnapshot, OutcomesLedgerEntry, QueryClusterProfile } from '../types';
 import { GscQueryRow } from './gsc-client';
 import { SeoOutcomesLedger } from './seo-outcomes-ledger';
+import { SeoStorageService } from './seo-storage-service';
 import { SeoPolicyRegistry } from './seo-policy-registry';
 
 export type OpportunityDiagnosis =
@@ -100,7 +101,7 @@ export interface OpportunitySelectionOptions {
   minOpportunityScore?: number;
   maxCoreMoneyPages?: number;
   now?: Date;
-  ledgerEntries?: OutcomesLedgerEntry[];
+  ledgerEntries?: Array<Pick<OutcomesLedgerEntry, 'targetUrl' | 'appliedAt'>>;
   readPage?: (route: string) => LivePageSnapshot;
   resolveRoute?: (query: string, page?: string) => string;
 }
@@ -208,7 +209,7 @@ export function computeConfidenceWeight(impressions: number, shrinkageK = 200): 
  */
 export function isRouteInCooldown(
   canonicalRoute: string,
-  ledger: OutcomesLedgerEntry[],
+  ledger: Array<Pick<OutcomesLedgerEntry, 'targetUrl' | 'appliedAt'>>,
   now: Date = new Date(),
   cooldownDays = 28
 ): boolean {
@@ -305,7 +306,11 @@ export class SeoOpportunitySelector {
       byRoute.set(canonicalRoute, list);
     }
 
-    const ledger = options.ledgerEntries ?? (await SeoOutcomesLedger.getLedger());
+    const cooldownStart = new Date(now.getTime() - cooldownDays * DAY_MS).toISOString();
+    const ledger = options.ledgerEntries ?? [
+      ...(await SeoOutcomesLedger.getLedger()),
+      ...(await SeoStorageService.fetchCockpitAppliedRoutes(cooldownStart)),
+    ];
     const qualifiedCandidates: PageOpportunityCandidate[] = [];
 
     // Step 4-7: Evaluate each unique canonical page

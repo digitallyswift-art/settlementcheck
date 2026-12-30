@@ -26,7 +26,7 @@ export interface CockpitMonitorResponse {
     priorFormatted: string;
     daysCount: number;
     gscLagDays: number;
-    source: 'GSC_LIVE_API' | 'LOCAL_ARCHIVE_FALLBACK';
+    source: 'GSC_LIVE_API' | 'LOCAL_ARCHIVE_FALLBACK' | 'UNAVAILABLE';
   };
   metrics: {
     totalImpressions: number;
@@ -43,7 +43,7 @@ export interface CockpitMonitorResponse {
     totalClicks: number;
     avgCtr: number;
     avgPosition: number;
-  };
+  } | null;
   leadsDataSource: 'supabase' | 'unconfigured' | 'error' | 'restricted';
   calculationsSource: 'supabase_experiment_events' | 'unavailable';
   timeseries: GscDailyTimeseries[];
@@ -295,12 +295,15 @@ export async function GET(req: NextRequest) {
         totalGrossOffers,
         avgOffer,
       },
-      priorMetrics: {
-        totalImpressions: priorGscPerformance.totalImpressions,
-        totalClicks: priorGscPerformance.totalClicks,
-        avgCtr: priorGscPerformance.avgCtr,
-        avgPosition: priorGscPerformance.avgPosition,
-      },
+      priorMetrics:
+        priorGscPerformance.source === 'UNAVAILABLE'
+          ? null
+          : {
+              totalImpressions: priorGscPerformance.totalImpressions,
+              totalClicks: priorGscPerformance.totalClicks,
+              avgCtr: priorGscPerformance.avgCtr,
+              avgPosition: priorGscPerformance.avgPosition,
+            },
       leadsDataSource,
       calculationsSource,
       timeseries: gscPerformance.timeseries,
