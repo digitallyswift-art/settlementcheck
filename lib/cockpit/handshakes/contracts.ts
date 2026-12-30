@@ -16,6 +16,7 @@
  */
 
 import type { SegmentId } from '@/lib/cockpit/segments/registry';
+import { INTRODUCTIONS_OPEN } from '@/lib/introductions';
 
 export type HandshakeKind =
   | 'seo.gap_topic'
@@ -44,6 +45,23 @@ export const HANDSHAKE_DIRECTIONS: Record<HandshakeKind, HandshakeDirection> = {
   'crm.coverage_changed': { from: 'crm', to: 'outreach' },
   'system.canary_result': { from: 'system', to: 'seo' }, // leads also subscribes; see §10.
 };
+
+/**
+ * Messages that only exist to introduce people to solicitors. While introductions are closed nothing
+ * sends or processes them. `crm.claim_outcome` is not here: a matter a firm accepted before the
+ * change can still finish.
+ */
+const INTRODUCTION_KINDS: ReadonlySet<HandshakeKind> = new Set<HandshakeKind>([
+  'leads.verified',
+  'leads.supply_gap',
+  'seo.page_commercial_value',
+  'outreach.applied',
+  'crm.coverage_changed',
+]);
+
+export function isHandshakeRetired(kind: HandshakeKind): boolean {
+  return !INTRODUCTIONS_OPEN && INTRODUCTION_KINDS.has(kind);
+}
 
 // ─── Per-kind payload interfaces ─────────────────────────────────────────────
 

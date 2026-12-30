@@ -26,6 +26,7 @@ import {
   HANDSHAKE_DIRECTIONS,
   type HandshakeKind,
   type HandshakePayloadByKind,
+  isHandshakeRetired,
   validateHandshakePayload,
 } from './contracts';
 import type { SegmentId } from '@/lib/cockpit/segments/registry';
@@ -57,7 +58,8 @@ export interface EmitHandshakeInput<K extends HandshakeKind> {
 }
 
 export type EmitHandshakeResult =
-  | { ok: true; row: HandshakeRow; duplicate: boolean }
+  | { ok: true; row: HandshakeRow; duplicate: boolean; retired?: false }
+  | { ok: true; row: null; duplicate: false; retired: true }
   | { ok: false; row: HandshakeRow; error: string };
 
 export async function emitHandshake<K extends HandshakeKind>(
@@ -66,6 +68,11 @@ export async function emitHandshake<K extends HandshakeKind>(
   const direction = HANDSHAKE_DIRECTIONS[input.kind];
   if (!direction) {
     throw new Error(`emitHandshake: unknown handshake kind "${input.kind}"`);
+  }
+
+  // One gate for every producer: a retired kind is never written.
+  if (isHandshakeRetired(input.kind)) {
+    return { ok: true, row: null, duplicate: false, retired: true };
   }
 
   // Idempotency: look up before insert. Cheaper than hitting the unique index.
@@ -182,22 +189,23 @@ export async function claimHandshakes(
     throw new Error(`claimHandshakes: maxBatch must be > 0, got ${input.maxBatch}`);
   }
 
+  // The same gate for consumers. Leftovers of a retired kind are closed by hand in the cockpit.
+  const kinds = (input.kinds ?? (Object.keys(HANDSHAKE_DIRECTIONS) as HandshakeKind[])).filter(
+    (kind) => !isHandshakeRetired(kind),
+  );
+  if (kinds.length === 0) return { claimed: [], clipped: false };
+
   // Oldest pending + 1 extra to detect clipping without a second query.
   const probeSize = input.maxBatch + 1;
 
-  let query = supabase
+  const { data: pending, error: readError } = await supabase
     .from('segment_handshakes')
     .select('*')
     .eq('to_segment', input.toSegment)
+    .in('kind', kinds)
     .eq('status', 'pending')
     .order('created_at', { ascending: true })
     .limit(probeSize);
-
-  if (input.kinds && input.kinds.length > 0) {
-    query = query.in('kind', input.kinds);
-  }
-
-  const { data: pending, error: readError } = await query;
   if (readError) {
     throw new Error(`claimHandshakes read failed: ${readError.message}`);
   }
@@ -274,6 +282,44 @@ export async function markHandshakeRejected(
   if (error) {
     throw new Error(`markHandshakeRejected failed: ${error.message}`);
   }
+}
+
+/** Matches what waits for a person: failed messages, and unfinished ones of a retired kind. */
+function needsReviewFilter(): string {
+  const retired = (Object.keys(HANDSHAKE_DIRECTIONS) as HandshakeKind[]).filter(isHandshakeRetired);
+  if (retired.length === 0) return 'status.eq.failed';
+  const kinds = retired.map((kind) => `"${kind}"`).join(',');
+  return `status.eq.failed,and(status.in.(pending,accepted),kind.in.(${kinds}))`;
+}
+
+export async function listHandshakesNeedingReview(limit = 200): Promise<HandshakeRow[]> {
+  const { data, error } = await supabase
+    .from('segment_handshakes')
+    .select('*')
+    .or(needsReviewFilter())
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`listHandshakesNeedingReview failed: ${error.message}`);
+  return (data ?? []) as HandshakeRow[];
+}
+
+/**
+ * Close the messages a person has reviewed and will not act on. Only the ids given, and only if they
+ * still need review. The row and its validation_error stay as the record. Returns how many closed.
+ */
+export async function closeReviewedHandshakes(ids: string[], reason: string): Promise<number> {
+  const { data, error } = await supabase
+    .from('segment_handshakes')
+    .update({
+      status: 'rejected',
+      reject_reason: `Closed after review: ${reason}`,
+      done_at: new Date().toISOString(),
+    })
+    .in('id', ids)
+    .or(needsReviewFilter())
+    .select('id');
+  if (error) throw new Error(`closeReviewedHandshakes failed: ${error.message}`);
+  return (data ?? []).length;
 }
 
 /** Put a claimed handshake back in the queue after a temporary failure. */
@@ -361,5 +407,5 @@ export async function countFailedHandshakes(): Promise<number> {
   return count ?? 0;
 }
 
-export { HANDSHAKE_DIRECTIONS } from './contracts';
+export { HANDSHAKE_DIRECTIONS, isHandshakeRetired } from './contracts';
 export type { HandshakeKind } from './contracts';

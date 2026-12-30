@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/security/admin-auth';
 import { supabase } from '@/lib/supabase';
 import { buildOutreachGraph } from '@/lib/agentic-engine/langgraph/outreach/outreach-graph';
 import type { OutreachGraphStateType } from '@/lib/agentic-engine/langgraph/outreach/state';
@@ -13,7 +14,9 @@ export const dynamic = 'force-dynamic';
 
 type Action = 'draft' | 'approve' | 'reject';
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+  const authError = await verifyAdminRequest(request);
+  if (authError) return authError;
   const prospectId = params.id;
   const body = (await request.json().catch(() => ({}))) as {
     action?: Action;

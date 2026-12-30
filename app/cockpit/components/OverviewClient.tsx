@@ -84,14 +84,14 @@ export default function OverviewClient() {
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1">
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#A64120]">
-            Owner Cockpit · Inbox
+            Cockpit · Inbox
           </span>
           <h1 className="font-serif text-3xl font-bold tracking-[-0.02em] text-[#0B1F3A]">
             Action inbox
           </h1>
           <p className="text-xs sm:text-sm text-[#475569]">
             {loading
-              ? 'Checking all six segments...'
+              ? 'Checking every segment'
               : total === 0
               ? 'Nothing awaiting your decision right now.'
               : `${total} item${total === 1 ? '' : 's'} awaiting your review across ${pendingCards.length} segment${pendingCards.length === 1 ? '' : 's'}.`}

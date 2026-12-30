@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAdminRequest } from '@/lib/security/admin-auth';
+import { verifyCockpitReader } from '@/lib/security/admin-auth';
 import { CockpitJobsService } from '@/lib/agentic-engine/services/cockpit-jobs-service';
 import {
   Graph2MemoryService,
@@ -99,8 +99,9 @@ function readLatestGraph2Telemetry(): WorkflowMapGraph2RunTelemetry | null {
 }
 
 export async function GET(req: NextRequest) {
-  const authError = await verifyAdminRequest(req);
+  const { error: authError, role } = await verifyCockpitReader(req);
   if (authError) return authError;
+  const readOnly = role !== 'admin';
 
   try {
     const [
@@ -117,8 +118,8 @@ export async function GET(req: NextRequest) {
       GithubEditorialService.listPendingGuideReviews(),
       GithubEditorialService.getActiveGraph2Run(),
       GithubEditorialService.listRecentGraph2Runs(8),
-      CockpitJobsService.listJobs({ limit: 15 }),
-      CockpitJobsService.getTokenSummary(30),
+      CockpitJobsService.listJobs({ limit: 15, readOnly }),
+      CockpitJobsService.getTokenSummary(30, readOnly),
     ]);
     const { canControl: canControlGithub } = getGithubEditorialConfig();
 

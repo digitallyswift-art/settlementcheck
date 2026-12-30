@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
-import { verifyAdminRequest } from '@/lib/security/admin-auth';
+import { verifyCockpitReader } from '@/lib/security/admin-auth';
 import { GoogleSearchConsoleClient, GscDailyTimeseries } from '@/lib/agentic-engine/services/gsc-client';
 
 export const dynamic = 'force-dynamic';
@@ -44,7 +44,7 @@ export interface CockpitMonitorResponse {
     avgCtr: number;
     avgPosition: number;
   } | null;
-  leadsDataSource: 'supabase' | 'unconfigured' | 'error';
+  leadsDataSource: 'supabase' | 'unconfigured' | 'error' | 'restricted';
   calculationsSource: 'supabase_experiment_events' | 'unavailable';
   timeseries: GscDailyTimeseries[];
   verdictDistribution: {
@@ -106,7 +106,7 @@ function formatUkDateRange(startStr: string, endStr: string): string {
 }
 
 export async function GET(req: NextRequest) {
-  const authError = await verifyAdminRequest(req);
+  const { error: authError, role } = await verifyCockpitReader(req);
   if (authError) return authError;
 
   try {
@@ -178,7 +178,7 @@ export async function GET(req: NextRequest) {
     // 2. Fetch real leads & calculator completions from Supabase (zero fabrication)
     let totalLeadsCount = 0;
     let totalGrossOffers = 0;
-    let leadsDataSource: 'supabase' | 'unconfigured' | 'error' = 'unconfigured';
+    let leadsDataSource: CockpitMonitorResponse['leadsDataSource'] = 'unconfigured';
     let totalCalculations: number | null = null;
     let calculationsSource: 'supabase_experiment_events' | 'unavailable' = 'unavailable';
 
@@ -194,7 +194,9 @@ export async function GET(req: NextRequest) {
     if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
       try {
         const [leadsRes, calcRes] = await Promise.all([
-          supabase
+          // Not read for viewers. With few enquiries, moving the dates reveals one person's figures,
+          // so even the totals are for the owner only.
+          role !== 'admin' ? null : supabase
             .from('leads')
             .select('id, verdict, offer_amount, created_at, status', { count: 'exact' })
             .gte('created_at', `${startDate}T00:00:00.000Z`)
@@ -209,7 +211,9 @@ export async function GET(req: NextRequest) {
             .lte('created_at', `${telemetryTodayStr}T23:59:59.999Z`),
         ]);
 
-        if (leadsRes.error) {
+        if (!leadsRes) {
+          leadsDataSource = 'restricted';
+        } else if (leadsRes.error) {
           console.error('[cockpit/monitor] Supabase leads query error:', leadsRes.error);
           leadsDataSource = 'error';
         } else {

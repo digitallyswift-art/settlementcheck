@@ -134,6 +134,7 @@ async function handle(req: NextRequest) {
             payload: { path, verifiedLeadsCount, windowStart, windowEnd },
             idempotencyKey: `seo.page_commercial_value:${path}:${windowEnd}`,
           });
+          if (result.ok && result.retired) continue;
           if (result.ok) {
             emitted.push({ path, verifiedLeadsCount, duplicate: result.duplicate });
           } else {

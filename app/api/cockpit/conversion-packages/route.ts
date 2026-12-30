@@ -5,7 +5,7 @@ import { SafeFs } from '@/lib/agentic-engine/services/safe-fs';
 import { TelemetryReconciliationBridge } from '@/lib/agentic-engine/services/telemetry-reconciliation';
 import { ga4OpportunityWorker } from '@/lib/agentic-engine/workers/ga4-opportunity-worker';
 import { ConversionImprovementPackage } from '@/lib/agentic-engine/types';
-import { verifyAdminRequest } from '@/lib/security/admin-auth';
+import { verifyAdminRequest, verifyCockpitReader } from '@/lib/security/admin-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,7 +87,7 @@ async function persistPackageList(packages: ConversionImprovementPackage[]): Pro
 }
 
 export async function GET(req: NextRequest) {
-  const authError = await verifyAdminRequest(req);
+  const { error: authError, role } = await verifyCockpitReader(req);
   if (authError) return authError;
 
   try {
@@ -100,6 +100,11 @@ export async function GET(req: NextRequest) {
     const forceRefresh = searchParams.get('refresh') === 'true';
 
     const existing = await loadPersistedPackages();
+
+    // Viewers see what is saved. Generating packages writes them, and the reconciliation counts enquiries.
+    if (role !== 'admin') {
+      return NextResponse.json({ success: true, packages: existing, timestamp: new Date().toISOString() });
+    }
 
     if (forceRefresh || existing.length === 0) {
       const report = await ga4OpportunityWorker.execute({ startDate, endDate });

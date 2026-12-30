@@ -1,9 +1,9 @@
 name: CRM leads.verified consumer
 
 on:
-  schedule:
-    # Every 30 minutes, every day: enquiries arrive outside office hours too.
-    - cron: '7,37 * * * *'
+  # No schedule while solicitor introductions are closed (lib/introductions.ts). This job handles
+  # leads.verified messages.
+  # Restore the schedule from git history if introductions reopen.
   workflow_dispatch:
 
 jobs:

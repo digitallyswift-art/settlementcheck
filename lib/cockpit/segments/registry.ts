@@ -11,6 +11,9 @@
  * and duplicate views cannot proliferate.
  */
 
+import { INTRODUCTIONS_OPEN } from '@/lib/introductions';
+import { canOpenCockpitPage, type CockpitRole } from '@/lib/security/cockpit-access';
+
 export type SegmentId =
   | 'seo'
   | 'content'
@@ -46,6 +49,8 @@ export interface CockpitBucket {
   ownedPrefixes: string[];
   /** In-page segmented tabs rendered by SegmentTabBar inside this bucket. */
   tabs: BucketTab[];
+  /** Only does work while solicitor introductions are open (lib/introductions.ts). */
+  needsIntroductions?: boolean;
 }
 
 export const COCKPIT_BUCKETS: readonly CockpitBucket[] = [
@@ -151,6 +156,7 @@ export const COCKPIT_BUCKETS: readonly CockpitBucket[] = [
     shortLabel: 'CRM',
     countSegment: 'crm',
     ownedPrefixes: ['/cockpit/crm/', '/cockpit/firms/'],
+    needsIntroductions: true,
     tabs: [
       {
         href: '/cockpit/crm/',
@@ -175,6 +181,7 @@ export const COCKPIT_BUCKETS: readonly CockpitBucket[] = [
     shortLabel: 'Outreach',
     countSegment: 'outreach',
     ownedPrefixes: ['/cockpit/outreach/'],
+    needsIntroductions: true,
     tabs: [
       {
         href: '/cockpit/outreach/',
@@ -220,6 +227,16 @@ export const COCKPIT_BUCKETS: readonly CockpitBucket[] = [
 
 function normalisePath(pathname: string): string {
   return pathname.endsWith('/') ? pathname : `${pathname}/`;
+}
+
+export function isBucketPaused(bucket: CockpitBucket): boolean {
+  return Boolean(bucket.needsIntroductions) && !INTRODUCTIONS_OPEN;
+}
+
+/** Where a sidebar link goes: the bucket's home, or the first of its tabs this role may open. */
+export function bucketHrefFor(bucket: CockpitBucket, role: CockpitRole): string {
+  if (canOpenCockpitPage(role, bucket.href)) return bucket.href;
+  return bucket.tabs.find((tab) => canOpenCockpitPage(role, tab.href))?.href ?? bucket.href;
 }
 
 export function getBucketById(id: CockpitBucketId): CockpitBucket | undefined {

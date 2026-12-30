@@ -295,7 +295,8 @@ export class CockpitJobsService {
     return record;
   }
 
-  public static async getJob(jobId: string): Promise<CockpitJobRecord | null> {
+  /** With readOnly, a stale job is reported as timed out but nothing is saved. */
+  public static async getJob(jobId: string, readOnly = false): Promise<CockpitJobRecord | null> {
     if (!jobId) return null;
 
     if (hasSupabaseConfig()) {
@@ -307,7 +308,7 @@ export class CockpitJobsService {
           .maybeSingle();
 
         if (!error && data) {
-          return await this.reconcileStaleJob(normalizeJobRow(data));
+          return await this.reconcileStaleJob(normalizeJobRow(data), readOnly);
         }
       } catch (err) {
         console.warn('[CockpitJobsService] getJob error:', err);
@@ -315,7 +316,7 @@ export class CockpitJobsService {
     }
 
     const found = readLocalJobs().find((j) => j.id === jobId) || null;
-    return found ? await this.reconcileStaleJob(found) : null;
+    return found ? await this.reconcileStaleJob(found, readOnly) : null;
   }
 
   public static async listJobs(options?: {
@@ -323,6 +324,7 @@ export class CockpitJobsService {
     jobType?: CockpitJobType;
     slug?: string;
     status?: CockpitJobStatus;
+    readOnly?: boolean;
   }): Promise<CockpitJobRecord[]> {
     const limit = Math.min(Math.max(1, options?.limit ?? 25), 100);
 
@@ -341,7 +343,7 @@ export class CockpitJobsService {
         const { data, error } = await query;
         if (!error && Array.isArray(data)) {
           const normalized = data.map(normalizeJobRow);
-          return await Promise.all(normalized.map((j) => this.reconcileStaleJob(j)));
+          return await Promise.all(normalized.map((j) => this.reconcileStaleJob(j, options?.readOnly)));
         }
       } catch (err) {
         console.warn('[CockpitJobsService] listJobs error:', err);
@@ -706,8 +708,8 @@ export class CockpitJobsService {
     }
   }
 
-  public static async getTokenSummary(days = 30): Promise<TokenUsageSummary> {
-    const jobs = await this.listJobs({ limit: 100 });
+  public static async getTokenSummary(days = 30, readOnly = false): Promise<TokenUsageSummary> {
+    const jobs = await this.listJobs({ limit: 100, readOnly });
     const cutoffMs = Date.now() - days * 24 * 60 * 60 * 1000;
     const recent = jobs.filter((j) => new Date(j.created_at).getTime() >= cutoffMs);
 
@@ -748,7 +750,7 @@ export class CockpitJobsService {
     };
   }
 
-  private static async reconcileStaleJob(job: CockpitJobRecord): Promise<CockpitJobRecord> {
+  private static async reconcileStaleJob(job: CockpitJobRecord, readOnly = false): Promise<CockpitJobRecord> {
     if (job.status !== 'QUEUED' && job.status !== 'RUNNING') {
       return job;
     }
@@ -759,6 +761,7 @@ export class CockpitJobsService {
 
     const now = new Date().toISOString();
     const msg = 'Timed out after 18 minutes without a completion signal from the runner. Check GitHub Actions logs or retry.';
+    if (readOnly) return { ...job, status: 'TIMED_OUT', error_message: msg, completed_at: now };
     const updated = await this.persistPatch(job.id, {
       status: 'TIMED_OUT',
       error_message: msg,

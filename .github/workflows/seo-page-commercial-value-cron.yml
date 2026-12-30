@@ -1,10 +1,9 @@
 name: SEO Page Commercial Value (nightly)
 
 on:
-  schedule:
-    # 02:30 UTC daily — after the UK day has closed in both BST and GMT.
-    # The route aggregates the UK day just ended via londonDateKey.
-    - cron: '30 2 * * *'
+  # No schedule while solicitor introductions are closed (lib/introductions.ts). This job handles
+  # page value messages, which count new enquiries.
+  # Restore the schedule from git history if introductions reopen.
   workflow_dispatch:
     inputs:
       dry_run:

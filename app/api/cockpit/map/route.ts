@@ -7,13 +7,17 @@
  * Admin-only (enforced by middleware.ts).
  */
 
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { verifyCockpitReader } from '@/lib/security/admin-auth';
 import { pendingDepthByKind, type HandshakeKind } from '@/lib/cockpit/handshakes';
-import { HANDSHAKE_DIRECTIONS } from '@/lib/cockpit/handshakes/contracts';
+import { HANDSHAKE_DIRECTIONS, isHandshakeRetired } from '@/lib/cockpit/handshakes/contracts';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const { error } = await verifyCockpitReader(req);
+  if (error) return error;
+
   try {
     const depth = await pendingDepthByKind();
     const depthByKind = new Map(depth.map((d) => [d.kind, d]));
@@ -22,6 +26,7 @@ export async function GET() {
       kind,
       from: HANDSHAKE_DIRECTIONS[kind].from,
       to: HANDSHAKE_DIRECTIONS[kind].to,
+      paused: isHandshakeRetired(kind),
       pending: depthByKind.get(kind)?.count ?? 0,
       oldestPendingAt: depthByKind.get(kind)?.oldestPendingAt ?? null,
     }));
