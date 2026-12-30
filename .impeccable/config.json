@@ -9,6 +9,18 @@
         "value": "arial",
         "createdAt": "2026-12-25T17:17:58.746Z",
         "reason": "Claude: Arial in lib/widget/enquiry.ts is an email-safe font; web fonts do not load reliably in email clients"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-30T12:02:48.294Z",
+        "reason": "Claude: Inter is the site's body font in DESIGN.md and app/layout.tsx"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "serif 4\",serif",
+        "createdAt": "2026-12-30T12:02:48.490Z",
+        "reason": "Claude: parser misreads Source Serif 4, the heading font in DESIGN.md"
       }
     ]
   }
