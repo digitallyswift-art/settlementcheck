@@ -1,0 +1,41 @@
+name: SEO → Content gap-topic consumer
+
+on:
+  schedule:
+    # Daily at 05:20 UTC. The SEO graph sends these on Wednesdays from 03:30 UTC.
+    - cron: '20 5 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Report what a run would do without changing anything'
+        type: boolean
+        default: true
+
+jobs:
+  run-seo-gap-topic-consumer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Drain seo.gap_topic handshakes
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET is not set."
+            exit 1
+          fi
+          QUERY=""
+          if [ "$DRY_RUN" = "true" ]; then
+            QUERY="?dryRun=1"
+          fi
+          HTTP_CODE="$(curl -sS -o /tmp/body -w '%{http_code}' -X POST \
+            "https://settlementcheck.co.uk/api/cron/seo-gap-topic-consumer/${QUERY}" \
+            -H "Authorization: Bearer ${CRON_SECRET}")"
+          echo "HTTP ${HTTP_CODE}"
+          cat /tmp/body || true
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "seo.gap_topic consumer failed (HTTP ${HTTP_CODE})."
+            exit 1
+          fi

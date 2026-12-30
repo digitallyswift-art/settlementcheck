@@ -99,7 +99,7 @@ export function computeRouteFitScore(
   return overlap;
 }
 
-function estimateLeadValueScore(query: string): number {
+export function estimateLeadValueScore(query: string): number {
   return HIGH_COMMERCIAL_INTENT_REGEX.test(query) ? 1.5 : 1.0;
 }
 

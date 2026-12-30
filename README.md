@@ -26,8 +26,10 @@ flowchart LR
   P -->|reject with a reason| MEM[Memory the agents read next time]
 ```
 
-The SEO and guide graphs write to the log today. The jobs that read those messages back are written but
-not scheduled yet.
+The SEO and guide graphs write to the log, and two daily jobs read it back. One makes sure each missing
+topic is in the guide queue. The other checks that each published guide has its search results tracked.
+Both are safe to run twice. If a job hits an error, the message goes back in the queue and the scheduled
+run fails, so it gets seen.
 
 Two more graphs, for preparing enquiries and contacting law firms, are built and paused. The site
 stopped introducing people to solicitors in December 2026 while a regulatory question is open.
