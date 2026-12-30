@@ -45,7 +45,6 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
   const pathname = usePathname() || '/cockpit/';
   const { user, getIdToken, signOut } = useAuth();
   const role = useCockpitRole();
-  const isViewer = role === 'viewer';
   const [activeJob, setActiveJob] = useState<CockpitJobRecord | null>(null);
   const [badgeCounts, setBadgeCounts] = useState<Partial<Record<SegmentId, number>>>({});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -131,7 +130,7 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
             SettlementCheck
           </Link>
           <span className="inline-block mt-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] px-2 py-0.5 rounded bg-[#D9603B] text-white">
-            {isViewer ? 'Read-only' : 'Owner Cockpit'}
+            {role === 'admin' ? 'Owner Cockpit' : 'Cockpit'}
           </span>
         </div>
 
@@ -357,12 +356,6 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
         </div>
 
         <main id="main-content" className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
-          {isViewer && (
-            <p role="note" className="mb-5 rounded-lg border border-rule bg-card px-4 py-3 text-sm text-muted">
-              <strong className="text-ink">You have read-only access.</strong> You can look around, but
-              buttons that change something will not work. Personal details are hidden.
-            </p>
-          )}
           {children}
         </main>
       </div>
