@@ -28,10 +28,10 @@ const JOURNEY_STEPS: JourneyStep[] = [
   {
     number: '1',
     title: 'Find quick wins',
-    shortCue: 'Checks Google daily for pages close to page 1.',
+    shortCue: 'Checks Google weekly for pages close to page 1.',
     actor: 'Automatic',
     whatHappens:
-      'Every morning at 03:30 UTC, SettlementCheck checks the last 28 days of Google Search Console data to spot existing pages ranking just below the top results or getting fewer clicks than expected.',
+      'Every Wednesday morning, SettlementCheck checks the last 28 days of Google Search Console data to spot existing pages ranking just below the top results or getting fewer clicks than expected.',
     whyItProtectsYou:
       'Only real search demand is considered, with no guesswork and no wasted AI calls. Searches with no matching page are automatically sent to your Content Topic Queue instead.',
     realExample:
@@ -110,7 +110,7 @@ export default function SeoJourneyClient({
             </h2>
           </div>
           <span className="text-xs text-[#64748B] font-medium">
-            Runs automatically every day at 03:30 UTC
+            Runs automatically every Wednesday morning
           </span>
         </div>
 

@@ -1,9 +1,9 @@
-name: Autonomous SERP Sentinel 24/7 Fleet
+name: Weekly SEO Check (SERP Sentinel)
 
 on:
   schedule:
-    # Runs daily at 03:30 UTC (24/7 autonomous scheduled trigger in the cloud)
-    - cron: '30 3 * * *'
+    # Wednesdays at 03:30 UTC. GitHub often starts it several hours late, so it lands in the morning.
+    - cron: '30 3 * * 3'
   workflow_dispatch: # Allows manual trigger from GitHub UI if needed
 
 jobs:
@@ -130,8 +130,7 @@ jobs:
             echo "auto_merged=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # Sends only when something went live or needs a decision, plus a summary every Monday.
-      - name: Email Summary If Needed
+      - name: Email Weekly Summary
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           GSC_CLIENT_EMAIL: ${{ secrets.GSC_CLIENT_EMAIL }}

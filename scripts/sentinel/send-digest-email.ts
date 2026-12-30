@@ -1,11 +1,10 @@
 #!/usr/bin/env tsx
 /**
- * Emails the result of the daily SEO check. Content and send rules live in digest-content.ts.
+ * Emails the result of the weekly SEO check. The content lives in digest-content.ts.
  *
  * Usage:
- *   npx tsx scripts/sentinel/send-digest-email.ts                  send if there is something to say
- *   npx tsx scripts/sentinel/send-digest-email.ts --force          send regardless
- *   npx tsx scripts/sentinel/send-digest-email.ts --to=a@b.com     send regardless, to this address
+ *   npx tsx scripts/sentinel/send-digest-email.ts                  send the email
+ *   npx tsx scripts/sentinel/send-digest-email.ts --to=a@b.com     send to this address only
  *   npx tsx scripts/sentinel/send-digest-email.ts --preview=x.html write the email to a file, send nothing
  */
 
@@ -90,14 +89,12 @@ async function main(): Promise<void> {
   ]);
 
   const digest = buildDigest({
-    now,
     summary: readRunSummary(),
     current,
     prior,
     rangeLabel: `${ukDate(start)} to ${ukDate(end)}`,
     autoMerged: process.env.AUTO_MERGED === 'true',
     prUrl: process.env.AUTO_PR_URL || 'https://github.com/digitallyswift-art/settlementcheck/pulls',
-    force: process.argv.includes('--force') || Boolean(argValue('to')),
   });
 
   console.log(`Search data: ${current.source} (${start}..${end})`);
@@ -106,11 +103,7 @@ async function main(): Promise<void> {
   const preview = argValue('preview');
   if (preview) {
     fs.writeFileSync(path.resolve(preview), digest.html, 'utf-8');
-    console.log(`Preview written to ${preview}. Would send today: ${digest.shouldSend}`);
-    return;
-  }
-  if (!digest.shouldSend) {
-    console.log('Nothing went live and nothing needs a decision. No email today.');
+    console.log(`Preview written to ${preview}. Nothing sent.`);
     return;
   }
 

@@ -44,7 +44,7 @@ Compiled 2026-12-22 from five parallel read-only Explore passes. One line per en
 - Reads: `experiment_events`, `settlement_outcomes` (via telemetry-reconciliation).
 
 ### Scheduled jobs
-- `.github/workflows/sentinel-cron.yml` (03:30 daily).
+- `.github/workflows/sentinel-cron.yml` (Wednesdays 03:30 UTC).
 - `.github/workflows/seo-watchdog-cron.yml`.
 - `.github/workflows/aeo-weekly-check.yml` (Mon 07:00).
 - `.github/workflows/synthetic-canary-cron.yml` (cross-segment; see §8).

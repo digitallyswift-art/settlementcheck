@@ -1,4 +1,4 @@
-/** SEO email evals: when it sends, what it asks for, and that it never shows invented figures. Offline. */
+/** SEO email evals: what it asks for, and that it never shows invented figures. Offline. */
 import assert from 'node:assert/strict';
 import { buildDigest, type DigestInput } from '../sentinel/digest-content';
 import { GoogleSearchConsoleClient, type GscRangeMetrics } from '../../lib/agentic-engine/services/gsc-client';
@@ -15,7 +15,6 @@ const gsc = (clicks: number, source: GscRangeMetrics['source'] = 'GSC_LIVE_API')
 const empty = { runTimestamp: '2026-12-30T11:08:00Z', appliedActions: [], needsAttention: [] };
 const wednesday = new Date('2026-12-30T11:09:00Z');
 const base: DigestInput = {
-  now: wednesday,
   summary: empty,
   current: gsc(168),
   prior: gsc(160),
@@ -25,7 +24,7 @@ const base: DigestInput = {
 };
 
 async function main() {
-  // Today's real run: 4 dropped by our own checks, 2 optional ideas.
+  // The 30 December run: 4 dropped by our own checks, 2 optional ideas.
   const today = buildDigest({
     ...base,
     summary: {
@@ -34,18 +33,14 @@ async function main() {
       optional: [{ query: 'fair work agency' }, { query: 'settlement agreement calculator' }],
     },
   });
-  assert.equal(today.shouldSend, false, 'dropped drafts and optional ideas do not trigger an email');
+  assert.equal(today.subject, 'SEO check: nothing needs you', 'dropped drafts and optional ideas are not decisions');
   assert.match(today.html, /Nothing needs you/);
   assert.match(today.html, />168</);
-
-  assert.equal(buildDigest({ ...base, now: new Date('2027-01-04T11:00:00Z') }).shouldSend, true, 'Monday summary');
-  assert.equal(buildDigest({ ...base, force: true }).shouldSend, true);
 
   const decision = buildDigest({
     ...base,
     summary: { ...empty, needsAttention: [{ query: 'q', reason: 'Choose <one>' }] },
   });
-  assert.equal(decision.shouldSend, true);
   assert.equal(decision.subject, 'SEO check: 1 decision for you');
   assert.match(decision.html, /Choose &lt;one&gt;/);
 

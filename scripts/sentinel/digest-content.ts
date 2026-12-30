@@ -1,5 +1,5 @@
 /**
- * Decides whether the SEO email is worth sending, and writes it.
+ * Writes the weekly SEO email.
  * Pure: no network, files or environment, so it can be tested offline.
  */
 import type { GscRangeMetrics } from '../../lib/agentic-engine/services/gsc-client';
@@ -19,7 +19,6 @@ export interface DigestPrSummary {
 }
 
 export interface DigestInput {
-  now: Date;
   /** This run's result, or null when it is missing or stale. */
   summary: DigestPrSummary | null;
   current: GscRangeMetrics;
@@ -27,12 +26,9 @@ export interface DigestInput {
   rangeLabel: string;
   autoMerged: boolean;
   prUrl: string;
-  /** Send even when there is nothing to report. */
-  force?: boolean;
 }
 
 export interface Digest {
-  shouldSend: boolean;
   subject: string;
   html: string;
 }
@@ -125,14 +121,11 @@ export function buildDigest(input: DigestInput): Digest {
   const inPr = input.autoMerged ? [] : applied;
   const todo = decisions.length + (inPr.length > 0 ? 1 : 0);
 
-  const isMonday = input.now.getUTCDay() === 1;
-  const shouldSend = Boolean(input.force) || isMonday || todo > 0 || live.length > 0;
-
   let headline = 'Nothing needs you';
-  let intro = 'The daily SEO check ran and there is nothing for you to do.';
+  let intro = 'The weekly SEO check ran and there is nothing for you to do.';
   let button = { label: 'Open the cockpit', url: COCKPIT_URL };
   if (!summary) {
-    headline = 'The daily SEO check left no result';
+    headline = 'The weekly SEO check left no result';
     intro = 'It may not have finished. Open the run log to see what happened.';
     button = { label: 'Open the run log', url: RUNS_URL };
   } else if (todo > 0) {
@@ -192,7 +185,7 @@ export function buildDigest(input: DigestInput): Digest {
       </td></tr>
       ${sections.join('\n')}
       <tr><td style="padding:28px 0 0 0;font-family:${SANS};font-size:12px;line-height:1.5;color:#64748B;">
-        SettlementCheck daily SEO check. You get this every Monday, and on other days only when something went live or needs you.
+        SettlementCheck weekly SEO check. It runs every Wednesday morning.
         <a href="${RUNS_URL}" style="color:#0B1F3A;">Run log</a>
       </td></tr>
     </table>
@@ -200,5 +193,5 @@ export function buildDigest(input: DigestInput): Digest {
 </body>
 </html>`;
 
-  return { shouldSend, subject: `SEO check: ${headline.charAt(0).toLowerCase()}${headline.slice(1)}`, html };
+  return { subject: `SEO check: ${headline.charAt(0).toLowerCase()}${headline.slice(1)}`, html };
 }
