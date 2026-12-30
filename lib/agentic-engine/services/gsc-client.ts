@@ -27,7 +27,8 @@ export interface GscDailyTimeseries {
 }
 
 export interface GscRangeMetrics {
-  source: 'GSC_LIVE_API' | 'LOCAL_ARCHIVE_FALLBACK';
+  /** UNAVAILABLE means there is no data for the range. The zeros must not be shown as results. */
+  source: 'GSC_LIVE_API' | 'LOCAL_ARCHIVE_FALLBACK' | 'UNAVAILABLE';
   totalClicks: number;
   totalImpressions: number;
   avgCtr: number;
@@ -365,7 +366,9 @@ export class GoogleSearchConsoleClient {
           }),
         });
 
-        if (aggRes.ok && dailyRes.ok) {
+        if (!aggRes.ok || !dailyRes.ok) {
+          console.error(`[GSC] Performance range request failed (HTTP ${aggRes.status}/${dailyRes.status}).`);
+        } else {
           const aggJson = await aggRes.json();
           const dailyJson = await dailyRes.json();
 
@@ -461,12 +464,13 @@ export class GoogleSearchConsoleClient {
     const avgPosition = timeseries.length > 0 ? Math.round((posSum / timeseries.length) * 10) / 10 : 0;
 
     if (timeseries.length === 0) {
+      console.error(`[GSC] No live or archived Search Console data for ${startDate}..${endDate}.`);
       return {
-        source: 'LOCAL_ARCHIVE_FALLBACK',
-        totalClicks: 284,
-        totalImpressions: 4890,
-        avgCtr: 5.8,
-        avgPosition: 14.2,
+        source: 'UNAVAILABLE',
+        totalClicks: 0,
+        totalImpressions: 0,
+        avgCtr: 0,
+        avgPosition: 0,
         timeseries: [],
       };
     }

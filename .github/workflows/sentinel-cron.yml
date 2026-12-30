@@ -130,10 +130,13 @@ jobs:
             echo "auto_merged=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Dispatch Action Summary Email Digest
+      # Sends only when something went live or needs a decision, plus a summary every Monday.
+      - name: Email Summary If Needed
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          BING_API_KEY: ${{ secrets.BING_API_KEY }}
+          GSC_CLIENT_EMAIL: ${{ secrets.GSC_CLIENT_EMAIL }}
+          GSC_PRIVATE_KEY: ${{ secrets.GSC_PRIVATE_KEY }}
+          GSC_SITE_URL: ${{ secrets.GSC_SITE_URL || 'sc-domain:settlementcheck.co.uk' }}
           SEO_ALERT_EMAILS: ${{ secrets.SEO_ALERT_EMAILS }}
           AUTO_PR_URL: ${{ steps.auto_pr.outputs.pr_url }}
           AUTO_MERGED: ${{ steps.auto_pr.outputs.auto_merged }}

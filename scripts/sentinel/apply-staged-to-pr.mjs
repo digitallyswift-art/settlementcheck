@@ -65,7 +65,7 @@ function toJsxProse(text, hasNextLinkImport) {
 function formatPageName(relPath) {
   const slug = relPath
     .replace(/^app\//, '')
-    .replace(/\/page\.tsx$/, '')
+    .replace(/\/?page\.tsx$/, '')
     .split('/')
     .pop();
   if (!slug || slug === 'app') return 'Home page';
@@ -83,13 +83,6 @@ function tryApplyInProseUpgrade(pkg) {
 
   const relPath = placement.targetFilePath.replace(/\\/g, '/');
   const pageName = formatPageName(relPath);
-  if (!isAllowlistedFile(relPath)) {
-    return {
-      status: 'NEEDS_ATTENTION',
-      reason: `On the "${pageName}" page, review adding a link for "${placement.anchorText}" (this page is protected from automatic edits).`,
-    };
-  }
-
   const absPath = path.resolve(relPath);
   if (!fs.existsSync(absPath)) {
     return { status: 'SKIPPED_NO_ACTION', reason: `Page "${pageName}" does not exist.` };
@@ -108,21 +101,21 @@ function tryApplyInProseUpgrade(pkg) {
 
   const occurrences = content.split(placement.matchedExcerpt).length - 1;
   if (occurrences === 0) {
-    if (linkAlreadyPresent) {
-      return {
-        status: 'ALREADY_LIVE',
-        reason: `"${pageName}" guide already links to "${targetRoute}" (no action needed).`,
-      };
-    }
+    // Nothing to edit, so there is nothing for a person to decide either.
+    return linkAlreadyPresent
+      ? { status: 'ALREADY_LIVE', reason: `"${pageName}" already links to "${targetRoute}".` }
+      : { status: 'SKIPPED_NO_ACTION', reason: `No sentence on "${pageName}" suits this link.` };
+  }
+  if (!isAllowlistedFile(relPath)) {
     return {
       status: 'NEEDS_ATTENTION',
-      reason: `On the "${pageName}" guide, please ask your developer/agent to add a link to "${targetRoute}" using the phrase "${placement.anchorText}" (the exact sentence wasn't found automatically).`,
+      reason: `Decide whether "${pageName}" should link to "${targetRoute}" with the words "${placement.anchorText}". This page is never edited automatically.`,
     };
   }
   if (occurrences > 1) {
     return {
       status: 'NEEDS_ATTENTION',
-      reason: `On the "${pageName}" guide, the phrase "${placement.anchorText}" appears ${occurrences} timesâ€”choose which one should link to "${targetRoute}".`,
+      reason: `On "${pageName}", the same sentence appears ${occurrences} times. Choose which one should link to "${targetRoute}".`,
     };
   }
 
@@ -215,7 +208,7 @@ function tryApplyMetadataUpgrade(pkg) {
 
 function main() {
   console.log('================================================================');
-  console.log(` ðŸ¤– SettlementCheck Auto-PR Applier ${DRY_RUN ? '(DRY RUN)' : ''}`);
+  console.log(` SettlementCheck Auto-PR Applier ${DRY_RUN ? '(DRY RUN)' : ''}`);
   console.log('================================================================\n');
 
   if (!fs.existsSync(STAGED_JSON_PATH)) {
@@ -227,6 +220,8 @@ function main() {
   const appliedActions = [];
   const needsAttention = [];
   const alreadyUpToDate = [];
+  const autoRejected = [];
+  const optional = [];
 
   for (const pkg of packages) {
     const isValidated = pkg.status === 'VALIDATED';
@@ -236,12 +231,19 @@ function main() {
       pkg.statutoryAudit?.sraBoundaryPassed === true &&
       pkg.antiAiQuality?.isLowEffort === false;
 
-    if (!isValidated || !isLowRisk || !isCompliant) {
+    // Failed our own checks: dropped, never shown to a person as a decision.
+    if (!isValidated || !isCompliant) {
+      const issues = pkg.statutoryAudit?.issues ?? [];
+      autoRejected.push({
+        query: pkg.query,
+        reason: issues.length > 0 ? issues.join(' ') : 'Failed the title, wording or link checks.',
+      });
+      continue;
+    }
+    if (!isLowRisk) {
       needsAttention.push({
         query: pkg.query,
-        reason: !isValidated
-          ? `Held: package status is ${pkg.status} (only VALIDATED packages are auto-applied).`
-          : `Held for manual review because this change is marked ${pkg.deploymentRisk} or needs a compliance check.`,
+        reason: 'Passed every check, but it is a bigger change than the system may make alone. Approve or reject it in the cockpit.',
       });
       continue;
     }
@@ -253,6 +255,7 @@ function main() {
       targetCanonicalUrl: pkg.seoTechnicalBrief?.targetCanonicalUrl,
     };
 
+    const before = appliedActions.length + needsAttention.length;
     const proseRes = tryApplyInProseUpgrade(pkg);
     if (proseRes.status === 'APPLIED') {
       appliedActions.push({ query: pkg.query, priority: pkg.priority, ...provenance, ...proseRes });
@@ -266,30 +269,36 @@ function main() {
     if (metaRes.applied) {
       appliedActions.push({ query: pkg.query, priority: pkg.priority, ...provenance, ...metaRes });
     }
+    // Passed every check but could not be applied here: it waits in the cockpit, optional.
+    if (appliedActions.length + needsAttention.length === before) {
+      optional.push({ query: pkg.query });
+    }
   }
 
   const timestamp = new Date().toISOString();
   const summaryLines = [
-    `## ðŸ¤– Autonomous Sentinel Action Summary`,
+    `## Autonomous Sentinel Action Summary`,
     ``,
     `- **Run Timestamp (UTC):** ${timestamp}`,
     `- **Mode:** ${DRY_RUN ? 'Dry Run (no files modified)' : 'Auto-PR Branch'}`,
     `- **Packages Evaluated:** ${packages.length}`,
     `- **Updates Applied Automatically:** ${appliedActions.length}`,
     `- **Already Up to Date:** ${alreadyUpToDate.length}`,
-    `- **Needs Your Attention:** ${needsAttention.length}`,
+    `- **Needs Your Decision:** ${needsAttention.length}`,
+    `- **Dropped by Our Own Checks:** ${autoRejected.length}`,
+    `- **Optional, Waiting in Cockpit:** ${optional.length}`,
     ``,
-    `### âœ… Actions Applied`,
+    `### Actions Applied`,
     appliedActions.length > 0
       ? appliedActions.map((a) => `- **${a.type} ("${a.query}")**: ${a.detail}`).join('\n')
       : `- No new website edits were needed today (everything is already up to date).`,
     ``,
-    `### â­ï¸ Skipped / Held for Review`,
+    `### Needs Your Decision`,
     needsAttention.length > 0
       ? needsAttention.map((s) => `- **For "${s.query}"**: ${s.reason}`).join('\n')
-      : `- Nothing needed from you today - all checks passed and eligible updates are already live.`,
+      : `- Nothing.`,
     ``,
-    `### ðŸ›¡ï¸ Deterministic Quality Gates`,
+    `### Deterministic Quality Gates`,
     `- \`npm run verify\` (\`tsc\`, \`evals\`, \`audit:legal\`, \`audit:copy\`, \`audit:titles\`, \`check:links\`, \`lint:audit\`) must pass.`,
     ``,
   ];
@@ -301,9 +310,13 @@ function main() {
     appliedCount: appliedActions.length,
     alreadyUpToDateCount: alreadyUpToDate.length,
     needsAttentionCount: needsAttention.length,
+    autoRejectedCount: autoRejected.length,
+    optionalCount: optional.length,
     appliedActions,
     alreadyUpToDate,
     needsAttention,
+    autoRejected,
+    optional,
   };
 
   if (!DRY_RUN) {
@@ -312,7 +325,7 @@ function main() {
   }
 
   console.log(summaryMd);
-  console.log(`âœ… Summary ${DRY_RUN ? 'previewed' : `written to ${path.relative(process.cwd(), PR_SUMMARY_PATH)}`}.`);
+  console.log(`Summary ${DRY_RUN ? 'previewed' : `written to ${path.relative(process.cwd(), PR_SUMMARY_PATH)}`}.`);
 }
 
 main();

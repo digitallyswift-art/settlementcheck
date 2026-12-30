@@ -6,7 +6,7 @@ import { CalendarIcon, ChartLineIcon, ChevronDownIcon, ChevronUpIcon } from './C
 
 interface CockpitPerformanceChartProps {
   timeseries?: GscDailyTimeseries[];
-  source?: 'GSC_LIVE_API' | 'LOCAL_ARCHIVE_FALLBACK';
+  source?: 'GSC_LIVE_API' | 'LOCAL_ARCHIVE_FALLBACK' | 'UNAVAILABLE';
   formattedRange?: string;
   totalClicks?: number;
   totalImpressions?: number;

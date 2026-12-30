@@ -79,11 +79,13 @@ export default function PerformanceTab({
   const m = monitorData?.metrics;
   const pm = monitorData?.priorMetrics;
   const dr = monitorData?.dateRange;
+  // Search metrics only: undefined when Search Console has no data, so tiles show '-' and not 0.
+  const gsc = dr?.source === 'UNAVAILABLE' ? undefined : m;
 
-  const clicksDelta = m && pm ? formatPctDelta(m.totalClicks, pm.totalClicks) : null;
-  const imprDelta = m && pm ? formatPctDelta(m.totalImpressions, pm.totalImpressions) : null;
-  const ctrDelta = m && pm ? formatCtrDelta(m.avgCtr, pm.avgCtr) : null;
-  const posDelta = m && pm ? formatPosDelta(m.avgPosition, pm.avgPosition) : null;
+  const clicksDelta = gsc && pm ? formatPctDelta(gsc.totalClicks, pm.totalClicks) : null;
+  const imprDelta = gsc && pm ? formatPctDelta(gsc.totalImpressions, pm.totalImpressions) : null;
+  const ctrDelta = gsc && pm ? formatCtrDelta(gsc.avgCtr, pm.avgCtr) : null;
+  const posDelta = gsc && pm ? formatPosDelta(gsc.avgPosition, pm.avgPosition) : null;
 
   const verdicts = monitorData?.verdictDistribution;
   const totalLeads = m?.totalLeads ?? 0;
@@ -144,7 +146,7 @@ export default function PerformanceTab({
               Organic Clicks
             </span>
             <span className="block font-mono tabular-nums text-2xl font-bold text-[#0B1F3A] mt-1">
-              {m ? m.totalClicks.toLocaleString('en-GB') : '-'}
+              {gsc ? gsc.totalClicks.toLocaleString('en-GB') : '-'}
             </span>
             <span
               className={`block text-xs font-semibold mt-1 ${
@@ -160,7 +162,7 @@ export default function PerformanceTab({
               Impressions
             </span>
             <span className="block font-mono tabular-nums text-2xl font-bold text-[#0B1F3A] mt-1">
-              {m ? m.totalImpressions.toLocaleString('en-GB') : '-'}
+              {gsc ? gsc.totalImpressions.toLocaleString('en-GB') : '-'}
             </span>
             <span
               className={`block text-xs font-semibold mt-1 ${
@@ -176,7 +178,7 @@ export default function PerformanceTab({
               Average CTR
             </span>
             <span className="block font-mono tabular-nums text-2xl font-bold text-[#0B1F3A] mt-1">
-              {m ? `${m.avgCtr.toFixed(2)}%` : '-'}
+              {gsc ? `${gsc.avgCtr.toFixed(2)}%` : '-'}
             </span>
             <span
               className={`block text-xs font-semibold mt-1 ${
@@ -192,7 +194,7 @@ export default function PerformanceTab({
               Average Position
             </span>
             <span className="block font-mono tabular-nums text-2xl font-bold text-[#0B1F3A] mt-1">
-              {m ? m.avgPosition.toFixed(1) : '-'}
+              {gsc ? gsc.avgPosition.toFixed(1) : '-'}
             </span>
             <span
               className={`block text-xs font-semibold mt-1 ${
