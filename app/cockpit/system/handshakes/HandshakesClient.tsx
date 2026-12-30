@@ -39,7 +39,7 @@ const POLL_INTERVAL_MS = 15_000;
 
 const PLAIN_KIND_LABELS: Record<string, string> = {
   'seo.gap_topic': 'SEO spotted a missing guide topic',
-  'content.published': 'New guide published (start SEO tracking)',
+  'content.published': 'Guide draft ready (SEO tracks it once live)',
   'seo.page_commercial_value': 'Verified lead value sent to SEO',
   'leads.verified': 'Verified enquiry ready for matching',
   'leads.supply_gap': 'Unmatched enquiry in uncovered postcode',

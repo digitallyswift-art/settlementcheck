@@ -18,7 +18,7 @@ flowchart LR
   SEO[SEO graph]
   CON[Research and guide graph]
   SEO -->|missing topic| LOG[(Handshake log)]
-  CON -->|guide published| LOG
+  CON -->|guide ready| LOG
   SEO --> IN[Action inbox]
   CON --> IN
   IN --> P{Person decides}

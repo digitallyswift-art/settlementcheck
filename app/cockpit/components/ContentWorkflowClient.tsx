@@ -95,7 +95,7 @@ const CONTENT_WORKFLOW_STAGES: VisualWorkflowStage[] = [
     writes: 'needs-human-signoff PR + Day 0 cohort on merge',
     handsOffTo: 'content.published handshake to SEO',
     plainEnglish:
-      'Nothing goes live without your click. Approving opens the PR with the needs-human-signoff label; merging it triggers Day 0 baseline capture and the content.published handshake to the SEO segment.',
+      'Nothing goes live without your click. Approving opens the PR with the needs-human-signoff label; merging it triggers Day 0 baseline capture. The content.published handshake is sent earlier, when the draft is ready. A daily SEO job then checks that the guide is being tracked once it is live.',
   },
 ];
 
