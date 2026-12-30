@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAdminRequest } from '@/lib/security/admin-auth';
+import { verifyCockpitReader } from '@/lib/security/admin-auth';
 import { checkAllAiProvidersHealth } from '@/lib/ai/model-registry';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +15,7 @@ const NO_STORE_HEADERS = {
  * to confirm configured model IDs are live (not retired) and API keys are valid.
  */
 export async function GET(req: NextRequest) {
-  const authError = await verifyAdminRequest(req);
+  const { error: authError } = await verifyCockpitReader(req);
   if (authError) return authError;
 
   try {

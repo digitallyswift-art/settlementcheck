@@ -1,9 +1,9 @@
 name: B2B Supply-Side Watchdogs
 
 on:
-  schedule:
-    # Daily at 05:00 UTC
-    - cron: '0 5 * * *'
+  # No schedule while solicitor introductions are closed (lib/introductions.ts). This job handles
+  # panel firm checks and invitations.
+  # Restore the schedule from git history if introductions reopen.
   workflow_dispatch:
     inputs:
       dry_run:

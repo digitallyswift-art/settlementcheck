@@ -417,7 +417,9 @@ export function buildCaseDossierGraph(overrides: CaseDossierWorkerOverrides = {}
             node: 'emit_verified_handshake',
             durationMs: Date.now() - startedAt,
             status: result.ok && postcodeArea !== UNKNOWN_POSTCODE_AREA ? 'OK' : 'DEGRADED',
-            detail: result.ok
+            detail: result.ok && result.retired
+              ? 'skipped: introductions are closed'
+              : result.ok
               ? `duplicate=${result.duplicate}, postcodeArea=${postcodeArea}, caseType=${caseType}${
                   postcodeArea === UNKNOWN_POSTCODE_AREA ? ', needs_manual_review=postcode_missing' : ''
                 }`
@@ -490,7 +492,9 @@ export function buildCaseDossierGraph(overrides: CaseDossierWorkerOverrides = {}
             node: 'emit_supply_gap',
             durationMs: Date.now() - startedAt,
             status: result.ok ? 'OK' : 'DEGRADED',
-            detail: result.ok
+            detail: result.ok && result.retired
+              ? 'skipped: introductions are closed'
+              : result.ok
               ? `duplicate=${result.duplicate}, postcodeArea=${postcodeArea}, caseType=${caseType}`
               : `validation_failed: ${result.error}`,
             timestamp: new Date().toISOString(),

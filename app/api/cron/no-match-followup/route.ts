@@ -289,6 +289,7 @@ async function handleNoMatchFollowup(req: NextRequest) {
           },
           idempotencyKey: `leads.supply_gap:${bucket.postcodeArea}:${bucket.caseType}:${windowEnd}`,
         });
+        if (result.ok && result.retired) continue;
         if (result.ok) {
           summary.supplyGapEmitted += 1;
         } else {

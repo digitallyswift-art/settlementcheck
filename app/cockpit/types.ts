@@ -268,7 +268,7 @@ export interface CockpitMonitorResponseData {
     avgCtr: number;
     avgPosition: number;
   };
-  leadsDataSource: 'supabase' | 'unconfigured' | 'error';
+  leadsDataSource: 'supabase' | 'unconfigured' | 'error' | 'restricted';
   calculationsSource: 'supabase_experiment_events' | 'unavailable';
   timeseries: GscDailyTimeseries[];
   verdictDistribution: {

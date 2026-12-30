@@ -7,6 +7,7 @@ interface ArrowRow {
   kind: string;
   from: string;
   to: string;
+  paused: boolean;
   pending: number;
   oldestPendingAt: string | null;
 }
@@ -85,7 +86,7 @@ export default function SystemMapClient() {
     <div className="space-y-6">
       <header className="space-y-1">
         <span className="font-mono text-[10px] font-bold uppercase tracking-eyebrow text-coral">
-          Owner cockpit · System map
+          Cockpit · System map
         </span>
         <h1 className="font-serif text-2xl font-bold text-ink">Whole-system map</h1>
         <p className="text-xs sm:text-sm text-muted">
@@ -143,7 +144,10 @@ export default function SystemMapClient() {
             {arrows.map((a) => (
               <tr key={a.kind} className="border-t border-rule">
                 <td className="px-3 py-2">{SEGMENT_META[a.from]?.label ?? a.from}</td>
-                <td className="px-3 py-2 font-mono text-caption text-ink">{a.kind}</td>
+                <td className="px-3 py-2 font-mono text-caption text-ink">
+                  {a.kind}
+                  {a.paused && <span className="ml-2 font-sans text-muted">Paused</span>}
+                </td>
                 <td className="px-3 py-2">{SEGMENT_META[a.to]?.label ?? a.to}</td>
                 <td className={`px-3 py-2 text-right ${a.pending > 0 ? 'text-coral-ink font-bold' : 'text-muted'}`}>
                   {a.pending}

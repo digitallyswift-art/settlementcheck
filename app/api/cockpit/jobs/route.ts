@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAdminRequest } from '@/lib/security/admin-auth';
+import { verifyCockpitReader } from '@/lib/security/admin-auth';
 import {
   CockpitJobsService,
   type CockpitJobStatus,
@@ -15,8 +15,9 @@ const NO_STORE_HEADERS = {
 };
 
 export async function GET(req: NextRequest) {
-  const authError = await verifyAdminRequest(req);
+  const { error: authError, role } = await verifyCockpitReader(req);
   if (authError) return authError;
+  const readOnly = role !== 'admin';
 
   try {
     const { searchParams } = new URL(req.url);
@@ -31,8 +32,9 @@ export async function GET(req: NextRequest) {
         jobType,
         slug,
         status,
+        readOnly,
       }),
-      CockpitJobsService.getTokenSummary(30),
+      CockpitJobsService.getTokenSummary(30, readOnly),
       GithubEditorialService.listRecentGraph2Runs(8),
     ]);
 

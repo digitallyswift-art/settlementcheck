@@ -13,6 +13,7 @@
 
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { requireAdminPage } from '@/lib/security/cockpit-page-guard';
 import { extractOutwardCode } from '@/lib/agentic-engine/tools/territorial-tools';
 
 function formatLondonDateTime(iso: string | null | undefined): string {
@@ -90,6 +91,7 @@ function area(row: { postcode: string | null }): string {
 }
 
 export default async function LeadsUnmatchedPage() {
+  await requireAdminPage();
   const [noMatchLeads, supplyGaps] = await Promise.all([
     loadNoMatchLeads(),
     loadPendingSupplyGaps(),

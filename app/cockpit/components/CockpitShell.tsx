@@ -18,9 +18,13 @@ import {
   SlidersIcon,
   XIcon,
 } from './CockpitIcons';
+import { INTRODUCTIONS_OPEN } from '@/lib/introductions';
+import { useCockpitRole } from './CockpitAccess';
 import {
   COCKPIT_BUCKETS,
+  bucketHrefFor,
   isBucketActive,
+  isBucketPaused,
   type CockpitBucket,
   type CockpitBucketId,
   type SegmentId,
@@ -40,6 +44,8 @@ interface OverviewBadgePayload {
 export default function CockpitShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/cockpit/';
   const { user, getIdToken, signOut } = useAuth();
+  const role = useCockpitRole();
+  const isViewer = role === 'viewer';
   const [activeJob, setActiveJob] = useState<CockpitJobRecord | null>(null);
   const [badgeCounts, setBadgeCounts] = useState<Partial<Record<SegmentId, number>>>({});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -110,7 +116,7 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
     COCKPIT_BUCKETS[0], // Inbox
     COCKPIT_BUCKETS[2], // SEO
     COCKPIT_BUCKETS[4], // Leads
-    COCKPIT_BUCKETS[5], // CRM
+    COCKPIT_BUCKETS[INTRODUCTIONS_OPEN ? 5 : 3], // CRM, or Content while CRM is paused
   ];
 
   return (
@@ -125,7 +131,7 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
             SettlementCheck
           </Link>
           <span className="inline-block mt-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] px-2 py-0.5 rounded bg-[#D9603B] text-white">
-            Owner Cockpit
+            {isViewer ? 'Read-only' : 'Owner Cockpit'}
           </span>
         </div>
 
@@ -145,7 +151,7 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
                 {idx === 2 && <div className="my-2.5 border-t border-white/10" aria-hidden="true" />}
                 {idx === 7 && <div className="my-2.5 border-t border-white/10" aria-hidden="true" />}
                 <Link
-                  href={bucket.href}
+                  href={bucketHrefFor(bucket, role)}
                   aria-current={active ? 'page' : undefined}
                   className={`group flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D9603B] focus-visible:outline-offset-2 ${
                     active
@@ -161,6 +167,11 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
                     />
                     <span className="truncate">{bucket.label}</span>
                   </span>
+                  {isBucketPaused(bucket) && (
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#CBD5E1] shrink-0">
+                      Paused
+                    </span>
+                  )}
                   {count > 0 && (
                     <span
                       aria-label={`${count} pending`}
@@ -196,8 +207,8 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
           )}
 
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-[#CBD5E1] truncate" title={user?.email || 'Admin'}>
-              {user?.email || 'Admin'}
+            <span className="text-[#CBD5E1] truncate" title={user?.email || 'Signed in'}>
+              {user?.email || 'Signed in'}
             </span>
             <button
               type="button"
@@ -275,12 +286,13 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
                 return (
                   <Link
                     key={bucket.id}
-                    href={bucket.href}
+                    href={bucketHrefFor(bucket, role)}
                     className={`px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between ${
                       active ? 'bg-[#D9603B] text-white' : 'bg-white/5 text-[#E2E8F0]'
                     }`}
                   >
                     <span>{bucket.label}</span>
+                    {isBucketPaused(bucket) && <span className="font-mono text-[10px] uppercase">Paused</span>}
                     {count > 0 && (
                       <span className="font-mono text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded-full bg-white/20">
                         {count}
@@ -291,7 +303,7 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
               })}
             </div>
             <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
-              <span className="text-[#94A3B8] truncate">{user?.email || 'Admin'}</span>
+              <span className="text-[#94A3B8] truncate">{user?.email || 'Signed in'}</span>
               <button
                 type="button"
                 onClick={signOut}
@@ -345,6 +357,12 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
         </div>
 
         <main id="main-content" className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
+          {isViewer && (
+            <p role="note" className="mb-5 rounded-lg border border-rule bg-card px-4 py-3 text-sm text-muted">
+              <strong className="text-ink">You have read-only access.</strong> You can look around, but
+              buttons that change something will not work. Personal details are hidden.
+            </p>
+          )}
           {children}
         </main>
       </div>
@@ -360,7 +378,7 @@ export default function CockpitShell({ children }: { children: React.ReactNode }
           return (
             <Link
               key={bucket.id}
-              href={bucket.href}
+              href={bucketHrefFor(bucket, role)}
               aria-current={active ? 'page' : undefined}
               className={`min-h-[48px] rounded-lg flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors ${
                 active ? 'text-[#A64120] bg-[#FDF2EE]' : 'text-[#475569]'

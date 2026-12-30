@@ -6,7 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAdminRequest } from '@/lib/security/admin-auth';
+import { verifyCockpitReader } from '@/lib/security/admin-auth';
 import { SeoStorageService } from '@/lib/agentic-engine/services/seo-storage-service';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,7 @@ const NO_STORE_HEADERS = {
 };
 
 export async function GET(req: NextRequest) {
-  const authError = await verifyAdminRequest(req);
+  const { error: authError } = await verifyCockpitReader(req);
   if (authError) return authError;
 
   try {

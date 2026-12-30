@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import path from 'path';
 import { supabase } from '@/lib/supabase';
-import { cleanEnv, verifyAdminRequest } from '@/lib/security/admin-auth';
+import { cleanEnv, verifyAdminRequest, verifyCockpitReader } from '@/lib/security/admin-auth';
 import { SeoActuatorService } from '@/lib/agentic-engine/services/seo-actuator-service';
 import { seoActuatorWorker } from '@/lib/agentic-engine/workers/seo-actuator-worker';
 import { SeoArchitectAgent } from '@/lib/agentic-engine/agents/seo-architect-agent';
@@ -37,7 +37,7 @@ function revalidateSeoRouteAndTag(urlOrPath: string) {
 }
 
 export async function GET(req: NextRequest) {
-  const authError = await verifyAdminRequest(req);
+  const { error: authError } = await verifyCockpitReader(req);
   if (authError) return authError;
 
   try {
